@@ -6,7 +6,9 @@ import { Chip } from "@/components/primitives/chip";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 
 interface ActiveFilter {
-  param: string;
+  // Several params when one filter is spelled with more than one, e.g. a point
+  // and its radius: dismissing the chip clears all of them.
+  param: string | string[];
   name: string;
   value?: string;
 }
@@ -27,9 +29,15 @@ function ActiveFilterChips({ filters, className }: ActiveFilterChipsProps) {
   return (
     <ul aria-label="Active filters" className={cn("flex flex-wrap gap-2", className)}>
       {active.map(({ param, name, value }) => (
-        <li key={param}>
+        <li key={String(param)}>
           <Chip
-            onDismiss={() => setFilters({ [param]: undefined })}
+            onDismiss={() =>
+              setFilters(
+                Object.fromEntries(
+                  [param].flat().map((key) => [key, undefined]),
+                ),
+              )
+            }
             dismissLabel={`Remove ${name}: ${value}`}
           >
             {name}: {value}
