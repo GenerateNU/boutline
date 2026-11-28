@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 
 import { DateField } from "@/components/primitives/date-field";
@@ -6,15 +6,19 @@ import { DateField } from "@/components/primitives/date-field";
 interface DateFieldTestProps
   extends Omit<React.ComponentProps<typeof DateField>, "label" | "value" | "onValueChange"> {
   initial?: Date;
+  onValueChange?: (date: Date) => void;
 }
 
-function ControlledDateField({ initial, ...props }: DateFieldTestProps) {
+function ControlledDateField({ initial, onValueChange, ...props }: DateFieldTestProps) {
   const [date, setDate] = useState(initial);
   return (
     <DateField
       label="Start"
       value={date}
-      onValueChange={setDate}
+      onValueChange={(next) => {
+        setDate(next);
+        onValueChange?.(next);
+      }}
       {...props}
     />
   );
@@ -27,6 +31,34 @@ describe("DateField", () => {
   ])("shows the right text with $name", ({ initial, text }) => {
     render(<ControlledDateField initial={initial} />);
     expect(screen.getByRole("combobox", { name: "Start" })).toHaveTextContent(text);
+  });
+
+  it("as a modal, keeps the date until Choose Date", () => {
+    const onValueChange = jest.fn();
+    render(<ControlledDateField presentation="modal" initial={new Date(2026, 9, 5)} onValueChange={onValueChange} />);
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Start" }));
+    expect(screen.getByRole("dialog", { name: "Calendar" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /October 9/ }));
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose Date" }));
+    expect(onValueChange).toHaveBeenCalledWith(new Date(2026, 9, 9));
+    expect(screen.getByRole("combobox", { name: "Start" })).toHaveTextContent("Oct 9, 2026");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("as a modal, drops the pick when closed without choosing", () => {
+    const onValueChange = jest.fn();
+    render(<ControlledDateField presentation="modal" initial={new Date(2026, 9, 5)} onValueChange={onValueChange} />);
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: /October 9/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox", { name: "Start" })).toHaveTextContent("Oct 5, 2026");
   });
 
   it("flags an invalid value and points at the error", () => {
