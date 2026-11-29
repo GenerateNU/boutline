@@ -35,7 +35,17 @@ const eslintConfig = defineConfig([
           message:
             "Render the inner list from a helper component in the same file instead of nesting maps.",
         },
+        {
+          // A map callback with its own statements before returning JSX is a component written inline.
+          selector:
+            "CallExpression[callee.property.name='map'] > :function > BlockStatement > ReturnStatement:has(JSXElement, JSXFragment)",
+          message:
+            "Declare this item as a component at the top level of the file and render it from the map.",
+        },
       ],
+      // Components are declared at the top level of a file, never inside another component.
+      // Render functions passed as props (wrapMenuButton) stay allowed.
+      "react/no-unstable-nested-components": ["error", { allowAsProps: true }],
     },
   },
   // Override default ignores of eslint-config-next.
