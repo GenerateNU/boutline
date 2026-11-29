@@ -18,12 +18,12 @@ const SUGGESTION_LIMIT = 10;
 
 interface RefereeFilterSheetProps {
   tournamentId: string;
-  // Only the tournament's admins can see or search referees' emails.
-  canSeeEmails: boolean;
+  // Shows the Email filter: admins only, and only while the page's PII flag is on.
+  canSearchEmails: boolean;
   pools: PoolOption[];
 }
 
-function RefereeFilterSheet({ tournamentId, canSeeEmails, pools }: RefereeFilterSheetProps) {
+function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
   const [poolId, setPoolId] = useState("");
@@ -76,7 +76,7 @@ function RefereeFilterSheet({ tournamentId, canSeeEmails, pools }: RefereeFilter
       onSubmit={() => {
         setFilters({
           q: refereeField.submitValue(),
-          email: canSeeEmails ? emailField.submitValue() : undefined,
+          email: canSearchEmails ? emailField.submitValue() : undefined,
           pool: poolId || undefined,
         });
         setOpen(false);
@@ -106,7 +106,7 @@ function RefereeFilterSheet({ tournamentId, canSeeEmails, pools }: RefereeFilter
         maxLength={120}
         noun="referees"
       />
-      {canSeeEmails && (
+      {canSearchEmails && (
         <FilterSearchField
           label="Email"
           placeholder="Search emails"

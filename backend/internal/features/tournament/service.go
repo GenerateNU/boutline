@@ -515,9 +515,9 @@ func (s *tournamentService) ListUsersByTournament(
 	limit, offset := page(input.Limit, input.Offset)
 
 	// Anyone can list a tournament's staff, but only its admins see or search their emails.
-	isAdmin, err := s.callerIsAdmin(ctx, tournamentID)
+	isAdmin, err := tournamentuser.HasRole(ctx, s.membershipRepo, tournamentID, tournamentuser.TournamentUserRoleAdmin)
 	if err != nil {
-		return nil, errs.HumaError(err)
+		return nil, errs.HumaError(fmt.Errorf("check caller role: %w", err))
 	}
 	filter, err := memberFilter(input, isAdmin, limit, offset)
 	if err != nil {
@@ -617,20 +617,6 @@ func (s *tournamentService) keepCreatorAdmin(ctx context.Context, tournamentID, 
 	return nil
 }
 
-// A caller who isn't an admin of the tournament gets false, not an error; only a
-// failed lookup is one.
-func (s *tournamentService) callerIsAdmin(ctx context.Context, tournamentID uuid.UUID) (bool, error) {
-	err := tournamentuser.RequireRole(ctx, s.membershipRepo, tournamentID, tournamentuser.TournamentUserRoleAdmin)
-	if errors.Is(err, errs.ErrForbidden) {
-		return false, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("check caller role: %w", err)
-	}
-
-	return true, nil
-}
-
 // The repository filter for a members list. Only admins may filter by email.
 func memberFilter(
 	input *TournamentUserListInput,
@@ -642,7 +628,7 @@ func memberFilter(
 		return tournamentuser.TournamentUserFilter{}, errs.Public(
 			"filtering by email requires the admin role in the tournament", errs.ErrForbidden)
 	}
-	poolID, err := optionalUUID(input.Pool, "pool")
+	poolID, err := utils.ParseOptionalUUID(input.Pool, "pool")
 	if err != nil {
 		return tournamentuser.TournamentUserFilter{}, err
 	}
@@ -655,19 +641,6 @@ func memberFilter(
 		Limit:  limit,
 		Offset: offset,
 	}, nil
-}
-
-// An unset optional ID is nil; a set one must parse.
-func optionalUUID(raw, field string) (*uuid.UUID, error) {
-	if raw == "" {
-		return nil, nil
-	}
-	id, err := utils.ParseUUID(raw, field)
-	if err != nil {
-		return nil, err
-	}
-
-	return &id, nil
 }
 
 func parseMembershipIDs(rawTournamentID, rawUserID string) (uuid.UUID, uuid.UUID, error) {

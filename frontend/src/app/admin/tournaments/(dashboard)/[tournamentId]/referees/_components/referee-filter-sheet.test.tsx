@@ -25,8 +25,8 @@ const POOLS: PoolOption[] = [
   { id: "p-2", label: "Pool 1 · Cadet Epee", upcoming: true },
 ];
 
-async function openSheet(canSeeEmails = true) {
-  render(<RefereeFilterSheet tournamentId="t 1" canSeeEmails={canSeeEmails} pools={POOLS} />);
+async function openSheet(canSearchEmails = true) {
+  render(<RefereeFilterSheet tournamentId="t 1" canSearchEmails={canSearchEmails} pools={POOLS} />);
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Filter referees" }));
   });
@@ -59,10 +59,10 @@ describe("RefereeFilterSheet", () => {
   });
 
   it.each([
-    { who: "an admin", canSeeEmails: true, fields: ["Referee", "Email"] },
-    { who: "a referee", canSeeEmails: false, fields: ["Referee"] },
-  ])("shows $who the fields they can filter by", async ({ canSeeEmails, fields }) => {
-    await openSheet(canSeeEmails);
+    { who: "an admin", canSearchEmails: true, fields: ["Referee", "Email"] },
+    { who: "a referee", canSearchEmails: false, fields: ["Referee"] },
+  ])("shows $who the fields they can filter by", async ({ canSearchEmails, fields }) => {
+    await openSheet(canSearchEmails);
 
     expect(screen.getAllByRole("searchbox").map((box) => box.getAttribute("aria-label"))).toEqual(fields);
   });

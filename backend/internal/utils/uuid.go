@@ -19,6 +19,20 @@ func ParseUUID(raw string, field string) (uuid.UUID, error) {
 	return id, nil
 }
 
+// ParseOptionalUUID is ParseUUID for an optional input: an empty raw is nil, not an error.
+func ParseOptionalUUID(raw string, field string) (*uuid.UUID, error) {
+	if raw == "" {
+		return nil, nil
+	}
+
+	id, err := ParseUUID(raw, field)
+	if err != nil {
+		return nil, err
+	}
+
+	return &id, nil
+}
+
 // ParseUUIDList splits raw on commas, skipping empty elements, and parses each
 // remaining one with ParseUUID. Duplicates are passed through unchanged. A
 // nonempty raw with no parsable elements (e.g. ",,,") is rejected rather than

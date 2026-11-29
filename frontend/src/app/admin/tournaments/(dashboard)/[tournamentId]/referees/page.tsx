@@ -13,6 +13,11 @@ import { getTournamentPools } from "./_services/get-tournament-pools";
 
 const PAGE_SIZE = 20;
 
+// Emails are personally identifiable information, and managing PII is out of scope
+// for #350, so searching and autofilling by email stays off until it's handled.
+// Turning this on shows the Email filter to the tournament's admins.
+const PII_EMAIL_SEARCH_ENABLED = false;
+
 export default async function RefereesTab({
   params,
   searchParams,
@@ -32,7 +37,8 @@ export default async function RefereesTab({
   // Only admins may search emails, and only one of this tournament's pools is sent,
   // so a stale or hand-edited URL narrows nothing instead of failing the page.
   const isAdmin = role === "admin";
-  const email = isAdmin ? readStringParam(query, "email") : "";
+  const canSearchEmails = isAdmin && PII_EMAIL_SEARCH_ENABLED;
+  const email = canSearchEmails ? readStringParam(query, "email") : "";
   const pool = pools.find(({ id }) => id === readStringParam(query, "pool"));
 
   const { data, total, limit } = await getReferees(
@@ -48,7 +54,7 @@ export default async function RefereesTab({
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2.5">
         <SearchForm action={basePath} label="Search referees" placeholder="Search referees" defaultValue={search} />
-        <RefereeFilterSheet tournamentId={tournamentId} canSeeEmails={isAdmin} pools={pools} />
+        <RefereeFilterSheet tournamentId={tournamentId} canSearchEmails={canSearchEmails} pools={pools} />
       </div>
       <ActiveFilterChips
         filters={[
