@@ -69,4 +69,38 @@ describe("useSearchSuggestions", () => {
     expect(result.current.query).toBe("");
     expect(result.current.suggestions).toBeNull();
   });
+
+  // A metered search pays per request, so a short term must not fire one — and
+  // must render nothing rather than "No matches", which needs null, not [].
+  it.each([
+    { name: "below the minimum", typed: "bo", wantSuggestions: null, wantCalls: 0 },
+    { name: "at the minimum", typed: "bos", wantSuggestions: ["bos match"], wantCalls: 1 },
+  ])("with minLength 3, a term $name", async ({ typed, wantSuggestions, wantCalls }) => {
+    const fetch = jest.fn(async (term: string) => [`${term} match`]);
+    const { result } = renderHook(() => useSearchSuggestions(fetch, { minLength: 3 }));
+
+    act(() => result.current.change(typed));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+
+    expect(result.current.suggestions).toEqual(wantSuggestions);
+    expect(fetch).toHaveBeenCalledTimes(wantCalls);
+  });
+
+  it("waits for the configured debounce before searching", async () => {
+    const fetch = jest.fn(async (term: string) => [`${term} match`]);
+    const { result } = renderHook(() => useSearchSuggestions(fetch, { debounceMs: 400 }));
+
+    act(() => result.current.change("nord"));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(fetch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });
