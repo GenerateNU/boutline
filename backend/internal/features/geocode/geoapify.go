@@ -13,10 +13,7 @@ import (
 	"boutline/internal/errs"
 )
 
-// geoapifyResponse is Geoapify's autocomplete envelope: a GeoJSON
-// FeatureCollection. Latitude and longitude are read from properties rather
-// than geometry.coordinates, which is [longitude, latitude] — reversed from how
-// everyone says it, and the usual way this integration breaks.
+// Geoapify, GeoJSON FeatureCollection
 type geoapifyResponse struct {
 	Features []struct {
 		Properties struct {
@@ -42,9 +39,6 @@ func NewGeoapifyGeocoder(client *http.Client, baseURL, apiKey string) Geocoder {
 	return &geoapifyGeocoder{client: client, baseURL: baseURL, apiKey: apiKey}
 }
 
-// No retry on purpose: an autocomplete keystroke is already superseded by the
-// next one, and one request is one billed credit, so a retry doubles the cost
-// of a response nobody is waiting for any more.
 func (g *geoapifyGeocoder) Suggest(ctx context.Context, query Query) ([]Suggestion, error) {
 	params := url.Values{
 		"text":   {query.Text},
@@ -88,8 +82,7 @@ func (g *geoapifyGeocoder) Suggest(ctx context.Context, query Query) ([]Suggesti
 		return nil, errs.NewAPIError(http.StatusBadGateway, errors.New("location search returned something unreadable"))
 	}
 
-	// Decoded leniently: a rural address has no city and anywhere outside the US
-	// has no state_code, so a missing field is empty rather than an error.
+	// Note: decode allows missing fields
 	suggestions := make([]Suggestion, 0, len(decoded.Features))
 	for _, feature := range decoded.Features {
 		properties := feature.Properties

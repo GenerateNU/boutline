@@ -17,9 +17,6 @@ type LocationListInput struct {
 	Limit int    `query:"limit" default:"5" minimum:"1" maximum:"10"`
 }
 
-// No Total or Offset, unlike the other list bodies here: the provider has no
-// stable total and no offset paging, so both would be fabrications. The clamped
-// Limit is what keeps the list bounded.
 type LocationListBody struct {
 	Data  []LocationResponse `json:"data"`
 	Limit int                `json:"limit"`

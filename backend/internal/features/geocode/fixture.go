@@ -8,28 +8,14 @@ import (
 	"strings"
 )
 
-// Lives in fixtures/ rather than testdata/ because this is a runtime
-// implementation, not test data: it answers real dev traffic whenever no API key
-// is configured. Replace it with a byte-identical capture of a real Geoapify
-// response once a key exists — the documented shape is not the live one.
+// Sample Geoapify responses for when the real API is not accessible
+// TODO: replace fixtures/autocomplete.json with a true Geoapify capture
 //
 //go:embed fixtures/autocomplete.json
 var fixtureFS embed.FS
 
 type fixtureGeocoder struct {
 	suggestions []Suggestion
-}
-
-// MustNewFixtureGeocoder panics if the embedded fixture will not parse. The file
-// is compiled in, so that is a programming error a test catches, not something
-// a running server should degrade around.
-func MustNewFixtureGeocoder() Geocoder {
-	geocoder, err := NewFixtureGeocoder()
-	if err != nil {
-		panic(err)
-	}
-
-	return geocoder
 }
 
 func NewFixtureGeocoder() (Geocoder, error) {
@@ -61,8 +47,7 @@ func NewFixtureGeocoder() (Geocoder, error) {
 	return &fixtureGeocoder{suggestions: suggestions}, nil
 }
 
-// Filters rather than returning everything, so the picker behaves like the real
-// one: typing narrows the list, and a test can assert a specific result.
+// Only filters results, doesn't mimic ranking
 func (f *fixtureGeocoder) Suggest(_ context.Context, query Query) ([]Suggestion, error) {
 	term := strings.ToLower(query.Text)
 

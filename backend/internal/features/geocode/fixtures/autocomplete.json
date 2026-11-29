@@ -1,4 +1,5 @@
 {
+  "_comment": "Mirrors the Geoapify /geocode/autocomplete endpoint",
   "type": "FeatureCollection",
   "features": [
     {

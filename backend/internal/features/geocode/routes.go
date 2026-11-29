@@ -10,8 +10,6 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// /locations rather than /places: this is a stream of provider suggestions, not
-// a collection we store and can address by id.
 const locationBasePath = "/api/v1/locations"
 
 func RegisterLocationRoutes(api huma.API, params *types.ServiceParams) {
@@ -30,15 +28,19 @@ func RegisterLocationService(api huma.API, service LocationService) {
 	}, service.ListLocations)
 }
 
-// Which implementation is in use is logged once at startup, so nobody spends an
-// afternoon wondering why every search returns the same handful of cities.
-// config.LoadGeocodingConfig has already refused to start outside dev or test
-// without a key, so falling back to the fixture here is safe.
+// Chooses Geoapify or the fallback fixture (for test/dev only)
 func newGeocoder(cfg config.GeocodingConfig) Geocoder {
 	if cfg.UsesFixture() {
 		slog.Warn("location search is answering from the embedded fixture; set GEOAPIFY_API_KEY for real results")
 
-		return MustNewFixtureGeocoder()
+		geocoder, err := NewFixtureGeocoder()
+		// Only errors if fixtures/autocomplete.json is invalid
+		// so we should only hit panic in dev environment
+		if err != nil {
+			panic(err)
+		}
+
+		return geocoder
 	}
 
 	slog.Info("location search is using Geoapify", "base_url", cfg.BaseURL, "timeout", cfg.Timeout)

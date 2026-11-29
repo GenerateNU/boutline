@@ -15,9 +15,7 @@ const (
 	DefaultGeocodingLimit   = 5
 )
 
-// GeocodingConfig points the location search at Geoapify. An empty APIKey makes
-// the feature serve its embedded fixture instead, which is why the key is not
-// required here and is guarded by environment below.
+// Points to Geoapify. APIKey can be omitted to use the mock fixture (for test and dev).
 type GeocodingConfig struct {
 	APIKey  string
 	BaseURL string        `validate:"required,url"`
@@ -25,15 +23,10 @@ type GeocodingConfig struct {
 	Limit   int           `validate:"required,gt=0,lte=20"`
 }
 
-// UsesFixture reports whether location search will answer from the embedded
-// fixture rather than the provider.
 func (c GeocodingConfig) UsesFixture() bool {
 	return c.APIKey == ""
 }
 
-// LoadGeocodingConfig reads APP_ENVIRONMENT raw rather than through its "dev"
-// default, so a deploy that forgets GEOAPIFY_API_KEY fails to start instead of
-// quietly serving a handful of fixture cities as if they were real places.
 func LoadGeocodingConfig() (*GeocodingConfig, error) {
 	timeout, err := durationEnv("GEOCODING_TIMEOUT", DefaultGeocodingTimeout)
 	if err != nil {

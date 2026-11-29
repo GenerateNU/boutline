@@ -10,9 +10,7 @@ import (
 )
 
 const (
-	// One provider request is one billed credit regardless of how many results
-	// it returns, so the minimum query length is the cost control and the limit
-	// is purely about how long the dropdown is.
+	// Keep this reasonably long to reduce billed API requests
 	LocationMinQueryLength = 3
 	LocationDefaultLimit   = 5
 	LocationMaxLimit       = 10
@@ -30,6 +28,9 @@ func NewLocationService(geocoder Geocoder) LocationService {
 	return &locationService{geocoder: geocoder}
 }
 
+// TODO: We may need to rate limit this per client, or else someone could use it maliciously to get 
+// Geoapify responses while billing us. May also be worth caching with Redis (with a short expiration)
+// in case someone repeats a search a few times so we don't get billed extra.
 func (s *locationService) ListLocations(
 	ctx context.Context,
 	input *LocationListInput,
@@ -50,9 +51,6 @@ func (s *locationService) ListLocations(
 	data := make([]LocationResponse, 0, len(suggestions))
 	for _, suggestion := range suggestions {
 		data = append(data, LocationResponse{
-			// Synthesized from the coordinates rather than taken from the provider:
-			// the frontend needs a key, and storing a provider id is exactly the
-			// lock-in and licensing trap this design avoids.
 			ID:          fmt.Sprintf("%.6f,%.6f", suggestion.Latitude, suggestion.Longitude),
 			Label:       suggestion.Label,
 			Locality:    suggestion.Locality,
