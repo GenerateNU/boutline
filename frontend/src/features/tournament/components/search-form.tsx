@@ -7,6 +7,7 @@ import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Button } from "@/components/primitives/button";
 import {
   Dropdown,
   DropdownMessage,
@@ -172,14 +173,16 @@ function SearchForm({
               />
             }
             activeIcon={
-              <button
+              <Button
                 type="button"
+                variant={null}
+                size={null}
                 aria-label="Clear search"
                 onClick={clear}
-                className="cursor-pointer rounded-full text-neutral-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-full text-neutral-secondary"
               >
-                <CancelOutlined aria-hidden className="size-4" />
-              </button>
+                <CancelOutlined aria-hidden />
+              </Button>
             }
           />
         }
