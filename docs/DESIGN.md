@@ -199,6 +199,14 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - **Selection bar:** while edit mode has rows checked, a navy `rounded-xl` bar floats
   at the bottom of the screen with "N selected", a Clear, and the selection's actions
   as equal-width outline buttons (`SelectionBar`, in the creation form for now).
+- **Location search:** results come from an external geocoder (Geoapify, over
+  OpenStreetMap data), so wherever its suggestions are shown — the filter sheet's
+  Location field and the tournament creation form alike — small secondary text
+  below the field credits both by name and links out. This is a provider term,
+  not a style choice, so it ships with the field rather than being left to each
+  screen. A control gated on a browser permission the viewer hasn't granted yet
+  ("Use my location") explains a refusal or an unsupported browser in place as
+  text, never a toast, and leaves the rest of the control group usable.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second
