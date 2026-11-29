@@ -52,7 +52,7 @@ function BracketRound({
       className="relative isolate flex w-63.5 shrink-0 snap-start flex-col"
     >
       {highlightKey !== undefined && (
-        <span
+        <div
           key={highlightKey}
           aria-hidden
           className="absolute -inset-3 -z-10 animate-highlight rounded-[12px] bg-blue-light/60 opacity-0"
