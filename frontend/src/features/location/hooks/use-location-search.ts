@@ -24,12 +24,16 @@ function useLocationSearch() {
 
   const options = (field.suggestions ?? []).map(({ id, label }) => ({ value: id, label }));
 
-  function pick(id: string) {
-    const match = field.suggestions?.find((suggestion) => suggestion.id === id);
+  // Returns what was picked so a caller can act on it in the same handler,
+  // rather than watching this hook's state from a render.
+  function pick(id: string): LocationSuggestion | null {
+    const match = field.suggestions?.find((suggestion) => suggestion.id === id) ?? null;
     if (match) {
       setPicked(match);
     }
     field.clear();
+
+    return match;
   }
 
   function reset(next: LocationSuggestion | null = null) {
