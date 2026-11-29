@@ -300,7 +300,6 @@ erDiagram
       timestamptz created_at
       timestamptz updated_at
       text city
-      text country
       text venue
       text sanctioning_authority
     }

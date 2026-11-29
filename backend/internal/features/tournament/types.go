@@ -15,7 +15,6 @@ type TournamentResponse struct {
 	Status               TournamentStatus                   `json:"status" enum:"pending,active,ended"`
 	CreatedBy            string                             `json:"created_by" format:"uuid"`
 	City                 *string                            `json:"city" doc:"Where the tournament is held, if set"`
-	Country              *string                            `json:"country" doc:"ISO 3166-1 alpha-2 code, uppercase; null when unset"`
 	Venue                *string                            `json:"venue" doc:"Venue name, if set"`
 	SanctioningAuthority *TournamentSanctioningAuthority    `json:"sanctioning_authority" enum:"askfred,usa_fencing,fie,other" doc:"Body that sanctions the tournament; null when unset"`
 	StartTime            *time.Time                         `json:"start_time" doc:"Scheduled start, if one was set"`
@@ -35,7 +34,6 @@ func NewTournamentResponse(tournament Tournament) TournamentResponse {
 		Status:               tournament.Status,
 		CreatedBy:            tournament.CreatedBy.String(),
 		City:                 tournament.City,
-		Country:              tournament.Country,
 		Venue:                tournament.Venue,
 		SanctioningAuthority: tournament.SanctioningAuthority,
 		StartTime:            tournament.StartTime,
@@ -51,7 +49,6 @@ type TournamentCreateBody struct {
 	Visibility           TournamentVisibility            `json:"visibility,omitempty" enum:"private,public" doc:"Defaults to private"`
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"Scheduled start"`
 	City                 string                          `json:"city,omitempty" maxLength:"120"`
-	Country              string                          `json:"country,omitempty" pattern:"^[A-Z]{2}$" doc:"ISO 3166-1 alpha-2, uppercase"`
 	Venue                string                          `json:"venue,omitempty" maxLength:"120"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other"`
 }
@@ -81,7 +78,6 @@ type TournamentUpdateBody struct {
 	Visibility           *TournamentVisibility           `json:"visibility,omitempty" enum:"private,public" doc:"New visibility"`
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"New scheduled start"`
 	City                 *string                         `json:"city,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
-	Country              *string                         `json:"country,omitempty" pattern:"^([A-Z]{2})?$" doc:"ISO 3166-1 alpha-2; send an empty string to clear it"`
 	Venue                *string                         `json:"venue,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other" doc:"New sanctioning authority"`
 }
@@ -101,30 +97,7 @@ type TournamentListInput struct {
 	StartTo    time.Time            `query:"start_to" doc:"Exclusive upper bound on start_time (RFC3339); rows without a start_time are excluded when a bound is set"`
 	Visibility TournamentVisibility `query:"visibility" enum:"public,private" doc:"Filter by visibility; omit for all"`
 	Club       string               `query:"club" maxLength:"120" doc:"Only tournaments with a competitor whose primary or secondary club contains this text; omit to return every tournament"`
-	Country    string               `query:"country" pattern:"^[A-Z]{2}$" doc:"Only tournaments in this country (exact ISO 3166-1 alpha-2 code)"`
 	Mine       bool                 `query:"mine" doc:"Only tournaments the signed-in caller created or is staff in (admin or referee); requires a signed-in caller"`
-}
-
-type TournamentCountryListInput struct {
-	Visibility TournamentVisibility `query:"visibility" enum:"public,private" doc:"Only count tournaments with this visibility; omit for all"`
-	Limit      int                  `query:"limit" default:"250" minimum:"1" maximum:"250"`
-	Offset     int                  `query:"offset" default:"0" minimum:"0"`
-}
-
-type TournamentCountryResponse struct {
-	Code            string `json:"code" doc:"ISO 3166-1 alpha-2 code"`
-	TournamentCount int64  `json:"tournament_count"`
-}
-
-type TournamentCountryListBody struct {
-	Data   []TournamentCountryResponse `json:"data"`
-	Total  int64                       `json:"total" doc:"Distinct countries, ignoring the page"`
-	Limit  int                         `json:"limit"`
-	Offset int                         `json:"offset"`
-}
-
-type TournamentCountryListOutput struct {
-	Body TournamentCountryListBody
 }
 
 type TournamentOutput struct {

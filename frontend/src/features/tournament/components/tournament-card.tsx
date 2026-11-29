@@ -18,7 +18,7 @@ interface TournamentCardProps {
 }
 
 function TournamentCard({ tournament, admin }: TournamentCardProps) {
-  const location = [tournament.city, tournament.country].filter(Boolean).join(", ") || "TBA";
+  const location = tournament.city ?? "";
   const Icon = admin ? CalendarTodayOutlined : LocationOnOutlined;
   const meta = admin ? `Created ${formatShortDate(tournament.created_at)}` : location;
 

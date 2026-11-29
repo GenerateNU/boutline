@@ -55,7 +55,6 @@ type Tournament struct {
 	Status               TournamentStatus                `gorm:"type:text;not null;index;default:pending;check:chk_tournaments_status,status IN ('pending','active','ended')"`
 	CreatedBy            uuid.UUID                       `gorm:"type:uuid;not null;index"`
 	City                 *string                         `gorm:"type:text"`
-	Country              *string                         `gorm:"type:text;index"`
 	Venue                *string                         `gorm:"type:text"`
 	SanctioningAuthority *TournamentSanctioningAuthority `gorm:"type:text;check:chk_tournaments_sanctioning_authority,sanctioning_authority IN ('askfred','usa_fencing','fie','other')"`
 	StartTime            *time.Time

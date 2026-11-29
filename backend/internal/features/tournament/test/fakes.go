@@ -149,9 +149,6 @@ func (f *FakeTournamentRepository) ListTournaments(
 				continue
 			}
 		}
-		if filter.Country != "" && (candidate.Country == nil || *candidate.Country != filter.Country) {
-			continue
-		}
 		if filter.AssociatedUserID != uuid.Nil && candidate.CreatedBy != filter.AssociatedUserID &&
 			!f.hasMember(candidate.ID, filter.AssociatedUserID) {
 			continue
@@ -224,9 +221,6 @@ func (f *FakeTournamentRepository) UpdateTournamentByID(
 	if update.City != nil {
 		stored.City = nilIfEmpty(*update.City)
 	}
-	if update.Country != nil {
-		stored.Country = nilIfEmpty(*update.Country)
-	}
 	if update.Venue != nil {
 		stored.Venue = nilIfEmpty(*update.Venue)
 	}
@@ -245,46 +239,6 @@ func nilIfEmpty(value string) *string {
 	}
 
 	return &value
-}
-
-func (f *FakeTournamentRepository) ListTournamentCountries(
-	_ context.Context,
-	filter tournament.TournamentCountryFilter,
-) ([]tournament.TournamentCountryCount, int64, error) {
-	if f.Err != nil {
-		return nil, 0, f.Err
-	}
-
-	counts := map[string]int64{}
-	for _, candidate := range f.Tournaments {
-		if candidate.Country == nil || *candidate.Country == "" {
-			continue
-		}
-		if filter.Visibility != "" && candidate.Visibility != filter.Visibility {
-			continue
-		}
-		counts[*candidate.Country]++
-	}
-
-	grouped := make([]tournament.TournamentCountryCount, 0, len(counts))
-	for code, count := range counts {
-		grouped = append(grouped, tournament.TournamentCountryCount{Code: code, TournamentCount: count})
-	}
-	slices.SortFunc(grouped, func(a, b tournament.TournamentCountryCount) int {
-		return strings.Compare(a.Code, b.Code)
-	})
-
-	total := int64(len(grouped))
-	if filter.Offset >= len(grouped) {
-		return []tournament.TournamentCountryCount{}, total, nil
-	}
-
-	grouped = grouped[filter.Offset:]
-	if filter.Limit < len(grouped) {
-		grouped = grouped[:filter.Limit]
-	}
-
-	return grouped, total, nil
 }
 
 func (f *FakeTournamentRepository) TransitionTournamentByID(

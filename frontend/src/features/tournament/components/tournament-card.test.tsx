@@ -12,7 +12,6 @@ const TOURNAMENT: Tournament = {
   created_by: "u1",
   start_time: null,
   city: "Oakland",
-  country: "US",
   venue: null,
   sanctioning_authority: null,
   started_at: null,
@@ -28,7 +27,7 @@ describe("TournamentCard", () => {
       name: "public",
       admin: false,
       href: "/tournaments/t1",
-      want: "Oakland, US",
+      want: "Oakland",
       notWant: "Created Oct 6, 2026",
     },
     {
@@ -36,7 +35,7 @@ describe("TournamentCard", () => {
       admin: true,
       href: "/admin/tournaments/t1",
       want: "Created Oct 6, 2026",
-      notWant: "Oakland, US",
+      notWant: "Oakland",
     },
   ])("renders the $name link and meta line", ({ admin, href, want, notWant }) => {
     render(<TournamentCard tournament={TOURNAMENT} admin={admin} />);

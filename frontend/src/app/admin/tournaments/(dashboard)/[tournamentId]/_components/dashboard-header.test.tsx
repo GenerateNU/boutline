@@ -13,7 +13,6 @@ const TOURNAMENT: Tournament = {
   created_by: "u1",
   start_time: null,
   city: "Oakland",
-  country: "US",
   venue: null,
   sanctioning_authority: null,
   started_at: null,
@@ -30,7 +29,7 @@ describe("DashboardHeader", () => {
       tournament: TOURNAMENT,
       dates: "October 12 – October 14",
       badge: "Completed",
-      present: ["Oakland, US", "October 12 – October 14"],
+      present: ["Oakland", "October 12 – October 14"],
       absent: [],
     },
     {
@@ -39,7 +38,7 @@ describe("DashboardHeader", () => {
       dates: "October 12",
       badge: "Scheduled",
       present: ["October 12"],
-      absent: ["Oakland, US"],
+      absent: ["Oakland"],
     },
     {
       name: "pending with neither",
@@ -47,7 +46,7 @@ describe("DashboardHeader", () => {
       dates: null,
       badge: "Scheduled",
       present: [],
-      absent: ["Oakland, US", "October 12"],
+      absent: ["Oakland", "October 12"],
     },
   ])("renders $name", ({ tournament, dates, badge, present, absent }) => {
     render(<DashboardHeader tournament={tournament} dates={dates} />);

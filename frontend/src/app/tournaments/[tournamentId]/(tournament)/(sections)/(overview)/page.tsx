@@ -21,9 +21,7 @@ export default async function OverviewTab({
   }
 
   const dates = formatEventDateRange(events, tournament.start_time);
-  const location = [tournament.venue, tournament.city, tournament.country]
-    .filter(Boolean)
-    .join(", ");
+  const location = [tournament.venue, tournament.city].filter(Boolean).join(", ");
   const ended = tournament.status === "ended";
 
   return (

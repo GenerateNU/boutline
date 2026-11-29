@@ -22,8 +22,6 @@ const (
 	TournamentDefaultPageSize = 20
 	TournamentMaxPageSize     = 100
 
-	TournamentMaxCountryPageSize = 250
-
 	TournamentCodeLength      = 6
 	tournamentCodeAlphabet    = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 	tournamentCodeMaxAttempts = 5
@@ -36,7 +34,6 @@ type TournamentService interface {
 	GetCallerTournamentRole(ctx context.Context, input *TournamentIDInput) (*TournamentRoleOutput, error)
 	GetTournamentByCode(ctx context.Context, input *TournamentCodeInput) (*TournamentOutput, error)
 	ListTournaments(ctx context.Context, input *TournamentListInput) (*TournamentListOutput, error)
-	ListTournamentCountries(ctx context.Context, input *TournamentCountryListInput) (*TournamentCountryListOutput, error)
 	UpdateTournamentByID(ctx context.Context, input *TournamentUpdateInput) (*TournamentOutput, error)
 	StartTournament(ctx context.Context, input *TournamentIDInput) (*TournamentOutput, error)
 	CompleteTournament(ctx context.Context, input *TournamentIDInput) (*TournamentOutput, error)
@@ -96,7 +93,6 @@ func (s *tournamentService) CreateTournament(
 		CreatedBy:            createdBy,
 		StartTime:            input.Body.StartTime,
 		City:                 optionalText(strings.TrimSpace(input.Body.City)),
-		Country:              optionalText(input.Body.Country),
 		Venue:                optionalText(strings.TrimSpace(input.Body.Venue)),
 		SanctioningAuthority: input.Body.SanctioningAuthority,
 		// tournament_users is the only record of who administers a tournament,
@@ -239,7 +235,6 @@ func (s *tournamentService) ListTournaments(
 		StartTo:          input.StartTo,
 		Visibility:       input.Visibility,
 		Club:             strings.TrimSpace(input.Club),
-		Country:          input.Country,
 		AssociatedUserID: associatedUserID,
 		Limit:            limit,
 		Offset:           offset,
@@ -270,35 +265,6 @@ func (s *tournamentService) ListTournaments(
 	}
 
 	return &TournamentListOutput{Body: TournamentListBody{
-		Data:   data,
-		Total:  total,
-		Limit:  limit,
-		Offset: offset,
-	}}, nil
-}
-
-func (s *tournamentService) ListTournamentCountries(
-	ctx context.Context,
-	input *TournamentCountryListInput,
-) (*TournamentCountryListOutput, error) {
-	limit := utils.Clamp(input.Limit, 1, TournamentMaxCountryPageSize)
-	offset := max(input.Offset, 0)
-
-	countries, total, err := s.repo.ListTournamentCountries(ctx, TournamentCountryFilter{
-		Visibility: input.Visibility,
-		Limit:      limit,
-		Offset:     offset,
-	})
-	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("list tournament countries: %w", err))
-	}
-
-	data := make([]TournamentCountryResponse, 0, len(countries))
-	for _, country := range countries {
-		data = append(data, TournamentCountryResponse(country))
-	}
-
-	return &TournamentCountryListOutput{Body: TournamentCountryListBody{
 		Data:   data,
 		Total:  total,
 		Limit:  limit,
@@ -361,7 +327,6 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 		city := strings.TrimSpace(*body.City)
 		update.City = &city
 	}
-	update.Country = body.Country
 
 	if body.Venue != nil {
 		venue := strings.TrimSpace(*body.Venue)
@@ -377,7 +342,7 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 	}
 
 	if update.Name == nil && update.Visibility == nil && update.StartTime == nil &&
-		update.City == nil && update.Country == nil && update.Venue == nil &&
+		update.City == nil && update.Venue == nil &&
 		update.SanctioningAuthority == nil {
 		return update, errs.Public("provide at least one field to update", errs.ErrInvalidInput)
 	}

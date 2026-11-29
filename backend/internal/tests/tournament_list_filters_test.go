@@ -75,16 +75,6 @@ func TestTournamentListFiltersAgainstRealDatabase(t *testing.T) {
 			wantNames:   []string{"Fall Open 2026"},
 			absentNames: []string{"Winter Classic 2026", "Summer Invitational 2026"},
 		},
-		{
-			name:        "country keeps only that country",
-			query:       map[string]string{"country": "CA"},
-			wantNames:   []string{"Winter Classic 2026"},
-			absentNames: []string{"Fall Open 2026", "Summer Invitational 2026"},
-			check: func(t *testing.T, row map[string]any) {
-				assert.Equal(t, "CA", row["country"])
-				assert.Equal(t, "Toronto", row["city"])
-			},
-		},
 	}
 
 	for _, tt := range tests {
