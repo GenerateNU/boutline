@@ -802,6 +802,53 @@ func TestLocationEndpoints(t *testing.T) {
 	}
 }
 
+func TestListEndpointLocationFilters(t *testing.T) {
+	t.Parallel()
+
+	boston := withPoint(seeded("boston", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
+	providence := withPoint(seeded("providence", tournament.TournamentStatusPending), 41.8240, -71.4128, "Providence", "RI")
+	unplaced := withCity(seeded("unplaced", tournament.TournamentStatusPending), "Toronto")
+
+	tests := []struct {
+		name       string
+		query      string
+		wantStatus int
+		wantTotal  float64
+	}{
+		{name: "state filters to that state", query: "?state=MA", wantStatus: http.StatusOK, wantTotal: 1},
+		{name: "state is case-insensitive", query: "?state=ma", wantStatus: http.StatusOK, wantTotal: 1},
+		{name: "rejects a three-letter state", query: "?state=MASS", wantStatus: http.StatusUnprocessableEntity},
+		{
+			name:       "a radius excludes the far row and the unplaced one",
+			query:      "?near=42.3601,-71.0589&radius_mi=25",
+			wantStatus: http.StatusOK,
+			wantTotal:  1,
+		},
+		{
+			name:       "a wider radius reaches Providence",
+			query:      "?near=42.3601,-71.0589&radius_mi=50",
+			wantStatus: http.StatusOK,
+			wantTotal:  2,
+		},
+		{name: "rejects a malformed point", query: "?near=42.3601", wantStatus: http.StatusBadRequest},
+		{name: "rejects a radius above the maximum", query: "?radius_mi=3001", wantStatus: http.StatusUnprocessableEntity},
+		{name: "a radius with no point is ignored", query: "?radius_mi=5", wantStatus: http.StatusOK, wantTotal: 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := newTestAPI(t, boston, providence, unplaced).Get("/api/v1/tournaments" + tt.query)
+
+			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
+			if tt.wantStatus == http.StatusOK {
+				assert.InDelta(t, tt.wantTotal, decodeBody(t, resp.Body.Bytes())["total"], 0)
+			}
+		})
+	}
+}
+
 func TestListEndpointClubFilter(t *testing.T) {
 	t.Parallel()
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +22,8 @@ const (
 	TournamentMinPageSize     = 1
 	TournamentDefaultPageSize = 20
 	TournamentMaxPageSize     = 100
+
+	TournamentDefaultRadiusMi = 100.0
 
 	TournamentCodeLength      = 6
 	tournamentCodeAlphabet    = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -236,6 +239,11 @@ func (s *tournamentService) ListTournaments(
 		associatedUserID = caller
 	}
 
+	near, err := nearFilterFrom(input)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
 	tournaments, total, err := s.repo.ListTournaments(ctx, TournamentListFilter{
 		Status:           input.Status,
 		Term:             term,
@@ -243,6 +251,8 @@ func (s *tournamentService) ListTournaments(
 		StartTo:          input.StartTo,
 		Visibility:       input.Visibility,
 		Club:             strings.TrimSpace(input.Club),
+		StateCode:        strings.ToUpper(strings.TrimSpace(input.State)),
+		Near:             near,
 		AssociatedUserID: associatedUserID,
 		Limit:            limit,
 		Offset:           offset,
@@ -369,6 +379,58 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 	}
 
 	return update, nil
+}
+
+func nearFilterFrom(input *TournamentListInput) (*NearFilter, error) {
+	raw := strings.TrimSpace(input.Near)
+	if raw == "" {
+		return nil, nil
+	}
+
+	latitude, longitude, err := parseLatLon(raw)
+	if err != nil {
+		return nil, err
+	}
+
+	radius := input.RadiusMi
+	if radius <= 0 {
+		radius = TournamentDefaultRadiusMi
+	}
+
+	minLat, maxLat, minLon, maxLon := BoundingBox(latitude, longitude, radius)
+
+	return &NearFilter{
+		Latitude:  latitude,
+		Longitude: longitude,
+		RadiusMi:  radius,
+		MinLat:    minLat,
+		MaxLat:    maxLat,
+		MinLon:    minLon,
+		MaxLon:    maxLon,
+	}, nil
+}
+
+// A single string rather than two float query params: Huma forbids pointer
+// query params, and a plain float64 cannot tell "not given" from a legitimate 0.
+func parseLatLon(raw string) (float64, float64, error) {
+	malformed := errs.Public(`near must be "latitude,longitude"`, errs.ErrInvalidInput)
+
+	latitude, longitude, found := strings.Cut(raw, ",")
+	if !found {
+		return 0, 0, malformed
+	}
+
+	parsedLat, err := strconv.ParseFloat(strings.TrimSpace(latitude), 64)
+	if err != nil || parsedLat < -90 || parsedLat > 90 {
+		return 0, 0, errs.Public("near latitude must be between -90 and 90", errs.ErrInvalidInput)
+	}
+
+	parsedLon, err := strconv.ParseFloat(strings.TrimSpace(longitude), 64)
+	if err != nil || parsedLon < -180 || parsedLon > 180 {
+		return 0, 0, errs.Public("near longitude must be between -180 and 180", errs.ErrInvalidInput)
+	}
+
+	return parsedLat, parsedLon, nil
 }
 
 // The database enforces this too, but a half-set point should read as a 400

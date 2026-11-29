@@ -13,6 +13,14 @@ import (
 	"gorm.io/gorm"
 )
 
+// Great-circle distance in miles between the row's (latitude, longitude) and a
+// bound point, as (lat, lon). 7917.5117 is the Earth's mean diameter in miles,
+// because 2*R*asin(sqrt(...)) collapses to D*asin(sqrt(...)).
+const haversineMilesSQL = `(7917.5117 * asin(sqrt(
+	power(sin(radians(latitude - ?) / 2), 2) +
+	cos(radians(?)) * cos(radians(latitude)) * power(sin(radians(longitude - ?) / 2), 2)
+)))`
+
 // tournamentNameSearchColumns must match the expression indexed by
 // idx_tournaments_name_trgm exactly, or the search falls back to a sequential scan.
 var tournamentNameSearchColumns = []string{"name"}
@@ -102,9 +110,23 @@ type TournamentListFilter struct {
 	StartTo          time.Time
 	Visibility       TournamentVisibility
 	Club             string
+	StateCode        string
+	Near             *NearFilter
 	AssociatedUserID uuid.UUID
 	Limit            int
 	Offset           int
+}
+
+// NearFilter is a radius around a point. The bounding box is computed by the
+// service and passed down, so this layer stays a query.
+type NearFilter struct {
+	Latitude  float64
+	Longitude float64
+	RadiusMi  float64
+	MinLat    float64
+	MaxLat    float64
+	MinLon    float64
+	MaxLon    float64
 }
 
 func nullIfEmpty(value string) any {
@@ -223,6 +245,19 @@ func (r *tournamentRepository) ListTournaments(ctx context.Context, filter Tourn
 	}
 	if !filter.StartTo.IsZero() {
 		query = query.Where("start_time < ?", filter.StartTo)
+	}
+	if filter.StateCode != "" {
+		query = query.Where("state_code = ?", filter.StateCode)
+	}
+	if near := filter.Near; near != nil {
+		// The box is the indexable part; haversine then trims its corners down to
+		// a true circle. A row with no coordinates falls out of the BETWEEN, which
+		// is what "a tournament with no location is never nearby" means.
+		query = query.
+			Where("latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?",
+				near.MinLat, near.MaxLat, near.MinLon, near.MaxLon).
+			Where(haversineMilesSQL+" <= ?",
+				near.Latitude, near.Latitude, near.Longitude, near.RadiusMi)
 	}
 	if filter.AssociatedUserID != uuid.Nil {
 		// created_by as well as membership, because tournaments made before the

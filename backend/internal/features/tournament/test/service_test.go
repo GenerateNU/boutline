@@ -1748,6 +1748,146 @@ func ptrFloat(value float64) *float64 {
 	return &value
 }
 
+func TestListTournamentsByStateAndProximity(t *testing.T) {
+	t.Parallel()
+
+	// Real coordinates, so the distances the radii assert are the real ones:
+	// Cambridge 2.8mi from Boston, Worcester 38.6, Providence 41.2, NYC 186.1.
+	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
+	cambridge := withPoint(seeded("Cambridge Cup", tournament.TournamentStatusPending), 42.3736, -71.1097, "Cambridge", "MA")
+	worcester := withPoint(seeded("Worcester Open", tournament.TournamentStatusPending), 42.2626, -71.8023, "Worcester", "MA")
+	providence := withPoint(seeded("Providence Classic", tournament.TournamentStatusPending), 41.8240, -71.4128, "Providence", "RI")
+	newYork := withPoint(seeded("New York Invitational", tournament.TournamentStatusPending), 40.7128, -74.0060, "New York", "NY")
+	unplaced := withCity(seeded("Unplaced Open", tournament.TournamentStatusPending), "Toronto")
+
+	const bostonPoint = "42.3601,-71.0589"
+
+	tests := []struct {
+		name      string
+		input     *tournament.TournamentListInput
+		wantNames []string
+	}{
+		{
+			name:      "state keeps only that state",
+			input:     &tournament.TournamentListInput{State: "MA"},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Worcester Open"},
+		},
+		{
+			name:      "a state with no tournaments is empty, not an error",
+			input:     &tournament.TournamentListInput{State: "WY"},
+			wantNames: []string{},
+		},
+		{
+			name:      "a 25 mile radius reaches Cambridge only",
+			input:     &tournament.TournamentListInput{Near: bostonPoint, RadiusMi: 25},
+			wantNames: []string{"Boston Open", "Cambridge Cup"},
+		},
+		{
+			name:      "a 50 mile radius reaches Worcester and Providence",
+			input:     &tournament.TournamentListInput{Near: bostonPoint, RadiusMi: 50},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Providence Classic", "Worcester Open"},
+		},
+		{
+			name:      "the default radius of 100 miles still excludes New York",
+			input:     &tournament.TournamentListInput{Near: bostonPoint},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Providence Classic", "Worcester Open"},
+		},
+		{
+			name:  "a 300 mile radius reaches New York",
+			input: &tournament.TournamentListInput{Near: bostonPoint, RadiusMi: 300},
+			wantNames: []string{
+				"Boston Open", "Cambridge Cup", "New York Invitational", "Providence Classic", "Worcester Open",
+			},
+		},
+		{
+			name:      "state and radius narrow together",
+			input:     &tournament.TournamentListInput{State: "MA", Near: bostonPoint, RadiusMi: 25},
+			wantNames: []string{"Boston Open", "Cambridge Cup"},
+		},
+		{
+			name:      "whitespace around the point is tolerated",
+			input:     &tournament.TournamentListInput{Near: " 42.3601 , -71.0589 ", RadiusMi: 25},
+			wantNames: []string{"Boston Open", "Cambridge Cup"},
+		},
+		{
+			name:      "a lowercase state is upper-cased before matching",
+			input:     &tournament.TournamentListInput{State: "ma"},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Worcester Open"},
+		},
+		{
+			name:  "no location filter returns everything, including tournaments with no point",
+			input: &tournament.TournamentListInput{},
+			wantNames: []string{
+				"Boston Open", "Cambridge Cup", "New York Invitational", "Providence Classic",
+				"Unplaced Open", "Worcester Open",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := NewFakeTournamentRepository(boston, cambridge, worcester, providence, newYork, unplaced)
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
+				ListTournaments(t.Context(), tt.input)
+
+			require.NoError(t, err)
+			names := make([]string, 0, len(out.Body.Data))
+			for _, row := range out.Body.Data {
+				names = append(names, row.Name)
+			}
+			assert.Equal(t, tt.wantNames, names)
+			assert.Equal(t, int64(len(tt.wantNames)), out.Body.Total)
+		})
+	}
+}
+
+func TestListTournamentsRejectsAMalformedPoint(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		near       string
+		wantDetail string
+	}{
+		{name: "no comma", near: "42.3601", wantDetail: `near must be "latitude,longitude"`},
+		{name: "not a number", near: "north,west", wantDetail: "near latitude must be between -90 and 90"},
+		{name: "latitude off the globe", near: "91,0", wantDetail: "near latitude must be between -90 and 90"},
+		{name: "longitude off the globe", near: "0,181", wantDetail: "near longitude must be between -180 and 180"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+				ListTournaments(t.Context(), &tournament.TournamentListInput{Near: tt.near})
+
+			require.Error(t, err)
+			status, detail := apiError(t, err)
+			assert.Equal(t, http.StatusBadRequest, status)
+			assert.Equal(t, tt.wantDetail, detail)
+		})
+	}
+}
+
+// 0,0 is in the Atlantic and must be treated as a real point, not as "unset".
+func TestListTournamentsAcceptsTheNullIsland(t *testing.T) {
+	t.Parallel()
+
+	atSea := withPoint(seeded("At Sea", tournament.TournamentStatusPending), 0, 0, "", "")
+	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
+
+	out, err := tournament.NewTournamentService(
+		NewFakeTournamentRepository(atSea, boston), NewFakeTournamentUserRepository()).
+		ListTournaments(t.Context(), &tournament.TournamentListInput{Near: "0,0", RadiusMi: 10})
+
+	require.NoError(t, err)
+	require.Len(t, out.Body.Data, 1)
+	assert.Equal(t, "At Sea", out.Body.Data[0].Name)
+}
+
 func TestListTournamentsByClub(t *testing.T) {
 	t.Parallel()
 

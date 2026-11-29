@@ -25,6 +25,18 @@ INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_t
   ('b0000000-0000-4000-8000-00000000001a', 'Spring Regional 2027',     'public',  'J5RGN7', 'pending', 'a0000000-0000-4000-8000-000000000002', now() + interval '60 days',  NULL,                        NULL,                                          now() - interval '1 day',   now(), 'Providence', 41.8240, -71.4128, 'Providence', 'RI')
 ON CONFLICT DO NOTHING;
 
+-- Spread around Boston so a radius search has something to include and exclude:
+-- Cambridge 2.8mi out, Worcester 38.6, Providence 41.2, New York 186.1,
+-- Chicago 848.6, Los Angeles 2590.9. A 50-mile radius around Boston should
+-- return the first three of these plus Fall Open above.
+INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, started_at, completed_at, created_at, updated_at, city, latitude, longitude, locality, state_code) VALUES
+  ('b0000000-0000-4000-8000-000000000020', 'Cambridge Cup 2027',       'public', 'C2MB20', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '20 days', NULL, NULL, now() - interval '20 days', now(), 'Cambridge',   42.3736, -71.1097, 'Cambridge',   'MA'),
+  ('b0000000-0000-4000-8000-000000000021', 'Worcester Open 2027',      'public', 'W0RC21', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '21 days', NULL, NULL, now() - interval '21 days', now(), 'Worcester',   42.2626, -71.8023, 'Worcester',   'MA'),
+  ('b0000000-0000-4000-8000-000000000022', 'New York Invitational',    'public', 'N2YC22', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '22 days', NULL, NULL, now() - interval '22 days', now(), 'New York',    40.7128, -74.0060, 'New York',    'NY'),
+  ('b0000000-0000-4000-8000-000000000023', 'Chicago Challenge',        'public', 'C4HG23', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '23 days', NULL, NULL, now() - interval '23 days', now(), 'Chicago',     41.8781, -87.6298, 'Chicago',     'IL'),
+  ('b0000000-0000-4000-8000-000000000024', 'Los Angeles Open',         'public', 'L5AX24', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '24 days', NULL, NULL, now() - interval '24 days', now(), 'Los Angeles', 34.0522, -118.2437, 'Los Angeles', 'CA')
+ON CONFLICT DO NOTHING;
+
 -- Bare tournaments with no events or competitors, solely to push the unfiltered
 -- row count past the default page size (20) so list/search pagination has a
 -- second page to exercise. created_at is spaced one hour apart per row so
@@ -93,7 +105,12 @@ INSERT INTO tournament_users (user_id, tournament_id, role, created_at, updated_
   ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'referee', now(), now()),
   ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000003', 'admin',   now(), now()),
   ('a0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000003', 'referee', now(), now()),
-  ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-00000000001a', 'admin',   now(), now())
+  ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-00000000001a', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000020', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000021', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000022', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000023', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000024', 'admin',   now(), now())
 ON CONFLICT DO NOTHING;
 
 INSERT INTO events (id, tournament_id, name, status, start_time, started_at, completed_at, created_at, updated_at, weapon, age_category) VALUES

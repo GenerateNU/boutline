@@ -114,6 +114,10 @@ type TournamentListInput struct {
 	Visibility TournamentVisibility `query:"visibility" enum:"public,private" doc:"Filter by visibility; omit for all"`
 	Club       string               `query:"club" maxLength:"120" doc:"Only tournaments with a competitor whose primary or secondary club contains this text; omit to return every tournament"`
 	Mine       bool                 `query:"mine" doc:"Only tournaments the signed-in caller created or is staff in (admin or referee); requires a signed-in caller"`
+
+	State    string  `query:"state" pattern:"^([A-Za-z]{2})?$" doc:"Only tournaments whose picked location is in this USPS state; case-insensitive, since this travels in shareable links"`
+	Near     string  `query:"near" maxLength:"50" doc:"A point as \"latitude,longitude\" to measure a radius from; a tournament with no location is never nearby"`
+	RadiusMi float64 `query:"radius_mi" minimum:"1" maximum:"3000" doc:"Great-circle radius in miles around near; defaults to 100"`
 }
 
 type TournamentOutput struct {
