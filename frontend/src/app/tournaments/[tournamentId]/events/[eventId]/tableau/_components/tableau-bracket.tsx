@@ -6,6 +6,11 @@ import type { TableauRound } from "../../_types/tableau";
 import { BracketRound } from "./bracket-round";
 import { latestMatchingRoundId } from "./latest-matching-round";
 
+interface RoundHighlight {
+  roundId: string;
+  count: number;
+}
+
 // How long scrolling pauses before settling and snapping to the nearest round.
 const SCROLL_SETTLE_MS = 100;
 
@@ -13,6 +18,7 @@ interface TableauBracketProps {
   rounds: TableauRound[];
   focusedRoundId: string;
   onFocusedRoundChange: (roundId: string) => void;
+  highlight?: RoundHighlight;
   query: string;
   boutBasePath: string;
 }
@@ -23,6 +29,7 @@ function TableauBracket({
   rounds,
   focusedRoundId,
   onFocusedRoundChange,
+  highlight,
   query,
   boutBasePath,
 }: TableauBracketProps) {
@@ -86,12 +93,6 @@ function TableauBracket({
     }
     if (focusFromSwipe.current) {
       focusFromSwipe.current = false;
-      return;
-    }
-    // With every round already on screen (laptops) there's no column to bring in, and
-    // scrolling the page alone just jolts it up and down.
-    const scroller = scrollerRef.current;
-    if (!scroller || scroller.scrollWidth <= scroller.clientWidth) {
       return;
     }
     const column = columnRefs.current[focusedRoundId];
@@ -185,6 +186,9 @@ function TableauBracket({
             round={round}
             isFirst={roundIndex === 0}
             isLast={roundIndex === rounds.length - 1}
+            highlightKey={
+              highlight?.roundId === round.id ? highlight.count : undefined
+            }
             query={query}
             boutBasePath={boutBasePath}
           />
@@ -195,3 +199,4 @@ function TableauBracket({
 }
 
 export { TableauBracket };
+export type { RoundHighlight };

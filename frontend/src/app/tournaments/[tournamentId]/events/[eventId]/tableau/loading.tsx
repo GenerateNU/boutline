@@ -26,7 +26,7 @@ export default function TableauTabLoading() {
           variant="outline"
           size="icon"
           disabled
-          className="size-11.5 rounded-[12px] border-outline text-neutral-secondary hover:bg-muted"
+          className="size-11.5 rounded-[12px] border-outline text-neutral-secondary hover:bg-muted [&_svg]:size-6"
           aria-label="Show as list"
         >
           <ListOutlined />

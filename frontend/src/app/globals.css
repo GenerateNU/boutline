@@ -94,6 +94,7 @@
   --animate-shimmer: shimmer 1.5s ease-in-out infinite;
   --animate-tab-in: tab-in 300ms ease-in-out backwards;
   --animate-tab-row-in: tab-row-in 250ms ease-in-out;
+  --animate-highlight: highlight 1.5s ease-in-out;
 
   /* `scale` and `translate` are their own properties, so these don't clobber
      Tailwind's -translate-*-1/2 centring the way a `transform` keyframe would. */
@@ -167,6 +168,17 @@
     }
     to {
       clip-path: inset(0 0 -1rem 0);
+    }
+  }
+  /* Holds long enough to still show once a smooth scroll to the element has landed. */
+  @keyframes highlight {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    20%,
+    60% {
+      opacity: 1;
     }
   }
   @keyframes shimmer {

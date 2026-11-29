@@ -34,7 +34,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
   the bracket and its skeleton run off the screen edge past the page margin, and
   the bracket still snaps its columns to the margin (`scroll-px`). The round
   buttons stick to the top of the screen with no background, and picking a round
-  scrolls the page only when that round's first bout is out of view.
+  scrolls the page only when that round's first bout is out of view, then
+  highlights its column once.
 
 ## Navigation
 
@@ -118,6 +119,15 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - Transitions and keyframes ease in-out.
 - Every animation is off under reduced motion (`motion-safe:` or a
   `prefers-reduced-motion` override), and the screen still makes sense without it.
+  A fade that shows a state change, such as an icon swap, stays and loses only its
+  movement or resize.
+- A control that changes its icon (pin, clear search, list or bracket, edit or done)
+  swaps it through `IconSwap`: the old icon fades, blurs and shrinks out in 100ms
+  while the new one fades, sharpens and grows in over 150ms, in the same spot. A
+  glyph whose weight sits off its box's centre is nudged a pixel to look centred.
+- Content a control jumps to is highlighted once (`animate-highlight`): a
+  `blue-light/60` backdrop fades in, holds until the scroll has landed and fades out
+  over 1.5s. It is a fade, so it stays under reduced motion.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
   loaded.

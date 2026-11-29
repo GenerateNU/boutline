@@ -1,7 +1,9 @@
 import { cn } from "cn";
+import PushPin from "@mui/icons-material/PushPin";
 import PushPinOutlined from "@mui/icons-material/PushPinOutlined";
 
 import { Button } from "@/components/primitives/button";
+import { IconSwap } from "@/components/primitives/icon-swap";
 
 const VARIANTS = {
   outline: {
@@ -53,7 +55,10 @@ function PinButton({
       )}
       {...props}
     >
-      {children ?? <PushPinOutlined aria-hidden />}
+      {/* Material marks a pin as set with its filled glyph rather than by filling the outline. */}
+      {children ?? (
+        <IconSwap active={!!active} icon={<PushPinOutlined aria-hidden />} activeIcon={<PushPin aria-hidden />} />
+      )}
     </Button>
   );
 }
