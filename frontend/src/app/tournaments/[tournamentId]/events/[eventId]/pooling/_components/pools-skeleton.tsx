@@ -9,7 +9,7 @@ import { VIEW_ITEM_CLASS } from "./pool-card";
 import { PoolSearch } from "./pool-search";
 import { PoolTableSkeleton } from "./pool-table-skeleton";
 
-const CARD_COUNT = 3;
+const CARDS = Array.from({ length: 3 }, (_, index) => index);
 const NO_OPTIONS = { fencers: [], clubs: [], poolNumbers: [] };
 
 function ignoreChange() {}
@@ -25,7 +25,7 @@ export function PoolsSkeleton() {
         <Skeleton className="size-11.5 rounded-[12px]" />
       </div>
       <ul aria-hidden className="flex flex-col gap-6 lg:grid lg:grid-cols-3">
-        {Array.from({ length: CARD_COUNT }, (_, index) => (
+        {CARDS.map((index) => (
           <li
             key={index}
             className="flex flex-col gap-4 rounded-[12px] border border-outline bg-card p-4 shadow-sm"

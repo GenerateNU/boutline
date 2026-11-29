@@ -2,12 +2,13 @@
 
 import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
-import { useRef, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 
 import { Dropdown, DropdownOption, DropdownSection } from "@/components/primitives/dropdown";
 import { SearchBar } from "@/components/primitives/search-bar";
 
 import { poolSearchSuggestions } from "../_services/pool-search-suggestions";
+import { Suggestion } from "@/components/primitives/filter-search-field";
 import type { PoolFilterOptions } from "../_types/pool-filters";
 
 interface PoolSearchProps {
@@ -15,6 +16,25 @@ interface PoolSearchProps {
   onChange: (value: string) => void;
   options: PoolFilterOptions;
   disabled?: boolean;
+}
+
+interface SuggestionGroupProps {
+  title: string;
+  icon: ReactNode;
+  suggestions: Suggestion[];
+  onPick: (suggestion: string) => void;
+}
+
+function SuggestionGroup({ title, icon, suggestions, onPick }: SuggestionGroupProps) {
+  return (
+    <DropdownSection title={title} icon={icon}>
+      {suggestions.map((suggestion) => (
+        <DropdownOption key={suggestion.value} onClick={() => onPick(suggestion.value)}>
+          {suggestion.label}
+        </DropdownOption>
+      ))}
+    </DropdownSection>
+  );
 }
 
 export function PoolSearch({ value, onChange, options, disabled }: PoolSearchProps) {
@@ -58,13 +78,13 @@ export function PoolSearch({ value, onChange, options, disabled }: PoolSearchPro
       {groups.length > 0 && (
         <Dropdown>
           {groups.map(({ title, icon, suggestions }) => (
-            <DropdownSection key={title} title={title} icon={icon}>
-              {suggestions.map((suggestion) => (
-                <DropdownOption key={suggestion.value} onClick={() => pick(suggestion.value)}>
-                  {suggestion.label}
-                </DropdownOption>
-              ))}
-            </DropdownSection>
+            <SuggestionGroup
+              key={title}
+              title={title}
+              icon={icon}
+              suggestions={suggestions}
+              onPick={pick}
+            />
           ))}
         </Dropdown>
       )}

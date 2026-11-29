@@ -1,6 +1,6 @@
 import { cn } from "cn";
 
-import type { PoolTableCell, PoolTableData } from "@/features/pool/types/pool-table";
+import { PoolTableCell, PoolTableData, PoolTableRow } from "@/features/pool/types/pool-table";
 
 interface PoolTableProps {
   caption: string;
@@ -21,6 +21,58 @@ function cellColor(cell: PoolTableCell): string {
     return "bg-green-light text-green-dark";
   }
   return cell.result === "D" ? "bg-red-light text-red-dark" : "bg-surface";
+}
+
+interface PoolTableBodyRowProps {
+  row: PoolTableRow;
+  rows: PoolTableRow[];
+  scrolls: boolean;
+  nameCell: string;
+  selectedBoutId: string | null;
+  onSelectBout?: (boutId: string) => void;
+}
+
+function PoolTableBodyRow({ row, rows, scrolls, nameCell, selectedBoutId, onSelectBout }: PoolTableBodyRowProps) {
+  return (
+    <tr>
+      <th scope="row" className={nameCell}>
+        <span className="block w-25 truncate text-sm uppercase">{row.name}</span>
+        <span className="block w-25 truncate text-xs text-neutral-secondary">{row.team}</span>
+      </th>
+      {row.cells.map((cell, column) => {
+        const boutId = cell.kind === "bout" ? cell.boutId : null;
+        const selected = boutId !== null && boutId === selectedBoutId;
+        const boxClass = cn(
+          "flex h-9 items-center justify-center rounded-[4px] text-sm",
+          scrolls ? "w-10" : "w-full",
+          cellColor(cell),
+        );
+
+        return (
+          <td key={column} className="p-0">
+            {onSelectBout && boutId !== null ? (
+              <button
+                type="button"
+                aria-pressed={selected}
+                // The bouts table is square, so column i is row i's fencer.
+                aria-label={`${row.name} vs ${rows[column].name}`}
+                onClick={() => onSelectBout(boutId)}
+                className={cn(
+                  boxClass,
+                  "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  selected && "ring-2 ring-blue ring-inset",
+                )}
+              >
+                {cell.kind === "bout" ? cell.label : null}
+              </button>
+            ) : (
+              <div className={boxClass}>{cell.kind === "bout" ? cell.label : null}</div>
+            )}
+          </td>
+        );
+      })}
+    </tr>
+  );
 }
 
 export function PoolTable({ caption, data, selectedBoutId = null, onSelectBout }: PoolTableProps) {
@@ -52,44 +104,15 @@ export function PoolTable({ caption, data, selectedBoutId = null, onSelectBout }
       </thead>
       <tbody>
         {data.rows.map((row) => (
-          <tr key={row.name}>
-            <th scope="row" className={nameCell}>
-              <span className="block w-25 truncate text-sm uppercase">{row.name}</span>
-              <span className="block w-25 truncate text-xs text-neutral-secondary">{row.team}</span>
-            </th>
-            {row.cells.map((cell, column) => {
-              const boutId = cell.kind === "bout" ? cell.boutId : null;
-              const selected = boutId !== null && boutId === selectedBoutId;
-              const boxClass = cn(
-                "flex h-9 items-center justify-center rounded-[4px] text-sm",
-                scrolls ? "w-10" : "w-full",
-                cellColor(cell),
-              );
-
-              return (
-                <td key={data.headers[column]} className="p-0">
-                  {onSelectBout && boutId !== null ? (
-                    <button
-                      type="button"
-                      aria-pressed={selected}
-                      // The bouts table is square, so column i is row i's fencer.
-                      aria-label={`${row.name} vs ${data.rows[column].name}`}
-                      onClick={() => onSelectBout(boutId)}
-                      className={cn(
-                        boxClass,
-                        "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                        selected && "ring-2 ring-blue ring-inset",
-                      )}
-                    >
-                      {cell.kind === "bout" ? cell.label : null}
-                    </button>
-                  ) : (
-                    <div className={boxClass}>{cell.kind === "bout" ? cell.label : null}</div>
-                  )}
-                </td>
-              );
-            })}
-          </tr>
+          <PoolTableBodyRow
+            key={row.name}
+            row={row}
+            rows={data.rows}
+            scrolls={scrolls}
+            nameCell={nameCell}
+            selectedBoutId={selectedBoutId}
+            onSelectBout={onSelectBout}
+          />
         ))}
       </tbody>
     </table>

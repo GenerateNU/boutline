@@ -15,6 +15,27 @@ const eslintConfig = defineConfig([
         "error",
         { allowInterfaces: "with-single-extends" },
       ],
+      "no-restricted-syntax": [
+        "error",
+        // An array rendered as JSX children is declared as a const first, not built inline:
+        // [4, 2, 1], Array.from({ length }), Array(n), directly or one or two calls down a
+        // `.map(...)` chain. Array.from(iterable) copies data that already exists, so it passes.
+        ...[
+          "",
+          "CallExpression > MemberExpression.callee > ",
+          "CallExpression > MemberExpression.callee > CallExpression.object > MemberExpression.callee > ",
+        ].map((chain) => ({
+          selector: `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > ${chain}:matches(ArrayExpression, CallExpression[callee.object.name='Array'][arguments.0.type='ObjectExpression'], :matches(CallExpression, NewExpression)[callee.name='Array'])${chain && ".object"}`,
+          message:
+            "Declare this array as a const outside the return block and render from that const.",
+        })),
+        {
+          selector:
+            "JSXExpressionContainer > CallExpression[callee.property.name='map'] JSXExpressionContainer > CallExpression[callee.property.name='map']",
+          message:
+            "Render the inner list from a helper component in the same file instead of nesting maps.",
+        },
+      ],
     },
   },
   // Override default ignores of eslint-config-next.

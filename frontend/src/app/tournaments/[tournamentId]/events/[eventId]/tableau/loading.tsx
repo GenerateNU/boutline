@@ -11,6 +11,22 @@ const BRACKET_COLUMNS = [4, 2, 1].map((bouts) =>
   Array.from({ length: bouts }, (_, index) => index),
 );
 
+interface BracketColumnSkeletonProps {
+  slots: number[];
+}
+
+function BracketColumnSkeleton({ slots }: BracketColumnSkeletonProps) {
+  return (
+    <ul className="flex w-63.5 shrink-0 flex-col">
+      {slots.map((index) => (
+        <li key={index} className="flex min-h-35 flex-1 items-center">
+          <Skeleton className="h-26.5 w-full rounded-lg" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function TableauTabLoading() {
   return (
     <div className="flex flex-col">
@@ -47,13 +63,7 @@ export default function TableauTabLoading() {
       {/* Runs off the screen edge like the bracket. */}
       <div aria-hidden className="-mx-4 flex gap-11.5 overflow-hidden px-4 pt-6 pb-6 lg:-mx-10 lg:px-10">
         {BRACKET_COLUMNS.map((slots, columnIndex) => (
-          <ul key={columnIndex} className="flex w-63.5 shrink-0 flex-col">
-            {slots.map((index) => (
-              <li key={index} className="flex min-h-35 flex-1 items-center">
-                <Skeleton className="h-26.5 w-full rounded-lg" />
-              </li>
-            ))}
-          </ul>
+          <BracketColumnSkeleton key={columnIndex} slots={slots} />
         ))}
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/primitives/skeleton";
 
-const CARD_COUNT = 3;
+const EVENT_CARDS = Array.from({ length: 3 }, (_, index) => index);
 
 // A placeholder shaped like a list of event cards until a ticket defines what this tab shows.
 export default function EventsTab() {
@@ -8,7 +8,7 @@ export default function EventsTab() {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-neutral-secondary">Event management is coming soon.</p>
       <ul aria-hidden className="flex flex-col gap-5">
-        {Array.from({ length: CARD_COUNT }, (_, index) => (
+        {EVENT_CARDS.map((index) => (
           <li
             key={index}
             className="flex flex-col gap-3 rounded-[12px] border border-outline bg-card p-4 shadow-sm"
