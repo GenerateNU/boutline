@@ -48,6 +48,18 @@ export default async function EventsTab({
   const canEdit = role === "admin";
   const editing = canEdit && readStringParam(query, "edit") === "1";
 
+  // Toggling edit mode keeps the search and filters; only `edit` changes.
+  const toggleParams = new URLSearchParams(
+    Object.entries(query).flatMap(([key, value]) =>
+      key === "edit" || value === undefined ? [] : [value].flat().map((v) => [key, v]),
+    ),
+  );
+  if (!editing) {
+    toggleParams.set("edit", "1");
+  }
+  const toggleQuery = toggleParams.toString();
+  const toggleHref = toggleQuery ? `${basePath}?${toggleQuery}` : basePath;
+
   const shownEvents = searchEvents(
     events.filter(
       (event) =>
@@ -72,7 +84,7 @@ export default async function EventsTab({
 
       {canEdit ? (
         <Button asChild variant="outline" size="sm" className="self-start">
-          <Link href={editing ? basePath : `${basePath}?edit=1`}>
+          <Link href={toggleHref}>
             {editing ? "Exit Edit Mode" : "Edit Mode"}
           </Link>
         </Button>
