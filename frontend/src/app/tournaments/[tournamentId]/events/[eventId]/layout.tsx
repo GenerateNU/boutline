@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
-import { Text } from "@/components/primitives/text";
 import { getEvent } from "@/features/event/services/getEvent";
 import { getTournament } from "@/features/tournament/services/getTournament";
 
+import { EventTabBody } from "../_components/event-tab-body";
 import { EventTabNav } from "../_components/event-tab-nav";
-import { EventTabBody } from "./_components/event-tab-body";
+import { EventTitle } from "../_components/event-title";
 
 export default async function EventLayout({
   children,
@@ -33,9 +33,7 @@ export default async function EventLayout({
             <BackButton href={`/tournaments/${tournamentId}`} className="self-start">
               {tournament.name}
             </BackButton>
-            <Text as="h1" variant="heading" className="truncate font-manrope">
-              {event.name}
-            </Text>
+            <EventTitle name={event.name} />
           </div>
         </TabPageOnly>
         {children}

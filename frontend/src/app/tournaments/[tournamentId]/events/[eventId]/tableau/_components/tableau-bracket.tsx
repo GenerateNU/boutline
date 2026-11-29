@@ -168,12 +168,12 @@ function TableauBracket({
   }
 
   return (
-    // Scrolls sideways only; the page scrolls it vertically. -mx-4 runs it to the screen
-    // edges, and scroll-px-4 snaps columns to the page gutter rather than the edge.
+    // Scrolls sideways only; the page scrolls it vertically. The negative margin runs it to
+    // the screen edges, and scroll-px snaps columns to the page gutter rather than the edge.
     <div
       ref={scrollerRef}
       onScroll={handleScroll}
-      className="-mx-4 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pt-6 pb-6"
+      className="-mx-4 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pt-6 pb-6 lg:-mx-10 lg:scroll-px-10 lg:px-10"
     >
       <div className="flex w-max gap-11.5">
         {rounds.map((round, roundIndex) => (
@@ -183,6 +183,7 @@ function TableauBracket({
               columnRefs.current[round.id] = element;
             }}
             round={round}
+            isFirst={roundIndex === 0}
             isLast={roundIndex === rounds.length - 1}
             query={query}
             boutBasePath={boutBasePath}

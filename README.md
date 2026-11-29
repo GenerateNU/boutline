@@ -1,7 +1,8 @@
 # boutline
 
 Monorepo: `frontend/` is Next.js 16 + React 19 + Tailwind 4, `backend/` is a Go +
-Fiber API with Postgres, `docs/` holds design specs.
+Fiber API with Postgres. `docs/BOUTLINE.md` describes the product and
+`docs/DESIGN.md` its design practices.
 
 - [Prerequisites](#prerequisites)
 - [Setup](#setup)
@@ -194,6 +195,7 @@ erDiagram
       text secondary_club
       text member_number
       uuid athlete_id FK
+      timestamptz checked_in_at
     }
     competitors }o--o| athletes : fk_competitors_athlete
     competitors }o--o| events : fk_competitors_event

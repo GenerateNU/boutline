@@ -22,9 +22,10 @@ const backgrounds: Record<
 
 interface BackgroundProps {
   version: BackgroundVersion;
+  className?: string;
 }
 
-function Background({ version }: BackgroundProps) {
+function Background({ version, className }: BackgroundProps) {
   const { size, frame, pattern } = backgrounds[version];
   // Hidden until the pattern has loaded, then faded in from the top-left corner.
   const [loaded, setLoaded] = useState(false);
@@ -39,7 +40,7 @@ function Background({ version }: BackgroundProps) {
         loaded ? "motion-safe:animate-reveal-from-top-left" : "opacity-0",
       )}
     >
-      <div className={`absolute top-0 left-1/2 -translate-x-1/2 ${frame}`}>
+      <div className={cn("absolute top-0 left-1/2 -translate-x-1/2", frame, className)}>
         <Image
           src={`/brand/backgrounds/bg-${version}.svg`}
           alt=""
