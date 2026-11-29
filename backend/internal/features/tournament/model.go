@@ -56,13 +56,13 @@ type Tournament struct {
 	CreatedBy  uuid.UUID            `gorm:"type:uuid;not null;index"`
 	City       *string              `gorm:"type:text"`
 	Venue      *string              `gorm:"type:text"`
-	// Where the tournament actually is, from the location picker. city and venue
-	// are admin-supplied display text and may deliberately disagree with
-	// locality — an address in Roxbury Crossing labelled "Boston".
+	
+	// These four from the Geoapify picker, may disagree with user-supplied City/Venue (above)
 	Latitude             *float64                        `gorm:"type:double precision;index:idx_tournaments_latitude_longitude,priority:1;check:chk_tournaments_coordinates_paired,(latitude IS NULL) = (longitude IS NULL)"`
 	Longitude            *float64                        `gorm:"type:double precision;index:idx_tournaments_latitude_longitude,priority:2"`
 	Locality             *string                         `gorm:"type:text"`
 	StateCode            *string                         `gorm:"type:text;index"`
+	
 	SanctioningAuthority *TournamentSanctioningAuthority `gorm:"type:text;check:chk_tournaments_sanctioning_authority,sanctioning_authority IN ('askfred','usa_fencing','fie','other')"`
 	StartTime            *time.Time
 	StartedAt            *time.Time

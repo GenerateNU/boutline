@@ -410,8 +410,6 @@ func nearFilterFrom(input *TournamentListInput) (*NearFilter, error) {
 	}, nil
 }
 
-// A single string rather than two float query params: Huma forbids pointer
-// query params, and a plain float64 cannot tell "not given" from a legitimate 0.
 func parseLatLon(raw string) (float64, float64, error) {
 	malformed := errs.Public(`near must be "latitude,longitude"`, errs.ErrInvalidInput)
 
@@ -433,8 +431,6 @@ func parseLatLon(raw string) (float64, float64, error) {
 	return parsedLat, parsedLon, nil
 }
 
-// The database enforces this too, but a half-set point should read as a 400
-// rather than surface as a constraint violation.
 func requirePairedCoordinates(latitude, longitude *float64) error {
 	if (latitude == nil) != (longitude == nil) {
 		return errs.Public("latitude and longitude must be given together", errs.ErrInvalidInput)

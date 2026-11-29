@@ -13,9 +13,8 @@ import (
 	"gorm.io/gorm"
 )
 
-// Great-circle distance in miles between the row's (latitude, longitude) and a
-// bound point, as (lat, lon). 7917.5117 is the Earth's mean diameter in miles,
-// because 2*R*asin(sqrt(...)) collapses to D*asin(sqrt(...)).
+// Great-circle distance in miles between given lat/lon and the row's lat/lon. 
+// 7917.5117 is the Earth's mean diameter in miles
 const haversineMilesSQL = `(7917.5117 * asin(sqrt(
 	power(sin(radians(latitude - ?) / 2), 2) +
 	cos(radians(?)) * cos(radians(latitude)) * power(sin(radians(longitude - ?) / 2), 2)
@@ -65,8 +64,6 @@ func (e TournamentUpdate) columns() map[string]any {
 	if e.Venue != nil {
 		columns["venue"] = nullIfEmpty(*e.Venue)
 	}
-	// Written as a pair, because a half-set point violates
-	// chk_tournaments_coordinates_paired.
 	if e.Latitude != nil && e.Longitude != nil {
 		columns["latitude"] = *e.Latitude
 		columns["longitude"] = *e.Longitude
@@ -117,8 +114,7 @@ type TournamentListFilter struct {
 	Offset           int
 }
 
-// NearFilter is a radius around a point. The bounding box is computed by the
-// service and passed down, so this layer stays a query.
+// min/max lat/lon are bounding box values computed by the service
 type NearFilter struct {
 	Latitude  float64
 	Longitude float64
@@ -250,9 +246,7 @@ func (r *tournamentRepository) ListTournaments(ctx context.Context, filter Tourn
 		query = query.Where("state_code = ?", filter.StateCode)
 	}
 	if near := filter.Near; near != nil {
-		// The box is the indexable part; haversine then trims its corners down to
-		// a true circle. A row with no coordinates falls out of the BETWEEN, which
-		// is what "a tournament with no location is never nearby" means.
+		// index on bounding box, filter with haversine
 		query = query.
 			Where("latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?",
 				near.MinLat, near.MaxLat, near.MinLon, near.MaxLon).
