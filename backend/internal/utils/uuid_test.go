@@ -11,6 +11,38 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestParseOptionalUUID(t *testing.T) {
+	t.Parallel()
+
+	id := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+
+	tests := []struct {
+		name       string
+		raw        string
+		want       *uuid.UUID
+		wantStatus int // 0 means no error
+	}{
+		{name: "empty is unset", raw: ""},
+		{name: "a valid id parses", raw: id.String(), want: &id},
+		{name: "anything else is rejected", raw: "2", wantStatus: http.StatusBadRequest},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := ParseOptionalUUID(tt.raw, "pool")
+			if tt.wantStatus != 0 {
+				assert.Equal(t, tt.wantStatus, errs.StatusFor(err))
+				assert.Equal(t, "pool must be a valid uuid", errs.ClientMessage(err))
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestParseUUIDList(t *testing.T) {
 	t.Parallel()
 

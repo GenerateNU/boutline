@@ -79,3 +79,50 @@ func TestRequireRole(t *testing.T) {
 		assert.Equal(t, http.StatusInternalServerError, errs.StatusFor(err))
 	})
 }
+
+func TestHasRole(t *testing.T) {
+	t.Parallel()
+
+	tournamentID := uuid.New()
+	admin := uuid.New()
+	referee := uuid.New()
+	lookup := NewFakeMembershipLookup(
+		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: admin, Role: tournamentuser.TournamentUserRoleAdmin},
+		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: referee, Role: tournamentuser.TournamentUserRoleReferee},
+	)
+
+	tests := []struct {
+		name   string
+		caller *uuid.UUID
+		want   bool
+	}{
+		{name: "an admin is an admin", caller: &admin, want: true},
+		{name: "a referee isn't", caller: &referee, want: false},
+		{name: "nor is a signed-out caller", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			if tt.caller != nil {
+				ctx = session.WithUserID(ctx, *tt.caller)
+			}
+
+			got, err := tournamentuser.HasRole(ctx, lookup, tournamentID, tournamentuser.TournamentUserRoleAdmin)
+			assert.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+
+	t.Run("a failed lookup is an error, not a no", func(t *testing.T) {
+		t.Parallel()
+
+		broken := &FakeMembershipLookup{Err: errors.New("connection reset")}
+		ctx := session.WithUserID(t.Context(), admin)
+
+		_, err := tournamentuser.HasRole(ctx, broken, tournamentID, tournamentuser.TournamentUserRoleAdmin)
+		assert.Equal(t, http.StatusInternalServerError, errs.StatusFor(err))
+	})
+}
