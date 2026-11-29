@@ -20,7 +20,7 @@ import { readStringParam } from "@/lib/search-params";
 
 import { AdminEventCard } from "./_components/admin-event-card";
 
-// Only the total is needed, so ask for a single row.
+// Ask for a single row because only the total is needed.
 async function competitorCount(tournamentId: string, eventId: string) {
   const { total } = await getCompetitors(tournamentId, 1, 0, { eventId });
   return [eventId, total] as const;

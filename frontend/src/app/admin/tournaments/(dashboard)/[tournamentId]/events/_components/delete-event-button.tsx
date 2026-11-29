@@ -21,14 +21,12 @@ function DeleteEventButton({ eventName, deletable, onDelete }: DeleteEventButton
 
   // Touch screens have no hover, so a tap holds the hint open for a few seconds instead.
   function showHint(event: React.MouseEvent) {
-    // Radix closes a tooltip on click; preventing the default skips that.
     event.preventDefault();
     clearTimeout(hideHint.current);
     setHintOpen(true);
     hideHint.current = setTimeout(() => setHintOpen(false), HINT_MS);
   }
 
-  // aria-disabled rather than disabled, so the button still takes hover and taps for its hint.
   const button = (
     <Button
       type="button"
