@@ -11,6 +11,8 @@ interface ModalProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  // An illustration above the title; the header and description then center under it.
+  icon?: React.ReactNode;
   onCloseAutoFocus?: (event: Event) => void;
   className?: string;
   // Opens the modal when pressed; omit it when something else sets `open`.
@@ -23,6 +25,7 @@ function Modal({
   onOpenChange,
   title,
   description,
+  icon,
   onCloseAutoFocus,
   className,
   trigger,
@@ -42,12 +45,22 @@ function Modal({
             className,
           )}
         >
-          <div className="flex items-center justify-between">
+          <div
+            className={cn(
+              "flex items-center justify-between",
+              icon && "relative flex-col gap-4 pt-6",
+            )}
+          >
+            {icon}
             <Dialog.Title className="text-xl font-semibold text-obsidian">{title}</Dialog.Title>
-            <ModalClose />
+            <div className={cn(icon && "absolute top-0 right-0")}>
+              <ModalClose />
+            </div>
           </div>
           {description && (
-            <Dialog.Description className="-mt-1 text-sm text-neutral-secondary">
+            <Dialog.Description
+              className={cn("-mt-1 text-sm text-neutral-secondary", icon && "text-center")}
+            >
               {description}
             </Dialog.Description>
           )}

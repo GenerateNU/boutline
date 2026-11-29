@@ -83,6 +83,12 @@ export function scheduleForDay(
   return [...groups].map(([startTime, grouped]) => ({ startTime, events: grouped }));
 }
 
+// Every event whose name matches `search`, in schedule order.
+export function searchEvents(events: TournamentEvent[], search: string): TournamentEvent[] {
+  const needle = fold(search);
+  return events.filter((event) => fold(event.name).includes(needle)).sort(byStartThenName);
+}
+
 export function eventsWithStatus(
   events: TournamentEvent[],
   status: EventStatus,

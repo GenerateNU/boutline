@@ -596,8 +596,12 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
   pool (§10.3).
 - **Fencers:** the public Fencers tab's list (§4.3), plus Edit Mode for admins.
   Its "Add fencers" button is disabled until a ticket defines that flow.
-- **Events:** the tournament's events in start-time order, each a card with its
-  status and competitor count that opens the event dashboard.
+- **Events:** every event in the tournament in schedule order, searchable by name
+  and filtered with the public Events tab's sheet (§4.3) plus its date. Each card
+  shows the start time, competitor count and status, and links to the event dashboard
+  below, or to the public results once the event has ended. Admins get Edit Mode,
+  where each card offers delete after a confirmation; only upcoming events can be
+  deleted (§2.4).
 - **Settings** (Planned): a placeholder until a ticket defines what it shows.
 - **Event dashboard** (`/admin/tournaments/[id]/events/[eventId]`): nested under
   Events, it replaces the tournament's tabs with its own. The header shows the

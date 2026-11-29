@@ -79,6 +79,32 @@ describe("EventFilterSheet", () => {
     expect(screen.getByRole("combobox", { name: "Date" })).toHaveTextContent("Oct 5, 2026");
   });
 
+  it("shows the applied filters as chips at the top of the sheet", async () => {
+    currentParams = new URLSearchParams("weapon=foil&gender=female&date=2026-10-05");
+    await openSheet();
+
+    const chips = within(screen.getByRole("list", { name: "Selected filters" }));
+    expect(chips.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Weapon: Foil",
+      "Gender: Women's",
+      "Date: Oct 5",
+    ]);
+  });
+
+  it("clears a filter when its chip is removed, once Show Events applies it", async () => {
+    currentParams = new URLSearchParams("weapon=foil&gender=female");
+    await openSheet();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Weapon: Foil" }));
+
+    expect(screen.getByRole("radio", { name: "Foil" })).not.toBeChecked();
+    expect(replace).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
+
+    expect(replace).toHaveBeenLastCalledWith("/tournaments/t1/events?gender=female", { scroll: false });
+  });
+
   it("sets the picked date", async () => {
     currentParams = new URLSearchParams("date=2026-10-05");
     await openSheet();

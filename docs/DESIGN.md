@@ -170,7 +170,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
     years is slower than typing it.
 - **Modal:** a `rounded-3xl p-5` card with an `text-xl` title and close (X) header,
   a muted description, and a two-column `ModalFooter` (outline Cancel plus a filled
-  or `destructive` action).
+  or `destructive` action). A confirmation can pass an `icon` (a 72px tile
+  illustration from `public/icons/`, e.g. `delete-alert.svg`), which sits above
+  the title and centers the header and description, with the X in the top corner.
 - **Sheet:** the `rounded-t-3xl` bottom-anchored container with a `text-xl` title and
   close (X) header. From `lg` it opens as a centred `rounded-3xl` modal instead,
   popping in like `Modal`. The filter sheet and the create forms build on it.
