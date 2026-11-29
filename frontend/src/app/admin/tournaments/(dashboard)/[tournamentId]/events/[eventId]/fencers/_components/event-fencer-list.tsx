@@ -3,6 +3,7 @@
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import { useState } from "react";
 
+import { Text } from "@/components/primitives/text";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
 import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
 import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
@@ -44,9 +45,9 @@ function EventFencerList({ competitors, total, pageSize, query, editing }: Event
         ) : null}
       </ul>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <Text role="alert" className="text-destructive">
           {error}
-        </p>
+        </Text>
       )}
       <EditFencerDialog
         competitor={editingFencer}

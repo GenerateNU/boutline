@@ -84,6 +84,20 @@ describe("EditFencerDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("leaves the club fields out when only the name changes", async () => {
+    apiRequestMock.mockResolvedValue({});
+    renderDialog();
+    fireEvent.change(screen.getByLabelText(/^First name/), { target: { value: "Yanni" } });
+
+    await confirm();
+
+    expect(JSON.parse(apiRequestMock.mock.calls[0][1]!.body as string)).toEqual({
+      firstName: "Yanni",
+      lastName: "Wang",
+      rating: "A",
+    });
+  });
+
   it("checks the fencer in when marked present", async () => {
     apiRequestMock.mockResolvedValue({});
     renderDialog();

@@ -40,12 +40,15 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const { team, primaryClub, ...name } = fencerProfileBody({ firstName, lastName, club });
     startTransition(async () => {
       try {
         await apiRequest(`/competitors/${encodeURIComponent(competitor.id)}`, {
           method: "PATCH",
           body: JSON.stringify({
-            ...fencerProfileBody({ firstName, lastName, club }),
+            ...name,
+            // The form shows only `team`, so an untouched club leaves a different `primaryClub` alone.
+            ...(club !== competitor.team && { team, primaryClub }),
             rating,
             // Sent only on a change, since checking in again would move the check-in time.
             ...(checkedIn !== wasCheckedIn && { checkedIn: checkedIn === "true" }),

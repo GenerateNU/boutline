@@ -79,6 +79,9 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
   }
 
   function handleFile(file: File) {
+    if (pending) {
+      return;
+    }
     startTransition(async () => {
       try {
         const { added, skipped } = await importFencers(file, eventId);
@@ -99,17 +102,13 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
       onOpenChange={setOpen}
       title="Add Fencers"
       description="Enter a fencer in this event."
-      trigger={
-        <Button size="sm">
-          Add Fencers
-        </Button>
-      }
+      trigger={<Button size="sm">Add Fencers</Button>}
     >
       <form onSubmit={handleSubmit} className={EMD_FORM_FIELDS}>
         <ImportDropzone
           accept={CSV_ACCEPT}
           title="Already have fencer info?"
-          hint=".csv files only"
+          hint={pending ? "Importing…" : ".csv files only"}
           onFile={handleFile}
           onReject={(message) => toast({ description: message })}
           className="rounded-[20px] border-2 border-blue-light"

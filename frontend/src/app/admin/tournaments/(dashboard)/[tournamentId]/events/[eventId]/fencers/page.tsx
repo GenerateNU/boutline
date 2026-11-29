@@ -77,6 +77,8 @@ export default async function AdminEventFencersTab({
 
       {data.length > 0 ? (
         <EventFencerList
+          // A new list per filter, so a page still loading for the old filter can't be appended.
+          key={JSON.stringify(source)}
           competitors={data}
           total={total}
           pageSize={limit}

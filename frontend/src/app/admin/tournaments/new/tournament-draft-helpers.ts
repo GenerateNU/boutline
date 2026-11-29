@@ -1,3 +1,4 @@
+import { normalizeGender } from "@/features/competitor/lib/normalize-gender";
 import { CompetitorImportRow, ImportedCompetitor } from "@/types/competitor-import";
 
 import { EventDraft, FencerDraft, TournamentDraft } from "./_types/tournament-draft";
@@ -24,26 +25,10 @@ const BLANK_FENCER: ImportedCompetitor = {
   event: "",
 };
 
-// Spellings a registration export might use for each gender POST /competitors
-// accepts. A Map, so a cell like "constructor" can't reach Object.prototype.
-const GENDER_SPELLINGS = new Map([
-  ["f", "F"],
-  ["female", "F"],
-  ["w", "F"],
-  ["woman", "F"],
-  ["women", "F"],
-  ["m", "M"],
-  ["male", "M"],
-  ["man", "M"],
-  ["men", "M"],
-  ["o", "O"],
-  ["other", "O"],
-]);
-
 export function newFencerDraft(competitor: ImportedCompetitor = BLANK_FENCER): FencerDraft {
   // The parser keeps the file's gender as written. Anything unrecognized becomes
   // blank, so the card asks for it instead of keeping a value the API would reject.
-  const gender = GENDER_SPELLINGS.get(competitor.gender.trim().toLowerCase()) ?? "";
+  const gender = normalizeGender(competitor.gender);
   return { ...competitor, gender, id: draftId() };
 }
 

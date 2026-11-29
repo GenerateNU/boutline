@@ -1,8 +1,11 @@
-import { apiRequest } from "@/services/api-request";
+import { ApiError, apiRequest } from "@/services/api-request";
 
 import { importFencers } from "./import-fencers";
 
-jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("../../../../../../../../../services/api-request", () => ({
+  ...jest.requireActual("../../../../../../../../../services/api-request"),
+  apiRequest: jest.fn(),
+}));
 
 const apiRequestMock = jest.mocked(apiRequest);
 
@@ -16,7 +19,7 @@ Blob.prototype.text ??= function (this: Blob) {
 };
 
 const CSV = `First Name,Last Name,Club,Division,Birth Date,Gender,Rating
-Maria,Alvarez,Boston Fencing Club,New England,2011-03-14,F,C24
+Maria,Alvarez,Boston Fencing Club,New England,2011-03-14,Female,C24
 Lily,Chen,,New England,2012-07-02,F,
 Kate,Obrien,Cambridge,,2011-03-22,F,D`;
 
@@ -51,5 +54,12 @@ describe("importFencers", () => {
     apiRequestMock.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("division is invalid"));
 
     await expect(importFencers(csvFile(), "e1")).rejects.toThrow("Added 1 of 2 fencers, then: division is invalid");
+  });
+
+  it("skips fencers already in the event and keeps going", async () => {
+    apiRequestMock.mockRejectedValueOnce(new ApiError("already exists", 409)).mockResolvedValueOnce({});
+
+    await expect(importFencers(csvFile(), "e1")).resolves.toEqual({ added: 1, skipped: 2 });
+    expect(apiRequestMock).toHaveBeenCalledTimes(2);
   });
 });

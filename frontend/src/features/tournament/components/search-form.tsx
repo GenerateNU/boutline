@@ -4,7 +4,7 @@ import CancelOutlined from "@mui/icons-material/CancelOutlined";
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
@@ -71,6 +71,7 @@ function SearchForm({
   suggest,
 }: SearchFormProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { searchParams, setFilters, isPending } = useTournamentFilters();
   const [value, setValue] = useState(defaultValue);
   const [syncedDefaultValue, setSyncedDefaultValue] = useState(defaultValue);
@@ -116,6 +117,12 @@ function SearchForm({
   const pick = (source: SearchSuggestSource, name: string) => {
     cancelDebouncedNavigate();
     setSuggestionsOpen(false);
+    // On the same page, keep the other filters and only change the search.
+    if (source.href === pathname) {
+      setValue(name);
+      navigate(name);
+      return;
+    }
     router.push(`${source.href}?q=${encodeURIComponent(name)}`);
   };
 
