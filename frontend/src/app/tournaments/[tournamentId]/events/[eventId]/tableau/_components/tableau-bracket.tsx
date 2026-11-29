@@ -46,6 +46,9 @@ function TableauBracket({
   // True when the selected round changed because the user swiped there, so the
   // effect below shouldn't scroll again (it would jump back to the top).
   const focusFromSwipe = useRef(false);
+  // The query the search effect last scrolled for. A round change arriving with a new
+  // query came from the search, whose scroll to the match is the only one to run.
+  const scrolledQuery = useRef(query);
   const firstRoundId = rounds[0]?.id;
 
   // Scrolls the bracket so the column sits at the left gutter, and the page so the
@@ -95,17 +98,23 @@ function TableauBracket({
       focusFromSwipe.current = false;
       return;
     }
+    if (query !== scrolledQuery.current) {
+      return;
+    }
     const column = columnRefs.current[focusedRoundId];
     // The round's first (top) bout: a link, or a TBA placeholder.
     const firstBout = column?.querySelector<HTMLElement>("a, [role='group']");
     if (column && firstBout) {
       scrollToBout(column, firstBout);
     }
+    // Only a round change scrolls here; a query change alone is the search effect's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedRoundId, firstRoundId]);
 
   // On a new search, scroll to the first match in the latest round it appears in.
-  // Declared after the effect above so its scroll wins when both fire.
+  // Declared after the effect above, which steps aside when the round came with the search.
   useEffect(() => {
+    scrolledQuery.current = query;
     const roundId = latestMatchingRoundId(rounds, query);
     const column = roundId ? columnRefs.current[roundId] : null;
     const match = column?.querySelector<HTMLElement>("[data-matched]");

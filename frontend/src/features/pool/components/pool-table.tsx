@@ -26,13 +26,21 @@ function cellColor(cell: PoolTableCell): string {
 
 interface PoolTableBodyCellProps {
   cell: PoolTableCell;
-  matchup: string;
+  fencer: string;
+  opponent: PoolTableRow;
   scrolls: boolean;
   selectedBoutId: string | null;
   onSelectBout?: (boutId: string) => void;
 }
 
-function PoolTableBodyCell({ cell, matchup, scrolls, selectedBoutId, onSelectBout }: PoolTableBodyCellProps) {
+function PoolTableBodyCell({
+  cell,
+  fencer,
+  opponent,
+  scrolls,
+  selectedBoutId,
+  onSelectBout,
+}: PoolTableBodyCellProps) {
   const boutId = cell.kind === "bout" ? cell.boutId : null;
   const selected = boutId !== null && boutId === selectedBoutId;
   const label = cell.kind === "bout" ? cell.label : null;
@@ -51,7 +59,7 @@ function PoolTableBodyCell({ cell, matchup, scrolls, selectedBoutId, onSelectBou
           variant={null}
           size={null}
           aria-pressed={selected}
-          aria-label={matchup}
+          aria-label={`${fencer} vs ${opponent.name}`}
           onClick={() => onSelectBout(boutId)}
           className={cn(boxClass, "focus-visible:ring-inset", selected && "ring-2 ring-blue ring-inset")}
         >
@@ -84,8 +92,10 @@ function PoolTableBodyRow({ row, rows, scrolls, nameCell, selectedBoutId, onSele
         <PoolTableBodyCell
           key={column}
           cell={cell}
-          // The bouts table is square, so column i is row i's fencer.
-          matchup={`${row.name} vs ${rows[column].name}`}
+          fencer={row.name}
+          // The bouts table is square, so column i is row i's fencer. Only a clickable cell
+          // reads its name, so a read-only table needn't be square.
+          opponent={rows[column]}
           scrolls={scrolls}
           selectedBoutId={selectedBoutId}
           onSelectBout={onSelectBout}
