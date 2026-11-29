@@ -46,6 +46,25 @@ const eslintConfig = defineConfig([
       // Components are declared at the top level of a file, never inside another component.
       // Render functions passed as props (wrapMenuButton) stay allowed.
       "react/no-unstable-nested-components": ["error", { allowAsProps: true }],
+      "react/forbid-elements": [
+        "error",
+        {
+          forbid: [
+            {
+              element: "button",
+              message:
+                "use the Button primitive (variant={null} size={null} leaves the styling to you)",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // The primitives are where the raw elements get wrapped.
+  {
+    files: ["src/components/primitives/**"],
+    rules: {
+      "react/forbid-elements": "off",
     },
   },
   // Override default ignores of eslint-config-next.
