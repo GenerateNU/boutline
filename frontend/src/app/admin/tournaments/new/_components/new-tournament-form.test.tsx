@@ -155,6 +155,7 @@ describe("NewTournamentForm", () => {
     const bar = screen.getByRole("region", { name: "Selection" });
     expect(bar).toHaveTextContent("1 selected");
     fireEvent.click(within(bar).getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, I want to delete event" }));
 
     if (removed) {
       await waitFor(() => expect(storedDraft().events).toEqual([]));
@@ -173,10 +174,35 @@ describe("NewTournamentForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Mode" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Y14 Foil" }));
     fireEvent.click(within(screen.getByRole("region", { name: "Selection" })).getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, I want to delete event" }));
 
     await waitFor(() => expect(storedDraft().events).toEqual([]));
     expect(screen.getByRole("button", { name: "Add Events" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Edit Mode" })).toBeDisabled();
+  });
+
+  it.each([
+    { events: 1, title: "Are you sure you would like to delete event Y14 Foil?" },
+    { events: 2, title: "Are you sure you would like to delete events Y14 Foil, Y12 Epee?" },
+  ])("asks before removing $events selected event(s), and changing your mind keeps them", ({ events, title }) => {
+    mockApi(() => ({ status: 204, body: null }));
+    saveDraft([filledEvent(), filledEvent({ name: "Y12 Epee" })].slice(0, events));
+    render(<NewTournamentForm />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Mode" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Y14 Foil" }));
+    if (events === 2) {
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Y12 Epee" }));
+    }
+    fireEvent.click(within(screen.getByRole("region", { name: "Selection" })).getByRole("button", { name: "Remove" }));
+
+    expect(screen.getByRole("dialog", { name: title })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "No, I changed my mind" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(storedDraft().events).toHaveLength(events);
+    expect(requests()).toEqual([]);
+    expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent(`${events} selected`);
   });
 
   it("hides the selection bar once the selection is cleared or edit mode ends", () => {

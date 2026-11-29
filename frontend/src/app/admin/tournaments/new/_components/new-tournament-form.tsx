@@ -11,6 +11,7 @@ import { Button } from "@/components/primitives/button";
 import { Card, CardTitle } from "@/components/primitives/card";
 import { Checkbox } from "@/components/primitives/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
+import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { Text } from "@/components/primitives/text";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
@@ -91,6 +92,9 @@ function NewTournamentForm() {
   const [editing, setEditing] = useState(false);
   // Local ids of the events checked in edit mode.
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  // Captured when the confirmation opens, so its title doesn't change while it fades out.
+  const [removalTitles, setRemovalTitles] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const { tournamentSaving, savingEvents, removingEvents, errors, removeEventCard, saveUnsaved } = useDraftSaving({
@@ -108,14 +112,14 @@ function NewTournamentForm() {
   // this page, not before, so the emptied fields never flash blank and invalid on screen.
   const created = useRef(false);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // A cleanup, so it runs when the form unmounts: once the dashboard has replaced it.
+    return () => {
       if (created.current) {
         clear();
       }
-    },
-    [clear],
-  );
+    };
+  }, [clear]);
 
   // An event added and left without anything filled in (Add Events, then Back) is
   // dropped when this page shows, so it can't block Continue with "Finish Event 1".
@@ -152,10 +156,21 @@ function NewTournamentForm() {
     setSelected(new Set());
   }
 
+  function confirmRemove() {
+    setRemovalTitles(
+      listedEvents
+        .map((draftEvent, index) => ({ id: draftEvent.id, title: eventTitle(draftEvent, index) }))
+        .filter(({ id }) => selected.has(id))
+        .map(({ title }) => title),
+    );
+    setConfirmingRemove(true);
+  }
+
   // A removal that fails keeps its event, with the error under its card. Removing
   // every event also leaves edit mode, which has nothing left to edit.
   async function handleRemoveSelected() {
     const ids = [...selected];
+    setConfirmingRemove(false);
     setSelected(new Set());
     if (ids.length === listedEvents.length) {
       setEditing(false);
@@ -219,6 +234,7 @@ function NewTournamentForm() {
   }
 
   const submitMessage = saveFailed ? saveFailureMessage() : submitError;
+  const eventNoun = removalTitles.length === 1 ? "event" : "events";
 
   return (
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", editing && selected.size > 0 && "pb-36")}>
@@ -301,11 +317,27 @@ function NewTournamentForm() {
 
       {editing && selected.size > 0 ? (
         <SelectionBar count={selected.size} onClear={() => setSelected(new Set())}>
-          <Button type="button" variant="outline" disabled={isSaving} onClick={handleRemoveSelected}>
+          <Button type="button" variant="outline" disabled={isSaving} onClick={confirmRemove}>
             Remove
           </Button>
         </SelectionBar>
       ) : null}
+
+      <Modal
+        open={confirmingRemove}
+        onOpenChange={setConfirmingRemove}
+        title={`Are you sure you would like to delete ${eventNoun} ${removalTitles.join(", ")}?`}
+      >
+        {/* The labels are too long to sit side by side, so the buttons stack. */}
+        <ModalFooter className="grid-cols-1">
+          <Button type="button" variant="outline" onClick={() => setConfirmingRemove(false)}>
+            No, I changed my mind
+          </Button>
+          <Button type="button" variant="destructive" onClick={handleRemoveSelected}>
+            Yes, I want to delete {eventNoun}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </form>
   );
 }
