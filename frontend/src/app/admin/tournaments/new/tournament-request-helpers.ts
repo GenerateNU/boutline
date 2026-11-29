@@ -44,10 +44,16 @@ export function localStartTime(date: string, time: string) {
 export function tournamentRequest(draft: TournamentDraft): TournamentRequest {
   return {
     name: draft.name.trim(),
-    city: draft.location.trim(),
+    city: draft.city.trim(),
     venue: draft.venue.trim(),
     start_time: localStartTime(draft.date, draft.time),
     sanctioning_authority: AUTHORITY_VALUES[draft.authority],
+    // Coordinates are what make the tournament findable by distance; without a
+    // picked location it is listed but never nearby.
+    latitude: draft.location?.latitude,
+    longitude: draft.location?.longitude,
+    locality: draft.location?.locality || undefined,
+    state_code: draft.location?.state_code || undefined,
   };
 }
 

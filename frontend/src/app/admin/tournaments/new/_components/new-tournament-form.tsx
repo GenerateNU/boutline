@@ -16,12 +16,13 @@ import { Text } from "@/components/primitives/text";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
 import { useTournamentDraft } from "../_hooks/use-tournament-draft";
+import { DraftLocation } from "../_types/tournament-draft";
 import {
   eventTitle,
   isBlankEvent,
   missingEventFields,
   missingTournamentFields,
-  RequiredTournamentField,
+  TournamentTextField,
 } from "../tournament-draft-helpers";
 import { SelectionBar } from "./selection-bar";
 import { TournamentFields } from "./tournament-fields";
@@ -79,6 +80,7 @@ function NewTournamentForm() {
   const {
     draft,
     setField,
+    setLocation,
     setTournamentId,
     setTournamentSaved,
     addEvent,
@@ -128,8 +130,15 @@ function NewTournamentForm() {
   }, [removeBlankEvents]);
 
   // A tournament already sent by an earlier, partly failed Continue is sent again once edited.
-  function handleField(field: RequiredTournamentField, value: string) {
+  function handleField(field: TournamentTextField, value: string) {
     setField(field, value);
+    if (draft.saved) {
+      setTournamentSaved(false);
+    }
+  }
+
+  function handleLocation(location: DraftLocation | null) {
+    setLocation(location);
     if (draft.saved) {
       setTournamentSaved(false);
     }
@@ -239,7 +248,7 @@ function NewTournamentForm() {
   return (
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", editing && selected.size > 0 && "pb-36")}>
       <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-6">
-        <TournamentFields draft={draft} onField={handleField} attempted={attempted} />
+        <TournamentFields draft={draft} onField={handleField} onLocation={handleLocation} attempted={attempted} />
 
         <Collapsible defaultOpen>
           <div className="relative flex items-center justify-between">

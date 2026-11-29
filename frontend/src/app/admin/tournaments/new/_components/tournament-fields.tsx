@@ -6,20 +6,28 @@ import { DateField } from "@/components/primitives/date-field";
 import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
 import { TimeField } from "@/components/primitives/time-field";
+import { LocationField } from "@/features/location/components/location-field";
+import { useLocationSearch } from "@/features/location/hooks/use-location-search";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
 
-import { TournamentDraft } from "../_types/tournament-draft";
-import { missingTournamentFields, RequiredTournamentField } from "../tournament-draft-helpers";
+import { DraftLocation, TournamentDraft } from "../_types/tournament-draft";
+import {
+  missingTournamentFields,
+  RequiredTournamentField,
+  TournamentTextField,
+} from "../tournament-draft-helpers";
 import { AUTHORITIES } from "../tournament-request-helpers";
 
 interface TournamentFieldsProps {
   draft: TournamentDraft;
-  onField: (field: RequiredTournamentField, value: string) => void;
+  onField: (field: TournamentTextField, value: string) => void;
+  onLocation: (location: DraftLocation | null) => void;
   // True once Continue has failed, so empty fields stay marked from then on.
   attempted: boolean;
 }
 
-function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) {
+function TournamentFields({ draft, onField, onLocation, attempted }: TournamentFieldsProps) {
+  const location = useLocationSearch();
   // Recomputed from the draft, so a field turns back to normal once it's filled.
   const invalid = new Set<RequiredTournamentField>(attempted ? missingTournamentFields(draft) : []);
   const errorId = useId();
@@ -39,12 +47,40 @@ function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) 
         onChange={(change) => onField("name", change.target.value)}
         required
       />
+      <div {...invalidProps("location")}>
+        <LocationField
+          label="Location"
+          query={location.query}
+          suggestions={location.suggestions}
+          failed={location.failed}
+          loading={location.loading}
+          selected={draft.location?.label ?? ""}
+          onChange={location.change}
+          onPick={(id) => {
+            const picked = location.pick(id);
+            if (picked) {
+              onLocation({
+                label: picked.label,
+                locality: picked.locality,
+                state_code: picked.state_code,
+                latitude: picked.latitude,
+                longitude: picked.longitude,
+              });
+            }
+          }}
+        />
+        {draft.location && (
+          <p className="text-xs font-medium text-neutral-secondary">{draft.location.label}</p>
+        )}
+      </div>
+      {/* The organiser's own label, pre-filled from the picked address and
+          editable: an address in Roxbury Crossing may be called "Boston". */}
       <TextField
-        label="Location"
-        placeholder="ex. Boston, MA"
-        value={draft.location}
-        {...invalidProps("location")}
-        onChange={(change) => onField("location", change.target.value)}
+        label="City"
+        placeholder="Boston"
+        value={draft.city}
+        {...invalidProps("city")}
+        onChange={(change) => onField("city", change.target.value)}
         required
       />
       <TextField

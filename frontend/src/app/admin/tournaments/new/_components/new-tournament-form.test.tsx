@@ -7,7 +7,7 @@ import { NewTournamentForm } from "./new-tournament-form";
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-const DRAFT_KEY = "account:tournament-creation-draft";
+const DRAFT_KEY = "account:tournament-creation-draft-v2";
 
 const FILLED_EVENT = {
   name: "Y14 Foil",
@@ -23,7 +23,14 @@ const FILLED_EVENT = {
 const FILLED_TOURNAMENT: TournamentDraft = {
   ...EMPTY_TOURNAMENT_DRAFT,
   name: "Northeastern Open",
-  location: "Boston, MA",
+  location: {
+    label: "Boston, MA, United States of America",
+    locality: "Boston",
+    state_code: "MA",
+    latitude: 42.3601,
+    longitude: -71.0589,
+  },
+  city: "Boston",
   venue: "Cabot Center",
   date: "2026-11-20",
   time: "08:00",
@@ -80,6 +87,33 @@ function storedDraft(): TournamentDraft {
 
 function continueButton() {
   return screen.getByRole("button", { name: "Continue" });
+}
+
+// Stands in for the locations proxy, so the LocationField has a Boston suggestion to pick.
+function mockLocationSearch() {
+  mockApi((call) =>
+    call.path.startsWith("/api/v1/locations")
+      ? {
+          status: 200,
+          body: {
+            data: [
+              {
+                id: "loc-1",
+                label: "Boston, MA, United States of America",
+                locality: "Boston",
+                state_code: "MA",
+                state: "Massachusetts",
+                country_code: "us",
+                latitude: 42.3601,
+                longitude: -71.0589,
+                result_type: "city",
+              },
+            ],
+            limit: 6,
+          },
+        }
+      : undefined,
+  );
 }
 
 describe("NewTournamentForm", () => {
@@ -139,6 +173,24 @@ describe("NewTournamentForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Exit Edit Mode" }));
     expect(screen.queryByRole("link", { name: "Edit Y14 Foil" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { startingCity: "", wantCity: "Boston" },
+    { startingCity: "Roxbury", wantCity: "Roxbury" },
+  ])("prefills city from a picked location only while city is blank (starting: $startingCity)", async ({ startingCity, wantCity }) => {
+    mockLocationSearch();
+    render(<NewTournamentForm />);
+    if (startingCity) {
+      fireEvent.change(screen.getByRole("textbox", { name: "City" }), { target: { value: startingCity } });
+    }
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Location" }), { target: { value: "boston" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Boston, MA, United States of America" }, { timeout: 1000 }),
+    );
+
+    expect(screen.getByRole("textbox", { name: "City" })).toHaveValue(wantCity);
   });
 
   it.each([
@@ -258,6 +310,16 @@ describe("NewTournamentForm", () => {
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
     expect(requests()).toEqual(["POST /api/v1/tournaments", "POST /api/v1/events"]);
+    expect(apiCalls[0].body).toMatchObject({
+      name: "Northeastern Open",
+      city: "Boston",
+      venue: "Cabot Center",
+      sanctioning_authority: "usa_fencing",
+      latitude: FILLED_TOURNAMENT.location!.latitude,
+      longitude: FILLED_TOURNAMENT.location!.longitude,
+      locality: FILLED_TOURNAMENT.location!.locality,
+      state_code: FILLED_TOURNAMENT.location!.state_code,
+    });
     expect(apiCalls[1].body).toMatchObject({ tournament_id: "id-1", weapon: "foil", gender: "female" });
     // Still filled in while the dashboard loads, so nothing flashes blank.
     expect(screen.getByRole("textbox", { name: "Name of Tournament" })).toHaveValue("Northeastern Open");
@@ -319,6 +381,23 @@ describe("NewTournamentForm", () => {
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/t1"));
     expect(requests()).toEqual(["PATCH /api/v1/tournaments/t1"]);
+  });
+
+  it("sends a tournament saved by an earlier Continue again once its location is edited", async () => {
+    mockLocationSearch();
+    saveDraft([filledEvent({ eventId: "e1", saved: true })], { ...FILLED_TOURNAMENT, tournamentId: "t1", saved: true });
+    render(<NewTournamentForm />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Location" }), { target: { value: "boston" } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Boston, MA, United States of America" }, { timeout: 1000 }),
+    );
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/t1"));
+    expect(requests().filter((request) => !request.startsWith("GET /api/v1/locations"))).toEqual([
+      "PATCH /api/v1/tournaments/t1",
+    ]);
   });
 
   it("disables the form while it saves", async () => {
