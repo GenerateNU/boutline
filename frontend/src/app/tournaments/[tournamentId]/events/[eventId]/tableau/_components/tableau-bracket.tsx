@@ -193,6 +193,12 @@ function TableauBracket({
             boutBasePath={boutBasePath}
           />
         ))}
+        {/* Room past the final so it can scroll to the middle of the screen: half the screen
+            beside the column, less the gap before this and the scroller's right padding. */}
+        <div
+          aria-hidden
+          className="w-[max(0px,calc((100vw_-_--spacing(63.5))/2_-_--spacing(15.5)))] shrink-0 lg:w-[max(0px,calc((100vw_-_--spacing(63.5))/2_-_--spacing(21.5)))]"
+        />
       </div>
     </div>
   );
