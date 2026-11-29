@@ -32,11 +32,15 @@ type TournamentUpdate struct {
 	StartTime            *time.Time
 	City                 *string
 	Venue                *string
+	Latitude             *float64
+	Longitude            *float64
+	Locality             *string
+	StateCode            *string
 	SanctioningAuthority *TournamentSanctioningAuthority
 }
 
 func (e TournamentUpdate) columns() map[string]any {
-	columns := make(map[string]any, 6)
+	columns := make(map[string]any, 10)
 
 	if e.Name != nil {
 		columns["name"] = *e.Name
@@ -52,6 +56,18 @@ func (e TournamentUpdate) columns() map[string]any {
 	}
 	if e.Venue != nil {
 		columns["venue"] = nullIfEmpty(*e.Venue)
+	}
+	// Written as a pair, because a half-set point violates
+	// chk_tournaments_coordinates_paired.
+	if e.Latitude != nil && e.Longitude != nil {
+		columns["latitude"] = *e.Latitude
+		columns["longitude"] = *e.Longitude
+	}
+	if e.Locality != nil {
+		columns["locality"] = nullIfEmpty(*e.Locality)
+	}
+	if e.StateCode != nil {
+		columns["state_code"] = nullIfEmpty(*e.StateCode)
 	}
 	if e.SanctioningAuthority != nil {
 		columns["sanctioning_authority"] = *e.SanctioningAuthority

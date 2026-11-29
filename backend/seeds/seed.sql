@@ -16,11 +16,13 @@ INSERT INTO users (id, email, password, first_name, last_name, created_at, updat
 ON CONFLICT DO NOTHING;
 
 -- Codes use the service's alphabet, which leaves out 0, 1, I, L and O.
-INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, started_at, completed_at, created_at, updated_at, city) VALUES
-  ('b0000000-0000-4000-8000-000000000001', 'Fall Open 2026',           'public',  'F7KQ2M', 'active',  'a0000000-0000-4000-8000-000000000001', now() - interval '3 hours',  now() - interval '3 hours',  NULL,                                          now() - interval '14 days', now(), 'Boston'),
-  ('b0000000-0000-4000-8000-000000000002', 'Winter Classic 2026',      'private', 'W9TXH3', 'pending', 'a0000000-0000-4000-8000-000000000004', now() + interval '30 days',  NULL,                        NULL,                                          now() - interval '2 days',  now(), 'Toronto'),
-  ('b0000000-0000-4000-8000-000000000003', 'Summer Invitational 2026', 'public',  'S4NPR8', 'ended',   'a0000000-0000-4000-8000-000000000001', now() - interval '90 days',  now() - interval '90 days',  now() - interval '90 days' + interval '9 hours', now() - interval '120 days', now(), 'Paris'),
-  ('b0000000-0000-4000-8000-00000000001a', 'Spring Regional 2027',     'public',  'J5RGN7', 'pending', 'a0000000-0000-4000-8000-000000000002', now() + interval '60 days',  NULL,                        NULL,                                          now() - interval '1 day',   now(), 'Providence')
+-- Toronto and Paris deliberately carry no coordinates: they exercise the
+-- city-only display path, and a tournament with no point is never "nearby".
+INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, started_at, completed_at, created_at, updated_at, city, latitude, longitude, locality, state_code) VALUES
+  ('b0000000-0000-4000-8000-000000000001', 'Fall Open 2026',           'public',  'F7KQ2M', 'active',  'a0000000-0000-4000-8000-000000000001', now() - interval '3 hours',  now() - interval '3 hours',  NULL,                                          now() - interval '14 days', now(), 'Boston', 42.3601, -71.0589, 'Boston', 'MA'),
+  ('b0000000-0000-4000-8000-000000000002', 'Winter Classic 2026',      'private', 'W9TXH3', 'pending', 'a0000000-0000-4000-8000-000000000004', now() + interval '30 days',  NULL,                        NULL,                                          now() - interval '2 days',  now(), 'Toronto', NULL, NULL, NULL, NULL),
+  ('b0000000-0000-4000-8000-000000000003', 'Summer Invitational 2026', 'public',  'S4NPR8', 'ended',   'a0000000-0000-4000-8000-000000000001', now() - interval '90 days',  now() - interval '90 days',  now() - interval '90 days' + interval '9 hours', now() - interval '120 days', now(), 'Paris', NULL, NULL, NULL, NULL),
+  ('b0000000-0000-4000-8000-00000000001a', 'Spring Regional 2027',     'public',  'J5RGN7', 'pending', 'a0000000-0000-4000-8000-000000000002', now() + interval '60 days',  NULL,                        NULL,                                          now() - interval '1 day',   now(), 'Providence', 41.8240, -71.4128, 'Providence', 'RI')
 ON CONFLICT DO NOTHING;
 
 -- Bare tournaments with no events or competitors, solely to push the unfiltered

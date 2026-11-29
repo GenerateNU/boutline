@@ -16,6 +16,10 @@ type TournamentResponse struct {
 	CreatedBy            string                             `json:"created_by" format:"uuid"`
 	City                 *string                            `json:"city" doc:"Where the tournament is held, if set"`
 	Venue                *string                            `json:"venue" doc:"Venue name, if set"`
+	Latitude             *float64                           `json:"latitude" doc:"Picked location's latitude; null when no location was picked"`
+	Longitude            *float64                           `json:"longitude" doc:"Picked location's longitude; null when no location was picked"`
+	Locality             *string                            `json:"locality" doc:"The geocoder's name for the picked location, which may differ from city"`
+	StateCode            *string                            `json:"state_code" doc:"USPS code where the geocoder had one; null outside the US"`
 	SanctioningAuthority *TournamentSanctioningAuthority    `json:"sanctioning_authority" enum:"askfred,usa_fencing,fie,other" doc:"Body that sanctions the tournament; null when unset"`
 	StartTime            *time.Time                         `json:"start_time" doc:"Scheduled start, if one was set"`
 	StartedAt            *time.Time                         `json:"started_at" doc:"When the tournament actually went active"`
@@ -35,6 +39,10 @@ func NewTournamentResponse(tournament Tournament) TournamentResponse {
 		CreatedBy:            tournament.CreatedBy.String(),
 		City:                 tournament.City,
 		Venue:                tournament.Venue,
+		Latitude:             tournament.Latitude,
+		Longitude:            tournament.Longitude,
+		Locality:             tournament.Locality,
+		StateCode:            tournament.StateCode,
 		SanctioningAuthority: tournament.SanctioningAuthority,
 		StartTime:            tournament.StartTime,
 		StartedAt:            tournament.StartedAt,
@@ -50,6 +58,10 @@ type TournamentCreateBody struct {
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"Scheduled start"`
 	City                 string                          `json:"city,omitempty" maxLength:"120"`
 	Venue                string                          `json:"venue,omitempty" maxLength:"120"`
+	Latitude             *float64                        `json:"latitude,omitempty" minimum:"-90" maximum:"90" doc:"Give latitude and longitude together or not at all"`
+	Longitude            *float64                        `json:"longitude,omitempty" minimum:"-180" maximum:"180"`
+	Locality             string                          `json:"locality,omitempty" maxLength:"120" doc:"The geocoder's name for the picked location"`
+	StateCode            string                          `json:"state_code,omitempty" pattern:"^[A-Z]{2}$" doc:"USPS code; omit outside the US"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other"`
 }
 
@@ -79,6 +91,10 @@ type TournamentUpdateBody struct {
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"New scheduled start"`
 	City                 *string                         `json:"city,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
 	Venue                *string                         `json:"venue,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
+	Latitude             *float64                        `json:"latitude,omitempty" minimum:"-90" maximum:"90" doc:"Give latitude and longitude together. There is no way to clear them: an omitted field and an explicit null are indistinguishable here, so a tournament keeps its last picked point until a new one replaces it"`
+	Longitude            *float64                        `json:"longitude,omitempty" minimum:"-180" maximum:"180"`
+	Locality             *string                         `json:"locality,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
+	StateCode            *string                         `json:"state_code,omitempty" pattern:"^([A-Z]{2})?$" doc:"send an empty string to clear it"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other" doc:"New sanctioning authority"`
 }
 

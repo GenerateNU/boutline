@@ -86,6 +86,10 @@ func (s *tournamentService) CreateTournament(
 		return nil, errs.HumaError(errs.Public("sign in to create a tournament", errs.ErrForbidden))
 	}
 
+	if err := requirePairedCoordinates(input.Body.Latitude, input.Body.Longitude); err != nil {
+		return nil, errs.HumaError(err)
+	}
+
 	tournament := &Tournament{
 		Name:                 name,
 		Visibility:           visibility,
@@ -94,6 +98,10 @@ func (s *tournamentService) CreateTournament(
 		StartTime:            input.Body.StartTime,
 		City:                 optionalText(strings.TrimSpace(input.Body.City)),
 		Venue:                optionalText(strings.TrimSpace(input.Body.Venue)),
+		Latitude:             input.Body.Latitude,
+		Longitude:            input.Body.Longitude,
+		Locality:             optionalText(strings.TrimSpace(input.Body.Locality)),
+		StateCode:            optionalText(strings.TrimSpace(input.Body.StateCode)),
 		SanctioningAuthority: input.Body.SanctioningAuthority,
 		// tournament_users is the only record of who administers a tournament,
 		// so the creator's admin row goes in with the tournament. The transaction
@@ -333,6 +341,18 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 		update.Venue = &venue
 	}
 
+	if err := requirePairedCoordinates(body.Latitude, body.Longitude); err != nil {
+		return update, err
+	}
+	update.Latitude = body.Latitude
+	update.Longitude = body.Longitude
+
+	if body.Locality != nil {
+		locality := strings.TrimSpace(*body.Locality)
+		update.Locality = &locality
+	}
+	update.StateCode = body.StateCode
+
 	if body.SanctioningAuthority != nil {
 		if !body.SanctioningAuthority.IsValid() {
 			return update, errs.Public(
@@ -342,12 +362,23 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 	}
 
 	if update.Name == nil && update.Visibility == nil && update.StartTime == nil &&
-		update.City == nil && update.Venue == nil &&
+		update.City == nil && update.Venue == nil && update.Latitude == nil &&
+		update.Locality == nil && update.StateCode == nil &&
 		update.SanctioningAuthority == nil {
 		return update, errs.Public("provide at least one field to update", errs.ErrInvalidInput)
 	}
 
 	return update, nil
+}
+
+// The database enforces this too, but a half-set point should read as a 400
+// rather than surface as a constraint violation.
+func requirePairedCoordinates(latitude, longitude *float64) error {
+	if (latitude == nil) != (longitude == nil) {
+		return errs.Public("latitude and longitude must be given together", errs.ErrInvalidInput)
+	}
+
+	return nil
 }
 
 func (s *tournamentService) StartTournament(

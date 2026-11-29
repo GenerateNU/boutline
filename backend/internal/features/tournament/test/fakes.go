@@ -224,6 +224,16 @@ func (f *FakeTournamentRepository) UpdateTournamentByID(
 	if update.Venue != nil {
 		stored.Venue = nilIfEmpty(*update.Venue)
 	}
+	if update.Latitude != nil && update.Longitude != nil {
+		stored.Latitude = update.Latitude
+		stored.Longitude = update.Longitude
+	}
+	if update.Locality != nil {
+		stored.Locality = nilIfEmpty(*update.Locality)
+	}
+	if update.StateCode != nil {
+		stored.StateCode = nilIfEmpty(*update.StateCode)
+	}
 	if update.SanctioningAuthority != nil {
 		stored.SanctioningAuthority = update.SanctioningAuthority
 	}
