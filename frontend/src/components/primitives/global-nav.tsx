@@ -31,15 +31,17 @@ function GlobalNav() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const onTournaments = pathname.startsWith("/tournaments");
+  const onAdmin = pathname.startsWith("/admin");
 
   return (
     <>
       <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <Navbar
+          homeHref={onAdmin ? "/admin/tournaments" : "/tournaments"}
           menuRef={menuButton}
           wrapMenuButton={(button) => <Dialog.Trigger asChild>{button}</Dialog.Trigger>}
         >
-          {pathname.startsWith("/admin") && <LogoutDialog />}
+          {onAdmin && <LogoutDialog />}
         </Navbar>
 
         <Dialog.Portal>
