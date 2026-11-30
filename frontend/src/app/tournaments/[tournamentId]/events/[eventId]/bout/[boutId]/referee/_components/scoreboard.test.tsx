@@ -414,4 +414,47 @@ describe("Scoreboard", () => {
       "Alice Chen1 - 0",
     ]);
   });
+
+  describe("timekeeping", () => {
+    const keepTime = () => fireEvent.click(screen.getByRole("switch", { name: "Keep time on this screen" }));
+
+    it.each([
+      { name: "the clock is hidden until the referee turns timekeeping on", toggle: false, clock: null },
+      { name: "turning timekeeping on shows the bout's time limit", toggle: true, clock: "3:00" },
+    ])("$name", async ({ toggle, clock }) => {
+      installBackend([]);
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      if (toggle) {
+        keepTime();
+      }
+
+      expect(screen.queryByLabelText("Time remaining")?.textContent ?? null).toBe(clock);
+    });
+
+    it("can't run the clock before the bout starts", async () => {
+      installBackend([], { status: "upcoming" });
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      keepTime();
+
+      expect(screen.getByRole("button", { name: "Start clock" })).toBeDisabled();
+    });
+
+    it("a touch stops the running clock", async () => {
+      installBackend([]);
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      keepTime();
+      fireEvent.click(screen.getByRole("button", { name: "Start clock" }));
+      expect(screen.getByRole("button", { name: "Stop clock" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Touch Alice Chen" }));
+      await settle();
+
+      expect(screen.getByRole("button", { name: "Start clock" })).toBeEnabled();
+    });
+  });
 });

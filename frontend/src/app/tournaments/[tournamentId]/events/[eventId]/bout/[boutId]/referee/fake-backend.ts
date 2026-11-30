@@ -56,6 +56,7 @@ export function installBackend(
     competitor_1_id: ALICE.id,
     competitor_2_id: BEN.id,
     points_to_win: 5,
+    time_limit_seconds: 180,
     status: backend.status,
   });
   const live = () => backend.scores.filter((score) => !score.revoked);

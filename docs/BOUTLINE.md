@@ -679,6 +679,10 @@ page only knows the seeded bouts.
 | `confirming` | a side reached `points_to_win` | "{winner} wins A–B", one confirm button per fencer, Undo |
 | `over` | bout `ended` | the winner banner; no controls |
 
+Until the bout is over, a "Keep time on this screen" toggle (off by default) shows
+the bout clock (§15) for referees who keep time themselves, as at local
+tournaments.
+
 ### 5.2 Scoring rules
 
 **Status:** Completed (in the client). The server takes them over in chapter 9.
@@ -1619,15 +1623,20 @@ at one touch from the end (4–4, 14–14) cannot produce a winner the "first to
 
 ## 15. Bout clock
 
-**Status:** Next in line. Wanted, but outside the current scope.
+**Status:** Partial. The client-side clock is built; periods, priority and ending
+at time are not.
 
 **What it is:** the referee runs the bout's clock on the same screen as the score,
 instead of on a separate timer.
 
-Until it ships, the referee keeps time separately and ends a bout at time or on
-priority by hand (§9.2).
+The referee turns it on with the referee screen's timekeeping toggle (§5.1). Until
+the rest ships, the referee still ends a bout at time or on priority by hand (§9.2).
 
-- Start/stop, and a `time_limit_seconds` countdown.
+- **Built:** Start/stop, and a countdown from the bout's `time_limit_seconds`
+  (180 when the bout has none). It runs only while the bout is being scored,
+  stops on every touch (each touch is a halt), and stops itself at 0:00, shown as
+  "Time". It lives only in the browser: the server stores no clock state, so a
+  reload starts it over, and turning the toggle off stops it.
 - Periods and the 1-minute break for DE bouts (§8.5).
 - At time with a tied score, priority is assigned at random and the bout goes one
   more minute.
