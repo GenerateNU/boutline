@@ -104,13 +104,13 @@ func RegisterBoutService(api huma.API, service BoutService) {
 	}, service.MoveReferee)
 
 	huma.Register(api, huma.Operation{
-		OperationID: "setBoutTiming",
+		OperationID: "setRefereeMode",
 		Method:      http.MethodPut,
-		Path:        boutBasePath + "/{id}/timing",
-		Summary:     "Choose whether a bout is timed on the referee screen",
-		Description: "Records the referee's choice to run the bout clock on the referee screen or keep time elsewhere, so every reload and device opens the bout the same way. Only the assigned referee, until the bout ends.",
+		Path:        boutBasePath + "/{id}/referee-mode",
+		Summary:     "Choose how a bout is refereed",
+		Description: "Records the referee's one-time choice: timed (the clock runs on the referee screen), untimed (time is kept elsewhere) or result (the final score is entered). Only the assigned referee, before the bout ends. Repeating the same choice succeeds; a different one once chosen is a 409.",
 		Tags:        []string{"Bouts"},
-	}, service.SetBoutTiming)
+	}, service.SetRefereeMode)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "saveBoutClock",

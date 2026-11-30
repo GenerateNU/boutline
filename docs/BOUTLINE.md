@@ -372,8 +372,8 @@ timed, on a strip.
 `start_time`, `status` (`upcoming` | `active` | `ended`), `started_at`,
 `completed_at`, `clock_elapsed_ms` (≥ 0, default 0; how much of the time the
 referee's clock has run, §15), `clock_recorded_at` (when the referee's screen read
-that time), `timed` (null until chosen; whether the referee runs the clock on the
-referee screen, §5.1).
+that time), `referee_mode` (`timed` | `untimed` | `result`, null until chosen; the
+referee's one-time choice of how to referee the bout, §5.1).
 
 | Method | Path | Rules |
 | --- | --- | --- |
@@ -386,7 +386,7 @@ referee screen, §5.1).
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
 | POST | `/bouts/{id}/end` | `active → ended` |
 | POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. Registered by the scoring feature |
-| PUT | `/bouts/{id}/timing` | `{timed}`; the assigned referee, while `upcoming` or `active` (409 once ended), so the choice can change mid-bout |
+| PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past `time_limit_seconds`. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
 | DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
 
@@ -774,23 +774,27 @@ so it is built to survive double taps, slow networks and failed requests.
 Its back button leads to the event's Pools tab, where referee links start; the bout
 page only knows the seeded bouts.
 
-**Choosing how to referee.** On a pool bout's card, "Referee bout" opens a dialog
-for any bout that hasn't ended (an ended bout links straight to the screen):
+**Choosing how to referee.** On a pool bout's card, "Referee bout" reads the bout
+first (an ended bout links straight to the screen). If its referee has already
+chosen, it goes straight there: the referee screen for a timed or untimed bout,
+the final-score form for a result. Otherwise it opens a dialog with three options:
 
-- **Referee with the clock**: the screen with the bout clock (§15), `?clock=on`.
-- **Referee without the clock**: the screen without it, `?clock=off`, for a
-  referee keeping time elsewhere.
-- **Enter the final score**: a form in the dialog for a bout that has already been
-  fenced. It claims an upcoming bout, then calls `POST /bouts/{id}/result`, closes
-  and refreshes the pool. The server's refusal (a tie, a score past the target,
-  touches already recorded) shows in the form.
+- **Referee with the clock** (`timed`): the screen with the bout clock (§15).
+- **Referee without the clock** (`untimed`): the screen without it, for a referee
+  keeping time elsewhere.
+- **Enter the final score** (`result`): a form in the dialog for a bout that has
+  already been fenced. Save result calls `POST /bouts/{id}/result`, closes and
+  refreshes the pool. The server's refusal (a tie, a score past the target,
+  touches already recorded) shows in the form. Cancel closes it; the next "Referee
+  bout" reopens the form.
 
-The choice is saved on the bout (`timed`, `PUT /bouts/{id}/timing`) once the bout
-is active, since an upcoming bout may have no referee until Start claims it. So a
-reload, another phone, or a link without `?clock` opens the bout the way it was
-chosen. A `?clock` in the link wins over the saved choice and replaces it. A bout
-with no saved choice (from before choices were saved) shows the clock only if its
-clock has run. A failed save shows a notice.
+The choice is made once. The first tap on an option arms it ("Tap again to
+confirm. This can't be changed."), and a second tap on the same option confirms.
+Tapping another option moves the confirmation to it. Confirming claims an upcoming
+bout, saves the mode with `PUT /bouts/{id}/referee-mode`, then opens the choice.
+The referee screen reads the mode from the bout, so every reload and phone opens it
+the same way. A bout with no mode (opened directly, or from before modes were
+saved) shows the clock only if its clock has run.
 
 | Phase | When | Referee sees |
 | --- | --- | --- |

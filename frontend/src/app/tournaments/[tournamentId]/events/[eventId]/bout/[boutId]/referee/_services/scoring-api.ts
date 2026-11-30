@@ -21,10 +21,6 @@ export function endBout(boutId: string) {
   return apiRequest<Bout>(`/bouts/${boutId}/end`, { method: "POST" });
 }
 
-export function saveBoutTiming(boutId: string, timed: boolean) {
-  return apiRequest<Bout>(`/bouts/${boutId}/timing`, { method: "PUT", body: JSON.stringify({ timed }) });
-}
-
 export function saveBoutClock(boutId: string, elapsedMs: number, recordedAt: number) {
   return apiRequest<Bout>(`/bouts/${boutId}/clock`, {
     method: "PUT",

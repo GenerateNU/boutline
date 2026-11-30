@@ -178,13 +178,16 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	return nil
 }
 
-func (f *FakeBoutRepository) SetBoutTimingByID(_ context.Context, id uuid.UUID, timed bool) error {
-	stored, err := f.guard(id, bout.BoutTimingStatuses())
+func (f *FakeBoutRepository) SetRefereeModeByID(_ context.Context, id uuid.UUID, mode bout.RefereeMode) error {
+	stored, err := f.guard(id, bout.BoutRefereeModeStatuses())
 	if err != nil {
 		return err
 	}
+	if stored.RefereeMode != nil && *stored.RefereeMode != mode {
+		return fmt.Errorf("set referee mode %s: %w", id, errs.ErrConflict)
+	}
 
-	stored.Timed = &timed
+	stored.RefereeMode = &mode
 	f.save(id, stored)
 
 	return nil
