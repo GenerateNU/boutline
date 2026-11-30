@@ -65,6 +65,7 @@
   --color-red-light: var(--red-light);
   --color-mint: var(--mint);
   --color-red-dark: var(--red-dark);
+  --color-yellow: var(--yellow);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -262,6 +263,7 @@
   --red-light: #fee5e4;
   --mint: #00cf7f;
   --red-dark: #ad032a;
+  --yellow: #f5c400;
 }
 
 @layer base {

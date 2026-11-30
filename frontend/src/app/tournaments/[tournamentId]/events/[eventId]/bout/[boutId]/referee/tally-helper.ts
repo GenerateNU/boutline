@@ -1,5 +1,5 @@
 import { Bout, BoutStatus } from "@/types/bout";
-import { Scoring, ScoringHistoryEntry } from "@/types/scoring";
+import { CardKind, Scoring, ScoringHistoryEntry } from "@/types/scoring";
 
 import { HistoryRow } from "./_types/history-row";
 import { ScoringAction, ScoringPhase } from "./_types/scoring-state";
@@ -34,25 +34,51 @@ export function competitorIdsOf(bout: Bout): [string, string] {
   return [bout.competitor_1_id, bout.competitor_2_id];
 }
 
-export function optimisticTouches(confirmed: Touch[], pending: ScoringAction[]): Touch[] {
+// Mirrors the server: a red card's touch goes to the carded fencer's opponent.
+export function cardTouch(card: CardKind, cardedId: string, competitorIds: [string, string]): Touch {
+  const opponentId = cardedId === competitorIds[0] ? competitorIds[1] : competitorIds[0];
+  return card === "yellow"
+    ? { kind: card, competitor_id: cardedId, carded_competitor_id: cardedId, points: 0 }
+    : { kind: card, competitor_id: opponentId, carded_competitor_id: cardedId, points: 1 };
+}
+
+export function optimisticTouches(
+  confirmed: Touch[],
+  pending: ScoringAction[],
+  competitorIds: [string, string],
+): Touch[] {
   const touches = [...confirmed];
   for (const action of pending) {
     if (action.kind === "undo") {
       touches.pop();
     }
     if (action.kind === "touch") {
-      touches.push({ competitor_id: action.competitorId, points: 1 });
+      touches.push({ kind: "touch", competitor_id: action.competitorId, carded_competitor_id: null, points: 1 });
+    }
+    if (action.kind === "card") {
+      touches.push(cardTouch(action.card, action.competitorId, competitorIds));
     }
   }
   return touches;
 }
 
+export function cardsOf(touches: Touch[], competitorId: string): CardKind[] {
+  return touches.flatMap(({ kind, carded_competitor_id }) =>
+    kind !== "touch" && carded_competitor_id === competitorId ? [kind] : [],
+  );
+}
+
 export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringAction[]): HistoryRow[] {
   const saving = pending
-    .filter((action) => action.kind === "touch")
-    .map((action, index): HistoryRow => ({
+    .flatMap((action) =>
+      action.kind === "touch" || action.kind === "card"
+        ? [{ kind: action.kind === "card" ? action.card : action.kind, fencerId: action.competitorId }]
+        : [],
+    )
+    .map(({ kind, fencerId }, index): HistoryRow => ({
       key: `saving-${index}`,
-      scorerId: action.competitorId,
+      kind,
+      fencerId,
       recordedAt: null,
       scores: null,
       revoked: false,
@@ -60,7 +86,8 @@ export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringActi
     .reverse();
   const saved = entries.map((entry): HistoryRow => ({
     key: String(entry.id),
-    scorerId: entry.competitor_id,
+    kind: entry.kind,
+    fencerId: entry.carded_competitor_id ?? entry.competitor_id,
     recordedAt: entry.created_at,
     scores: [entry.competitor_1_score, entry.competitor_2_score],
     revoked: entry.revoked_at !== null,

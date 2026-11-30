@@ -169,6 +169,7 @@ erDiagram
       uuid direct_elimination_id FK
       bigint round_size
       bigint slot
+      bigint clock_elapsed_ms
     }
     bouts }o--o| competitors : fk_bouts_competitor1
     bouts }o--o| competitors : fk_bouts_competitor2
@@ -274,6 +275,8 @@ erDiagram
       uuid revoked_by FK
       timestamptz created_at
       timestamptz updated_at
+      text kind
+      uuid carded_competitor_id
     }
     scorings }o--o| bouts : fk_scorings_bout
     scorings }o--o| users : fk_scorings_creator

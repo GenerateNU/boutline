@@ -33,7 +33,7 @@ export function PhaseControls({
       className="h-14 w-full touch-manipulation rounded-xl text-base"
     >
       <UndoOutlined />
-      Undo last touch
+      Undo last action
     </Button>
   );
 

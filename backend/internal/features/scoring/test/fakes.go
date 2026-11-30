@@ -30,12 +30,18 @@ var (
 	TestAdminID        = uuid.New()
 	TestRefereeID      = uuid.New()
 	TestOutsiderID     = uuid.New()
+	TestFencer1ID      = uuid.New()
+	TestFencer2ID      = uuid.New()
 )
 
-// Only TestAdminBoutID is refereed by TestAdminID; the rest by TestRefereeID.
+// TestBoutID is TestFencer1ID against TestFencer2ID. Only TestAdminBoutID is
+// refereed by TestAdminID; the rest by TestRefereeID.
 func NewTestBouts() *FakeBoutLookup {
 	return NewFakeBoutLookup(
-		bout.Bout{ID: TestBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive},
+		bout.Bout{
+			ID: TestBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive,
+			Competitor1ID: TestFencer1ID, Competitor2ID: TestFencer2ID,
+		},
 		bout.Bout{ID: TestAdminBoutID, TournamentID: TestTournamentID, RefereeID: &TestAdminID, Status: bout.BoutStatusActive},
 		bout.Bout{ID: TestUpcomingBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusUpcoming},
 		bout.Bout{ID: TestEndedBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusEnded},

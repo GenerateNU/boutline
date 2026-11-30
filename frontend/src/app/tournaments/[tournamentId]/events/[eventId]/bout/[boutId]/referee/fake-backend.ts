@@ -1,6 +1,7 @@
 import { act } from "@testing-library/react";
 
 import { BoutStatus } from "@/types/bout";
+import { ScoringKind } from "@/types/scoring";
 
 export const BOUT_ID = "b0000000-0000-4000-8000-000000000000";
 export const REFEREE_ID = "r0000000-0000-4000-8000-000000000000";
@@ -10,7 +11,9 @@ export const RECORDED_AT = "2026-10-14T12:00:00Z";
 
 export interface StoredScore {
   id: number;
+  kind: ScoringKind;
   competitor_id: string;
+  carded_competitor_id: string | null;
   points: number;
   revoked: boolean;
   created_at: string;
@@ -42,11 +45,18 @@ export function reply(status: number, body: unknown) {
 // Mirrors the scoring routes closely enough to check what the referee sees
 // against what the server ended up storing.
 export function installBackend(
-  initial: Pick<StoredScore, "id" | "competitor_id" | "points">[],
+  initial: (Pick<StoredScore, "id" | "competitor_id" | "points"> &
+    Partial<Pick<StoredScore, "kind" | "carded_competitor_id">>)[],
   { refereeId = REFEREE_ID, status = "active", clockElapsedMs = 0 }: BackendOptions = {},
 ) {
   const backend: FakeBackend = {
-    scores: initial.map((score) => ({ ...score, revoked: false, created_at: RECORDED_AT })),
+    scores: initial.map((score) => ({
+      kind: "touch" as const,
+      carded_competitor_id: null,
+      ...score,
+      revoked: false,
+      created_at: RECORDED_AT,
+    })),
     status,
     clockElapsedMs,
     failNextClock: false,
@@ -138,7 +148,9 @@ export function installBackend(
         }
         return {
           id: score.id,
+          kind: score.kind,
           competitor_id: score.competitor_id,
+          carded_competitor_id: score.carded_competitor_id,
           points: score.points,
           created_at: score.created_at,
           revoked_at: score.revoked ? RECORDED_AT : null,
@@ -157,11 +169,16 @@ export function installBackend(
         backend.failNextCreate = false;
         return reply(500, { detail: "database unavailable" });
       }
+      const kind: ScoringKind = body.kind ?? "touch";
+      const carded: string | null = body.carded_competitor_id ?? null;
+      const opponent = carded === ALICE.id ? BEN.id : ALICE.id;
       const created = {
         id: Math.max(0, ...backend.scores.map((score) => score.id)) + 1,
-        competitor_id: body.competitor_id,
+        kind,
+        competitor_id: kind === "touch" ? body.competitor_id : kind === "yellow" ? carded : opponent,
+        carded_competitor_id: carded,
         created_by: body.created_by,
-        points: 1,
+        points: kind === "yellow" ? 0 : 1,
         revoked: false,
         created_at: RECORDED_AT,
       };

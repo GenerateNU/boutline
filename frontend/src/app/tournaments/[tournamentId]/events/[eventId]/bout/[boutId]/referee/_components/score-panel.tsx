@@ -2,18 +2,24 @@ import { cn } from "cn";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 
 import { Button } from "@/components/primitives/button";
+import { CardKind } from "@/types/scoring";
+
+import { CardButtons } from "./card-buttons";
+import { CardSwatches } from "./card-swatches";
 
 interface ScorePanelProps {
   name: string;
   team: string;
   score: number;
+  cards: CardKind[];
   scoringClosed: boolean;
   // TODO: restore the referee gate once the fallback scorer is removed.
   // disabled: boolean;
   onTouch: () => void;
+  onCard: (card: CardKind) => void;
 }
 
-export function ScorePanel({ name, team, score, scoringClosed, /* disabled, */ onTouch }: ScorePanelProps) {
+export function ScorePanel({ name, team, score, cards, scoringClosed, /* disabled, */ onTouch, onCard }: ScorePanelProps) {
   return (
     <div
       className={cn(
@@ -25,6 +31,7 @@ export function ScorePanel({ name, team, score, scoringClosed, /* disabled, */ o
       <div className="flex w-full flex-col items-center gap-1 text-center">
         <p className="w-full text-sm font-medium break-words">{name}</p>
         <p className="w-full truncate text-xs text-muted-foreground">{team || "No club"}</p>
+        <CardSwatches name={name} cards={cards} />
       </div>
       <output
         aria-label={`${name} score`}
@@ -43,6 +50,7 @@ export function ScorePanel({ name, team, score, scoringClosed, /* disabled, */ o
           <AddOutlined />
         </Button>
       )}
+      {!scoringClosed && <CardButtons name={name} onCard={onCard} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { apiRequest } from "@/services/api-request";
 import { Bout } from "@/types/bout";
 import { Competitor } from "@/types/competitor";
-import { Scoring, ScoringHistoryResponse } from "@/types/scoring";
+import { CardKind, Scoring, ScoringHistoryResponse } from "@/types/scoring";
 
 import { Matchup } from "../_types/matchup";
 
@@ -56,6 +56,13 @@ export function createScoring(boutId: string, competitorId: string, createdBy: s
   return apiRequest<Scoring>("/scoring", {
     method: "POST",
     body: JSON.stringify({ bout_id: boutId, competitor_id: competitorId, created_by: createdBy }),
+  });
+}
+
+export function createCard(boutId: string, card: CardKind, cardedId: string, createdBy: string) {
+  return apiRequest<Scoring>("/scoring", {
+    method: "POST",
+    body: JSON.stringify({ bout_id: boutId, kind: card, carded_competitor_id: cardedId, created_by: createdBy }),
   });
 }
 

@@ -178,7 +178,7 @@ func (r *scoringRepository) RevokeScoring(ctx context.Context, scoring *Scoring)
 func (r *scoringRepository) ListScoringHistory(ctx context.Context, boutID uuid.UUID) ([]Scoring, error) {
 	scores := []Scoring{}
 	err := r.db.WithContext(ctx).
-		Select("id", "competitor_id", "points", "created_at", "revoked_at").
+		Select("id", "kind", "competitor_id", "carded_competitor_id", "points", "created_at", "revoked_at").
 		Where("bout_id = ?", boutID).
 		Order("created_at DESC NULLS LAST, id DESC").
 		Find(&scores).Error

@@ -1,11 +1,12 @@
 import { useRef, useState, RefObject } from "react";
 
 import { Bout } from "@/types/bout";
-import { Scoring } from "@/types/scoring";
+import { CardKind, Scoring } from "@/types/scoring";
 import { errorMessage } from "@/utils/error-message";
 
 import {
   claimBout,
+  createCard,
   createScoring,
   endBout,
   getBout,
@@ -32,7 +33,7 @@ interface ScoringActionsOptions {
   refreshHistory: () => Promise<void>;
 }
 
-// Sends the referee's actions (start, touch, undo, end) to the server one at a time,
+// Sends the referee's actions (start, touch, card, undo, end) to the server one at a time,
 // and recovers when one fails. A tap while an action is saving is ignored.
 export function useScoringActions({
   boutId,
@@ -66,7 +67,7 @@ export function useScoringActions({
       return;
     }
     busy.current = true;
-    const changesScore = action.kind === "touch" || action.kind === "undo";
+    const changesScore = action.kind === "touch" || action.kind === "card" || action.kind === "undo";
     setError(null);
     if (changesScore) {
       setScoreVersion((current) => current + 1);
@@ -96,6 +97,8 @@ export function useScoringActions({
         return endMatch(action.touchCount);
       case "touch":
         return recordTouch(action.competitorId);
+      case "card":
+        return recordCard(action.card, action.competitorId);
       case "undo":
         return undoLastTouch();
     }
@@ -126,7 +129,13 @@ export function useScoringActions({
     setConfirmed(byRecordedOrder([...confirmed.current, created]));
   }
 
-  // Revokes the latest saved touch. Only one action runs at a time, so that is the
+  async function recordCard(card: CardKind, cardedId: string) {
+    const created = await createCard(boutId, card, cardedId, scorerId);
+    await refreshHistoryQuietly();
+    setConfirmed(byRecordedOrder([...confirmed.current, created]));
+  }
+
+  // Revokes the latest saved touch or card. Only one action runs at a time, so that is the
   // touch the referee saw last when they tapped undo. Like recordTouch, it updates the
   // saved scores last, so the pending undo isn't applied twice.
   async function undoLastTouch() {

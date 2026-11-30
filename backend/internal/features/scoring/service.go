@@ -72,16 +72,12 @@ func (s *scoringService) CreateScoring(
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	competitorID, err := utils.ParseUUID(input.Body.CompetitorID, "competitor_id")
-	if err != nil {
-		return nil, errs.HumaError(err)
-	}
-	BoutID, err := utils.ParseUUID(input.Body.BoutID, "bout_id")
+	boutID, err := utils.ParseUUID(input.Body.BoutID, "bout_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
-	match, err := s.requireAssignedReferee(ctx, BoutID)
+	match, err := s.requireAssignedReferee(ctx, boutID)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create scoring: %w", err))
 	}
@@ -89,12 +85,11 @@ func (s *scoringService) CreateScoring(
 		return nil, errs.HumaError(errBoutNotActivePublic)
 	}
 
-	scoring := &Scoring{
-		CreatedBy:    createdBy,
-		Points:       input.Body.Points,
-		CompetitorID: competitorID,
-		BoutID:       BoutID,
+	scoring, err := newScoring(input.Body, match)
+	if err != nil {
+		return nil, errs.HumaError(err)
 	}
+	scoring.CreatedBy = createdBy
 
 	if err := s.repo.CreateScoring(ctx, scoring); err != nil {
 		if errors.Is(err, errBoutNotActive) {
@@ -177,6 +172,10 @@ func (s *scoringService) UpdateScoringByID(
 	}
 	if match.Status != bout.BoutStatusActive {
 		return nil, errs.HumaError(errBoutNotActivePublic)
+	}
+	if scoring.CardedCompetitorID != nil {
+		return nil, errs.HumaError(errs.Public(
+			"a card can't be edited; revoke it and give a new one", errs.ErrConflict))
 	}
 
 	if input.Body.Points == nil && input.Body.CompetitorID == nil {
@@ -290,13 +289,15 @@ func newHistoryEntries(match *bout.Bout, scores []Scoring) []ScoringHistoryEntry
 		}
 
 		entries[i] = ScoringHistoryEntry{
-			ID:               scoring.ID,
-			CompetitorID:     scoring.CompetitorID.String(),
-			Points:           scoring.Points,
-			CreatedAt:        scoring.CreatedAt,
-			RevokedAt:        scoring.RevokedAt,
-			Competitor1Score: scored1,
-			Competitor2Score: scored2,
+			ID:                 scoring.ID,
+			Kind:               scoring.Kind,
+			CompetitorID:       scoring.CompetitorID.String(),
+			CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
+			Points:             scoring.Points,
+			CreatedAt:          scoring.CreatedAt,
+			RevokedAt:          scoring.RevokedAt,
+			Competitor1Score:   scored1,
+			Competitor2Score:   scored2,
 		}
 	}
 
