@@ -8,11 +8,12 @@ import { pluralize } from "@/lib/pluralize";
 interface EventCardProps {
   event: TournamentEvent;
   competitorCount: number;
+  href?: string;
 }
 
-function EventCard({ event, competitorCount }: EventCardProps) {
+function EventCard({ event, competitorCount, href }: EventCardProps) {
   return (
-    <EventLink event={event} className="block rounded-[12px]">
+    <EventLink event={event} href={href} className="block rounded-[12px]">
       <Card orientation="horizontal" className="gap-3 transition-colors hover:bg-blue-lightest">
         <CardHeader>
           <CardTitle className={textVariants({ variant: "subtitle", className: "uppercase" })}>
