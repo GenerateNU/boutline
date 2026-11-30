@@ -4,12 +4,12 @@ import { useParams } from "next/navigation";
 
 import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
-import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 
 import { NO_POOL_STAGE_RESULT_FILTERS } from "../_services/filter-pool-stage-results";
-import { poolingSearchKey, poolStageResultDraftKeys } from "../pool-draft-helpers";
+import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
 import { PoolStageResultsControls } from "./pool-stage-results-controls";
+import { usePoolingSearchWhileLoading } from "./pooling-search-provider";
 
 const ROWS = Array.from({ length: 8 }, (_, index) => index);
 
@@ -17,7 +17,7 @@ const ROWS = Array.from({ length: 8 }, (_, index) => index);
 export function PoolStageResultsSkeleton() {
   const { eventId } = useParams<{ eventId: string }>();
   const keys = poolStageResultDraftKeys(eventId);
-  const [search, setSearch] = useSessionStorage(poolingSearchKey(eventId), "");
+  const [search, setSearch] = usePoolingSearchWhileLoading(eventId);
   const [filters, setFilters] = useLoadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS);
 
   return (

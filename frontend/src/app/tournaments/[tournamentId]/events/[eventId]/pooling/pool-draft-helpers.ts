@@ -1,7 +1,7 @@
-// Pools and Pool Results share one search, kept in session storage so the view switched to
-// starts from it. Their skeletons use the same key, so a search typed while loading carries over.
+// The search Pools and Pool Results share. A loading screen parks it here, so what was typed while
+// loading is where the page's PoolingSearchProvider starts.
 export function poolingSearchKey(eventId: string) {
-  return `boutline:pooling-search:${eventId}`;
+  return `pooling-search:${eventId}`;
 }
 
 // PoolsSkeleton parks its filters under these, so what was applied while loading stays.

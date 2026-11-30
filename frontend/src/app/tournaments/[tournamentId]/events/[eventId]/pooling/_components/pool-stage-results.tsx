@@ -3,14 +3,14 @@
 import { useState } from "react";
 
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
-import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 
 import { filterPoolStageResults, NO_POOL_STAGE_RESULT_FILTERS } from "../_services/filter-pool-stage-results";
 import type { PoolStageResult } from "../_types/pool-stage-result";
-import { poolingSearchKey, poolStageResultDraftKeys } from "../pool-draft-helpers";
+import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
 import { PoolStageResultsControls } from "./pool-stage-results-controls";
 import { PoolStageResultsTable } from "./pool-stage-results-table";
+import { usePoolingSearch } from "./pooling-search-provider";
 
 interface PoolStageResultsProps {
   results: PoolStageResult[];
@@ -19,7 +19,7 @@ interface PoolStageResultsProps {
 
 export function PoolStageResults({ results, eventId }: PoolStageResultsProps) {
   const keys = poolStageResultDraftKeys(eventId);
-  const [search, setSearch] = useSessionStorage(poolingSearchKey(eventId), "");
+  const [search, setSearch] = usePoolingSearch(eventId);
   const [filters, setFilters] = useState(() => loadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS));
   const matches = filterPoolStageResults(results, search, filters);
 

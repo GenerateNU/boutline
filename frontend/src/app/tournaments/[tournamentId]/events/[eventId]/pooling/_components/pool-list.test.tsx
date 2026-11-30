@@ -87,10 +87,6 @@ function suggestions(group: string): string[] {
 }
 
 describe("PoolList search suggestions", () => {
-  beforeEach(() => {
-    window.sessionStorage.clear();
-  });
-
   it.each([
     {
       query: "",

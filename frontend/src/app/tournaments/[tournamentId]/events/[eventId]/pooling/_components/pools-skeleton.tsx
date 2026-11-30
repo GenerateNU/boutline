@@ -6,15 +6,15 @@ import { Button } from "@/components/primitives/button";
 import { SegmentedButton, SegmentedButtonItem } from "@/components/primitives/segmented-button";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
-import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 
 import { defaultPoolFilters } from "../_services/apply-pool-filters";
-import { poolDraftKeys, poolingSearchKey } from "../pool-draft-helpers";
+import { poolDraftKeys } from "../pool-draft-helpers";
 
 import { VIEW_ITEM_CLASS } from "./pool-card";
 import { PoolFilterSheet } from "./pool-filter-sheet";
 import { PoolSearch } from "./pool-search";
 import { PoolTableSkeleton } from "./pool-table-skeleton";
+import { usePoolingSearchWhileLoading } from "./pooling-search-provider";
 
 const CARDS = Array.from({ length: 3 }, (_, index) => index);
 const NO_OPTIONS = { fencers: [], clubs: [], poolNumbers: [] };
@@ -23,7 +23,7 @@ const NO_OPTIONS = { fencers: [], clubs: [], poolNumbers: [] };
 export function PoolsSkeleton() {
   const { eventId } = useParams<{ eventId: string }>();
   const keys = poolDraftKeys(eventId);
-  const [search, setSearch] = useSessionStorage(poolingSearchKey(eventId), "");
+  const [search, setSearch] = usePoolingSearchWhileLoading(eventId);
   const [filters, setFilters] = useLoadingDraft(keys.filters, defaultPoolFilters);
 
   return (

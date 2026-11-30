@@ -210,8 +210,9 @@ data changes when it lands. Controls that would act on unloaded data are disable
   them live, never as a shimmer or disabled. URL-driven ones carry over through the
   URL. Client-side ones (the pools, tableau and admin pool pages) keep their state in
   `useLoadingDraft`, so the loaded page starts from what was typed or applied. The
-  Pools tab's two views share one search instead, kept in `useSessionStorage` under
-  a per-event key their skeletons also use, so switching views keeps it.
+  Pools tab's two views share one search instead, held in React state by
+  `PoolingSearchProvider` around the page, so switching views keeps it and leaving
+  the tab clears it.
   Suggestions and filter options that come from the data fill in when it lands.
 - Each fetching route segment has its own `loading.tsx`, under its tab bar. A layout
   that fetches gets its boundary one level up, which draws its tabs too (the
