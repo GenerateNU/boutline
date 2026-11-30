@@ -6,5 +6,6 @@ export interface Bout {
   competitor_1_id: string;
   competitor_2_id: string;
   points_to_win: number;
+  time_limit_seconds: number | null;
   status: BoutStatus;
 }

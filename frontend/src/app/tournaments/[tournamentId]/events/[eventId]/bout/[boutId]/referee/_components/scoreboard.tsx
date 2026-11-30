@@ -1,15 +1,23 @@
 "use client";
 
+import { useState } from "react";
+
 import { Section } from "@/components/primitives/section";
 
+import { useBoutClock } from "../_hooks/use-bout-clock";
 import { useBoutScoring } from "../_hooks/use-bout-scoring";
 import { competitorIdsOf } from "../tally-helper";
 
+import { BoutClock } from "./bout-clock";
 import { PhaseControls } from "./phase-controls";
 import { PhaseHeader } from "./phase-header";
 import { ScoreHistory } from "./score-history";
 import { ScorePanel } from "./score-panel";
 import { ScoreboardSkeleton } from "./scoreboard-skeleton";
+import { TimekeepingToggle } from "./timekeeping-toggle";
+
+// Bouts created without a limit get the pool-bout default the server uses (§11).
+const DEFAULT_TIME_LIMIT_SECONDS = 180;
 
 interface ScoreboardProps {
   boutId: string;
@@ -32,6 +40,8 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     undo,
     confirm,
   } = useBoutScoring(boutId);
+  const [keepingTime, setKeepingTime] = useState(false);
+  const clock = useBoutClock(matchup?.bout.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS);
 
   if (!matchup || !tally || !phase) {
     if (error) {
@@ -56,6 +66,24 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     <>
       <Section title="Referee view">
         <p className="text-xs text-muted-foreground">First to {matchup.bout.points_to_win}</p>
+        {phase.kind !== "over" && (
+          <TimekeepingToggle
+            checked={keepingTime}
+            onCheckedChange={(checked) => {
+              clock.stop();
+              setKeepingTime(checked);
+            }}
+          />
+        )}
+        {keepingTime && phase.kind !== "over" && (
+          <BoutClock
+            remainingMs={clock.remainingMs}
+            running={clock.running}
+            canRun={phase.kind === "scoring"}
+            onStart={clock.start}
+            onStop={clock.stop}
+          />
+        )}
         <PhaseHeader
           phase={phase}
           scores={tally.scores}
@@ -74,7 +102,11 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
               scoringClosed={phase.kind !== "scoring"}
               // TODO: restore the referee gate once the fallback scorer is removed.
               // disabled={!canScore}
-              onTouch={() => touch(id)}
+              // Every touch is a halt, and the clock stops at every halt.
+              onTouch={() => {
+                clock.stop();
+                touch(id);
+              }}
             />
           ))}
         </div>
