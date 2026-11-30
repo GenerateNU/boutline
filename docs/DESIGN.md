@@ -32,10 +32,12 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
-  the bracket still snaps its columns to the margin (`scroll-px`). The round
-  buttons stick to the top of the screen with no background, and picking a round
+  the bracket still snaps its columns to the margin (`scroll-px`). Picking a round
   scrolls the page only when that round's first bout is out of view, then
-  highlights its column once.
+  highlights its column once; a search that jumps to a round highlights it too.
+- A tab's search row sticks 16px below the top of the screen (`top-4`, the page
+  gutter) with no background as the page scrolls, with the tableau's round buttons
+  under it.
 
 ## Navigation
 

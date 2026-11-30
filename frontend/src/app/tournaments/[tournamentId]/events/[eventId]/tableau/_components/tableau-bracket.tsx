@@ -52,13 +52,15 @@ function TableauBracket({
   const firstRoundId = rounds[0]?.id;
 
   // Scrolls the bracket so the column sits at the left gutter, and the page so the
-  // bout sits just below the round buttons stuck to the top of the screen.
+  // bout sits just below the search row and round buttons stuck to the top of the screen.
   function scrollToBout(column: HTMLElement, bout: HTMLElement) {
     const scroller = scrollerRef.current;
     if (!scroller) {
       return;
     }
-    const clearance = 64;
+    // The 16px margin above the sticky block, its 46px search row, 16px gap and 40px
+    // round buttons, then 24px of room.
+    const clearance = 142;
     const gutter = parseFloat(getComputedStyle(scroller).scrollPaddingLeft) || 0;
     const left =
       scroller.scrollLeft +
