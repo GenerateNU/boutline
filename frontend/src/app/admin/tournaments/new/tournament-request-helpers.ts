@@ -44,14 +44,10 @@ export function localStartTime(date: string, time: string) {
 export function tournamentRequest(draft: TournamentDraft): TournamentRequest {
   return {
     name: draft.name.trim(),
-    city: draft.city.trim(),
+    city: draft.location.trim(),
     venue: draft.venue.trim(),
     start_time: localStartTime(draft.date, draft.time),
     sanctioning_authority: AUTHORITY_VALUES[draft.authority],
-    latitude: draft.location?.latitude,
-    longitude: draft.location?.longitude,
-    locality: draft.location?.locality || undefined,
-    state_code: draft.location?.state_code || undefined,
   };
 }
 

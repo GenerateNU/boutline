@@ -23,21 +23,4 @@ describe("Slider", () => {
       expect(screen.queryByText(text)).not.toBeInTheDocument();
     }
   });
-
-  it("names the thumb, which is the element holding the slider role", () => {
-    render(<Slider aria-label="Distance" defaultValue={[25]} />);
-
-    const thumb = screen.getByRole("slider", { name: "Distance" });
-    expect(thumb).toBeInTheDocument();
-    expect(thumb).not.toHaveAttribute("aria-disabled", "true");
-  });
-
-  it("announces the disabled state on the thumb, not just the wrapper", () => {
-    render(<Slider aria-label="Distance" defaultValue={[25]} disabled />);
-
-    expect(screen.getByRole("slider", { name: "Distance" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-  });
 });

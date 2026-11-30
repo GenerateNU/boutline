@@ -4,19 +4,9 @@ import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
 
 const DEBOUNCE_MS = 300;
 
-interface SearchSuggestionsOptions {
-  debounceMs?: number;
-  // A term shorter than this shows nothing, meaning "not processed yet"
-  // rather than "no matches"
-  minLength?: number;
-}
-
 // Search-as-you-type: holds the box's text and the suggestions for it, which
-// stay null while the box is too short so nothing shows until the user types.
-function useSearchSuggestions<T>(
-  fetchSuggestions: (term: string) => Promise<T[]>,
-  { debounceMs = DEBOUNCE_MS, minLength = 1 }: SearchSuggestionsOptions = {},
-) {
+// stay null while the box is empty so nothing shows until the user types.
+function useSearchSuggestions<T>(fetchSuggestions: (term: string) => Promise<T[]>) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<T[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -27,7 +17,7 @@ function useSearchSuggestions<T>(
     // Typing fires overlapping requests whose responses can arrive out of
     // order, so each gets an id and only the newest one may update the list.
     const requestId = ++latestRequestId.current;
-    if (term.length < minLength) {
+    if (!term) {
       setSuggestions(null);
       setFailed(false);
       setLoading(false);
@@ -49,7 +39,7 @@ function useSearchSuggestions<T>(
     }
   }
 
-  const [debouncedSearch, cancelSearch] = useDebouncedCallback(search, debounceMs);
+  const [debouncedSearch, cancelSearch] = useDebouncedCallback(search, DEBOUNCE_MS);
 
   function change(value: string) {
     setQuery(value);

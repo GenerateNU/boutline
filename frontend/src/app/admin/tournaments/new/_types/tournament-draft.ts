@@ -29,20 +29,10 @@ export interface EventDraft {
   saved: boolean;
 }
 
-// What the location picker yields
-export interface DraftLocation {
-  label: string;
-  locality: string;
-  state_code: string;
-  latitude: number;
-  longitude: number;
-}
-
 export interface TournamentDraft {
   tournamentId?: string;
   name: string;
-  location: DraftLocation | null;
-  city: string;
+  location: string;
   venue: string;
   date: string;
   time: string;

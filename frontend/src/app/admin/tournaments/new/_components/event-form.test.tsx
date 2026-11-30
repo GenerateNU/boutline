@@ -7,7 +7,7 @@ import { EventForm } from "./event-form";
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-const DRAFT_KEY = "account:tournament-creation-draft-v2";
+const DRAFT_KEY = "account:tournament-creation-draft";
 
 const FILLED_EVENT = {
   name: "Y14 Foil",

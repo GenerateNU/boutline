@@ -1,9 +1,5 @@
-import { EventDraft, TournamentDraft } from "./_types/tournament-draft";
-import {
-  EMPTY_TOURNAMENT_DRAFT,
-  newEventDraft,
-  newFencerDraft,
-} from "./tournament-draft-helpers";
+import { EventDraft } from "./_types/tournament-draft";
+import { newEventDraft, newFencerDraft } from "./tournament-draft-helpers";
 import {
   AGE_CATEGORIES,
   AGE_CATEGORY_VALUES,
@@ -43,14 +39,7 @@ describe("tournamentRequest", () => {
   it.each(Object.entries(AUTHORITY_VALUES))("sends authority %s as %s", (authority, wire) => {
     const draft = {
       name: " Open ",
-      location: {
-        label: "Boston, MA, United States of America",
-        locality: "Boston",
-        state_code: "MA",
-        latitude: 42.3601,
-        longitude: -71.0589,
-      },
-      city: " Boston ",
+      location: " Boston, MA ",
       venue: "Cabot",
       date: "2026-11-20",
       time: "09:00",
@@ -61,64 +50,11 @@ describe("tournamentRequest", () => {
 
     expect(tournamentRequest(draft)).toEqual({
       name: "Open",
-      city: "Boston",
+      city: "Boston, MA",
       venue: "Cabot",
       start_time: localStartTime("2026-11-20", "09:00"),
       sanctioning_authority: wire,
-      latitude: 42.3601,
-      longitude: -71.0589,
-      locality: "Boston",
-      state_code: "MA",
     });
-  });
-
-  // The whole point of the picker: without coordinates a tournament is listed
-  // but can never be found by distance.
-  it("sends the picked coordinates, not the organiser's label", () => {
-    const draft: TournamentDraft = {
-      ...EMPTY_TOURNAMENT_DRAFT,
-      name: "Open",
-      location: {
-        label: "Roxbury Crossing, Boston, MA 02120, United States of America",
-        locality: "Roxbury Crossing",
-        state_code: "MA",
-        latitude: 42.3313,
-        longitude: -71.0952,
-      },
-      city: "Boston",
-      venue: "Cabot",
-      date: "2026-11-20",
-      time: "09:00",
-      authority: "USA Fencing",
-    };
-
-    const request = tournamentRequest(draft);
-
-    expect(request.city).toBe("Boston");
-    expect(request.locality).toBe("Roxbury Crossing");
-    expect(request.latitude).toBeCloseTo(42.3313);
-    expect(request.longitude).toBeCloseTo(-71.0952);
-  });
-
-  // The API rejects one coordinate without the other, so both are omitted.
-  it("omits every location field when nothing was picked", () => {
-    const draft: TournamentDraft = {
-      ...EMPTY_TOURNAMENT_DRAFT,
-      name: "Open",
-      city: "Somewhere",
-      venue: "Cabot",
-      date: "2026-11-20",
-      time: "09:00",
-      authority: "USA Fencing",
-    };
-
-    const request = tournamentRequest(draft);
-
-    expect(request.latitude).toBeUndefined();
-    expect(request.longitude).toBeUndefined();
-    expect(request.locality).toBeUndefined();
-    expect(request.state_code).toBeUndefined();
-    expect(request.city).toBe("Somewhere");
   });
 });
 

@@ -4,7 +4,6 @@ import { getEvents } from "@/features/event/services/getEvents";
 import { TournamentInfoCard } from "@/features/tournament/components/tournament-info-card";
 import { getTournament } from "@/features/tournament/services/getTournament";
 import { eventsWithStatus, formatEventDateRange } from "@/lib/event-schedule";
-import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
 import { EventListCard } from "../../../_components/event-list-card";
 
@@ -22,7 +21,9 @@ export default async function OverviewTab({
   }
 
   const dates = formatEventDateRange(events, tournament.start_time);
-  const location = [tournament.venue, tournamentLocation(tournament)].filter(Boolean).join(", ");
+  const location = [tournament.venue, tournament.city, tournament.country]
+    .filter(Boolean)
+    .join(", ");
   const ended = tournament.status === "ended";
 
   return (

@@ -4,7 +4,7 @@ import { ACCOUNT_STORAGE_PREFIX } from "@/features/auth/services/account-storage
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import { CompetitorImportRow } from "@/types/competitor-import";
 
-import { DraftLocation, EventDraft, FencerDraft, TournamentDraft } from "../_types/tournament-draft";
+import { EventDraft, FencerDraft, TournamentDraft } from "../_types/tournament-draft";
 import {
   EMPTY_TOURNAMENT_DRAFT,
   importFencers,
@@ -14,14 +14,11 @@ import {
   withoutFencer,
 } from "../tournament-draft-helpers";
 
-// Account-scoped, so logging out clears it. Version suffix bumps when shape changes.
-const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft-v2`;
+// Account-scoped, so logging out clears it. Not "tournament-draft": the old
+// two-step form stored a different shape there, and reading it would crash this form.
+const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft`;
 
-// Only the string-valued fields
-type TournamentField = Exclude<
-  keyof TournamentDraft,
-  "events" | "saved" | "tournamentId" | "location"
->;
+type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId">;
 
 // The whole creation form, events and fencers included, kept in sessionStorage
 // so a reload doesn't lose it. Every change goes through an updater so it
@@ -51,15 +48,6 @@ export function useTournamentDraft() {
 
   function setField(field: TournamentField, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
-  }
-
-  // Picking a location pre-fills the city label with the geocoder's locality
-  function setLocation(location: DraftLocation | null) {
-    setDraft((current) => ({
-      ...current,
-      location,
-      city: current.city.trim() === "" && location ? location.locality : current.city,
-    }));
   }
 
   function setTournamentId(tournamentId: string) {
@@ -112,7 +100,6 @@ export function useTournamentDraft() {
   return {
     draft,
     setField,
-    setLocation,
     setTournamentId,
     setTournamentSaved,
     addEvent,

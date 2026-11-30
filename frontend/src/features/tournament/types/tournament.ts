@@ -12,13 +12,6 @@ export interface Tournament {
   start_time: string | null;
   city: string | null;
   venue: string | null;
-
-  // These four from the location picker
-  latitude: number | null;
-  longitude: number | null;
-  locality: string | null;
-  state_code: string | null;
-
   sanctioning_authority: string | null;
   started_at: string | null;
   completed_at: string | null;
@@ -35,9 +28,6 @@ export interface TournamentListFilters {
   date?: string;
   timeZone?: string;
   club?: string;
-  state?: string;
-  near?: string;
-  radiusMi?: number;
   // Only tournaments the caller created or is staff in. Sent as `mine=true`,
   // which the API refuses without a session token.
   mine?: boolean;

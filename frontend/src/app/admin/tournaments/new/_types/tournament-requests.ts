@@ -4,10 +4,6 @@ export interface TournamentRequest {
   venue: string;
   start_time: string;
   sanctioning_authority: string;
-  latitude?: number;
-  longitude?: number;
-  locality?: string;
-  state_code?: string;
 }
 
 export interface EventRequest {

@@ -15,70 +15,13 @@ jest.mock("../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
 const apiRequestMock = jest.mocked(apiRequest);
 
-const BOSTON = {
-  id: "42.360100,-71.058900",
-  label: "Boston, MA, United States of America",
-  locality: "Boston",
-  state_code: "MA",
-  state: "Massachusetts",
-  country_code: "us",
-  latitude: 42.3601,
-  longitude: -71.0589,
-  result_type: "city",
-};
-
-const BUDAPEST = {
-  ...BOSTON,
-  id: "47.497900,19.040200",
-  label: "Budapest, Hungary",
-  locality: "Budapest",
-  state_code: "",
-  state: "",
-  country_code: "hu",
-  latitude: 47.4979,
-  longitude: 19.0402,
-};
-
-function respond(path: string) {
-  if (path.startsWith("/locations")) {
-    return { data: [BOSTON, BUDAPEST], limit: 6 };
-  }
-
+function respond() {
   return {
     data: [
       { name: "Boston Blade Club", competitorCount: 3 },
       { name: "Salle Nord", competitorCount: 1 },
     ],
   };
-}
-
-// granted / denied / pending, so each geolocation path can be exercised without
-// a real permission prompt.
-let geolocationOutcome: "granted" | "denied" | "pending" = "granted";
-
-function stubGeolocation() {
-  Object.defineProperty(navigator, "geolocation", {
-    configurable: true,
-    value: {
-      getCurrentPosition: (
-        onSuccess: PositionCallback,
-        onError: PositionErrorCallback,
-      ) => {
-        if (geolocationOutcome === "granted") {
-          onSuccess({ coords: { latitude: 42.3601, longitude: -71.0589 } } as GeolocationPosition);
-        } else if (geolocationOutcome === "denied") {
-          onError({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
-        }
-      },
-    },
-  });
-}
-
-async function searchLocation(term: string) {
-  typeInto("Location", term);
-  await act(async () => {
-    jest.advanceTimersByTime(400);
-  });
 }
 
 function typeInto(name: string, value: string) {
@@ -102,17 +45,15 @@ describe("FilterSheet", () => {
   beforeEach(() => {
     replace.mockClear();
     apiRequestMock.mockReset();
-    apiRequestMock.mockImplementation(async (path) => respond(String(path)) as never);
+    apiRequestMock.mockImplementation(async () => respond() as never);
     currentParams = new URLSearchParams();
-    geolocationOutcome = "granted";
-    stubGeolocation();
   });
 
   afterEach(() => {
     jest.useRealTimers();
   });
 
-  it("shows a spinner while the club search loads", async () => {
+  it("shows a spinner for clubs while the search loads", async () => {
     jest.useFakeTimers();
     apiRequestMock.mockReturnValue(new Promise(() => {}));
     await openSheet();
@@ -125,7 +66,7 @@ describe("FilterSheet", () => {
     expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 
-  it("sets the club param on submit", async () => {
+  it("sets club param on submit", async () => {
     jest.useFakeTimers();
     await openSheet();
 
@@ -141,18 +82,19 @@ describe("FilterSheet", () => {
     });
   });
 
-  it("shows a picked filter as a tag that can be removed", async () => {
-    currentParams = new URLSearchParams("club=Tokyo+Fencing+Club&query=open");
+  it("shows picked filters as tags that can be removed", async () => {
+    currentParams = new URLSearchParams("club=Tokyo+Fencing+Club");
     await openSheet();
 
+    expect(screen.getByText("Tokyo Fencing Club")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove Tokyo Fencing Club" }));
     expect(screen.queryByText("Tokyo Fencing Club")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
 
-    expect(replace).toHaveBeenLastCalledWith("/tournaments?query=open", { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith("/tournaments", { scroll: false });
   });
 
-  it("clears the club on Clear All", async () => {
+  it("clears club on Clear All", async () => {
     currentParams = new URLSearchParams("club=Salle+Nord&query=open");
     await openSheet();
 
@@ -202,160 +144,5 @@ describe("FilterSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
 
     expect(replace).toHaveBeenLastCalledWith("/tournaments?club=Pending+Club", { scroll: false });
-  });
-
-
-  describe("location", () => {
-    beforeEach(() => {
-      jest.useFakeTimers();
-    });
-
-    it("keeps the radius slider disabled until there is somewhere to measure from", async () => {
-      await openSheet();
-
-      expect(screen.getByRole("slider", { name: "Distance" })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-    });
-
-    // One request is one billed credit, so a partial word must not cost one.
-    it("does not search for a location below three characters", async () => {
-      await openSheet();
-
-      await searchLocation("bo");
-
-      expect(apiRequestMock.mock.calls.filter(([path]) => String(path).startsWith("/locations"))).toHaveLength(0);
-    });
-
-    it("sends a searched place with its label and the radius", async () => {
-      await openSheet();
-
-      await searchLocation("bos");
-      fireEvent.click(screen.getByRole("button", { name: BOSTON.label }));
-      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
-
-      const url = String(replace.mock.lastCall?.[0]);
-      expect(url).toContain("near=42.3601%2C-71.0589");
-      expect(url).toContain("radius_mi=50");
-      expect(url).toContain("near_label=Boston%2C+MA");
-    });
-
-    it("sends the device's point with no label, which is what means \"me\"", async () => {
-      await openSheet();
-
-      await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
-
-      const url = String(replace.mock.lastCall?.[0]);
-      expect(url).toContain("near=42.3601%2C-71.0589");
-      expect(url).not.toContain("near_label");
-    });
-
-    it("enables the slider once a place is picked and sends the chosen radius", async () => {
-      await openSheet();
-
-      await searchLocation("bos");
-      fireEvent.click(screen.getByRole("button", { name: BOSTON.label }));
-
-      const slider = screen.getByRole("slider", { name: "Distance" });
-      expect(slider).not.toHaveAttribute("aria-disabled", "true");
-
-      fireEvent.keyDown(slider, { key: "ArrowRight" });
-      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
-
-      expect(String(replace.mock.lastCall?.[0])).toContain("radius_mi=60");
-    });
-
-    // The two origins are one piece of state, so choosing one drops the other.
-    it("replaces the device's point when a place is picked", async () => {
-      await openSheet();
-
-      await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
-      });
-      await searchLocation("buda");
-      fireEvent.click(screen.getByRole("button", { name: BUDAPEST.label }));
-      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
-
-      const url = String(replace.mock.lastCall?.[0]);
-      expect(url).toContain("near=47.4979%2C19.0402");
-      expect(url).toContain("near_label=Budapest");
-    });
-
-    it("drops the state code from a label when the provider had none", async () => {
-      await openSheet();
-
-      await searchLocation("buda");
-      fireEvent.click(screen.getByRole("button", { name: BUDAPEST.label }));
-
-      expect(screen.getByText("Budapest")).toBeInTheDocument();
-    });
-
-    it("explains a refused permission in place and leaves the rest working", async () => {
-      geolocationOutcome = "denied";
-      await openSheet();
-
-      await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
-      });
-
-      expect(screen.getByText(/Location access is off/)).toBeInTheDocument();
-      expect(screen.getByRole("slider", { name: "Distance" })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-
-      await searchLocation("bos");
-      expect(screen.getByRole("button", { name: BOSTON.label })).toBeInTheDocument();
-    });
-
-    it("adopts a point already in the URL without asking for permission again", async () => {
-      currentParams = new URLSearchParams("near=41.8240,-71.4128&radius_mi=100&near_label=Providence,+RI");
-      await openSheet();
-
-      expect(screen.getByText("Providence, RI")).toBeInTheDocument();
-      expect(screen.getByRole("slider", { name: "Distance" })).not.toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-      expect(screen.getByText("Within 100 mi of Providence, RI")).toBeInTheDocument();
-    });
-
-    it("dismissing the location chip clears the point and disables the slider", async () => {
-      currentParams = new URLSearchParams("near=41.8240,-71.4128&radius_mi=100&near_label=Providence,+RI");
-      await openSheet();
-
-      fireEvent.click(screen.getByRole("button", { name: "Remove Providence, RI" }));
-
-      expect(screen.getByRole("slider", { name: "Distance" })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-
-      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
-      const url = String(replace.mock.lastCall?.[0]);
-      expect(url).not.toContain("near");
-      expect(url).not.toContain("radius_mi");
-    });
-
-    it("sets the state param and clears retired gazetteer params", async () => {
-      currentParams = new URLSearchParams("place=boston-ma&country=US");
-      await openSheet();
-
-      typeInto("State", "Massach");
-      await act(async () => {
-        jest.advanceTimersByTime(300);
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Massachusetts" }));
-      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
-
-      const url = String(replace.mock.lastCall?.[0]);
-      expect(url).toContain("state=MA");
-      expect(url).not.toContain("place=");
-      expect(url).not.toContain("country=");
-    });
   });
 });

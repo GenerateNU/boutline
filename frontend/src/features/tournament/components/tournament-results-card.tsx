@@ -8,7 +8,6 @@ import { TournamentStatusBadge } from "@/features/tournament/components/tourname
 import { formatShortDate } from "@/features/tournament/lib/format-short-date";
 import type { Tournament } from "@/features/tournament/types/tournament";
 import { pluralize } from "@/lib/pluralize";
-import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
 interface TournamentResultsCardProps {
   tournament: Tournament;
@@ -18,7 +17,7 @@ interface TournamentResultsCardProps {
 
 function TournamentResultsCard({ tournament, eventCount, resultsHref }: TournamentResultsCardProps) {
   const date = tournament.start_time && formatShortDate(tournament.start_time);
-  const location = tournamentLocation(tournament);
+  const location = tournament.city ?? "";
 
   return (
     <Card className="gap-3">

@@ -1,99 +1,33 @@
 "use client";
 
-import MyLocationOutlined from "@mui/icons-material/MyLocationOutlined";
 import { useState } from "react";
 
-import { Button } from "@/components/primitives/button";
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { Slider } from "@/components/primitives/slider";
-import { LocationField } from "@/features/location/components/location-field";
-import { useLocationSearch } from "@/features/location/hooks/use-location-search";
-import { findStates, stateName } from "@/features/location/lib/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import {
-  DEFAULT_RADIUS_MI,
-  MAX_RADIUS_MI,
-  MIN_RADIUS_MI,
-} from "@/features/tournament/lib/tournament-filters";
 import type { TournamentStatus } from "@/features/tournament/types/tournament";
-import { formatPoint } from "@/lib/coordinates";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
-import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 import { apiRequest } from "@/services/api-request";
 import type { TeamListResult } from "@/types/competitor";
 
+const MAX_DISTANCE = 100;
 const STATUS_ORDER: TournamentStatus[] = ["ended", "active", "pending"];
+
 const CLUB_RESULT_LIMIT = 10;
-const RADIUS_STEP_MI = 10;
-
-// A radius measures from exactly one origin. A searched place carries a label;
-// the device's position has none, which is what tells the two apart in the URL.
-interface SearchedPlace {
-  label: string;
-  point: string;
-}
-
-const GEOLOCATION_MESSAGES: Partial<Record<GeolocationStatus, string>> = {
-  locating: "Finding your location…",
-  denied: "Location access is off. Search for a place instead.",
-  unavailable: "Your browser couldn't share a location. Search for a place instead.",
-};
 
 function FilterSheet() {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
-  const [searched, setSearched] = useState<SearchedPlace | null>(null);
-  const [radius, setRadius] = useState(DEFAULT_RADIUS_MI);
-  const geo = useGeolocation();
-  const location = useLocationSearch();
-
   const clubField = useFilterSearch(async (term) => {
     const query = new URLSearchParams({ limit: String(CLUB_RESULT_LIMIT), q: term });
     const result = await apiRequest<TeamListResult>(`/clubs?${query}`);
     return result.data.map(({ name }) => ({ value: name, label: name }));
   });
-
-  const stateField = useFilterSearch(async (term) =>
-    findStates(term).map(({ code, name }) => ({ value: code, label: name })),
-  );
-
-  const anchor = searched ?? (geo.point ? { label: "my location", point: geo.point } : null);
-
-  function requestMyLocation() {
-    setSearched(null);
-    location.reset();
-    geo.request();
-  }
-
-  function clearAnchor() {
-    setSearched(null);
-    location.reset();
-    geo.reset();
-  }
-
-  function pickLocation(id: string) {
-    const picked = location.pick(id);
-    if (!picked) {
-      return;
-    }
-
-    geo.reset();
-    setSearched({
-      // The locality reads better in a chip than the provider's full one-line
-      // address, but a result with no locality has nothing else to show.
-      label: picked.locality
-        ? [picked.locality, picked.state_code].filter(Boolean).join(", ")
-        : picked.label,
-      point: formatPoint(picked.latitude, picked.longitude),
-    });
-  }
-
-  const message = anchor ? undefined : GEOLOCATION_MESSAGES[geo.status];
 
   return (
     <FilterSheetDialog
@@ -102,20 +36,6 @@ function FilterSheet() {
         if (next) {
           setStatus(searchParams.get("status") ?? "");
           clubField.reset(searchParams.get("club") ?? "");
-          stateField.reset(searchParams.get("state") ?? "");
-
-          const existing = searchParams.get("near");
-          const existingLabel = searchParams.get("near_label");
-          if (existing && existingLabel) {
-            geo.reset();
-            setSearched({ label: existingLabel, point: existing });
-          } else if (existing) {
-            setSearched(null);
-            geo.adopt(existing);
-          } else {
-            clearAnchor();
-          }
-          setRadius(Number(searchParams.get("radius_mi")) || DEFAULT_RADIUS_MI);
         }
         setOpen(next);
       }}
@@ -125,103 +45,23 @@ function FilterSheet() {
       onReset={() => {
         setStatus("");
         clubField.reset();
-        stateField.reset();
-        clearAnchor();
-        setRadius(DEFAULT_RADIUS_MI);
       }}
       onSubmit={() => {
         setFilters({
           status,
           club: clubField.submitValue(),
-          state: stateField.submitValue(),
-          near: anchor?.point,
-          radius_mi: anchor ? String(radius) : undefined,
-          near_label: searched?.label,
-          place: undefined,
-          country: undefined,
         });
         setOpen(false);
       }}
     >
       {/* Picking a suggestion empties its search box, so the picks show here until submitted. */}
-      {(clubField.value || stateField.value || anchor) && (
+      {clubField.value && (
         <div className="flex flex-wrap gap-2">
-          {anchor && (
-            <Chip onDismiss={clearAnchor} dismissLabel={`Remove ${anchor.label}`}>
-              {anchor.label}
-            </Chip>
-          )}
-          {stateField.value && (
-            <Chip
-              onDismiss={() => stateField.reset()}
-              dismissLabel={`Remove ${stateName(stateField.value)}`}
-            >
-              {stateName(stateField.value)}
-            </Chip>
-          )}
-          {clubField.value && (
-            <Chip onDismiss={() => clubField.reset()} dismissLabel={`Remove ${clubField.value}`}>
-              {clubField.value}
-            </Chip>
-          )}
+          <Chip onDismiss={() => clubField.reset()} dismissLabel={`Remove ${clubField.value}`}>
+            {clubField.value}
+          </Chip>
         </div>
       )}
-
-      <div className="flex flex-col gap-2">
-        <LocationField
-          query={location.query}
-          suggestions={location.suggestions}
-          failed={location.failed}
-          loading={location.loading}
-          selected={searched?.label ?? ""}
-          onChange={location.change}
-          onPick={pickLocation}
-        />
-        <Button
-          // Inside the sheet's form, so it has to say it is not the submit.
-          type="button"
-          variant="text"
-          className="self-start"
-          disabled={geo.status === "locating"}
-          onClick={requestMyLocation}
-        >
-          <MyLocationOutlined className="size-4" />
-          Use my location
-        </Button>
-        {message && <p className="text-xs text-neutral-secondary">{message}</p>}
-
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-obsidian">
-            {anchor ? `Within ${radius} mi of ${anchor.label}` : "Distance"}
-          </p>
-          <div className="px-5 pt-10 pb-2">
-            <Slider
-              aria-label="Distance"
-              unit="mi"
-              showValue
-              disabled={!anchor}
-              min={MIN_RADIUS_MI}
-              max={MAX_RADIUS_MI}
-              step={RADIUS_STEP_MI}
-              value={[radius]}
-              onValueChange={([next]) => setRadius(next)}
-            />
-          </div>
-        </div>
-      </div>
-
-      <FilterSearchField
-        label="State"
-        value={stateField.query}
-        onChange={(event) => stateField.change(event.target.value)}
-        suggestions={stateField.suggestions}
-        failed={stateField.failed}
-        loading={stateField.loading}
-        selected={stateField.value}
-        onPick={stateField.pick}
-        maxLength={20}
-        noun="states"
-      />
 
       <FilterSearchField
         label="Club"
@@ -236,6 +76,13 @@ function FilterSheet() {
         maxLength={120}
         noun="clubs"
       />
+
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-obsidian">Distance</p>
+        <div className="px-5 pt-10 pb-2">
+          <Slider aria-label="Distance" unit="mi" showValue max={MAX_DISTANCE} defaultValue={[MAX_DISTANCE / 2]} />
+        </div>
+      </div>
 
       <ChipGroup label="Tournament Status" value={status} onValueChange={setStatus}>
         {STATUS_ORDER.map((value) => (

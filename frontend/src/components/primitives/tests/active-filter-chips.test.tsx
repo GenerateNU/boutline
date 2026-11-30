@@ -40,24 +40,6 @@ describe("ActiveFilterChips", () => {
     expect(replace).toHaveBeenLastCalledWith(expected, { scroll: false });
   });
 
-  // One filter can be spelled with several params — a point and its radius are
-  // meaningless apart — so dismissing that chip has to clear all of them.
-  it("clears every param a filter is spelled with", () => {
-    render(
-      <ActiveFilterChips
-        filters={[{ param: ["club", "country"], name: "Location", value: "Salle Nord, France" }]}
-      />,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove Location: Salle Nord, France" }),
-    );
-
-    expect(replace).toHaveBeenLastCalledWith("/tournaments?status=active&q=open", {
-      scroll: false,
-    });
-  });
-
   // useSearchParams stays on the pre-navigation snapshot until the replace
   // commits, so the second dismissal has to build on the first.
   it("keeps the first dismissal when a second lands before it commits", () => {
