@@ -1,22 +1,66 @@
-import { Section } from "@/components/primitives/section";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitives/tabs";
+import { notFound } from "next/navigation";
+
 import { EndPoolStageButton } from "@/features/pool-stage/components/end-pool-stage-button";
+import { getEvent } from "@/features/event/services/getEvent";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
-import { getFinalPlacings, getPoolResults } from "../_services/results";
-import { DeStandings } from "./_components/de-standings";
-import { PoolStandings } from "./_components/pool-standings";
+import { FinalRankings } from "./_components/final-rankings";
+import { QualifyingView } from "./_components/qualifying-view";
+import { ResultsEmptyState } from "./_components/results-empty-state";
+import { ResultsSurface } from "./_components/results-surface";
+import { getEventResults } from "./_services/get-event-results";
+import { getPoolStageResults } from "./_services/get-pool-stage-results";
+import { resultsViewState } from "./_services/results-view-state";
 
 interface ResultsTabProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/results"> {}
 
 export default async function ResultsTab({ params }: ResultsTabProps) {
   const { tournamentId, eventId } = await params;
-  const fencerBasePath = `/tournaments/${tournamentId}/events/${eventId}/fencers`;
-  const [role, poolStage] = await Promise.all([
+
+  const [role, poolStage, directElimination, event] = await Promise.all([
     getTournamentRole(tournamentId),
     getEventPoolStage(eventId),
+    getEventDirectElimination(eventId),
+    getEvent(eventId),
   ]);
+  if (!event) {
+    notFound();
+  }
+
+  const state = resultsViewState({
+    poolStageStatus: poolStage?.status ?? null,
+    directEliminationStatus: directElimination?.status ?? null,
+    eventStatus: event.status,
+  });
+
+  if (state === "final") {
+    const fencers = await getEventResults(eventId);
+    return (
+      <ResultsSurface>
+        {fencers.length === 0 ? (
+          <ResultsEmptyState />
+        ) : (
+          <FinalRankings fencers={fencers} tournamentId={tournamentId} eventId={eventId} />
+        )}
+      </ResultsSurface>
+    );
+  }
+
+  if (state === "qualifying") {
+    const fencers = await getPoolStageResults(eventId);
+    return (
+      <ResultsSurface fill>
+        {fencers.length === 0 ? (
+          <ResultsEmptyState />
+        ) : (
+          <QualifyingView fencers={fencers} eventName={event.name} eventStatus={event.status} />
+        )}
+      </ResultsSurface>
+    );
+  }
+
   // The backend refuses non-admins anyway; this only hides a button they can't use.
   const endPoolStage = role === "admin" && poolStage?.status === "active" && (
     <EndPoolStageButton
@@ -26,27 +70,8 @@ export default async function ResultsTab({ params }: ResultsTabProps) {
   );
 
   return (
-    <Section title="Results">
-      <p className="text-sm text-muted-foreground">
-        Placeholder results — the same for every event until the results API exists.
-      </p>
-
-      <Tabs defaultValue="post-pool">
-        <TabsList>
-          <TabsTrigger value="post-pool">Post-pool standings</TabsTrigger>
-          <TabsTrigger value="post-de">Post-DE standings</TabsTrigger>
-        </TabsList>
-        <TabsContent value="post-pool" className="pt-2">
-          <PoolStandings
-            standings={getPoolResults()}
-            fencerBasePath={fencerBasePath}
-            action={endPoolStage}
-          />
-        </TabsContent>
-        <TabsContent value="post-de" className="pt-2">
-          <DeStandings placings={getFinalPlacings()} fencerBasePath={fencerBasePath} />
-        </TabsContent>
-      </Tabs>
-    </Section>
+    <ResultsSurface>
+      <ResultsEmptyState action={endPoolStage || undefined} />
+    </ResultsSurface>
   );
 }

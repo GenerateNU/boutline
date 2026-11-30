@@ -14,6 +14,21 @@ describe("ListCard", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(links);
   });
 
+  it("renders a leading node without adding an extra link or button", () => {
+    render(
+      <ListCard
+        title="Annika Kim"
+        description="Boston Blade Club"
+        leading={<span>1</span>}
+        href="/fencers/1"
+      />,
+    );
+
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("shows the pin button and the link together on a pinned row", () => {
     const { container } = render(
       <ListCard title="Annika Kim" description="Boston Blade Club" href="/fencers/1" pinned />,

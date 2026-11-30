@@ -12,6 +12,8 @@ interface ListCardProps {
   title: string;
   description: React.ReactNode;
   badge?: React.ReactNode;
+  // Rendered before the title column, e.g. a rank number.
+  leading?: React.ReactNode;
   href?: string;
   // Opens something in place, such as a dialog, instead of linking away; ignored with an href.
   onSelect?: () => void;
@@ -22,7 +24,16 @@ interface ListCardProps {
 const STRETCHED_TARGET_CLASS =
   "min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-[12px] focus-visible:after:ring-2 focus-visible:after:ring-ring";
 
-function ListCard({ title, description, badge, href, onSelect, pinned, onTogglePin }: ListCardProps) {
+function ListCard({
+  title,
+  description,
+  badge,
+  leading,
+  href,
+  onSelect,
+  pinned,
+  onTogglePin,
+}: ListCardProps) {
   // Material marks a pin as set with its filled glyph rather than by filling the outline.
   const PinIcon = pinned ? PushPin : PushPinOutlined;
 
@@ -40,6 +51,7 @@ function ListCard({ title, description, badge, href, onSelect, pinned, onToggleP
         "border-blue-light bg-blue-lightest": pinned,
       })}
     >
+      {leading}
       {/* The link or button stretches over the whole card, so all of it is the target
           while the pin button still sits on top as its own control. */}
       {href ? (
