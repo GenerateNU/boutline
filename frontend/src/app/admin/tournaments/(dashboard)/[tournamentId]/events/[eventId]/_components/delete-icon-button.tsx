@@ -1,5 +1,7 @@
 import DeleteIcon from "@mui/icons-material/Delete";
 
+import { Button } from "@/components/primitives/button";
+
 interface DeleteIconButtonProps {
   label: string;
   // Disables the button and explains why on hover.
@@ -9,15 +11,17 @@ interface DeleteIconButtonProps {
 
 export function DeleteIconButton({ label, disabledReason, onClick }: DeleteIconButtonProps) {
   return (
-    <button
+    <Button
       type="button"
+      variant="text"
       aria-label={label}
       title={disabledReason}
       disabled={disabledReason !== undefined}
       onClick={onClick}
-      className="-m-1 shrink-0 cursor-pointer rounded-md p-1 text-red-dark outline-none hover:bg-red-light focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:hover:bg-transparent"
+      // pointer-events stay on while disabled so the hover tooltip can explain why.
+      className="-m-1 size-auto rounded-md p-1 text-red-dark hover:bg-red-light disabled:pointer-events-auto disabled:cursor-not-allowed disabled:hover:bg-transparent [&_svg]:size-6"
     >
-      <DeleteIcon aria-hidden className="size-6" />
-    </button>
+      <DeleteIcon aria-hidden />
+    </Button>
   );
 }
