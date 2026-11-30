@@ -21,7 +21,7 @@ export function PoolHeader({ pool, poolingPath, event }: PoolHeaderProps) {
         <BackButton href={poolingPath}>
           <span className="sr-only">Back to </span>Pooling
         </BackButton>
-        <PoolPinButton pool={pool} event={event} className="lg:hidden" />
+        <PoolPinButton pool={pool} event={event} />
       </div>
       <h2 className="sr-only">{poolTitle(pool)}</h2>
       <div className="flex items-center gap-2.5">
@@ -30,8 +30,6 @@ export function PoolHeader({ pool, poolingPath, event }: PoolHeaderProps) {
         <span className="text-sm">
           {count} {count === 1 ? "Fencer" : "Fencers"}
         </span>
-        {/* Laptops have the width to label the pin, so it joins the status row. */}
-        <PoolPinButton pool={pool} event={event} labelled className="ml-2 hidden lg:inline-flex" />
       </div>
     </header>
   );

@@ -33,15 +33,6 @@ describe("PoolPinButton", () => {
     expect(stored().pools).toEqual([]);
   });
 
-  it("labels the pin with its action when labelled", () => {
-    render(<PoolPinButton pool={POOL} event={EVENT} labelled />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Pin Pool 1 \u00b7 Strip 3" }));
-
-    expect(screen.getByRole("button", { name: "Unpin Pool 1 \u00b7 Strip 3" })).toHaveTextContent("Unpin pool");
-    expect(stored().pools).toEqual([PINNED_POOL]);
-  });
-
   it("keeps fencer and bout pins saved in the legacy shape", () => {
     window.sessionStorage.setItem(
       PINNED_STORAGE_KEY,

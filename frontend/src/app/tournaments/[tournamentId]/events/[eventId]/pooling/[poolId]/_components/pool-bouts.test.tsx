@@ -32,17 +32,19 @@ function tap(name: string) {
 
 const standings = () => screen.queryByRole("table", { name: `${poolTitle(pool)} standings` });
 const card = () => screen.queryByRole("region", { name: "Pool bout" });
+const hintHidden = () =>
+  screen.getByText("Tap a square to see its bout").closest("p")?.getAttribute("aria-hidden") === "true";
 
 describe("PoolBouts", () => {
   it.each([
     ["nothing is tapped", () => {}, false],
     ["a bout is selected", () => tap("Wang, Yan vs Lee, Caitlin"), true],
-  ])("keeps the standings and tap hint and shows the card only when %s", (_, act, selected) => {
+  ])("keeps the standings and shows the card, not the tap hint, only when %s", (_, act, selected) => {
     renderBouts();
     act();
 
     expect(standings()).toBeInTheDocument();
-    expect(screen.getByText("Tap a square to see its bout")).toBeInTheDocument();
+    expect(hintHidden()).toBe(selected);
     expect(!!card()).toBe(selected);
     expect(!!screen.queryByText("Showing the bout you tapped")).toBe(selected);
   });
@@ -77,6 +79,7 @@ describe("PoolBouts", () => {
 
     expect(card()).not.toBeInTheDocument();
     expect(standings()).toBeInTheDocument();
+    expect(hintHidden()).toBe(true);
     expect(screen.getByRole("button", { name: "Wang, Yan vs Lee, Caitlin" })).toHaveAttribute("aria-pressed", "false");
   });
 

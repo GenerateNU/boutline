@@ -49,14 +49,15 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
         open ? OPEN_TRACKS : CLOSED_TRACKS,
       )}
     >
-      <div className="flex flex-col gap-3">
+      <div>
         <PoolTable
           caption={`${poolTitle(pool)} bouts`}
           data={boutsTable(pool)}
           selectedBoutId={selectedBoutId}
           onSelectBout={(boutId) => selectBout(selectedBoutId === boutId ? null : boutId)}
         />
-        <BoutTapHint />
+        {/* The shown bout is only ever set by a tap, so the hint goes for good after the first. */}
+        <BoutTapHint dismissed={shownBoutId !== null} />
       </div>
       <div aria-live="polite" className="overflow-hidden">
         {detail && (

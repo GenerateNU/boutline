@@ -47,17 +47,16 @@ export function PoolPageSkeleton() {
           <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pooling`}>
             <span className="sr-only">Back to </span>Pooling
           </BackButton>
-          <Skeleton className="size-6 rounded-full lg:hidden" />
+          <Skeleton className="size-6 rounded-full" />
         </div>
         <div className="flex items-center gap-2.5">
           <Skeleton className="h-6 w-20 rounded-full" />
           <span aria-hidden className="size-1 rounded-full bg-neutral-muted" />
           <Skeleton className="h-4 w-16" />
-          <Skeleton className="ml-2 hidden h-8 w-24 rounded-md lg:block" />
         </div>
       </div>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[repeat(2,24rem)] lg:items-start">
-        <div className="flex flex-col gap-3">
+        <div>
           <PoolTableSkeleton />
           <BoutTapHint loading />
         </div>
