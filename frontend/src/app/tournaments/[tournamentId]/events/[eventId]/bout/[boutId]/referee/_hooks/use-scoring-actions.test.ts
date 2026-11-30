@@ -36,7 +36,6 @@ describe("useScoringActions", () => {
     expect(result.current.history.map((entry) => entry.competitor_id)).toEqual([BEN.id]);
     expect(result.current.pending).toEqual([]);
     expect(result.current.error).toBeNull();
-    expect(result.current.scoreVersion).toBe(1);
   });
 
   it.each([
@@ -72,7 +71,6 @@ describe("useScoringActions", () => {
     expect(result.current.scores.map((score) => score.id)).toEqual([1]);
     expect(result.current.history.map((entry) => entry.id)).toEqual([1]);
     expect(live()).toHaveLength(1);
-    expect(result.current.scoreVersion).toBe(3);
   });
 
   it("starts an upcoming bout", async () => {
@@ -113,10 +111,10 @@ describe("useScoringActions", () => {
     expect(result.current.matchup?.bout.referee_id).toBe("other-referee");
   });
 
-  it("ends an active bout whose score is unchanged", async () => {
+  it("ends an active bout", async () => {
     const { result, backend } = await load([{ id: 1, competitor_id: ALICE.id, points: 1 }]);
 
-    act(() => result.current.submit({ kind: "end", touchCount: 1 }));
+    act(() => result.current.submit({ kind: "end" }));
     await settle();
 
     expect(backend.status).toBe("ended");
@@ -124,25 +122,14 @@ describe("useScoringActions", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("refuses to end against a score the fencers did not see", async () => {
-    const { result, backend } = await load([{ id: 1, competitor_id: ALICE.id, points: 1 }]);
-
-    act(() => result.current.submit({ kind: "end", touchCount: 2 }));
-    await settle();
-
-    expect(result.current.error).toBe("The score changed before the bout could end");
-    expect(backend.status).toBe("active");
-  });
-
-  it("surfaces an end failure and bumps the score version", async () => {
+  it("surfaces an end failure and keeps the bout active", async () => {
     const { result, backend } = await load([{ id: 1, competitor_id: ALICE.id, points: 1 }]);
 
     backend.failNextEnd = true;
-    act(() => result.current.submit({ kind: "end", touchCount: 1 }));
+    act(() => result.current.submit({ kind: "end" }));
     await settle();
 
     expect(result.current.error).toBe("could not end bout");
-    expect(result.current.scoreVersion).toBe(2);
     expect(result.current.matchup?.bout.status).toBe("active");
     expect(backend.status).toBe("active");
   });

@@ -114,13 +114,13 @@ export function scoringPhase(
     return { kind: "not-started" };
   }
   if (winnerId) {
-    return { kind: "confirming", winnerId };
+    return { kind: "decided", winnerId };
   }
   return { kind: "scoring" };
 }
 
 export function canUndo(phase: ScoringPhase, touchCount: number) {
-  const isUndoablePhase = phase.kind === "scoring" || phase.kind === "confirming";
+  const isUndoablePhase = phase.kind === "scoring" || phase.kind === "decided";
   return isUndoablePhase && touchCount > 0;
 }
 

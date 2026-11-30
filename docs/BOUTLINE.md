@@ -54,7 +54,7 @@ The whole product, in the order an organizer meets it:
    clubmates apart. The admin adjusts and saves them, and assigns referees
    (chapter 11).
 4. **Fence.** Each referee opens a bout on a phone and scores it touch by touch.
-   Both fencers confirm the result before it ends (chapter 5). Spectators follow
+   The referee ends it once a fencer reaches the winning score (chapter 5). Spectators follow
    along live (chapter 14).
 5. **Tableau.** When pools end, their ranking seeds a direct-elimination bracket.
    Each winner advances as soon as their next opponent is known (chapter 12).
@@ -669,8 +669,8 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
 
 **What it is:** the referee's phone screen for running one bout. The referee
 starts the bout, taps a large button for each touch, and can undo the last one.
-When a fencer reaches the winning score, both fencers confirm the result before
-the bout ends. It is the only screen where people write data under time pressure,
+When a fencer reaches the winning score, the screen shows the result and the
+referee ends the bout. It is the only screen where people write data under time pressure,
 so it is built to survive double taps, slow networks and failed requests.
 
 ### 5.1 Referee screen (`…/bout/[boutId]/referee`)
@@ -684,7 +684,7 @@ page only knows the seeded bouts.
 | --- | --- | --- |
 | `not-started` | bout `upcoming` | "Start match" (claims the bout for the signed-in referee if none is assigned) |
 | `scoring` | active, no winner | a large "Touch {name}" button per fencer with Yellow and Red card buttons under it, Undo |
-| `confirming` | a side reached `points_to_win` | "{winner} wins A–B", one confirm button per fencer, Undo |
+| `decided` | a side reached `points_to_win` | "{winner} wins A–B", End bout, Undo |
 | `over` | bout `ended` | the winner banner; no controls |
 
 Until the bout is over, a "Keep time on this screen" toggle (off by default) shows
@@ -702,13 +702,12 @@ tournaments.
   "Saving…" rows (optimistic) and settle when the server replies.
 - **Undo** revokes the most recent live touch or card, whichever fencer it
   belongs to.
-  Available in `scoring` and `confirming`.
-- **Two-party confirmation.** The bout ends only when both fencers have confirmed
-  the same score. Each confirmation records the score version it was given
-  against, so a touch or undo in between cancels earlier confirmations.
-- **End guard.** The client refuses to end the bout if the number of touches it has
-  confirmed differs from the tally it is ending on ("The score changed before the
-  bout could end").
+  Available in `scoring` and `decided`, so a mistaken winning touch can be taken
+  back before the bout ends.
+- **Ending.** Reaching `points_to_win` closes scoring but doesn't end the bout:
+  the referee taps End bout, which stops the clock and calls
+  `POST /bouts/{id}/end`. A failed end shows the error and leaves End bout to try
+  again.
 - **Recovery.** Any failed request shows an error, then reloads the bout, touches
   and history from the server, which wins.
 - **History.** A newest-first log of time, "Touch {name}", running score
@@ -1041,7 +1040,7 @@ the bout row lock:
 | `priority` | nothing about the score; a tie is allowed |
 
 Pool results, DE advancement and placings read these columns, never a fresh sum of
-touches. The referee screen keeps two-party confirmation as UX, and gains a way to
+touches. The referee screen keeps End bout for a win on touches, and gains a way to
 end at time or on priority. Until the bout clock (chapter 15), the referee keeps
 time separately and picks the reason by hand.
 
@@ -1678,8 +1677,8 @@ excludes the fencer.
   show as small yellow or red swatches under their club. A card stops the bout
   clock (§15), goes through the scoring queue like a touch, and Undo takes it
   back.
-- **Built:** a red card at match point decides the bout; the fencers confirm the
-  result as usual (§5.2).
+- **Built:** a red card at match point decides the bout; the referee ends it as
+  usual (§5.2).
 - **Built:** a yellow card for a fencer who already has a live card in the bout
   (a yellow or a red) is turned into a red by the server: kind `yellow_red`, one
   touch to the opponent. It shows as a swatch split diagonally yellow and red, and
@@ -1856,7 +1855,7 @@ Network code must survive retries and races:
   `start_time` of their own.
 - Épée double touch at one touch from the end (4–4, 14–14): annul it, or allow
   5–5? The current rules give a bout no winner in that case, so the scoring
-  rules and the `confirming` phase have to pick one.
+  rules and the `decided` phase have to pick one.
 - What happens when a referee has to step away from a pool mid-way? Reassigning
   the pool's referee moves its upcoming bouts to the new one (§11.1), but an
   active bout keeps its referee, and only the assigned referee can score it

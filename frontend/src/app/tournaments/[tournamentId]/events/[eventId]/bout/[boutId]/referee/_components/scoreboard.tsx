@@ -34,13 +34,12 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     canUndo,
     tally,
     history,
-    confirmedBy,
     cardsOf,
     start,
     touch,
     card,
     undo,
-    confirm,
+    end,
   } = useBoutScoring(boutId);
   // Null until the referee flips the toggle: a bout whose clock has already run opens with it on.
   const [keepTimeChoice, setKeepTimeChoice] = useState<boolean | null>(null);
@@ -90,7 +89,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
             running={clock.running}
             saveFailed={clock.saveFailed}
             canRun={phase.kind === "scoring"}
-            canAdjust={phase.kind === "scoring" || phase.kind === "confirming"}
+            canAdjust={phase.kind === "scoring" || phase.kind === "decided"}
             onStart={clock.start}
             onStop={clock.stop}
             onSetRemaining={clock.setRemaining}
@@ -130,11 +129,11 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
         </div>
         <PhaseControls
           phase={phase}
-          competitorIds={competitorIds}
-          confirmedBy={confirmedBy}
           canUndo={canUndo}
-          nameOf={nameOf}
-          onConfirm={confirm}
+          onEnd={() => {
+            clock.stop();
+            end();
+          }}
           onUndo={undo}
         />
         {/* TODO: restore the referee gate once the fallback scorer is removed.

@@ -150,11 +150,11 @@ describe("Scoreboard", () => {
     expect(live().map((score) => score.created_by)).toEqual([expected]);
   });
 
-  const aliceOnMatchPoint = [1, 2, 3, 4].map((id) => ({ id, competitor_id: ALICE.id, points: 1 }));
+  const aliceOneShort = [1, 2, 3, 4].map((id) => ({ id, competitor_id: ALICE.id, points: 1 }));
 
-  describe("confirming the result", () => {
-    async function showConfirming(initial = aliceOnMatchPoint) {
-      const installed = installBackend(initial);
+  describe("ending the bout", () => {
+    async function showDecided() {
+      const installed = installBackend(aliceOneShort);
       render(<Scoreboard boutId={BOUT_ID} />);
       await screen.findByLabelText("Alice Chen score");
       fireEvent.click(screen.getByRole("button", { name: "Touch Alice Chen" }));
@@ -162,104 +162,49 @@ describe("Scoreboard", () => {
       return installed;
     }
 
-    it("the winning touch asks both fencers to confirm instead of ending the bout", async () => {
-      const { backend } = await showConfirming();
+    it("the winning touch shows the result and leaves ending to the referee", async () => {
+      const { backend } = await showDecided();
 
-      expect(screen.getByRole("status", { name: "Confirm result" })).toHaveTextContent(
-        "Alice Chen wins 5 - 0",
-      );
+      expect(screen.getByRole("status", { name: "Result" })).toHaveTextContent("Alice Chen wins 5 - 0");
       expect(screen.queryByRole("button", { name: /^Touch / })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Confirm Alice Chen" })).toBeEnabled();
-      expect(screen.getByRole("button", { name: "Confirm Ben Ortiz" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "End bout" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Undo last action" })).toBeEnabled();
       expect(backend.status).toBe("active");
     });
 
-    it.each([
-      {
-        name: "one confirmation keeps the bout open",
-        confirms: ["Confirm Alice Chen"],
-        over: false,
-        status: "active",
-      },
-      {
-        name: "both confirmations end the bout",
-        confirms: ["Confirm Alice Chen", "Confirm Ben Ortiz"],
-        over: true,
-        status: "ended",
-      },
-    ])("$name", async ({ confirms, over, status }) => {
-      const { backend } = await showConfirming();
+    it("End bout ends it", async () => {
+      const { backend } = await showDecided();
 
-      for (const label of confirms) {
-        fireEvent.click(screen.getByRole("button", { name: label }));
-      }
+      fireEvent.click(screen.getByRole("button", { name: "End bout" }));
       await settle();
 
-      const bout = screen.queryByRole("status", { name: "Bout over" });
-      if (over) {
-        expect(bout).toHaveTextContent("Alice Chen wins");
-        expect(screen.queryByRole("button")).not.toBeInTheDocument();
-      } else {
-        expect(bout).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Alice Chen confirmed" })).toBeDisabled();
-      }
-      expect(backend.status).toBe(status);
+      expect(screen.getByRole("status", { name: "Bout over" })).toHaveTextContent("Alice Chen wins");
+      expect(screen.queryByRole("button", { name: "End bout" })).not.toBeInTheDocument();
+      expect(backend.status).toBe("ended");
     });
 
-    it("undo after one confirmation reopens scoring and resets the confirmations", async () => {
-      await showConfirming();
+    it("undo takes back the winning touch and reopens scoring", async () => {
+      await showDecided();
 
-      fireEvent.click(screen.getByRole("button", { name: "Confirm Alice Chen" }));
       fireEvent.click(screen.getByRole("button", { name: "Undo last action" }));
       await settle();
 
       expect(screen.getByRole("button", { name: "Touch Alice Chen" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "End bout" })).not.toBeInTheDocument();
       expect(scoreOf("Alice Chen")).toBe("4");
-      expect(scoreOf("Ben Ortiz")).toBe("0");
-      expect(screen.queryByRole("button", { name: /^Confirm / })).not.toBeInTheDocument();
       expect(historyRows()[0]).toContain("Alice Chen5 - 0Revoked");
-      expect(historyRows()[1]).toContain("Alice Chen4 - 0");
-
-      fireEvent.click(screen.getByRole("button", { name: "Touch Alice Chen" }));
-      await settle();
-      expect(screen.getByRole("button", { name: "Confirm Alice Chen" })).toBeEnabled();
     });
 
-    it("voids confirmations given while a failed end is still recovering", async () => {
-      const { backend } = await showConfirming();
+    it("shows the error and keeps End bout when the bout can't be ended", async () => {
+      const { backend } = await showDecided();
 
       backend.failNextEnd = true;
-      let releaseHistory = () => {};
-      backend.historyGate = new Promise((resolve) => {
-        releaseHistory = resolve;
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Confirm Alice Chen" }));
-      fireEvent.click(screen.getByRole("button", { name: "Confirm Ben Ortiz" }));
-      await settle();
-      // The reload is waiting on the history, so the end's recovery is still running.
-      fireEvent.click(screen.getByRole("button", { name: "Confirm Alice Chen" }));
-      fireEvent.click(screen.getByRole("button", { name: "Confirm Ben Ortiz" }));
-      releaseHistory();
-      await settle();
-
-      expect(screen.getByRole("button", { name: "Confirm Alice Chen" })).toBeEnabled();
-      expect(screen.getByRole("button", { name: "Confirm Ben Ortiz" })).toBeEnabled();
-      expect(backend.status).toBe("active");
-    });
-
-    it("shows the error and asks again when the bout cannot be ended", async () => {
-      const { backend } = await showConfirming();
-
-      backend.failNextEnd = true;
-      fireEvent.click(screen.getByRole("button", { name: "Confirm Alice Chen" }));
-      fireEvent.click(screen.getByRole("button", { name: "Confirm Ben Ortiz" }));
+      fireEvent.click(screen.getByRole("button", { name: "End bout" }));
       await settle();
 
       expect(screen.getByRole("alert")).toHaveTextContent("could not end bout");
-      expect(screen.getByRole("status", { name: "Confirm result" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Confirm Alice Chen" })).toBeEnabled();
-      expect(screen.getByRole("button", { name: "Confirm Ben Ortiz" })).toBeEnabled();
+      expect(screen.getByRole("status", { name: "Result" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "End bout" })).toBeEnabled();
       expect(backend.status).toBe("active");
     });
   });
@@ -554,7 +499,7 @@ describe("Scoreboard", () => {
       expect(historyRows()[0]?.replace(/^.*?Yellow/, "Yellow")).toBe("Yellow card (red) Ben Ortiz1 - 0");
     });
 
-    it("a red card at match point moves the bout to confirming", async () => {
+    it("a red card at match point decides the bout", async () => {
       installBackend([1, 2, 3, 4].map((id) => ({ id, competitor_id: ALICE.id, points: 1 })));
       render(<Scoreboard boutId={BOUT_ID} />);
       await screen.findByLabelText("Alice Chen score");
@@ -563,7 +508,7 @@ describe("Scoreboard", () => {
       await settle();
 
       expect(scoreOf("Alice Chen")).toBe("5");
-      expect(screen.getByRole("button", { name: /Confirm.*Alice Chen/i })).toBeInTheDocument();
+      expect(screen.getByRole("status", { name: "Result" })).toHaveTextContent("Alice Chen wins 5 - 0");
     });
 
     it("undo takes back the last card", async () => {
