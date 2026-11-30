@@ -7,25 +7,25 @@ import (
 )
 
 type BoutResponse struct {
-	ID               string     `json:"id" format:"uuid"`
-	TournamentID     string     `json:"tournament_id" format:"uuid"`
-	RefereeID        *string    `json:"referee_id" format:"uuid" doc:"Null until a referee is assigned"`
-	PoolID           *string    `json:"pool_id" format:"uuid" doc:"Null for a bout outside the pool stage"`
-	Slot             *int       `json:"slot" doc:"1-based position in its pool's bout order or its tableau round; null for a bout in neither"`
-	Competitor1ID    string     `json:"competitor_1_id" format:"uuid"`
-	Competitor2ID    string     `json:"competitor_2_id" format:"uuid"`
-	Location         *string    `json:"location"`
-	StartTime        *time.Time `json:"start_time" doc:"Scheduled start, if one was set"`
-	StartedAt        *time.Time `json:"started_at" doc:"When the bout actually went active"`
-	CompletedAt      *time.Time `json:"completed_at"`
-	TimeLimitSeconds *int       `json:"time_limit_seconds"`
-	ClockElapsedMs   int64      `json:"clock_elapsed_ms" doc:"How much of the time limit the referee's clock has run"`
-	Timed            *bool      `json:"timed" doc:"Whether the referee runs the bout clock on the referee screen; null until they choose"`
-	PointsToWin      int        `json:"points_to_win"`
-	GroupNumber      int        `json:"group_number"`
-	Status           BoutStatus `json:"status" enum:"upcoming,active,ended"`
-	CreatedAt        time.Time  `json:"created_at"`
-	UpdatedAt        time.Time  `json:"updated_at"`
+	ID               string       `json:"id" format:"uuid"`
+	TournamentID     string       `json:"tournament_id" format:"uuid"`
+	RefereeID        *string      `json:"referee_id" format:"uuid" doc:"Null until a referee is assigned"`
+	PoolID           *string      `json:"pool_id" format:"uuid" doc:"Null for a bout outside the pool stage"`
+	Slot             *int         `json:"slot" doc:"1-based position in its pool's bout order or its tableau round; null for a bout in neither"`
+	Competitor1ID    string       `json:"competitor_1_id" format:"uuid"`
+	Competitor2ID    string       `json:"competitor_2_id" format:"uuid"`
+	Location         *string      `json:"location"`
+	StartTime        *time.Time   `json:"start_time" doc:"Scheduled start, if one was set"`
+	StartedAt        *time.Time   `json:"started_at" doc:"When the bout actually went active"`
+	CompletedAt      *time.Time   `json:"completed_at"`
+	TimeLimitSeconds *int         `json:"time_limit_seconds"`
+	ClockElapsedMs   int64        `json:"clock_elapsed_ms" doc:"How much of the time limit the referee's clock has run"`
+	RefereeMode      *RefereeMode `json:"referee_mode" enum:"timed,untimed,result" doc:"How the referee chose to referee the bout; null until they choose"`
+	PointsToWin      int          `json:"points_to_win"`
+	GroupNumber      int          `json:"group_number"`
+	Status           BoutStatus   `json:"status" enum:"upcoming,active,ended"`
+	CreatedAt        time.Time    `json:"created_at"`
+	UpdatedAt        time.Time    `json:"updated_at"`
 }
 
 func newBoutResponse(bout Bout) BoutResponse {
@@ -43,7 +43,7 @@ func newBoutResponse(bout Bout) BoutResponse {
 		CompletedAt:      bout.CompletedAt,
 		TimeLimitSeconds: bout.TimeLimitSeconds,
 		ClockElapsedMs:   bout.ClockElapsedMs,
-		Timed:            bout.Timed,
+		RefereeMode:      bout.RefereeMode,
 		PointsToWin:      bout.PointsToWin,
 		GroupNumber:      bout.GroupNumber,
 		Status:           bout.Status,
@@ -98,13 +98,13 @@ type BoutUpdateInput struct {
 	Body BoutUpdateBody
 }
 
-type BoutTimingBody struct {
-	Timed bool `json:"timed" doc:"Run the bout clock on the referee screen"`
+type BoutRefereeModeBody struct {
+	RefereeMode RefereeMode `json:"referee_mode" enum:"timed,untimed,result"`
 }
 
-type BoutTimingInput struct {
+type BoutRefereeModeInput struct {
 	ID   string `path:"id" format:"uuid" doc:"Bout ID"`
-	Body BoutTimingBody
+	Body BoutRefereeModeBody
 }
 
 type BoutClockBody struct {

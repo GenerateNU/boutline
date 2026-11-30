@@ -188,6 +188,10 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - **Sheet:** the `rounded-t-3xl` bottom-anchored container with a `text-xl` title and
   close (X) header. From `lg` it opens as a centred `rounded-3xl` modal instead,
   popping in like `Modal`. The filter sheet and the create forms build on it.
+- **One-time choice:** an option that can't be undone (how to referee a bout)
+  confirms on the same control. The first tap arms it with a blue outline and
+  `blue-lighter` fill, and its description becomes "Tap again to confirm"; the
+  second tap commits. Tapping another option moves the arming to it.
 - **Filter sheet:** a `Sheet`, so a bottom sheet on phones and a modal from `lg`. Its search sections are a label
   above a `FilterSearchField`, whose suggestions show in a `Dropdown` of
   `DropdownOption` rows while typing, floating over the sections below rather than

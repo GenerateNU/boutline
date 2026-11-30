@@ -171,7 +171,7 @@ erDiagram
       bigint slot
       bigint clock_elapsed_ms
       timestamptz clock_recorded_at
-      boolean timed
+      text referee_mode
     }
     bouts }o--o| competitors : fk_bouts_competitor1
     bouts }o--o| competitors : fk_bouts_competitor2

@@ -1,5 +1,9 @@
 export type BoutStatus = "upcoming" | "active" | "ended";
 
+// A referee's one-time choice: the clock on the referee screen, time kept elsewhere, or
+// entering the final score of a bout fenced off the app.
+export type RefereeMode = "timed" | "untimed" | "result";
+
 export interface Bout {
   id: string;
   referee_id: string | null;
@@ -8,7 +12,6 @@ export interface Bout {
   points_to_win: number;
   time_limit_seconds: number | null;
   clock_elapsed_ms: number;
-  // Whether the referee runs the clock on the referee screen; null until chosen.
-  timed: boolean | null;
+  referee_mode: RefereeMode | null;
   status: BoutStatus;
 }

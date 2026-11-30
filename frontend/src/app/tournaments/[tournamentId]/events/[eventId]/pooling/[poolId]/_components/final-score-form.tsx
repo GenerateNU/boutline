@@ -10,11 +10,11 @@ import type { PoolBoutDetail } from "../../_types/pool-bout-detail";
 
 interface FinalScoreFormProps {
   detail: PoolBoutDetail;
-  onBack: () => void;
+  onCancel: () => void;
   onSaved: () => void;
 }
 
-export function FinalScoreForm({ detail, onBack, onSaved }: FinalScoreFormProps) {
+export function FinalScoreForm({ detail, onCancel, onSaved }: FinalScoreFormProps) {
   const [scores, setScores] = useState<[string, string]>(["", ""]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +64,8 @@ export function FinalScoreForm({ detail, onBack, onSaved }: FinalScoreFormProps)
         </p>
       )}
       <ModalFooter>
-        <Button type="button" variant="outline" onClick={onBack} disabled={saving}>
-          Back
+        <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
+          Cancel
         </Button>
         <Button type="submit" disabled={saving}>
           {saving ? "Saving…" : "Save result"}

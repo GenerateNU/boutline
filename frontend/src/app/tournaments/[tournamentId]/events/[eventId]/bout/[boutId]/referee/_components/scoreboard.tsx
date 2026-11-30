@@ -4,7 +4,6 @@ import { Section } from "@/components/primitives/section";
 
 import { useBoutClock } from "../_hooks/use-bout-clock";
 import { useBoutScoring } from "../_hooks/use-bout-scoring";
-import { ClockMode } from "../_types/clock-mode";
 import { endBlocker } from "../end-rule";
 import { competitorIdsOf, winnerFirst } from "../tally-helper";
 
@@ -20,11 +19,9 @@ const DEFAULT_TIME_LIMIT_SECONDS = 180;
 
 interface ScoreboardProps {
   boutId: string;
-  // The referee's choice from the bout card; null when the screen was opened directly.
-  clockMode: ClockMode | null;
 }
 
-export function Scoreboard({ boutId, clockMode }: ScoreboardProps) {
+export function Scoreboard({ boutId }: ScoreboardProps) {
   // TODO: restore the referee gate once the fallback scorer is removed.
   // const { matchup, error, canScore, canUndo, locked, tally, touch, undo } = useBoutScoring(boutId);
   const {
@@ -32,7 +29,6 @@ export function Scoreboard({ boutId, clockMode }: ScoreboardProps) {
     error,
     phase,
     starting,
-    timingFailed,
     canUndo,
     tally,
     history,
@@ -42,7 +38,7 @@ export function Scoreboard({ boutId, clockMode }: ScoreboardProps) {
     card,
     undo,
     end,
-  } = useBoutScoring(boutId, clockMode);
+  } = useBoutScoring(boutId);
   const clock = useBoutClock(
     boutId,
     matchup?.bout.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS,
@@ -67,9 +63,10 @@ export function Scoreboard({ boutId, clockMode }: ScoreboardProps) {
   );
   const nameOf = (competitorId: string) => names.get(competitorId) ?? "Unknown fencer";
   const competitorIds = competitorIdsOf(matchup.bout);
-  // The choice made now wins, then the one saved on the bout. A bout from before choices
-  // were saved is taken to be timed if its clock has run.
-  const keepingTime = clockMode ? clockMode === "on" : (matchup.bout.timed ?? matchup.bout.clock_elapsed_ms > 0);
+  // A bout with no saved choice (opened directly, or from before choices were saved) is
+  // taken to be timed if its clock has run.
+  const mode = matchup.bout.referee_mode;
+  const keepingTime = mode ? mode === "timed" : matchup.bout.clock_elapsed_ms > 0;
   const leader = tally.leaderId ?? competitorIds[0];
   const blocker = endBlocker({ phase, scores: tally.scores, timed: keepingTime, timeUp: clock.remainingMs === 0 });
   const [leading, trailing] = winnerFirst(tally.scores, competitorIds, leader);
@@ -141,11 +138,6 @@ export function Scoreboard({ boutId, clockMode }: ScoreboardProps) {
             Assign a referee to this bout before scoring.
           </p>
         )} */}
-        {timingFailed && (
-          <p role="alert" className="text-sm text-destructive">
-            The clock choice couldn&apos;t be saved, so reopening this bout may not remember it.
-          </p>
-        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

@@ -43,7 +43,7 @@ type BoutService interface {
 	StartBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	EndBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error)
-	SetBoutTiming(ctx context.Context, input *BoutTimingInput) (*BoutOutput, error)
+	SetRefereeMode(ctx context.Context, input *BoutRefereeModeInput) (*BoutOutput, error)
 	DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error)
 	ListCompetitorBouts(ctx context.Context, input *CompetitorBoutsInput) (*CompetitorBoutsOutput, error)
 }
@@ -470,19 +470,24 @@ func (s *boutService) EndBout(ctx context.Context, input *BoutIDInput) (*BoutOut
 	return s.afterUpdate(ctx, id, err, "only an active bout can be ended")
 }
 
-func (s *boutService) SetBoutTiming(ctx context.Context, input *BoutTimingInput) (*BoutOutput, error) {
+func (s *boutService) SetRefereeMode(ctx context.Context, input *BoutRefereeModeInput) (*BoutOutput, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
-	if _, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee); err != nil {
+	stored, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
+	if err != nil {
 		return nil, errs.HumaError(err)
 	}
+	conflict := "how to referee this bout has already been chosen"
+	if stored.Status == BoutStatusEnded {
+		conflict = "an ended bout's referee mode can't be chosen"
+	}
 
-	err = s.repo.SetBoutTimingByID(ctx, id, input.Body.Timed)
+	err = s.repo.SetRefereeModeByID(ctx, id, input.Body.RefereeMode)
 
-	return s.afterUpdate(ctx, id, err, "an ended bout's timing can't change")
+	return s.afterUpdate(ctx, id, err, conflict)
 }
 
 func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error) {
