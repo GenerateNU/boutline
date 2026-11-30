@@ -3,15 +3,12 @@
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import { useState } from "react";
 
+import { Button } from "@/components/primitives/button";
 import { Chip } from "@/components/primitives/chip";
 import { Text } from "@/components/primitives/text";
 
+import type { PickedFencer } from "../_types/picked-fencer";
 import { PoolFencerPicker } from "./pool-fencer-picker";
-
-interface PickedFencer {
-  id: string;
-  name: string;
-}
 
 interface PoolFencerFieldProps {
   fencers: PickedFencer[];
@@ -38,27 +35,27 @@ function PoolFencerField({ fencers, onChange, tournamentId, eventId, excludedIds
             {name}
           </Chip>
         ))}
-        <button
+        <Button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="inline-flex cursor-pointer items-center gap-0.5 rounded-full bg-blue-dark px-2 py-1 text-xs text-blue-lightest outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5"
+          className="h-auto gap-0.5 rounded-full bg-blue-dark px-2 py-1 text-xs text-blue-lightest shadow-none [&_svg]:size-3.5"
         >
           <AddOutlined aria-hidden />
           Add fencer
-        </button>
+        </Button>
       </div>
-      <PoolFencerPicker
-        open={pickerOpen}
-        onOpenChange={setPickerOpen}
-        tournamentId={tournamentId}
-        eventId={eventId}
-        excludedIds={excludedIds}
-        selected={fencers}
-        onConfirm={onChange}
-      />
+      {pickerOpen && (
+        <PoolFencerPicker
+          onOpenChange={setPickerOpen}
+          tournamentId={tournamentId}
+          eventId={eventId}
+          excludedIds={excludedIds}
+          selected={fencers}
+          onConfirm={onChange}
+        />
+      )}
     </div>
   );
 }
 
 export { PoolFencerField };
-export type { PickedFencer };

@@ -15,12 +15,11 @@ import { listEventCompetitors } from "@/features/competitor/services/listEventCo
 import type { Competitor } from "@/types/competitor";
 import { errorMessage } from "@/utils/error-message";
 
-import type { PickedFencer } from "./pool-fencer-field";
+import type { PickedFencer } from "../_types/picked-fencer";
 
 const SKELETON_ROWS = 4;
 
 interface PoolFencerPickerProps {
-  open: boolean;
   onOpenChange: (open: boolean) => void;
   tournamentId: string;
   eventId: string;
@@ -33,15 +32,15 @@ function competitorName({ firstName, lastName }: Competitor) {
   return `${firstName} ${lastName}`;
 }
 
-// Mounted only while the modal is open, so each opening reloads and restarts from the caller's selection.
-function PoolFencerPickerBody({
+// Mounted only while open, so each opening reloads and restarts from the caller's selection.
+function PoolFencerPicker({
   onOpenChange,
   tournamentId,
   eventId,
   excludedIds,
   selected,
   onConfirm,
-}: Omit<PoolFencerPickerProps, "open">) {
+}: PoolFencerPickerProps) {
   // null while loading.
   const [competitors, setCompetitors] = useState<Competitor[] | null>(null);
   const [checked, setChecked] = useState(() => new Map(selected.map(({ id, name }) => [id, name])));
@@ -50,18 +49,20 @@ function PoolFencerPickerBody({
 
   useEffect(() => {
     let ignore = false;
-    listEventCompetitors(tournamentId, eventId)
-      .then((found) => {
+    async function load() {
+      try {
+        const found = await listEventCompetitors(tournamentId, eventId);
         if (!ignore) {
           setCompetitors(found);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!ignore) {
           setCompetitors([]);
           setError(errorMessage(err));
         }
-      });
+      }
+    }
+    load();
     return () => {
       ignore = true;
     };
@@ -91,7 +92,7 @@ function PoolFencerPickerBody({
   }
 
   return (
-    <>
+    <Modal open onOpenChange={onOpenChange} title="Add Fencers to Pool">
       <SearchBar
         aria-label="Search fencers"
         placeholder="Search for fencers"
@@ -142,14 +143,6 @@ function PoolFencerPickerBody({
           Cancel
         </Button>
       </ModalFooter>
-    </>
-  );
-}
-
-function PoolFencerPicker({ open, onOpenChange, ...props }: PoolFencerPickerProps) {
-  return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Add Fencers to Pool">
-      <PoolFencerPickerBody onOpenChange={onOpenChange} {...props} />
     </Modal>
   );
 }

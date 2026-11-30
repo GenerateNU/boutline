@@ -36,12 +36,9 @@ export default async function PoolingTab({
   const nextNumber = pools.reduce((max, pool) => Math.max(max, pool.number), 0) + 1;
   const eventPath = `/admin/tournaments/${tournamentId}/events/${eventId}`;
   // The backend only accepts new pools in an active tournament whose pool stage hasn't started.
-  const addBlockedReason =
-    tournament?.status !== "active"
-      ? "Pools can be added once the tournament is active."
-      : !stageOpen
-        ? "Pools can only be added before the pool stage starts."
-        : null;
+  const inactiveReason = tournament?.status !== "active" ? "Pools can be added once the tournament is active." : null;
+  const stageStartedReason = stageOpen ? null : "Pools can only be added before the pool stage starts.";
+  const addBlockedReason = inactiveReason ?? stageStartedReason;
 
   return (
     <div className="flex flex-col gap-10">

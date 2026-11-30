@@ -10,9 +10,10 @@ import { useToast } from "@/components/primitives/toast";
 import { isValidPool } from "@/features/pool/lib/pool-limits";
 import { errorMessage } from "@/utils/error-message";
 
+import { EMD_FORM_FIELDS } from "../../_constants/emd-form-fields";
 import { createPool } from "../_services/create-pool";
-import { type PickedFencer, PoolFencerField } from "./pool-fencer-field";
-import { EMD_FORM_FIELDS } from "../../_components/emd-form-fields";
+import type { PickedFencer } from "../_types/picked-fencer";
+import { PoolFencerField } from "./pool-fencer-field";
 
 interface AddPoolSheetProps {
   tournamentId: string;
