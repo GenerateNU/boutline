@@ -194,6 +194,58 @@ describe("Scoreboard", () => {
     });
   });
 
+  describe("remembering the clock choice", () => {
+    it("starting a bout chosen with the clock saves the choice on the bout", async () => {
+      const { backend } = installBackend([], { status: "upcoming" });
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
+      await screen.findByLabelText("Alice Chen score");
+      expect(backend.timed).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Start match" }));
+      await settle();
+
+      expect(backend.timed).toBe(true);
+    });
+
+    it.each([
+      {
+        name: "a saved timed bout keeps its clock, even before it has run",
+        timed: true,
+        saved: 0,
+        clock: "3:00",
+        endHint: "You can end the bout once time runs out.",
+      },
+      { name: "a saved untimed bout stays untimed, even if its clock ran", timed: false, saved: 60_000, clock: null, endHint: null },
+    ])("reopened without a choice, $name", async ({ timed, saved, clock, endHint }) => {
+      installBackend(
+        [
+          { id: 1, competitor_id: ALICE.id, points: 3 },
+          { id: 2, competitor_id: BEN.id, points: 2 },
+        ],
+        { timed, clockElapsedMs: saved },
+      );
+      render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      expect(screen.queryByLabelText("Time remaining")?.textContent ?? null).toBe(clock);
+      if (endHint) {
+        expect(screen.getByText(endHint)).toBeInTheDocument();
+      } else {
+        expect(screen.getByRole("button", { name: "End bout" })).toBeEnabled();
+      }
+    });
+
+    it("a new choice overrides the saved one and replaces it", async () => {
+      const { backend } = installBackend([], { timed: true });
+      render(<Scoreboard boutId={BOUT_ID} clockMode="off" />);
+      await screen.findByLabelText("Alice Chen score");
+      await settle();
+
+      expect(screen.queryByLabelText("Time remaining")).not.toBeInTheDocument();
+      expect(backend.timed).toBe(false);
+    });
+  });
+
   describe("ending short of the winning score", () => {
     const aliceAhead = [
       { id: 1, competitor_id: ALICE.id, points: 3 },

@@ -55,9 +55,12 @@ type Bout struct {
 	// ClockRecordedAt is when the referee's screen read the saved time; a save
 	// recorded earlier than it is stale and ignored.
 	ClockRecordedAt *time.Time
-	PointsToWin     int        `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
-	GroupNumber     int        `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
-	Status          BoutStatus `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
+	// Timed is the referee's choice to run the bout clock on the referee screen;
+	// nil until one is made.
+	Timed       *bool
+	PointsToWin int        `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
+	GroupNumber int        `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
+	Status      BoutStatus `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
 	// RESTRICT rather than CASCADE so removing a competitor cannot silently
 	// erase the bouts they fought.
 	Competitor1ID uuid.UUID              `gorm:"column:competitor_1_id;type:uuid;not null;index:idx_bouts_competitor_1_id"`
@@ -74,6 +77,11 @@ func (Bout) TableName() string {
 
 func BoutEditableStatuses() []BoutStatus {
 	return []BoutStatus{BoutStatusUpcoming}
+}
+
+// A bout's timing can change until it ends, so a referee can switch modes mid-bout.
+func BoutTimingStatuses() []BoutStatus {
+	return []BoutStatus{BoutStatusUpcoming, BoutStatusActive}
 }
 
 func BoutDeletableStatuses() []BoutStatus {

@@ -372,7 +372,8 @@ timed, on a strip.
 `start_time`, `status` (`upcoming` | `active` | `ended`), `started_at`,
 `completed_at`, `clock_elapsed_ms` (≥ 0, default 0; how much of the time the
 referee's clock has run, §15), `clock_recorded_at` (when the referee's screen read
-that time).
+that time), `timed` (null until chosen; whether the referee runs the clock on the
+referee screen, §5.1).
 
 | Method | Path | Rules |
 | --- | --- | --- |
@@ -385,6 +386,7 @@ that time).
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
 | POST | `/bouts/{id}/end` | `active → ended` |
 | POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. Registered by the scoring feature |
+| PUT | `/bouts/{id}/timing` | `{timed}`; the assigned referee, while `upcoming` or `active` (409 once ended), so the choice can change mid-bout |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past `time_limit_seconds`. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
 | DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
 
@@ -783,8 +785,12 @@ for any bout that hasn't ended (an ended bout links straight to the screen):
   and refreshes the pool. The server's refusal (a tie, a score past the target,
   touches already recorded) shows in the form.
 
-Opened without `?clock`, the screen shows the clock only if the bout's saved clock
-has run.
+The choice is saved on the bout (`timed`, `PUT /bouts/{id}/timing`) once the bout
+is active, since an upcoming bout may have no referee until Start claims it. So a
+reload, another phone, or a link without `?clock` opens the bout the way it was
+chosen. A `?clock` in the link wins over the saved choice and replaces it. A bout
+with no saved choice (from before choices were saved) shows the clock only if its
+clock has run. A failed save shows a notice.
 
 | Phase | When | Referee sees |
 | --- | --- | --- |

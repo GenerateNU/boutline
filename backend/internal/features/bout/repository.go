@@ -23,6 +23,7 @@ type BoutRepository interface {
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
 	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
+	SetBoutTimingByID(ctx context.Context, id uuid.UUID, timed bool) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
 	MoveReferee(ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
@@ -299,6 +300,10 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 
 // errPoolStageConfirmed doesn't wrap errs.ErrConflict, which DeleteBoutByID reads as "active".
 var errPoolStageConfirmed = errors.New("pool stage confirmed")
+
+func (r *boutRepository) SetBoutTimingByID(ctx context.Context, id uuid.UUID, timed bool) error {
+	return r.updateByID(ctx, id, map[string]any{"timed": timed}, BoutTimingStatuses())
+}
 
 // The recorded_at guard lets the latest reading win, so a referee can wind the clock
 // back while a delayed or repeated older save still can't overwrite a newer one. A

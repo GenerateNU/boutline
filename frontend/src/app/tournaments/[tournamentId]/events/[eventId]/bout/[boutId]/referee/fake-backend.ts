@@ -24,6 +24,7 @@ export interface FakeBackend {
   scores: StoredScore[];
   status: BoutStatus;
   clockElapsedMs: number;
+  timed: boolean | null;
   clockRecordedAt: string | null;
   failNextClock: boolean;
   refereeId: string | null;
@@ -37,6 +38,7 @@ export interface BackendOptions {
   refereeId?: string | null;
   status?: BoutStatus;
   clockElapsedMs?: number;
+  timed?: boolean | null;
 }
 
 export function reply(status: number, body: unknown) {
@@ -48,7 +50,7 @@ export function reply(status: number, body: unknown) {
 export function installBackend(
   initial: (Pick<StoredScore, "id" | "competitor_id" | "points"> &
     Partial<Pick<StoredScore, "kind" | "carded_competitor_id">>)[],
-  { refereeId = REFEREE_ID, status = "active", clockElapsedMs = 0 }: BackendOptions = {},
+  { refereeId = REFEREE_ID, status = "active", clockElapsedMs = 0, timed = null }: BackendOptions = {},
 ) {
   const backend: FakeBackend = {
     scores: initial.map((score) => ({
@@ -60,6 +62,7 @@ export function installBackend(
     })),
     status,
     clockElapsedMs,
+    timed,
     clockRecordedAt: null,
     failNextClock: false,
     refereeId,
@@ -75,6 +78,7 @@ export function installBackend(
     points_to_win: 5,
     time_limit_seconds: 180,
     clock_elapsed_ms: backend.clockElapsedMs,
+    timed: backend.timed,
     status: backend.status,
   });
   const live = () => backend.scores.filter((score) => !score.revoked);
@@ -113,6 +117,13 @@ export function installBackend(
         return reply(409, { detail: "only an active bout can be ended" });
       }
       backend.status = "ended";
+      return reply(200, boutBody());
+    }
+    if (url === `/api/v1/bouts/${BOUT_ID}/timing` && init?.method === "PUT") {
+      if (backend.status === "ended") {
+        return reply(409, { detail: "an ended bout's timing can't change" });
+      }
+      backend.timed = body.timed;
       return reply(200, boutBody());
     }
     if (url === `/api/v1/bouts/${BOUT_ID}/clock` && init?.method === "PUT") {

@@ -20,6 +20,7 @@ type BoutResponse struct {
 	CompletedAt      *time.Time `json:"completed_at"`
 	TimeLimitSeconds *int       `json:"time_limit_seconds"`
 	ClockElapsedMs   int64      `json:"clock_elapsed_ms" doc:"How much of the time limit the referee's clock has run"`
+	Timed            *bool      `json:"timed" doc:"Whether the referee runs the bout clock on the referee screen; null until they choose"`
 	PointsToWin      int        `json:"points_to_win"`
 	GroupNumber      int        `json:"group_number"`
 	Status           BoutStatus `json:"status" enum:"upcoming,active,ended"`
@@ -42,6 +43,7 @@ func newBoutResponse(bout Bout) BoutResponse {
 		CompletedAt:      bout.CompletedAt,
 		TimeLimitSeconds: bout.TimeLimitSeconds,
 		ClockElapsedMs:   bout.ClockElapsedMs,
+		Timed:            bout.Timed,
 		PointsToWin:      bout.PointsToWin,
 		GroupNumber:      bout.GroupNumber,
 		Status:           bout.Status,
@@ -85,6 +87,15 @@ type BoutUpdateBody struct {
 type BoutUpdateInput struct {
 	ID   string `path:"id" format:"uuid" doc:"Bout ID"`
 	Body BoutUpdateBody
+}
+
+type BoutTimingBody struct {
+	Timed bool `json:"timed" doc:"Run the bout clock on the referee screen"`
+}
+
+type BoutTimingInput struct {
+	ID   string `path:"id" format:"uuid" doc:"Bout ID"`
+	Body BoutTimingBody
 }
 
 type BoutClockBody struct {
