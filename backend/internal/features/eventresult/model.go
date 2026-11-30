@@ -32,6 +32,7 @@ type EventResultCompetitor struct {
 	LastName    string
 	PrimaryClub *string
 	Rating      competitor.Rating
+	RatingYear  *int16
 }
 
 // A stage that has not ended leaves its fields nil.

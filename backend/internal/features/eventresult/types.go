@@ -19,6 +19,7 @@ type EventResultResponse struct {
 	LastName     string           `json:"last_name"`
 	Club         *string          `json:"club" nullable:"true" doc:"Primary club; null when the fencer has none"`
 	Rating       string           `json:"rating" enum:"A,B,C,D,E,U"`
+	RatingYear   *int16           `json:"rating_year" nullable:"true" doc:"Two-digit year the rating was earned; null when unknown"`
 	DecidedBy    EventResultStage `json:"decided_by" enum:"pool,direct_elimination" doc:"Stage whose ranking placed this fencer"`
 }
 
@@ -41,6 +42,7 @@ func newEventResultResponse(row EventResultRow) EventResultResponse {
 		LastName:     row.Competitor.LastName,
 		Club:         row.Competitor.PrimaryClub,
 		Rating:       string(row.Competitor.Rating),
+		RatingYear:   row.Competitor.RatingYear,
 		DecidedBy:    row.DecidedBy,
 	}
 }

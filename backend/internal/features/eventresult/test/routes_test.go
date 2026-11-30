@@ -49,8 +49,9 @@ func newFixture() fixture {
 		}
 	}
 	club := "Boston Fencing Club"
+	year := int16(26)
 	a := f.repo.Competitors[f.fencers["A"]]
-	a.PrimaryClub, a.Rating = &club, competitor.RatingA
+	a.PrimaryClub, a.Rating, a.RatingYear = &club, competitor.RatingA, &year
 	f.repo.Competitors[a.ID] = a
 
 	return f
@@ -204,7 +205,7 @@ func TestEventResultsEndpointShape(t *testing.T) {
 		assert.Equal(t, 1, body.Offset)
 		assert.JSONEq(t, `{
 			"place": 2, "competitor_id": "`+fx.fencers["B"].String()+`", "first_name": "FB", "last_name": "LB",
-			"club": null, "rating": "U", "decided_by": "direct_elimination"
+			"club": null, "rating": "U", "rating_year": null, "decided_by": "direct_elimination"
 		}`, string(body.Data[0]))
 	})
 
@@ -216,14 +217,16 @@ func TestEventResultsEndpointShape(t *testing.T) {
 
 		var body struct {
 			Data []struct {
-				Club   string `json:"club"`
-				Rating string `json:"rating"`
+				Club       string `json:"club"`
+				Rating     string `json:"rating"`
+				RatingYear int16  `json:"rating_year"`
 			} `json:"data"`
 		}
 		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
 		require.Len(t, body.Data, 1)
 		assert.Equal(t, "Boston Fencing Club", body.Data[0].Club)
 		assert.Equal(t, "A", body.Data[0].Rating)
+		assert.EqualValues(t, 26, body.Data[0].RatingYear)
 	})
 }
 

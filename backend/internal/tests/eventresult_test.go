@@ -46,6 +46,8 @@ func TestListEventResults(t *testing.T) {
 			assert.Equal(t, w.last, rows[i]["last_name"], "row %d last name", i)
 			assert.Equal(t, w.club, rows[i]["club"], "row %d club", i)
 			assert.Equal(t, w.rating, rows[i]["rating"], "row %d rating", i)
+			assert.Contains(t, rows[i], "rating_year", "row %d rating year key", i)
+			assert.Nil(t, rows[i]["rating_year"], "row %d rating year", i)
 			assert.Equal(t, "direct_elimination", rows[i]["decided_by"], "row %d decided_by", i)
 		}
 	}
