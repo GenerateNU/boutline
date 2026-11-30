@@ -95,6 +95,15 @@ func RegisterBoutService(api huma.API, service BoutService) {
 	}, service.EndBout)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "setBoutTiming",
+		Method:      http.MethodPut,
+		Path:        boutBasePath + "/{id}/timing",
+		Summary:     "Choose whether a bout is timed on the referee screen",
+		Description: "Records the referee's choice to run the bout clock on the referee screen or keep time elsewhere, so every reload and device opens the bout the same way. Only the assigned referee, until the bout ends.",
+		Tags:        []string{"Bouts"},
+	}, service.SetBoutTiming)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "saveBoutClock",
 		Method:      http.MethodPut,
 		Path:        boutBasePath + "/{id}/clock",

@@ -12,9 +12,12 @@ import {
 
 import { useMatchup } from "./use-matchup";
 import { useScoreHistory } from "./use-score-history";
-import { useScoringActions } from "./use-scoring-actions";
+import { ClockMode } from "../_types/clock-mode";
 
-export function useBoutScoring(boutId: string) {
+import { useScoringActions } from "./use-scoring-actions";
+import { useTimingChoice } from "./use-timing-choice";
+
+export function useBoutScoring(boutId: string, clockMode: ClockMode | null) {
   const { history, refreshHistory } = useScoreHistory(boutId);
   const { matchup, scores, confirmed, setConfirmed, setBout, loadError } = useMatchup(boutId, refreshHistory);
   const {
@@ -22,6 +25,8 @@ export function useBoutScoring(boutId: string) {
     error: queueError,
     submit,
   } = useScoringActions({ boutId, matchup, confirmed, setConfirmed, setBout, refreshHistory });
+
+  const timingFailed = useTimingChoice(matchup?.bout ?? null, clockMode, setBout);
 
   const competitorIds = matchup ? competitorIdsOf(matchup.bout) : null;
   const touches = competitorIds ? optimisticTouches(scores, pending, competitorIds) : [];
@@ -36,6 +41,7 @@ export function useBoutScoring(boutId: string) {
     error: matchup ? queueError : loadError,
     phase,
     starting,
+    timingFailed,
     // TODO: restore the referee gate once the fallback scorer is removed.
     // canScore: refereeId !== null,
     // canUndo: refereeId !== null && !locked && touches.length > 0,

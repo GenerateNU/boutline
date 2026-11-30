@@ -8,5 +8,7 @@ export interface Bout {
   points_to_win: number;
   time_limit_seconds: number | null;
   clock_elapsed_ms: number;
+  // Whether the referee runs the clock on the referee screen; null until chosen.
+  timed: boolean | null;
   status: BoutStatus;
 }

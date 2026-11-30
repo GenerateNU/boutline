@@ -1,7 +1,8 @@
 import { BackButton } from "@/components/primitives/back-button";
 import { SessionWatcher } from "@/features/auth/components/session-watcher";
 
-import { ClockMode, Scoreboard } from "./_components/scoreboard";
+import { Scoreboard } from "./_components/scoreboard";
+import { ClockMode } from "./_types/clock-mode";
 
 interface RefereeViewPageProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/bout/[boutId]/referee"> {}

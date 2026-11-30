@@ -176,6 +176,18 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	return nil
 }
 
+func (f *FakeBoutRepository) SetBoutTimingByID(_ context.Context, id uuid.UUID, timed bool) error {
+	stored, err := f.guard(id, bout.BoutTimingStatuses())
+	if err != nil {
+		return err
+	}
+
+	stored.Timed = &timed
+	f.save(id, stored)
+
+	return nil
+}
+
 func (f *FakeBoutRepository) SaveBoutClockByID(_ context.Context, id uuid.UUID, clock bout.BoutClock) error {
 	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
 	if err != nil {

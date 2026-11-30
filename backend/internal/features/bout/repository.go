@@ -21,6 +21,7 @@ type BoutRepository interface {
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
 	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
+	SetBoutTimingByID(ctx context.Context, id uuid.UUID, timed bool) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
 }
@@ -285,6 +286,10 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 	}
 
 	return nil
+}
+
+func (r *boutRepository) SetBoutTimingByID(ctx context.Context, id uuid.UUID, timed bool) error {
+	return r.updateByID(ctx, id, map[string]any{"timed": timed}, BoutTimingStatuses())
 }
 
 // The recorded_at guard lets the latest reading win, so a referee can wind the clock
