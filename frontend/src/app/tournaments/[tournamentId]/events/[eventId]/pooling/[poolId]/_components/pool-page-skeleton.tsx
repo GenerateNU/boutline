@@ -59,7 +59,7 @@ export function PoolPageSkeleton() {
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[repeat(2,24rem)] lg:items-start">
         <div className="flex flex-col gap-3">
           <PoolTableSkeleton />
-          <BoutTapHint />
+          <BoutTapHint loading />
         </div>
         <div className="overflow-hidden rounded-[12px] border border-outline bg-card">
           <table className="w-full border-collapse">
