@@ -1398,7 +1398,9 @@ API, and the pool results read the stage results (§11.3).
   start time or strip. A pool can be pinned (§6.3), and pinned pools always lead the list.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in
   the stage ranking with their place, club, status, V, V/M and TS. It can be
-  searched by fencer or club name and filtered by status and pool number.
+  searched by fencer or club name and filtered by status and pool number. It shares
+  its search with the pool list, so switching views keeps what was typed; each
+  view's filters are its own.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
   the grid shows that bout: its fencers, scores, winner, status and strip. For the

@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
+import { buildPool } from "@/features/pool/fixtures/build-pool";
+
 import { buildPoolStageResult } from "../_fixtures/build-pool-stage-result";
 
+import { PoolList } from "./pool-list";
 import { PoolStageResults } from "./pool-stage-results";
 
 const RESULTS = [
@@ -27,6 +30,10 @@ function rowTexts() {
 }
 
 describe("PoolStageResults", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
   it("lists each fencer's place, status and stats in ranking order", () => {
     render(<PoolStageResults results={RESULTS} eventId="e1" />);
 
@@ -53,6 +60,28 @@ describe("PoolStageResults", () => {
     });
 
     expect(rowTexts()).toEqual([["2", "Eliminated", "1", "0.33", "8"]]);
+  });
+
+  it("shares its search with the pool list, but not its filters", () => {
+    const { unmount } = render(<PoolStageResults results={RESULTS} eventId="e1" />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search pool results" }), {
+      target: { value: "cambridge" },
+    });
+    unmount();
+
+    const pools = [buildPool({ number: 1, fencers: [["Priya", "Patel", "Cambridge FC"]] })];
+    const { unmount: leavePools } = render(
+      <PoolList pools={pools} poolingPath="/tournaments/t/events/e1/pooling" event={{ tournamentId: "t", eventId: "e1" }} />,
+    );
+    const poolSearch = screen.getByRole("searchbox", { name: "Search fencers or clubs" });
+    expect(poolSearch).toHaveValue("cambridge");
+    fireEvent.change(poolSearch, { target: { value: "kowal" } });
+    leavePools();
+
+    render(<PoolStageResults results={RESULTS} eventId="e1" />);
+
+    expect(screen.getByRole("searchbox", { name: "Search pool results" })).toHaveValue("kowal");
+    expect(screen.getByRole("button", { name: "Filter pool results" })).toBeInTheDocument();
   });
 
   it.each([

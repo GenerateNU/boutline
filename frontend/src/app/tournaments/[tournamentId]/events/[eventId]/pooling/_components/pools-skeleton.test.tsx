@@ -28,6 +28,10 @@ function searchbox() {
 }
 
 describe("PoolsSkeleton", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
   it("carries a search typed while loading into the loaded pools", () => {
     const { rerender } = render(<PoolsSkeleton />);
     fireEvent.change(searchbox(), { target: { value: "maya" } });
@@ -51,14 +55,17 @@ describe("PoolsSkeleton", () => {
     expect(titles()).toEqual(["Pool 2 · Strip 4"]);
   });
 
-  it("starts the next load empty once a loading screen leaves without its pools", () => {
+  it("starts the next load unfiltered once a loading screen leaves without its pools", () => {
     const { unmount } = render(<PoolsSkeleton />);
-    fireEvent.change(searchbox(), { target: { value: "maya" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filter pools" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Show pools" }));
     unmount();
 
     render(poolList());
 
-    expect(searchbox()).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Filter pools" })).toBeInTheDocument();
     expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]);
   });
 });
