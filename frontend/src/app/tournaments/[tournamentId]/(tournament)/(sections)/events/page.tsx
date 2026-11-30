@@ -1,4 +1,5 @@
 import { Text } from "@/components/primitives/text";
+import { TimeGroup } from "@/components/primitives/time-group";
 import { EventCard } from "@/features/event/components/event-card";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
@@ -23,21 +24,17 @@ import {
 } from "@/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
 
-interface EventListProps {
+interface EventItemsProps {
   events: TournamentEvent[];
   competitorCounts: Map<string, number>;
 }
 
-function EventList({ events, competitorCounts }: EventListProps) {
-  return (
-    <ul className="flex flex-col gap-3">
-      {events.map((event) => (
-        <li key={event.id}>
-          <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
-        </li>
-      ))}
-    </ul>
-  );
+function EventItems({ events, competitorCounts }: EventItemsProps) {
+  return events.map((event) => (
+    <li key={event.id}>
+      <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
+    </li>
+  ));
 }
 
 // Only the total is needed, so ask for a single row.
@@ -100,12 +97,9 @@ export default async function EventsTab({
 
       {groups.length === 0 && <Text variant="muted">{emptyMessage()}</Text>}
       {groups.map(({ startTime, events: grouped }) => (
-        <section key={startTime ?? "tbc"} className="flex flex-col gap-3">
-          <Text as="h2" variant="title">
-            {startTime ? formatTimeLabel(startTime) : "Time TBC"}
-          </Text>
-          <EventList events={grouped} competitorCounts={competitorCounts} />
-        </section>
+        <TimeGroup key={startTime ?? "tbc"} title={startTime ? formatTimeLabel(startTime) : "Time TBC"}>
+          <EventItems events={grouped} competitorCounts={competitorCounts} />
+        </TimeGroup>
       ))}
     </div>
   );

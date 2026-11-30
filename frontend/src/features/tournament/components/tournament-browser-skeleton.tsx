@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
+import { TimeGroupList } from "@/components/primitives/time-group";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
@@ -31,8 +32,8 @@ function TournamentBrowserSkeleton() {
       <span role="status" className="sr-only">
         Loading tournaments
       </span>
-      <div className="mx-auto flex w-full max-w-mobile flex-1 flex-col bg-background pb-5 font-manrope">
-        <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5">
+      <div className="mx-auto flex w-full max-w-mobile flex-1 flex-col bg-background pb-5 font-manrope lg:max-w-none lg:px-5">
+        <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5 lg:max-w-mobile">
           <SearchForm
             action="/tournaments"
             label="Search tournaments"
@@ -49,13 +50,13 @@ function TournamentBrowserSkeleton() {
           <CalendarButton submitLabel="Show Tournaments" />
         </div>
 
-        <ul aria-hidden className="flex flex-col gap-5 px-5 pt-2.5">
+        <TimeGroupList aria-hidden className="gap-5 px-5 pt-2.5">
           {CARDS.map((index) => (
             <li key={index}>
               <TournamentCardSkeleton />
             </li>
           ))}
-        </ul>
+        </TimeGroupList>
       </div>
     </div>
   );

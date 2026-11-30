@@ -35,6 +35,11 @@ still look like the earlier outlined set. Components use tokens, never raw color
   the bracket still snaps its columns to the margin (`scroll-px`). Picking a round
   scrolls the page only when that round's first bout is out of view, then
   highlights its column once; a search that jumps to a round highlights it too.
+- A list split by start time (a day's tournaments, a day's events) uses `TimeGroup`:
+  a `title` time heading over its cards, one column on phones and, from `lg`, a
+  grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is
+  the same grid without a heading. `/tournaments` leaves the mobile column from `lg`
+  for a `px-10` margin, keeping its search row at phone length.
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
   gutter) with no background as the page scrolls, with the tableau's round buttons
   under it.
