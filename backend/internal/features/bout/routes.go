@@ -95,6 +95,15 @@ func RegisterBoutService(api huma.API, service BoutService) {
 	}, service.EndBout)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "saveBoutClock",
+		Method:      http.MethodPut,
+		Path:        boutBasePath + "/{id}/clock",
+		Summary:     "Save a bout's clock",
+		Description: "Records how much of the time limit the referee's clock has run. Only the assigned referee, only while the bout is active. The stored time never goes backwards: a smaller elapsed_ms than the stored one is ignored.",
+		Tags:        []string{"Bouts"},
+	}, service.SaveBoutClock)
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "deleteBoutByID",
 		Method:        http.MethodDelete,
 		Path:          boutBasePath + "/{id}",

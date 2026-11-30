@@ -42,6 +42,7 @@ type BoutService interface {
 	ClaimBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	StartBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	EndBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
+	SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error)
 	DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error)
 	ListCompetitorBouts(ctx context.Context, input *CompetitorBoutsInput) (*CompetitorBoutsOutput, error)
 }
@@ -466,6 +467,28 @@ func (s *boutService) EndBout(ctx context.Context, input *BoutIDInput) (*BoutOut
 	})
 
 	return s.afterUpdate(ctx, id, err, "only an active bout can be ended")
+}
+
+func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error) {
+	id, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if input.Body.ElapsedMs < 0 {
+		return nil, errs.HumaError(errs.Public("elapsed_ms must not be negative", errs.ErrInvalidInput))
+	}
+
+	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if bout.TimeLimitSeconds != nil && input.Body.ElapsedMs > int64(*bout.TimeLimitSeconds)*1000 {
+		return nil, errs.HumaError(errs.Public("elapsed_ms must not exceed the bout's time limit", errs.ErrInvalidInput))
+	}
+
+	err = s.repo.SaveBoutClockByID(ctx, id, input.Body.ElapsedMs)
+
+	return s.afterUpdate(ctx, id, err, "only an active bout's clock can be saved")
 }
 
 func (s *boutService) DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error) {

@@ -333,7 +333,8 @@ timed, on a strip.
 `competitor_1_id`, `competitor_2_id` (must differ), `points_to_win` (> 0),
 `time_limit_seconds?`, `location?` (strip, max 200 chars), `group_number`,
 `start_time`, `status` (`upcoming` | `active` | `ended`), `started_at`,
-`completed_at`.
+`completed_at`, `clock_elapsed_ms` (≥ 0, default 0; how much of the time the
+referee's clock has run, §15).
 
 | Method | Path | Rules |
 | --- | --- | --- |
@@ -345,6 +346,7 @@ timed, on a strip.
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
 | POST | `/bouts/{id}/end` | `active → ended` |
+| PUT | `/bouts/{id}/clock` | `{elapsed_ms}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past `time_limit_seconds`. Never goes backwards: a smaller value than the stored one is ignored, so out-of-order saves are safe |
 | DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
 
 ### 2.9 Scoring
@@ -1623,8 +1625,8 @@ at one touch from the end (4–4, 14–14) cannot produce a winner the "first to
 
 ## 15. Bout clock
 
-**Status:** Partial. The client-side clock is built; periods, priority and ending
-at time are not.
+**Status:** Partial. The clock and saving its time are built; periods, priority
+and ending at time are not.
 
 **What it is:** the referee runs the bout's clock on the same screen as the score,
 instead of on a separate timer.
@@ -1635,8 +1637,13 @@ the rest ships, the referee still ends a bout at time or on priority by hand (§
 - **Built:** Start/stop, and a countdown from the bout's `time_limit_seconds`
   (180 when the bout has none). It runs only while the bout is being scored,
   stops on every touch (each touch is a halt), and stops itself at 0:00, shown as
-  "Time". It lives only in the browser: the server stores no clock state, so a
-  reload starts it over, and turning the toggle off stops it.
+  "Time". Turning the toggle off stops it.
+- **Built:** the screen saves the elapsed time to `clock_elapsed_ms`
+  (`PUT /bouts/{id}/clock`) at every halt (stop, touch, toggle off, reaching
+  0:00) and every 5 seconds while it runs. A reload or another phone opens the
+  bout with timekeeping on and the clock stopped at the saved time, at most 5
+  seconds behind. Saves don't go through the scoring queue (§5.2), so they never
+  block a touch; a failed save shows a notice and the next save retries it.
 - Periods and the 1-minute break for DE bouts (§8.5).
 - At time with a tied score, priority is assigned at random and the bout goes one
   more minute.

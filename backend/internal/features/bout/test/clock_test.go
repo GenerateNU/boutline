@@ -1,0 +1,85 @@
+package test
+
+import (
+	"net/http"
+	"testing"
+
+	"boutline/internal/features/bout"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestSaveBoutClock(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		status     bout.BoutStatus
+		limit      *int
+		stored     int64
+		caller     uuid.UUID
+		elapsedMs  int64
+		wantCode   int // 0 means saved
+		wantDetail string
+		wantStored int64
+	}{
+		{name: "saves the elapsed time", status: bout.BoutStatusActive, caller: TestRefereeID, elapsedMs: 42_000, wantStored: 42_000},
+		{
+			name: "ignores a save older than the stored time", status: bout.BoutStatusActive, stored: 50_000,
+			caller: TestRefereeID, elapsedMs: 42_000, wantStored: 50_000,
+		},
+		{
+			name: "accepts exactly the time limit", status: bout.BoutStatusActive, limit: ptr(180),
+			caller: TestRefereeID, elapsedMs: 180_000, wantStored: 180_000,
+		},
+		{
+			name: "refuses more than the time limit", status: bout.BoutStatusActive, limit: ptr(180),
+			caller: TestRefereeID, elapsedMs: 180_001,
+			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not exceed the bout's time limit",
+		},
+		{
+			name: "refuses a negative time", status: bout.BoutStatusActive, caller: TestRefereeID, elapsedMs: -1,
+			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not be negative",
+		},
+		{
+			name: "refuses an upcoming bout", status: bout.BoutStatusUpcoming, caller: TestRefereeID, elapsedMs: 1_000,
+			wantCode: http.StatusConflict, wantDetail: "only an active bout's clock can be saved",
+		},
+		{
+			name: "refuses an ended bout", status: bout.BoutStatusEnded, caller: TestRefereeID, elapsedMs: 1_000,
+			wantCode: http.StatusConflict, wantDetail: "only an active bout's clock can be saved",
+		},
+		{
+			name: "refuses a referee who isn't assigned", status: bout.BoutStatusActive, caller: TestOtherRefereeID, elapsedMs: 1_000,
+			wantCode: http.StatusForbidden, wantDetail: "only the bout's assigned referee can start, score or end it",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			stored := seededBout(tt.status, uuid.New())
+			stored.TimeLimitSeconds = tt.limit
+			stored.ClockElapsedMs = tt.stored
+			repo := NewFakeBoutRepository(stored)
+			service := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID))
+
+			out, err := service.SaveBoutClock(callerCtx(t, false, tt.caller), &bout.BoutClockInput{
+				ID: stored.ID.String(), Body: bout.BoutClockBody{ElapsedMs: tt.elapsedMs},
+			})
+
+			if tt.wantCode != 0 {
+				code, detail := apiError(t, err)
+				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantDetail, detail)
+				assert.Equal(t, tt.stored, repo.Bouts[stored.ID].ClockElapsedMs)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantStored, out.Body.ClockElapsedMs)
+		})
+	}
+}

@@ -433,6 +433,15 @@ describe("Scoreboard", () => {
       expect(screen.queryByLabelText("Time remaining")?.textContent ?? null).toBe(clock);
     });
 
+    it("reopening a bout whose clock has run shows the clock at its saved time", async () => {
+      installBackend([], { clockElapsedMs: 60_000 });
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      expect(screen.getByRole("switch", { name: "Keep time on this screen" })).toBeChecked();
+      expect(screen.getByLabelText("Time remaining")).toHaveTextContent("2:00");
+    });
+
     it("can't run the clock before the bout starts", async () => {
       installBackend([], { status: "upcoming" });
       render(<Scoreboard boutId={BOUT_ID} />);

@@ -21,6 +21,13 @@ export function endBout(boutId: string) {
   return apiRequest<Bout>(`/bouts/${boutId}/end`, { method: "POST" });
 }
 
+export function saveBoutClock(boutId: string, elapsedMs: number) {
+  return apiRequest<Bout>(`/bouts/${boutId}/clock`, {
+    method: "PUT",
+    body: JSON.stringify({ elapsed_ms: Math.round(elapsedMs) }),
+  });
+}
+
 export function getCompetitor(competitorId: string) {
   return apiRequest<Competitor>(`/competitors/${competitorId}`);
 }

@@ -176,6 +176,18 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	return nil
 }
 
+func (f *FakeBoutRepository) SaveBoutClockByID(_ context.Context, id uuid.UUID, elapsedMs int64) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
+	}
+
+	stored.ClockElapsedMs = max(stored.ClockElapsedMs, elapsedMs)
+	f.save(id, stored)
+
+	return nil
+}
+
 func (f *FakeBoutRepository) DeleteBoutByID(_ context.Context, id uuid.UUID) error {
 	if _, err := f.guard(id, bout.BoutDeletableStatuses()); err != nil {
 		return err

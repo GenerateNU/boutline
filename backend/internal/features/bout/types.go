@@ -19,6 +19,7 @@ type BoutResponse struct {
 	StartedAt        *time.Time `json:"started_at" doc:"When the bout actually went active"`
 	CompletedAt      *time.Time `json:"completed_at"`
 	TimeLimitSeconds *int       `json:"time_limit_seconds"`
+	ClockElapsedMs   int64      `json:"clock_elapsed_ms" doc:"How much of the time limit the referee's clock has run"`
 	PointsToWin      int        `json:"points_to_win"`
 	GroupNumber      int        `json:"group_number"`
 	Status           BoutStatus `json:"status" enum:"upcoming,active,ended"`
@@ -40,6 +41,7 @@ func newBoutResponse(bout Bout) BoutResponse {
 		StartedAt:        bout.StartedAt,
 		CompletedAt:      bout.CompletedAt,
 		TimeLimitSeconds: bout.TimeLimitSeconds,
+		ClockElapsedMs:   bout.ClockElapsedMs,
 		PointsToWin:      bout.PointsToWin,
 		GroupNumber:      bout.GroupNumber,
 		Status:           bout.Status,
@@ -92,6 +94,15 @@ type BoutUpdateBody struct {
 type BoutUpdateInput struct {
 	ID   string `path:"id" format:"uuid" doc:"Bout ID"`
 	Body BoutUpdateBody
+}
+
+type BoutClockBody struct {
+	ElapsedMs int64 `json:"elapsed_ms" minimum:"0" doc:"Time the clock has run so far"`
+}
+
+type BoutClockInput struct {
+	ID   string `path:"id" format:"uuid" doc:"Bout ID"`
+	Body BoutClockBody
 }
 
 // TournamentID, PoolID, and IDs have no format:"uuid" tag because Huma rejects an
