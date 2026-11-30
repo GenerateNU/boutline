@@ -11,8 +11,9 @@ import { useToast } from "@/components/primitives/toast";
 import { fencerName } from "@/features/pool/lib/fencer-name";
 import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
-import { apiRequest } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
+
+import { updateBout } from "../_services/update-bout";
 
 interface EditBoutDialogProps {
   bout: PoolBout;
@@ -32,10 +33,7 @@ export function EditBoutDialog({ bout, pool, onOpenChange }: EditBoutDialogProps
     event.preventDefault();
     startTransition(async () => {
       try {
-        await apiRequest(`/bouts/${encodeURIComponent(bout.id)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ competitor_1_id: first, competitor_2_id: second }),
-        });
+        await updateBout(bout.id, { competitor_1_id: first, competitor_2_id: second });
         toast({ description: "Bout updated" });
         onOpenChange(false);
         router.refresh();
