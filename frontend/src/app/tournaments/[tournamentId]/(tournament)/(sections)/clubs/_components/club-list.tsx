@@ -1,0 +1,41 @@
+"use client";
+
+import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
+import { ClubCard } from "@/features/competitor/components/club-card";
+import { listTeams } from "@/features/competitor/services/listTeams";
+import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
+import { Team } from "@/types/competitor";
+import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+
+interface ClubListProps {
+  tournamentId: string;
+  clubs: Team[];
+  total: number;
+  pageSize: number;
+  search: string;
+}
+
+// Pinned clubs lead among the pages loaded so far.
+function ClubList({ tournamentId, clubs, total, pageSize, search }: ClubListProps) {
+  const { items, ...end } = useInfiniteList(clubs, total, async (offset) => {
+    const { data } = await listTeams(tournamentId, pageSize, offset, search);
+    return data;
+  });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <PinnedFirstList
+        className="flex flex-col gap-3"
+        entries={items.map(({ name }) => ({
+          key: name,
+          label: name,
+          pin: { kind: "club", item: { tournamentId, name } },
+          node: <ClubCard name={name} tournamentId={tournamentId} />,
+        }))}
+      />
+      <InfiniteListEnd {...end} />
+    </div>
+  );
+}
+
+export { ClubList };

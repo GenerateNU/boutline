@@ -137,7 +137,7 @@ function SearchForm({
           fields, so the other current params (e.g. date) ride along as hidden
           inputs. This is the path taken before JS hydrates. */}
       {Array.from(searchParams)
-        .filter(([key]) => key !== "q" && key !== "offset")
+        .filter(([key]) => key !== "q")
         .map(([key, value]) => (
           <Input key={key} type="hidden" name={key} value={value} />
         ))}

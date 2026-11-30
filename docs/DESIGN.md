@@ -154,9 +154,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   tag: `rounded-md border-blue-light bg-blue-lightest text-blue` with a close X when
   it is removable), chip group, text, label, button, segmented button, search bar,
   dropdown, text field, select, date field, time field, checkbox, radio, toggle,
-  slider, calendar, dropzone and upload dialog, modal, filter sheet, pagination,
-  toast, tooltip, progress indicators, a loading spinner, and a shimmering skeleton
-  block.
+  slider, calendar, dropzone and upload dialog, modal, filter sheet, toast, tooltip,
+  progress indicators, a loading spinner, an infinite list end, and a shimmering
+  skeleton block.
 - **Form fields** (text field, select, date field, time field) share one hi-fi
   frame: a `text-xs` label above a `rounded-md border-outline` box that turns
   `border-blue` with a `ring-blue-lighter` halo on focus or open, a 2px
@@ -226,7 +226,11 @@ data changes when it lands. Controls that would act on unloaded data are disable
   label; the blocks are `aria-hidden`. `Skeleton` shimmers with `motion-safe:` and
   stays flat when reduced motion is on.
 - The `Loading` spinner is left for inline waits, such as `FilterSearchField`
-  suggestions.
+  suggestions and a list's next page.
+- Lists never page with buttons. The server renders the first page and
+  `useInfiniteList` appends the next as the list's end nears the viewport, with
+  `InfiniteListEnd` after the list: the spinner while a page loads, or the error
+  that stopped it. A search or filter starts the list over from its first page.
 
 ## Open questions
 

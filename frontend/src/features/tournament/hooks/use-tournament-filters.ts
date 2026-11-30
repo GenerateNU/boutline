@@ -16,7 +16,6 @@ function useTournamentFilters() {
   function setFilters(changes: Record<string, string | undefined>) {
     const base = pending.current?.from === committed ? pending.current.params : searchParams;
     const params = new URLSearchParams(base);
-    params.delete("offset");
     for (const [key, value] of Object.entries(changes)) {
       if (value) {
         params.set(key, value);

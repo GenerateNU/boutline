@@ -1,10 +1,8 @@
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
-import { Pagination } from "@/components/primitives/pagination";
-import { TimeGroup, TimeGroupList } from "@/components/primitives/time-group";
 import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
+import { TournamentList } from "@/features/tournament/components/tournament-list";
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
-import { TournamentCard } from "@/features/tournament/components/tournament-card";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
@@ -12,12 +10,8 @@ import {
   parseTournamentFilters,
   TOURNAMENT_PAGE_SIZE,
 } from "@/features/tournament/lib/tournament-filters";
-import {
-  formatStartTime,
-  groupByStartTime,
-} from "@/features/tournament/lib/tournament-time-groups";
 import { getTournaments } from "@/features/tournament/services/getTournaments";
-import { Tournament, TournamentVisibility } from "@/features/tournament/types/tournament";
+import { TournamentVisibility } from "@/features/tournament/types/tournament";
 
 interface TournamentBrowserProps {
   basePath: string;
@@ -25,35 +19,15 @@ interface TournamentBrowserProps {
   visibility?: TournamentVisibility;
 }
 
-interface TournamentItemsProps {
-  tournaments: Tournament[];
-}
-
-function TournamentItems({ tournaments }: TournamentItemsProps) {
-  return tournaments.map((tournament) => (
-    <li key={tournament.id}>
-      <TournamentCard tournament={tournament} />
-    </li>
-  ));
-}
-
 async function TournamentBrowser({
   basePath,
   query,
   visibility,
 }: TournamentBrowserProps) {
-  const { offset, status, date, search, tz, club, country } =
-    parseTournamentFilters(query);
+  const { status, date, search, tz, club, country } = parseTournamentFilters(query);
+  const filters = { query: search, status, visibility, date, timeZone: tz, club, country };
 
-  const { data, total, limit } = await getTournaments(TOURNAMENT_PAGE_SIZE, offset, {
-    query: search,
-    status,
-    visibility,
-    date,
-    timeZone: tz,
-    club,
-    country,
-  });
+  const { data, total, limit } = await getTournaments(TOURNAMENT_PAGE_SIZE, 0, filters);
 
   const activeFilters = [
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
@@ -86,41 +60,13 @@ async function TournamentBrowser({
         </p>
       )}
 
-      <div className="px-5 pt-2.5">
-        {date ? (
-          <div className="flex flex-col gap-5">
-            {groupByStartTime(data).map(({ startTime, tournaments }) => (
-              <TimeGroup
-                key={startTime ?? "tbc"}
-                title={startTime ? formatStartTime(startTime, tz) : "Time TBC"}
-              >
-                <TournamentItems tournaments={tournaments} />
-              </TimeGroup>
-            ))}
-          </div>
-        ) : (
-          <TimeGroupList className="gap-5">
-            <TournamentItems tournaments={data} />
-          </TimeGroupList>
-        )}
-      </div>
-
-      <div className="px-5 pt-5">
-        <Pagination
-          total={total}
-          limit={limit}
-          offset={offset}
-          basePath={basePath}
-          params={{
-            q: search,
-            status,
-            club,
-            country,
-            date,
-            tz: date ? tz : undefined,
-          }}
-        />
-      </div>
+      <TournamentList
+        className="px-5 pt-2.5"
+        tournaments={data}
+        total={total}
+        pageSize={limit}
+        filters={filters}
+      />
     </main>
   );
 }

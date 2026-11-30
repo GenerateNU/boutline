@@ -4,11 +4,14 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
+import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { RefereeCard, type Referee } from "@/features/referee/components/referee-card";
-import type { RefereeResponse } from "@/features/referee/types/referee";
+import { listReferees } from "@/features/referee/services/listReferees";
+import type { RefereeFilters, RefereeResponse } from "@/features/referee/types/referee";
+import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
 import { apiRequest } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
 
@@ -28,6 +31,10 @@ function toReferee({ user_id, first_name, last_name, occupied, pool_number }: Re
 interface RefereeRosterProps {
   tournamentId: string;
   referees: RefereeResponse[];
+  total: number;
+  pageSize: number;
+  // The first page's filters, which every later page keeps.
+  filters: RefereeFilters;
   pools: PoolOption[];
   // Admins add and remove; referees see the same roster read-only.
   canManage: boolean;
@@ -35,14 +42,27 @@ interface RefereeRosterProps {
   emptyMessage: string;
 }
 
-function RefereeRoster({ tournamentId, referees, pools, canManage, emptyMessage }: RefereeRosterProps) {
+function RefereeRoster({
+  tournamentId,
+  referees,
+  total,
+  pageSize,
+  filters,
+  pools,
+  canManage,
+  emptyMessage,
+}: RefereeRosterProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [addOpen, setAddOpen] = useState(false);
   const [refereeToRemove, setRefereeToRemove] = useState<Referee | null>(null);
   const [pending, startTransition] = useTransition();
   const addButton = useRef<HTMLButtonElement>(null);
-  const rows = referees.map(toReferee);
+  const { items, ...end } = useInfiniteList(referees, total, async (offset) => {
+    const { data } = await listReferees(tournamentId, pageSize, offset, filters);
+    return data;
+  });
+  const rows = items.map(toReferee);
 
   // Runs from the "Remove referee?" confirmation, then refreshes the roster.
   function confirmRemove() {
@@ -85,6 +105,7 @@ function RefereeRoster({ tournamentId, referees, pools, canManage, emptyMessage 
           }
         />
       )}
+      <InfiniteListEnd {...end} />
       {canManage && (
         <AddRefereeDialog
           tournamentId={tournamentId}

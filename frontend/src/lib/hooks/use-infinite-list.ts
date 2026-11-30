@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-// Appends pages after `initial` as an element holding `endRef` scrolls within 200px
-// of the viewport. A new `initial` array (a search, a refresh) drops loaded pages.
+// Appends pages after `initial` as the element given `endRef` scrolls within 200px
+// of the viewport. `endRef` takes any element, so the end can be marked inside a
+// list or after it. A new `initial` array (a search, a refresh) drops loaded pages.
 function useInfiniteList<T>(
   initial: T[],
   total: number,
@@ -11,10 +12,12 @@ function useInfiniteList<T>(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shownInitial, setShownInitial] = useState(initial);
-  const endRef = useRef<HTMLLIElement>(null);
+  const [end, endRef] = useState<Element | null>(null);
   const loadPageRef = useRef(loadPage);
+  const initialRef = useRef(initial);
   useEffect(() => {
     loadPageRef.current = loadPage;
+    initialRef.current = initial;
   });
 
   if (shownInitial !== initial) {
@@ -29,7 +32,6 @@ function useInfiniteList<T>(
   // Re-observing after each page fires again while the end is still on screen, so a
   // tall screen keeps loading until the list reaches past it.
   useEffect(() => {
-    const end = endRef.current;
     if (!end || loading || !hasMore) {
       return;
     }
@@ -42,9 +44,14 @@ function useInfiniteList<T>(
         setLoading(true);
         try {
           const page = await loadPageRef.current(items.length);
-          setMore((m) => [...m, ...page]);
+          // A search that landed mid-load replaced the list this page continued.
+          if (initialRef.current === initial) {
+            setMore((m) => [...m, ...page]);
+          }
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Couldn't load more");
+          if (initialRef.current === initial) {
+            setError(err instanceof Error ? err.message : "Couldn't load more");
+          }
         } finally {
           setLoading(false);
         }
@@ -53,7 +60,7 @@ function useInfiniteList<T>(
     );
     observer.observe(end);
     return () => observer.disconnect();
-  }, [loading, hasMore, items.length]);
+  }, [end, initial, loading, hasMore, items.length]);
 
   return { items, loading, hasMore, error, endRef };
 }
