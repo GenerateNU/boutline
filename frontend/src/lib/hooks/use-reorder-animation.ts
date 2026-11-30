@@ -7,12 +7,9 @@ interface Offset {
   y: number;
 }
 
-const SLIDE_MS = 400;
-const FADE_MS = 250;
-const EASING = "ease-in-out";
+const SLIDE: KeyframeAnimationOptions = { duration: 250, easing: "ease-in-out" };
 
-// Each item's spot in the list's layout. Offsets ignore scrolling and the transform of a
-// running slide, so they stay comparable between renders; the list must be its items' offsetParent.
+// Offsets ignore scrolling and running slides, so they compare across renders; the list must be its items' offsetParent.
 function measure(list: HTMLElement, keys: string[]): Map<string, Offset> {
   return new Map(
     keys.map((key, index) => {
@@ -27,54 +24,29 @@ function isReordered(previous: string[], keys: string[]): boolean {
   return sameItems && keys.some((key, index) => key !== previous[index]);
 }
 
-// When the same items come back in a new order, slides each one from where it was drawn to its
-// new spot (FLIP), so a moved item can be followed instead of jumping. Filtering, paging or
-// resizing don't animate. Under reduced motion the moved items fade in where they land instead.
+// When the same items come back in a new order, slides each moved item from its old spot to its
+// new one (FLIP) instead of letting it jump. Filtering, paging and resizing don't animate.
 function useReorderAnimation<T extends HTMLElement>(keys: string[]) {
   const listRef = useRef<T>(null);
   const offsets = useRef(new Map<string, Offset>());
   const previousKeys = useRef<string[]>([]);
 
   useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) {
-      return;
-    }
+    const list = listRef.current!;
     const next = measure(list, keys);
-
-    // Only items whose spot changed get a new slide; one still sliding to an unchanged spot finishes as it was.
-    const moved = isReordered(previousKeys.current, keys)
+    const moves = isReordered(previousKeys.current, keys)
       ? keys.flatMap((key, index) => {
           const from = offsets.current.get(key)!;
           const to = next.get(key)!;
-          return from.x !== to.x || from.y !== to.y ? [{ item: list.children[index] as HTMLElement, from, to }] : [];
+          const dx = from.x - to.x;
+          const dy = from.y - to.y;
+          return dx || dy ? [{ item: list.children[index], dx, dy }] : [];
         })
       : [];
 
-    if (moved.length > 0) {
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const moves = moved.map(({ item, from, to }) => {
-        // A slide cut short by another reorder carries on from where it is drawn right now.
-        const drawn = new DOMMatrix(getComputedStyle(item).transform);
-        return { item, dx: from.x + drawn.m41 - to.x, dy: from.y + drawn.m42 - to.y };
-      });
-      // The item travelling farthest is the one that was toggled; it passes over its neighbours.
-      const farthest = Math.max(...moves.map(({ dx, dy }) => Math.hypot(dx, dy)));
-
+    if (moves.length > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       for (const { item, dx, dy } of moves) {
-        item.getAnimations().forEach((animation) => animation.cancel());
-        if (reduceMotion) {
-          item.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: EASING });
-        } else {
-          const zIndex = Math.hypot(dx, dy) === farthest ? 1 : 0;
-          item.animate(
-            [
-              { transform: `translate(${dx}px, ${dy}px)`, zIndex },
-              { transform: "none", zIndex },
-            ],
-            { duration: SLIDE_MS, easing: EASING },
-          );
-        }
+        item.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], SLIDE);
       }
     }
 
@@ -82,13 +54,10 @@ function useReorderAnimation<T extends HTMLElement>(keys: string[]) {
     previousKeys.current = keys;
   });
 
-  // Items can move without the list re-rendering, e.g. a card above them grows or the window
-  // resizes; either changes the list's size, so re-measure then to keep the next slide's start right.
+  // A card above can grow or the window resize without the list re-rendering; both resize the
+  // list, so re-measure then or the next slide would start from a stale spot.
   useEffect(() => {
-    const list = listRef.current;
-    if (!list) {
-      return;
-    }
+    const list = listRef.current!;
     const observer = new ResizeObserver(() => {
       offsets.current = measure(list, previousKeys.current);
     });

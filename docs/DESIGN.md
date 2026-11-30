@@ -134,12 +134,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - Content a control jumps to is highlighted once (`animate-highlight`): a
   `blue-light/60` backdrop fades in, holds until the scroll has landed and fades out
   over 1.5s. It is a fade, so it stays under reduced motion.
-- A list that reorders in place, like a pinned-first list when an item is pinned or
-  unpinned, slides every moved item from its old spot to its new one over 400ms
-  (`useReorderAnimation`), so the toggled item can be followed instead of jumping.
-  The item travelling farthest passes over its neighbours, and an interrupted slide
-  carries on from where it is drawn. Filtering, paging and resizing don't slide.
-  Under reduced motion the moved items fade in where they land instead.
+- A list that reorders in place, like a pinned-first list when an item is pinned,
+  slides its moved items to their new spots over 250ms (`useReorderAnimation`)
+  instead of jumping. Filtering, paging and resizing don't slide.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
   loaded.
