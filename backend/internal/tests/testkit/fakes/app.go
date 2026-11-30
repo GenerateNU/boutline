@@ -62,9 +62,8 @@ func TestConfiguration() *config.Configuration {
 			Password: config.DefaultRedisPassword,
 			DB:       config.DefaultRedisDB,
 		},
-		// An empty APIKey is what guarantees the shared test app answers location
-		// search from the embedded fixture and can never reach the network.
 		Geocoding: config.GeocodingConfig{
+			// No APIKey, so it uses the mock fixture
 			BaseURL: config.DefaultGeocodingBaseURL,
 			Timeout: config.DefaultGeocodingTimeout,
 			Limit:   config.DefaultGeocodingLimit,
