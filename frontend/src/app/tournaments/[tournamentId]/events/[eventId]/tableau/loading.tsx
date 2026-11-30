@@ -1,9 +1,12 @@
-import ListOutlined from "@mui/icons-material/ListOutlined";
-import SearchOutlined from "@mui/icons-material/SearchOutlined";
+"use client";
 
-import { Button } from "@/components/primitives/button";
-import { Input } from "@/components/primitives/input";
+import { useParams } from "next/navigation";
+
 import { Skeleton } from "@/components/primitives/skeleton";
+import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+
+import { TableauToolbar, TableauViewMode } from "./_components/tableau-toolbar";
+import { tableauDraftKeys } from "./tableau-draft-helpers";
 
 const ROUND_BUTTONS = Array.from({ length: 4 }, (_, index) => index);
 // Each bracket column's bout slots: 4, 2 and 1, like a bracket's first rounds.
@@ -27,33 +30,26 @@ function BracketColumnSkeleton({ slots }: BracketColumnSkeletonProps) {
   );
 }
 
+// The search and view work before the tableau arrives, and carry over once it does.
 export default function TableauTabLoading() {
+  const { eventId } = useParams<{ eventId: string }>();
+  const keys = tableauDraftKeys(eventId);
+  const [query, setQuery] = useLoadingDraft(keys.query, "");
+  const [view, setView] = useLoadingDraft<TableauViewMode>(keys.view, "bracket");
+
   return (
     <div className="flex flex-col">
       <span role="status" className="sr-only">
         Loading tableau
       </span>
-      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] shrink-0 items-center gap-3 pb-4">
-        <label className="flex h-11.5 min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-outline bg-background px-4 shadow-sm">
-          <Input
-            type="text"
-            disabled
-            aria-label="Search fencers or clubs"
-            placeholder="Enter search text"
-            className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 placeholder:text-neutral-secondary focus-visible:ring-0"
-          />
-          <SearchOutlined aria-hidden className="size-5 text-neutral-secondary" />
-        </label>
-        <Button
-          variant="outline"
-          size="icon"
-          disabled
-          className="size-11.5 rounded-[12px] border-outline text-neutral-secondary hover:bg-muted [&_svg]:size-6"
-          aria-label="Show as list"
-        >
-          <ListOutlined />
-        </Button>
-        <Skeleton className="size-11.5 rounded-[12px]" />
+      <div className="pb-4">
+        <TableauToolbar
+          query={query}
+          onQueryChange={setQuery}
+          view={view}
+          onViewChange={setView}
+          pin={<Skeleton className="size-11.5 rounded-[12px]" />}
+        />
       </div>
       <div aria-hidden className="flex gap-2">
         {ROUND_BUTTONS.map((index) => (

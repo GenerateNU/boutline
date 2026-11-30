@@ -106,6 +106,16 @@ describe("RefereeFilterSheet", () => {
     expect(replace).toHaveBeenLastCalledWith("/referees?pool=p-2", { scroll: false });
   });
 
+  it("keeps an email filter it doesn't show when applying other filters", async () => {
+    currentParams = new URLSearchParams("email=sam%40");
+    await openSheet(false);
+
+    fireEvent.change(document.querySelector('select[name="pool"]')!, { target: { value: "p-1" } });
+    showReferees();
+
+    expect(replace).toHaveBeenLastCalledWith("/referees?email=sam%40&pool=p-1", { scroll: false });
+  });
+
   it("reopens with the applied filters as tags, and Clear All drops them", async () => {
     currentParams = new URLSearchParams("email=sam%40&pool=p-1");
     await openSheet();
