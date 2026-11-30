@@ -59,7 +59,7 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
             inert={!open}
             aria-hidden={!open || undefined}
             className={cn(
-              "flex flex-col gap-3 pt-6 transition-opacity ease-in-out lg:min-w-72 lg:pt-0 lg:pl-6",
+              "flex flex-col gap-3 pt-3 transition-opacity ease-in-out lg:min-w-72 lg:pt-0 lg:pl-6",
               open ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-150",
             )}
           >
