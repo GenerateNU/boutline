@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { clamp } from "@/utils/clamp";
+import { rubberBand } from "@/utils/rubber-band";
 
 // Movement under this many pixels is a tap on a day, not a drag.
 const DRAG_THRESHOLD = 5;
@@ -23,9 +24,13 @@ function rowTransform(offset: number) {
   return `translateX(calc(-100% / 3 + ${offset}px))`;
 }
 
-// onShift turns the strip by that many days and returns false when there's no
-// page that way, so the drag springs back instead.
-function useDayDrag(visibleDays: number, onShift: (days: number) => boolean) {
+// hasPage says whether the strip can turn by that many days. Toward a missing page
+// the row stretches with resistance and springs back on release.
+function useDayDrag(
+  visibleDays: number,
+  onShift: (days: number) => void,
+  hasPage: (days: number) => boolean,
+) {
   const rowRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
@@ -72,7 +77,9 @@ function useDayDrag(visibleDays: number, onShift: (days: number) => boolean) {
       current.dragging = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    setOffset(clamp(dx, -current.pageWidth, current.pageWidth));
+    // Dragging left reveals later days, so the page it heads for is the opposite sign.
+    const pastEdge = !hasPage(-Math.sign(dx) * visibleDays);
+    setOffset(pastEdge ? rubberBand(dx, current.pageWidth) : clamp(dx, -current.pageWidth, current.pageWidth));
   }
 
   function finish(event: React.PointerEvent<HTMLDivElement>, canShift: boolean) {
@@ -85,10 +92,11 @@ function useDayDrag(visibleDays: number, onShift: (days: number) => boolean) {
       return;
     }
     suppressClick.current = true;
-    const turnsPage = canShift && Math.abs(offset) > current.pageWidth * PAGE_THRESHOLD;
-    let pages = turnsPage ? -Math.sign(offset) : 0;
-    if (pages !== 0 && !onShift(pages * visibleDays)) {
-      pages = 0;
+    const step = -Math.sign(offset) * visibleDays;
+    const passedThreshold = Math.abs(offset) > current.pageWidth * PAGE_THRESHOLD;
+    const pages = canShift && passedThreshold && hasPage(step) ? -Math.sign(offset) : 0;
+    if (pages !== 0) {
+      onShift(step);
     }
     setOffset(0);
     settle(offset + pages * current.pageWidth);

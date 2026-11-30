@@ -245,6 +245,24 @@ describe("WeekStrip", () => {
       expect(screen.getByRole("button", { name: "Later days" })).toBeDisabled();
     });
 
+    // Apple's rubber band: 120px past the edge of a 300px strip moves the row about 54px.
+    it.each([
+      { name: "a missing page", dx: -120, want: -54.1 },
+      { name: "an earlier page", dx: 120, want: 120 },
+    ])("drags toward $name with matching resistance", ({ dx, want }) => {
+      mockSearch = "date=2026-11-20";
+      render(<WeekStrip days={DAYS} />);
+      const row = screen.getByRole("button", { name: "Nov 20" }).parentElement!;
+      const track = row.parentElement!;
+      Object.defineProperty(track, "clientWidth", { value: TRACK_WIDTH });
+
+      fireEvent.pointerDown(track, { pointerId: 1, button: 0, clientX: 150 });
+      fireEvent.pointerMove(track, { pointerId: 1, clientX: 150 + dx });
+
+      const offset = Number(row.style.transform.match(/\+ (-?[\d.]+)px/)![1]);
+      expect(offset).toBeCloseTo(want, 1);
+    });
+
     it("springs back from a drag with no page that way", () => {
       render(<WeekStrip days={["2026-11-11", "2026-11-12", "2026-11-13"]} />);
       const track = screen.getByRole("button", { name: "Nov 11" }).parentElement!.parentElement!;

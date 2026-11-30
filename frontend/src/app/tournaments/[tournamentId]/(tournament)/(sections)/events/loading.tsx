@@ -31,7 +31,7 @@ export default function EventsLoading() {
         <EventFilterSheet eventDays={NO_DAYS} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-3">
+      <div className="flex items-center gap-1">
         <Skeleton className="h-12 min-w-0 flex-1" />
         <Skeleton className="size-6 shrink-0" />
       </div>

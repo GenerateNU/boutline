@@ -144,16 +144,15 @@ function WeekStrip({
   function page(step: number) {
     const next = start && shiftPage(start, step, listed);
     if (!next) {
-      return false;
+      return;
     }
     setPagedStart(next);
     if (selected) {
       pickDate(next);
     }
-    return true;
   }
 
-  const { rowRef, rowStyle, trackHandlers } = useDayDrag(visibleDays, page);
+  const { rowRef, rowStyle, trackHandlers } = useDayDrag(visibleDays, page, hasPage);
 
   // Tapping the selected day again clears it when the strip is deselectable, else keeps it.
   function select(day: Date) {
@@ -186,28 +185,35 @@ function WeekStrip({
       >
         <ChevronLeftOutlined />
       </Button>
+      {/* The padding is extra room past the visible days where the neighbouring
+          pages fade in, so the days on show stay whole. The drag track sits inside
+          it, so its width is still exactly one page. */}
       <div
-        {...trackHandlers}
         className={cn(
-          "max-w-83.75 min-w-0 flex-1 cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing",
-          { "lg:max-w-117.25": wide },
+          "max-w-91.75 min-w-0 flex-1 overflow-hidden px-4 mask-l-from-[calc(100%-1rem)] mask-r-from-[calc(100%-1rem)]",
+          { "lg:max-w-125.25": wide },
         )}
       >
-        <div ref={rowRef} style={rowStyle} className="flex items-start">
-          {slots.map((day, i) =>
-            day ? (
-              <DayButton
-                key={day.toISOString()}
-                day={day}
-                selected={selected}
-                offScreen={i < visibleDays || i >= visibleDays * 2}
-                surface={surface}
-                onSelect={select}
-              />
-            ) : (
-              <span key={`blank-${i}`} aria-hidden className="min-w-0 flex-1" />
-            ),
-          )}
+        <div
+          {...trackHandlers}
+          className="cursor-grab touch-pan-y select-none active:cursor-grabbing"
+        >
+          <div ref={rowRef} style={rowStyle} className="flex items-start">
+            {slots.map((day, i) =>
+              day ? (
+                <DayButton
+                  key={day.toISOString()}
+                  day={day}
+                  selected={selected}
+                  offScreen={i < visibleDays || i >= visibleDays * 2}
+                  surface={surface}
+                  onSelect={select}
+                />
+              ) : (
+                <span key={`blank-${i}`} aria-hidden className="min-w-0 flex-1" />
+              ),
+            )}
+          </div>
         </div>
       </div>
       <Button

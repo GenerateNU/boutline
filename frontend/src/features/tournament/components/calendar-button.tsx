@@ -14,7 +14,7 @@ import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament
 import { parseDateParam } from "@/features/tournament/lib/date-param";
 
 interface CalendarButtonProps {
-  // The pop-up's confirm button; unused when inline.
+  // The pop-up's confirm button.
   submitLabel?: string;
   // The day shown while the URL has no date, when the page picks one itself.
   defaultDay?: string;
@@ -22,9 +22,6 @@ interface CalendarButtonProps {
   eventDays?: string[];
   // Disables every day but the event days, and ignores a date in the URL that isn't one.
   onlyEventDays?: boolean;
-  // Opens as a card below its row instead of a pop-up, and a tap picks the day
-  // straight away. The parent row must be `flex-wrap` so the card takes a line.
-  inline?: boolean;
   // Drawn as an outlined FilterButton, pressed while a day is picked, to sit beside
   // a filter button in a search row.
   framed?: boolean;
@@ -37,7 +34,6 @@ function CalendarButton({
   defaultDay,
   eventDays = [],
   onlyEventDays = false,
-  inline = false,
   framed = false,
   className,
 }: CalendarButtonProps) {
@@ -60,11 +56,7 @@ function CalendarButton({
     setOpen(true);
   }
 
-  const toggleProps = {
-    "aria-label": "Calendar",
-    "aria-expanded": inline ? open : undefined,
-    onClick: open && inline ? () => setOpen(false) : openCalendar,
-  };
+  const toggleProps = { "aria-label": "Calendar", onClick: openCalendar };
   const toggle = framed ? (
     <FilterButton {...toggleProps} active={searchParams.has("date")} className={className}>
       <CalendarTodayOutlined aria-hidden />
@@ -80,32 +72,6 @@ function CalendarButton({
       <CalendarTodayOutlined />
     </Button>
   );
-
-  if (inline) {
-    return (
-      <>
-        {toggle}
-        {open && (
-          <div className="basis-full rounded-xl border border-outline bg-background p-3 shadow-md">
-            <Calendar
-              mode="single"
-              required
-              today={today}
-              modifiers={modifiers}
-              disabled={(day) => !isPickable(day)}
-              month={month}
-              onMonthChange={setMonth}
-              selected={draft}
-              onSelect={(day) => {
-                setDate(day);
-                setOpen(false);
-              }}
-            />
-          </div>
-        )}
-      </>
-    );
-  }
 
   return (
     <>
