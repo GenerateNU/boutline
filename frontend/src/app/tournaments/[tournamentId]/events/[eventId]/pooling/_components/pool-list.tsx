@@ -19,7 +19,7 @@ interface PoolListProps {
 }
 
 export function PoolList({ pools, poolingPath, event }: PoolListProps) {
-  const { search, setSearch, filters, setFilters, matches, options } = usePoolFilters(pools);
+  const { search, setSearch, filters, setFilters, matches, options } = usePoolFilters(pools, event.eventId);
 
   return (
     <div className="flex flex-col gap-6 font-manrope">

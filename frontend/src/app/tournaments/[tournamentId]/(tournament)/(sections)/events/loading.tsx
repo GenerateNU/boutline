@@ -4,9 +4,11 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { Card } from "@/components/primitives/card";
 import { Skeleton } from "@/components/primitives/skeleton";
+import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
 const EVENT_CARDS = Array.from({ length: 4 }, (_, index) => index);
+const NO_DAYS: string[] = [];
 
 export default function EventsLoading() {
   const pathname = usePathname();
@@ -24,7 +26,9 @@ export default function EventsLoading() {
           placeholder="Search events"
           defaultValue={search}
         />
-        <Skeleton className="size-11.5 rounded-[12px]" />
+        {/* Filters go into the URL, so they apply once the events load; only the date
+            picker's event-day dots wait for them. */}
+        <EventFilterSheet eventDays={NO_DAYS} />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-1 gap-y-3">

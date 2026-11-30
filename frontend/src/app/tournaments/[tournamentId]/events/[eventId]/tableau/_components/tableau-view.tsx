@@ -1,24 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import AccountTreeOutlined from "@mui/icons-material/AccountTreeOutlined";
-import CancelOutlined from "@mui/icons-material/CancelOutlined";
-import ListOutlined from "@mui/icons-material/ListOutlined";
-import SearchOutlined from "@mui/icons-material/SearchOutlined";
 
-import { Button } from "@/components/primitives/button";
 import { ButtonGroup } from "@/components/primitives/button-group";
-import { IconSwap } from "@/components/primitives/icon-swap";
-import { Input } from "@/components/primitives/input";
 import { PinButton } from "@/components/primitives/pin-button";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
+import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { Tableau } from "../../_types/tableau";
 import { latestMatchingRoundId } from "./latest-matching-round";
 import { RoundHighlight, TableauBracket } from "./tableau-bracket";
 import { TableauList } from "./tableau-list";
-
-type View = "bracket" | "list";
+import { TableauToolbar, TableauViewMode, tableauDraftKeys } from "./tableau-toolbar";
 
 interface TableauViewProps {
   tableau: Tableau;
@@ -29,11 +22,13 @@ interface TableauViewProps {
 function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const pinned = isPinned("tableau", event);
-  const [view, setView] = useState<View>("bracket");
+  const keys = tableauDraftKeys(event.eventId);
+  const [view, setView] = useState(() => loadingDraft<TableauViewMode>(keys.view, "bracket"));
+  const [query, setQuery] = useState(() => loadingDraft(keys.query, ""));
+  // A search typed while the tableau loaded opens on its round, as if typed here.
   const [selectedRoundId, setSelectedRoundId] = useState(
-    tableau.rounds[0]?.id ?? "",
+    () => latestMatchingRoundId(tableau.rounds, query) ?? tableau.rounds[0]?.id ?? "",
   );
-  const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState<RoundHighlight>();
 
   // Flashes a round's column, so the eye lands on it once it's scrolled in, or on
@@ -77,60 +72,22 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
         {/* Sticks while the page scrolls down the bracket, so the search and a round stay
             one tap away. */}
         <div className="sticky top-4 z-20 flex flex-col gap-4">
-          <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-3">
-            <label className="flex h-11.5 min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-outline bg-background px-4 shadow-sm">
-              <Input
-                type="text"
-                aria-label="Search fencers or clubs"
-                value={query}
-                onChange={(e) => handleQueryChange(e.target.value)}
-                placeholder="Enter search text"
-                className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 placeholder:text-neutral-secondary focus-visible:ring-0"
+          <TableauToolbar
+            query={query}
+            onQueryChange={handleQueryChange}
+            view={view}
+            onViewChange={setView}
+            pin={
+              <PinButton
+                variant="outline"
+                size="sm"
+                active={pinned}
+                className="shadow-sm"
+                aria-label={pinned ? "Unpin tableau" : "Pin tableau"}
+                onClick={() => togglePin("tableau", event)}
               />
-              <IconSwap
-                active={query !== ""}
-                icon={
-                  <SearchOutlined
-                    aria-hidden
-                    className="size-5 text-neutral-secondary"
-                  />
-                }
-                activeIcon={
-                  <Button
-                    variant="text"
-                    size="icon"
-                    className="size-6 text-neutral-secondary [&_svg]:size-5"
-                    aria-label="Clear search"
-                    onClick={() => setQuery("")}
-                  >
-                    <CancelOutlined aria-hidden />
-                  </Button>
-                }
-              />
-            </label>
-            <Button
-              variant="outline"
-              size="icon"
-              className="size-11.5 rounded-[12px] border-outline text-neutral-secondary hover:bg-muted [&_svg]:size-6"
-              aria-label={view === "bracket" ? "Show as list" : "Show as bracket"}
-              onClick={() => setView(view === "bracket" ? "list" : "bracket")}
-            >
-              <IconSwap
-                active={view === "list"}
-                icon={<ListOutlined />}
-                // The glyph's two right-hand boxes pull its weight up and right of its box's centre.
-                activeIcon={<AccountTreeOutlined className="-translate-x-px translate-y-px" />}
-              />
-            </Button>
-            <PinButton
-              variant="outline"
-              size="sm"
-              active={pinned}
-              className="shadow-sm"
-              aria-label={pinned ? "Unpin tableau" : "Pin tableau"}
-              onClick={() => togglePin("tableau", event)}
-            />
-          </div>
+            }
+          />
           <ButtonGroup
             aria-label="Rounds"
             options={tableau.rounds.map((round) => ({

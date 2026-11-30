@@ -1,28 +1,38 @@
-// A client component, since a server one can't hand PoolSearch an onChange handler.
 "use client";
+
+import { useParams } from "next/navigation";
 
 import { Button } from "@/components/primitives/button";
 import { SegmentedButton, SegmentedButtonItem } from "@/components/primitives/segmented-button";
 import { Skeleton } from "@/components/primitives/skeleton";
+import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+
+import { defaultPoolFilters } from "../_services/apply-pool-filters";
+import { poolDraftKeys } from "../_hooks/use-pool-filters";
 
 import { VIEW_ITEM_CLASS } from "./pool-card";
+import { PoolFilterSheet } from "./pool-filter-sheet";
 import { PoolSearch } from "./pool-search";
 import { PoolTableSkeleton } from "./pool-table-skeleton";
 
 const CARDS = Array.from({ length: 3 }, (_, index) => index);
 const NO_OPTIONS = { fencers: [], clubs: [], poolNumbers: [] };
 
-function ignoreChange() {}
-
+// The search and filters work before the pools arrive, and carry over once they do.
 export function PoolsSkeleton() {
+  const { eventId } = useParams<{ eventId: string }>();
+  const keys = poolDraftKeys(eventId);
+  const [search, setSearch] = useLoadingDraft(keys.search, "");
+  const [filters, setFilters] = useLoadingDraft(keys.filters, defaultPoolFilters);
+
   return (
     <div className="flex flex-col gap-6 font-manrope">
       <span role="status" className="sr-only">
         Loading pools
       </span>
       <div className="flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
-        <PoolSearch value="" onChange={ignoreChange} options={NO_OPTIONS} disabled />
-        <Skeleton className="size-11.5 rounded-[12px]" />
+        <PoolSearch value={search} onChange={setSearch} options={NO_OPTIONS} />
+        <PoolFilterSheet filters={filters} options={NO_OPTIONS} onApply={setFilters} />
       </div>
       <ul aria-hidden className="flex flex-col gap-6 lg:grid lg:grid-cols-3">
         {CARDS.map((index) => (

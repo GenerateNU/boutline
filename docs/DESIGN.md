@@ -198,6 +198,11 @@ the response shimmers as `Skeleton` blocks; fixed headings, labels, tabs, static
 cards and controls that need no fetched data render for real, so nothing but the
 data changes when it lands. Controls that would act on unloaded data are disabled.
 
+- A page's search and filter controls are the exception: its loading screen renders
+  them live, never as a shimmer or disabled. URL-driven ones carry over through the
+  URL. Client-side ones (the pools, tableau and admin pool pages) keep their state in
+  `useLoadingDraft`, so the loaded page starts from what was typed or applied.
+  Suggestions and filter options that come from the data fill in when it lands.
 - Each fetching route segment has its own `loading.tsx`, under its tab bar. A layout
   that fetches gets its boundary one level up, which draws its tabs too (the
   dashboard's `(dashboard)` group, the tournament's `(tournament)` group, the event

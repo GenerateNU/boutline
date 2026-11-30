@@ -9,6 +9,7 @@ import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
 import type { PoolBoard, PoolStatus } from "@/features/pool/types/pool-board";
+import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import { errorMessage } from "@/utils/error-message";
 
 import { deleteBout } from "../_services/delete-bout";
@@ -19,6 +20,13 @@ import { EditModeLink } from "../../../_components/edit-mode-link";
 import { BoutAuditLogDialog } from "./bout-audit-log-dialog";
 import { BoutStatusFilterSheet } from "./bout-status-filter-sheet";
 import { EditBoutDialog } from "./edit-bout-dialog";
+
+const NO_STATUSES: PoolStatus[] = [];
+
+// The pool's loading screen parks its search and status filter under these, so they carry over.
+export function boutDraftKeys(poolId: string) {
+  return { search: `bout-search:${poolId}`, statuses: `bout-statuses:${poolId}` };
+}
 
 interface PoolBoutBoardProps {
   pool: PoolBoard;
@@ -31,8 +39,9 @@ interface PoolBoutBoardProps {
 export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBasePath }: PoolBoutBoardProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const [search, setSearch] = useState("");
-  const [statuses, setStatuses] = useState<PoolStatus[]>([]);
+  const keys = boutDraftKeys(pool.id);
+  const [search, setSearch] = useState(() => loadingDraft(keys.search, ""));
+  const [statuses, setStatuses] = useState(() => loadingDraft(keys.statuses, NO_STATUSES));
   const [editId, setEditId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [auditId, setAuditId] = useState<string | null>(null);
