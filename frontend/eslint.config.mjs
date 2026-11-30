@@ -55,6 +55,9 @@ const eslintConfig = defineConfig([
               message:
                 "use the Button primitive (variant={null} size={null} leaves the styling to you)",
             },
+            { element: "input", message: "use the Input primitive" },
+            { element: "textarea", message: "use the Textarea primitive" },
+            { element: "select", message: "use the Select or SelectField primitive" },
           ],
         },
       ],
