@@ -1,9 +1,7 @@
 import { stateName } from "@/features/location/lib/us-states";
 import type { Tournament } from "@/features/tournament/types/tournament";
 
-// city is the organiser's own label and wins when set: they may deliberately
-// call an address in Roxbury Crossing "Boston". locality is the geocoder's name
-// for the picked point, and the fallback for a row with no label.
+// City is admin-supplied, locality is the fallback from the geocoder
 function tournamentLocation({ city, locality, state_code }: Tournament): string {
   const place = city ?? locality;
   if (!place) {

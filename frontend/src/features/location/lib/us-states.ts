@@ -1,6 +1,4 @@
-// USPS codes for the states a tournament can be in. A tournament row stores
-// the code; this is only how it is spelled to a reader, and how a typed state
-// name is matched to one.
+// Stored by USPS code, displayed as state name.
 const US_STATES: Record<string, string> = {
   AL: "Alabama",
   AK: "Alaska",

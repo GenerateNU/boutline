@@ -6,8 +6,7 @@ import { Chip } from "@/components/primitives/chip";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 
 interface ActiveFilter {
-  // Several params when one filter is spelled with more than one, e.g. a point
-  // and its radius: dismissing the chip clears all of them.
+  // Dismissing a chip may clear multiple params
   param: string | string[];
   name: string;
   value?: string;

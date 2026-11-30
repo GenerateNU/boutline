@@ -4,8 +4,6 @@ export interface TournamentRequest {
   venue: string;
   start_time: string;
   sanctioning_authority: string;
-  // Omitted together when no location was picked. The API rejects one without
-  // the other.
   latitude?: number;
   longitude?: number;
   locality?: string;

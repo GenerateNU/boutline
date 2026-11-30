@@ -14,15 +14,10 @@ import {
   withoutFencer,
 } from "../tournament-draft-helpers";
 
-// Account-scoped, so logging out clears it. The version suffix matters: earlier
-// keys held a different shape, and reading one back would crash this form —
-// location used to be a string and is now an object, so a stale draft would
-// reach .trim() on an object. A bump abandons in-flight drafts, which is fine
-// for a tab-scoped draft of a short form, and needs no migration code.
+// Account-scoped, so logging out clears it. Version suffix bumps when shape changes.
 const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft-v2`;
 
-// Only the string-valued fields. location has its own setter, because it is an
-// object and widening this one would make every caller prove which it meant.
+// Only the string-valued fields
 type TournamentField = Exclude<
   keyof TournamentDraft,
   "events" | "saved" | "tournamentId" | "location"
@@ -58,10 +53,7 @@ export function useTournamentDraft() {
     setDraft((current) => ({ ...current, [field]: value }));
   }
 
-  // Picking a location pre-fills the city label with the geocoder's locality,
-  // which the admin is then free to edit — an address in Roxbury Crossing can
-  // still be labelled "Boston". Only pre-fills while the label is untouched,
-  // so re-picking never overwrites a deliberate one.
+  // Picking a location pre-fills the city label with the geocoder's locality
   function setLocation(location: DraftLocation | null) {
     setDraft((current) => ({
       ...current,

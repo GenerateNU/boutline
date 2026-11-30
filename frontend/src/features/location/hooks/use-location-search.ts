@@ -6,15 +6,10 @@ import { searchLocations } from "@/features/location/services/searchLocations";
 import type { LocationSuggestion } from "@/features/location/types/location";
 import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
 
-// One provider request is one billed credit, so partial words must not cost
-// anything. The proxy enforces the same minimum; this is what stops the request
-// being made at all.
+// Keep high to reduce requests since they are billed per request.
 const MIN_QUERY_LENGTH = 3;
 const DEBOUNCE_MS = 400;
 
-// Keeps the whole picked suggestion, not just a value. A label cannot be
-// recovered from coordinates, which is why the plain committed-string hook does
-// not fit a location.
 function useLocationSearch() {
   const [picked, setPicked] = useState<LocationSuggestion | null>(null);
   const field = useSearchSuggestions<LocationSuggestion>(

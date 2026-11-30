@@ -73,8 +73,6 @@ function TournamentFields({ draft, onField, onLocation, attempted }: TournamentF
           <p className="text-xs font-medium text-neutral-secondary">{draft.location.label}</p>
         )}
       </div>
-      {/* The organiser's own label, pre-filled from the picked address and
-          editable: an address in Roxbury Crossing may be called "Boston". */}
       <TextField
         label="City"
         placeholder="Boston"

@@ -29,8 +29,7 @@ export interface EventDraft {
   saved: boolean;
 }
 
-// What the location picker yields. Kept whole, because the coordinates are what
-// make the tournament findable and the label is what the admin recognises.
+// What the location picker yields
 export interface DraftLocation {
   label: string;
   locality: string;
@@ -42,8 +41,6 @@ export interface DraftLocation {
 export interface TournamentDraft {
   tournamentId?: string;
   name: string;
-  // The picked address. city below is the organiser's own label for it, which
-  // starts as the picker's locality and may be edited to disagree.
   location: DraftLocation | null;
   city: string;
   venue: string;

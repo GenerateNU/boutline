@@ -12,12 +12,13 @@ export interface Tournament {
   start_time: string | null;
   city: string | null;
   venue: string | null;
-  // From the location picker. city is the organiser's own label and may
-  // deliberately differ from locality.
+
+  // These four from the location picker
   latitude: number | null;
   longitude: number | null;
   locality: string | null;
   state_code: string | null;
+
   sanctioning_authority: string | null;
   started_at: string | null;
   completed_at: string | null;
@@ -35,7 +36,6 @@ export interface TournamentListFilters {
   timeZone?: string;
   club?: string;
   state?: string;
-  // "latitude,longitude" to measure a radius from.
   near?: string;
   radiusMi?: number;
   // Only tournaments the caller created or is staff in. Sent as `mine=true`,

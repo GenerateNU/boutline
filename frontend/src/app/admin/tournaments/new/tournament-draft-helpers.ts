@@ -105,8 +105,6 @@ export function isBlankEvent(event: EventDraft) {
   return untouched && !event.eventId && event.fencers.length === 0;
 }
 
-// Split out because location is no longer a string: it is a picked object, and
-// calling .trim() on it is exactly how a stale draft used to crash this form.
 const REQUIRED_TOURNAMENT_TEXT_FIELDS = ["name", "city", "venue", "date", "time", "authority"] as const;
 
 export type TournamentTextField = (typeof REQUIRED_TOURNAMENT_TEXT_FIELDS)[number];

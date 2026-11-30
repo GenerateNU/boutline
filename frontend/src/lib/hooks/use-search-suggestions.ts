@@ -6,9 +6,8 @@ const DEBOUNCE_MS = 300;
 
 interface SearchSuggestionsOptions {
   debounceMs?: number;
-  // Below this many characters the list stays null rather than empty, so a
-  // short term shows nothing instead of "No matches". A metered search sets it
-  // higher so partial words never cost a request.
+  // A term shorter than this shows nothing, meaning "not processed yet"
+  // rather than "no matches"
   minLength?: number;
 }
 

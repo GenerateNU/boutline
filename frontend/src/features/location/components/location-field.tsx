@@ -14,8 +14,6 @@ interface LocationFieldProps {
   onPick: (value: string) => void;
 }
 
-// Pick-only on purpose: free text has no coordinates, so committing it would
-// produce a location nothing can measure from.
 function LocationField({
   label = "Location",
   query,

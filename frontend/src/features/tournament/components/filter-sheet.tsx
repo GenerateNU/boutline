@@ -62,9 +62,6 @@ function FilterSheet() {
     findStates(term).map(({ code, name }) => ({ value: code, label: name })),
   );
 
-  // Derived rather than mirrored, so the device's point needs no effect to
-  // adopt it and the two sources cannot drift apart. Each handler clears the
-  // other, which is what keeps them mutually exclusive.
   const anchor = searched ?? (geo.point ? { label: "my location", point: geo.point } : null);
 
   function requestMyLocation() {
@@ -107,8 +104,6 @@ function FilterSheet() {
           clubField.reset(searchParams.get("club") ?? "");
           stateField.reset(searchParams.get("state") ?? "");
 
-          // Adopt a point already in the URL so reopening the sheet neither
-          // forgets the radius nor asks for permission again.
           const existing = searchParams.get("near");
           const existingLabel = searchParams.get("near_label");
           if (existing && existingLabel) {
@@ -140,11 +135,8 @@ function FilterSheet() {
           club: clubField.submitValue(),
           state: stateField.submitValue(),
           near: anchor?.point,
-          // The radius means nothing without a point to measure from.
           radius_mi: anchor ? String(radius) : undefined,
           near_label: searched?.label,
-          // Cleared explicitly: setFilters merges onto the current query, so a
-          // bookmarked link from the gazetteer would keep these forever.
           place: undefined,
           country: undefined,
         });
