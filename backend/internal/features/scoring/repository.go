@@ -18,6 +18,7 @@ type ScoringRepository interface {
 	UpdateScoring(ctx context.Context, scoring *Scoring) error
 	RevokeScoring(ctx context.Context, scoring *Scoring) error
 	ListScoringHistory(ctx context.Context, boutID uuid.UUID) ([]Scoring, error)
+	HasLiveCard(ctx context.Context, boutID, competitorID uuid.UUID) (bool, error)
 }
 
 type ScoringListFilter struct {
@@ -145,4 +146,17 @@ func (r *scoringRepository) ListScoringHistory(ctx context.Context, boutID uuid.
 	}
 
 	return scores, nil
+}
+
+func (r *scoringRepository) HasLiveCard(ctx context.Context, boutID, competitorID uuid.UUID) (bool, error) {
+	var found bool
+	err := r.db.WithContext(ctx).Raw(
+		`SELECT EXISTS (SELECT 1 FROM scorings WHERE bout_id = ? AND carded_competitor_id = ? AND revoked_at IS NULL)`,
+		boutID, competitorID,
+	).Scan(&found).Error
+	if err != nil {
+		return false, fmt.Errorf("check live card in match %s: %w", boutID, err)
+	}
+
+	return found, nil
 }

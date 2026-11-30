@@ -175,8 +175,9 @@ export function installBackend(
         backend.failNextCreate = false;
         return reply(500, { detail: "database unavailable" });
       }
-      const kind: ScoringKind = body.kind ?? "touch";
       const carded: string | null = body.carded_competitor_id ?? null;
+      const priorCard = live().some((score) => score.carded_competitor_id !== null && score.carded_competitor_id === carded);
+      const kind: ScoringKind = body.kind === "yellow" && priorCard ? "yellow_red" : (body.kind ?? "touch");
       const opponent = carded === ALICE.id ? BEN.id : ALICE.id;
       const created = {
         id: Math.max(0, ...backend.scores.map((score) => score.id)) + 1,

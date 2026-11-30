@@ -2,7 +2,7 @@ import { cn } from "cn";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 
 import { Button } from "@/components/primitives/button";
-import { CardKind } from "@/types/scoring";
+import { CardKind, RecordedCard } from "@/types/scoring";
 
 import { CardButtons } from "./card-buttons";
 import { CardSwatches } from "./card-swatches";
@@ -11,7 +11,7 @@ interface ScorePanelProps {
   name: string;
   team: string;
   score: number;
-  cards: CardKind[];
+  cards: RecordedCard[];
   scoringClosed: boolean;
   // TODO: restore the referee gate once the fallback scorer is removed.
   // disabled: boolean;

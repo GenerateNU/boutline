@@ -139,3 +139,62 @@ func TestUpdateRefusesACard(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, code)
 	assert.Equal(t, "a card can't be edited; revoke it and give a new one", detail)
 }
+
+func TestYellowAfterACardCountsAsRed(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name           string
+		earlier        []scoring.ScoringKind // cards Fencer 1 already has, oldest first
+		revokeEarlier  bool
+		wantKind       scoring.ScoringKind
+		wantPoints     int
+		wantCompetitor uuid.UUID
+	}{
+		{name: "a first yellow is a warning", wantKind: scoring.ScoringKindYellow, wantPoints: 0, wantCompetitor: TestFencer1ID},
+		{
+			name: "a second yellow gives the opponent a touch", earlier: []scoring.ScoringKind{scoring.ScoringKindYellow},
+			wantKind: scoring.ScoringKindYellowRed, wantPoints: 1, wantCompetitor: TestFencer2ID,
+		},
+		{
+			name: "a yellow after a red gives the opponent a touch", earlier: []scoring.ScoringKind{scoring.ScoringKindRed},
+			wantKind: scoring.ScoringKindYellowRed, wantPoints: 1, wantCompetitor: TestFencer2ID,
+		},
+		{
+			name: "an undone yellow doesn't count", earlier: []scoring.ScoringKind{scoring.ScoringKindYellow}, revokeEarlier: true,
+			wantKind: scoring.ScoringKindYellow, wantPoints: 0, wantCompetitor: TestFencer1ID,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			service := scoring.NewScoringService(NewFakeScoringRepository(), NewTestBouts(), NewTestMemberships())
+			ctx := callerCtx(t, TestRefereeID)
+			give := func(kind scoring.ScoringKind) *scoring.ScoringOutput {
+				out, err := service.CreateScoring(ctx, &scoring.ScoringCreateInput{Body: scoring.ScoringCreateBody{
+					CreatedBy: uuid.NewString(), BoutID: TestBoutID.String(), Kind: kind,
+					CardedCompetitorID: TestFencer1ID.String(), Points: 1,
+				}})
+				require.NoError(t, err)
+				return out
+			}
+			for _, kind := range tt.earlier {
+				earlier := give(kind)
+				if tt.revokeEarlier {
+					_, err := service.RevokeScoring(ctx, &scoring.ScoringRevokeInput{
+						ID: earlier.Body.ID, Body: scoring.ScoringRevokeBody{RevokedBy: TestRefereeID.String()},
+					})
+					require.NoError(t, err)
+				}
+			}
+
+			out := give(scoring.ScoringKindYellow)
+
+			assert.Equal(t, tt.wantKind, out.Body.Kind)
+			assert.Equal(t, tt.wantPoints, out.Body.Points)
+			assert.Equal(t, tt.wantCompetitor.String(), out.Body.CompetitorID)
+		})
+	}
+}

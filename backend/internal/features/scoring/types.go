@@ -9,7 +9,7 @@ import (
 type ScoringResponse struct {
 	ID                 int64       `json:"id"`
 	CreatedBy          string      `json:"created_by" format:"uuid"`
-	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red"`
+	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red,yellow_red"`
 	Points             int         `json:"points" doc:"Points granted for this score"`
 	CompetitorID       string      `json:"competitor_id" format:"uuid" doc:"Competitor the points go to"`
 	CardedCompetitorID *string     `json:"carded_competitor_id" format:"uuid" doc:"Competitor who got the card; null for a touch"`
@@ -44,7 +44,7 @@ func newScoringResponse(scoring Scoring) ScoringResponse {
 
 type ScoringCreateBody struct {
 	CreatedBy          string      `json:"created_by" format:"uuid" doc:"User recording the score"`
-	Kind               ScoringKind `json:"kind,omitempty" enum:"touch,yellow,red" default:"touch" doc:"A touch, or a yellow or red card"`
+	Kind               ScoringKind `json:"kind,omitempty" enum:"touch,yellow,red" default:"touch" doc:"A touch, or a yellow or red card. A yellow for a fencer who already has a card is stored as yellow_red, a red"`
 	Points             int         `json:"points,omitempty" default:"1" minimum:"1" doc:"Points granted for a touch, defaults to 1; ignored for a card"`
 	CompetitorID       string      `json:"competitor_id,omitempty" format:"uuid" doc:"Competitor who scored; a touch only"`
 	CardedCompetitorID string      `json:"carded_competitor_id,omitempty" format:"uuid" doc:"Competitor who got the card; a card only"`
@@ -106,7 +106,7 @@ type ScoringHistoryInput struct {
 
 type ScoringHistoryEntry struct {
 	ID                 int64       `json:"id"`
-	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red"`
+	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red,yellow_red"`
 	CompetitorID       string      `json:"competitor_id" format:"uuid" doc:"Competitor the points go to"`
 	CardedCompetitorID *string     `json:"carded_competitor_id" format:"uuid" doc:"Competitor who got the card; null for a touch"`
 	Points             int         `json:"points"`
