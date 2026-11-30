@@ -40,8 +40,13 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     undo,
     confirm,
   } = useBoutScoring(boutId);
-  const [keepingTime, setKeepingTime] = useState(false);
-  const clock = useBoutClock(matchup?.bout.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS);
+  // Null until the referee flips the toggle: a bout whose clock has already run opens with it on.
+  const [keepTimeChoice, setKeepTimeChoice] = useState<boolean | null>(null);
+  const clock = useBoutClock(
+    boutId,
+    matchup?.bout.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS,
+    matchup?.bout.clock_elapsed_ms ?? 0,
+  );
 
   if (!matchup || !tally || !phase) {
     if (error) {
@@ -61,6 +66,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
   );
   const nameOf = (competitorId: string) => names.get(competitorId) ?? "Unknown fencer";
   const competitorIds = competitorIdsOf(matchup.bout);
+  const keepingTime = keepTimeChoice ?? matchup.bout.clock_elapsed_ms > 0;
 
   return (
     <>
@@ -71,7 +77,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
             checked={keepingTime}
             onCheckedChange={(checked) => {
               clock.stop();
-              setKeepingTime(checked);
+              setKeepTimeChoice(checked);
             }}
           />
         )}
@@ -79,6 +85,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
           <BoutClock
             remainingMs={clock.remainingMs}
             running={clock.running}
+            saveFailed={clock.saveFailed}
             canRun={phase.kind === "scoring"}
             onStart={clock.start}
             onStop={clock.stop}

@@ -22,6 +22,7 @@ type BoutRepository interface {
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
+	SaveBoutClockByID(ctx context.Context, id uuid.UUID, elapsedMs int64) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
 	MoveReferee(ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
@@ -293,6 +294,27 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 
 // errPoolStageConfirmed doesn't wrap errs.ErrConflict, which DeleteBoutByID reads as "active".
 var errPoolStageConfirmed = errors.New("pool stage confirmed")
+
+// GREATEST keeps the clock from running backwards when a periodic save arrives
+// after the save of a later halt.
+func (r *boutRepository) SaveBoutClockByID(ctx context.Context, id uuid.UUID, elapsedMs int64) error {
+	result := r.db.WithContext(ctx).Model(&Bout{}).
+		Where("id = ?", id).
+		Where("status = ?", BoutStatusActive).
+		Update("clock_elapsed_ms", gorm.Expr("GREATEST(clock_elapsed_ms, ?)", elapsedMs))
+	if result.Error != nil {
+		return translateBoutWriteError(fmt.Sprintf("save bout clock %s", id), result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		if _, err := r.GetBoutByID(ctx, id); err != nil {
+			return err
+		}
+		return fmt.Errorf("save bout clock %s: %w", id, errs.ErrConflict)
+	}
+
+	return nil
+}
 
 func (r *boutRepository) DeleteBoutByID(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {

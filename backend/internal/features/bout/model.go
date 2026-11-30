@@ -49,9 +49,12 @@ type Bout struct {
 	RoundSize           *int                                 `gorm:"uniqueIndex:idx_bouts_tableau_slot;check:chk_bouts_round_size,round_size >= 2 AND (round_size & (round_size - 1)) = 0"`
 	Slot                *int                                 `gorm:"uniqueIndex:idx_bouts_pool_id_slot,priority:2;uniqueIndex:idx_bouts_tableau_slot;check:chk_bouts_slot,slot >= 1 AND (round_size IS NULL OR slot <= round_size / 2)"`
 	TimeLimitSeconds    *int                                 `gorm:"check:chk_bouts_time_limit_seconds,time_limit_seconds > 0"`
-	PointsToWin         int                                  `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
-	GroupNumber         int                                  `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
-	Status              BoutStatus                           `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
+	// ClockElapsedMs is how much of the bout's time the referee's clock has run,
+	// saved by the referee screen while it keeps time (§15).
+	ClockElapsedMs int64      `gorm:"not null;default:0;check:chk_bouts_clock_elapsed_ms,clock_elapsed_ms >= 0"`
+	PointsToWin    int        `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
+	GroupNumber    int        `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
+	Status         BoutStatus `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
 	// RESTRICT rather than CASCADE so removing a competitor cannot silently
 	// erase the bouts they fought.
 	Competitor1ID uuid.UUID              `gorm:"column:competitor_1_id;type:uuid;not null;index:idx_bouts_competitor_1_id"`

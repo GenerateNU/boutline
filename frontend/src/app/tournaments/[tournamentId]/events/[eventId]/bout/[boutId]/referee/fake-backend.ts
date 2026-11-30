@@ -20,6 +20,8 @@ export interface StoredScore {
 export interface FakeBackend {
   scores: StoredScore[];
   status: BoutStatus;
+  clockElapsedMs: number;
+  failNextClock: boolean;
   refereeId: string | null;
   failNextCreate: boolean;
   failNextEnd: boolean;
@@ -30,6 +32,7 @@ export interface FakeBackend {
 export interface BackendOptions {
   refereeId?: string | null;
   status?: BoutStatus;
+  clockElapsedMs?: number;
 }
 
 export function reply(status: number, body: unknown) {
@@ -40,11 +43,13 @@ export function reply(status: number, body: unknown) {
 // against what the server ended up storing.
 export function installBackend(
   initial: Pick<StoredScore, "id" | "competitor_id" | "points">[],
-  { refereeId = REFEREE_ID, status = "active" }: BackendOptions = {},
+  { refereeId = REFEREE_ID, status = "active", clockElapsedMs = 0 }: BackendOptions = {},
 ) {
   const backend: FakeBackend = {
     scores: initial.map((score) => ({ ...score, revoked: false, created_at: RECORDED_AT })),
     status,
+    clockElapsedMs,
+    failNextClock: false,
     refereeId,
     failNextCreate: false,
     failNextEnd: false,
@@ -57,6 +62,7 @@ export function installBackend(
     competitor_2_id: BEN.id,
     points_to_win: 5,
     time_limit_seconds: 180,
+    clock_elapsed_ms: backend.clockElapsedMs,
     status: backend.status,
   });
   const live = () => backend.scores.filter((score) => !score.revoked);
@@ -95,6 +101,17 @@ export function installBackend(
         return reply(409, { detail: "only an active bout can be ended" });
       }
       backend.status = "ended";
+      return reply(200, boutBody());
+    }
+    if (url === `/api/v1/bouts/${BOUT_ID}/clock` && init?.method === "PUT") {
+      if (backend.failNextClock) {
+        backend.failNextClock = false;
+        return reply(500, { detail: "could not save clock" });
+      }
+      if (backend.status !== "active") {
+        return reply(409, { detail: "only an active bout's clock can be saved" });
+      }
+      backend.clockElapsedMs = Math.max(backend.clockElapsedMs, body.elapsed_ms);
       return reply(200, boutBody());
     }
     if (url === "/api/v1/bouts/p1") {
