@@ -91,6 +91,17 @@ describe("CalendarButton", () => {
     expect(screen.queryByRole("button", { name: /October 9/ })).not.toBeInTheDocument();
   });
 
+  it("with only event days, disables the rest and opens on the default day over an unlisted URL date", async () => {
+    render(<CalendarButton inline onlyEventDays defaultDay="2026-10-09" eventDays={["2026-10-09"]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    });
+
+    expect(screen.getByRole("button", { name: /October 9/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /October 9/ })).toHaveAttribute("data-selected", "true");
+    expect(screen.getByRole("button", { name: /October 5/ })).toBeDisabled();
+  });
+
   it("inline, closes again when the calendar button is tapped twice", async () => {
     render(<CalendarButton inline />);
     const toggle = screen.getByRole("button", { name: "Calendar" });

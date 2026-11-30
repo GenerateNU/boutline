@@ -2,6 +2,7 @@
 
 import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
 import { cn } from "cn";
+import { isSameDay } from "date-fns";
 import { useState } from "react";
 
 import { Button } from "@/components/primitives/button";
@@ -19,6 +20,8 @@ interface CalendarButtonProps {
   defaultDay?: string;
   // "YYYY-MM-DD" days to mark with a dot.
   eventDays?: string[];
+  // Disables every day but the event days, and ignores a date in the URL that isn't one.
+  onlyEventDays?: boolean;
   // Opens as a card below its row instead of a pop-up, and a tap picks the day
   // straight away. The parent row must be `flex-wrap` so the card takes a line.
   inline?: boolean;
@@ -33,6 +36,7 @@ function CalendarButton({
   submitLabel = "Show",
   defaultDay,
   eventDays = [],
+  onlyEventDays = false,
   inline = false,
   framed = false,
   className,
@@ -43,14 +47,19 @@ function CalendarButton({
   const [draft, setDraft] = useState<Date>();
   const [month, setMonth] = useState<Date>();
 
+  const modifiers = { hasEvent: eventDays.flatMap((day) => parseDateParam(day) ?? []) };
+  const isPickable = (day: Date) =>
+    !onlyEventDays || modifiers.hasEvent.some((eventDay) => isSameDay(eventDay, day));
+
   function openCalendar() {
-    const selected = parseDateParam(searchParams.get("date")) ?? parseDateParam(defaultDay) ?? today;
+    const urlDay = parseDateParam(searchParams.get("date"));
+    const pickedDay = urlDay && isPickable(urlDay) ? urlDay : undefined;
+    const selected = pickedDay ?? parseDateParam(defaultDay) ?? today;
     setDraft(selected);
     setMonth(selected);
     setOpen(true);
   }
 
-  const modifiers = { hasEvent: eventDays.flatMap((day) => parseDateParam(day) ?? []) };
   const toggleProps = {
     "aria-label": "Calendar",
     "aria-expanded": inline ? open : undefined,
@@ -83,6 +92,7 @@ function CalendarButton({
               required
               today={today}
               modifiers={modifiers}
+              disabled={(day) => !isPickable(day)}
               month={month}
               onMonthChange={setMonth}
               selected={draft}
@@ -106,6 +116,7 @@ function CalendarButton({
           required
           today={today}
           modifiers={modifiers}
+          disabled={(day) => !isPickable(day)}
           month={month}
           onMonthChange={setMonth}
           selected={draft}

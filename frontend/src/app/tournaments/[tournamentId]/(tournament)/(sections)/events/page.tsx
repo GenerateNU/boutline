@@ -14,7 +14,6 @@ import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { WeekStrip } from "@/features/tournament/components/week-strip";
-import { parseDateParam } from "@/features/tournament/lib/date-param";
 import {
   eventDay,
   eventDays,
@@ -61,10 +60,7 @@ export default async function EventsTab({
 
   const filteredEvents = events.filter((event) => matchesEventFilters(event, filters));
   const days = eventDays(filteredEvents);
-  // A picked day without events still shows, as empty, so the list matches the week strip.
-  const selectedDay = parseDateParam(requestedDay)
-    ? requestedDay
-    : selectEventDay(days, undefined, eventDay(new Date().toISOString()));
+  const selectedDay = selectEventDay(days, requestedDay, eventDay(new Date().toISOString()));
   const groups = scheduleForDay(filteredEvents, selectedDay, search);
   const shownEvents = groups.flatMap((group) => group.events);
   const competitorCounts = new Map(
@@ -75,9 +71,7 @@ export default async function EventsTab({
     if (events.length === 0) {
       return "No events have been added to this tournament yet.";
     }
-    return search || chips.length > 0
-      ? "No events match your search or filters."
-      : "No events on this day.";
+    return "No events match your search or filters.";
   }
 
   return (
@@ -88,12 +82,14 @@ export default async function EventsTab({
       </div>
       <ActiveFilterChips filters={chips} />
 
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-3">
-        <div className="min-w-0 flex-1">
-          <WeekStrip surface="light" defaultDay={selectedDay ?? undefined} />
+      {selectedDay && (
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-3">
+          <div className="min-w-0 flex-1">
+            <WeekStrip surface="light" defaultDay={selectedDay} days={days} />
+          </div>
+          <CalendarButton inline onlyEventDays defaultDay={selectedDay} eventDays={days} />
         </div>
-        <CalendarButton inline defaultDay={selectedDay ?? undefined} eventDays={days} />
-      </div>
+      )}
 
       {groups.length === 0 && <Text variant="muted">{emptyMessage()}</Text>}
       {groups.map(({ startTime, events: grouped }) => (

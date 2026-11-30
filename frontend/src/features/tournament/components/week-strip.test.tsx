@@ -212,6 +212,51 @@ describe("WeekStrip", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  describe("limited to some days", () => {
+    const DAYS = ["2026-11-02", "2026-11-05", "2026-11-09", "2026-11-11", "2026-11-12", "2026-11-20", "2026-11-25"];
+    const FIRST_PAGE = ["Nov 2", "Nov 5", "Nov 9", "Nov 11", "Nov 12"];
+    const LAST_PAGE = ["Nov 20", "Nov 25"];
+
+    function pressedDay() {
+      return screen.getByRole("button", { pressed: true }).textContent;
+    }
+
+    it.each([
+      { name: "a listed date", search: "date=2026-11-11", defaultDay: undefined, want: FIRST_PAGE, pressed: "Nov 11" },
+      { name: "a date on a later page", search: "date=2026-11-25", defaultDay: undefined, want: LAST_PAGE, pressed: "Nov 25" },
+      { name: "an unlisted date", search: "date=2026-11-15", defaultDay: "2026-11-20", want: LAST_PAGE, pressed: "Nov 20" },
+    ])("shows only listed days, paged from the first, for $name", ({ search, defaultDay, want, pressed }) => {
+      mockSearch = search;
+
+      render(<WeekStrip days={DAYS} defaultDay={defaultDay} />);
+
+      expect(visibleDays()).toEqual(want);
+      expect(pressedDay()).toBe(pressed);
+    });
+
+    it("turns to the next listed days and stops at the last page", () => {
+      render(<WeekStrip days={DAYS} />);
+      expect(screen.getByRole("button", { name: "Earlier days" })).toBeDisabled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+
+      expect(visibleDays()).toEqual(LAST_PAGE);
+      expect(replace).toHaveBeenCalledWith(expect.stringContaining("date=2026-11-20"), { scroll: false });
+      expect(screen.getByRole("button", { name: "Later days" })).toBeDisabled();
+    });
+
+    it("springs back from a drag with no page that way", () => {
+      render(<WeekStrip days={["2026-11-11", "2026-11-12", "2026-11-13"]} />);
+      const track = screen.getByRole("button", { name: "Nov 11" }).parentElement!.parentElement!;
+      Object.defineProperty(track, "clientWidth", { value: TRACK_WIDTH });
+
+      drag(track, -120);
+
+      expect(visibleDays()).toEqual(["Nov 11", "Nov 12", "Nov 13"]);
+      expect(replace).not.toHaveBeenCalled();
+    });
+  });
+
   it("keeps the other query params when a day is selected", () => {
     mockSearch = "date=2026-11-11&weapon=foil";
     renderStrip();

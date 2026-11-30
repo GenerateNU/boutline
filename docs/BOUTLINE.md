@@ -533,7 +533,10 @@ back to `/tournaments`. An unknown ID is a 404.
   the clubs API only searches by name, so its other filters are placeholders.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
   with its competitor count. Searchable, and filterable by weapon, age category,
-  gender, status, date and type.
+  gender, status, date and type. The day strip and calendar offer only days that
+  have events after filtering; the calendar disables every other day. A `?date=`
+  without events opens on the first event day from today on instead, or the last
+  one once they're all past.
 - Fencer and club rows have a pin button that does nothing until pinning lands
   (§6.3).
 
