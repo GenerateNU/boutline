@@ -10,6 +10,6 @@ export type ScoringAction =
 
 export type ScoringPhase =
   | { kind: "not-started" }
-  | { kind: "scoring"; onMatchPoint: string[] }
+  | { kind: "scoring" }
   | { kind: "confirming"; winnerId: string }
   | { kind: "over"; winnerId: string | null };

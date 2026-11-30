@@ -111,43 +111,6 @@ describe("Scoreboard", () => {
     expect(live()).toHaveLength(1);
   });
 
-  // The fake bout is first to 5.
-  it.each([
-    { name: "no banner short of match point", alice: 3, ben: 2, banner: null },
-    { name: "names the fencer one touch from winning", alice: 4, ben: 2, banner: "Alice Chen" },
-    { name: "names both fencers when tied on match point", alice: 4, ben: 4, banner: "Alice Chen and Ben Ortiz" },
-    { name: "no banner once the bout is won", alice: 5, ben: 4, banner: null },
-  ])("match point: $name", async ({ alice, ben, banner }) => {
-    let id = 0;
-    const touches = (competitorId: string, count: number) =>
-      Array.from({ length: count }, () => ({ id: ++id, competitor_id: competitorId, points: 1 }));
-    installBackend([...touches(ALICE.id, alice), ...touches(BEN.id, ben)]);
-    render(<Scoreboard boutId={BOUT_ID} />);
-    await screen.findByLabelText("Alice Chen score");
-
-    const shown = screen.queryByRole("status", { name: "Match point" });
-    if (banner === null) {
-      expect(shown).not.toBeInTheDocument();
-    } else {
-      expect(shown).toHaveTextContent(banner);
-    }
-  });
-
-  it("flashes the match point banner as soon as the touch is tapped", async () => {
-    installBackend([
-      { id: 1, competitor_id: BEN.id, points: 1 },
-      { id: 2, competitor_id: BEN.id, points: 1 },
-      { id: 3, competitor_id: BEN.id, points: 1 },
-    ]);
-    render(<Scoreboard boutId={BOUT_ID} />);
-    await screen.findByLabelText("Alice Chen score");
-
-    fireEvent.click(screen.getByRole("button", { name: "Touch Ben Ortiz" }));
-
-    expect(screen.getByRole("status", { name: "Match point" })).toHaveTextContent("Ben Ortiz");
-    await settle();
-  });
-
   it("explains which field failed when the bout id is rejected", async () => {
     installBackend([]);
     render(<Scoreboard boutId="p1" />);

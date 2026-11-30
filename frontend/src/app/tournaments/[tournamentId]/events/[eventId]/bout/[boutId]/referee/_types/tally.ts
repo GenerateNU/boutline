@@ -6,5 +6,4 @@ export type Touch = Pick<Scoring, "kind" | "competitor_id" | "carded_competitor_
 export interface Tally {
   scores: [number, number];
   winnerId: string | null;
-  onMatchPoint: string[];
 }

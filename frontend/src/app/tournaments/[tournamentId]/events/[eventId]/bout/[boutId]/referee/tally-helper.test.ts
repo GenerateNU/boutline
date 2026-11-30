@@ -42,15 +42,6 @@ describe("tally", () => {
   ])("winner: $name", ({ touches, winnerId }) => {
     expect(tally(touches, IDS, 5).winnerId).toBe(winnerId);
   });
-
-  it.each([
-    { name: "nobody", touches: [touch("a", 3), touch("b", 2)], onMatchPoint: [] },
-    { name: "one fencer", touches: [touch("a", 4), touch("b", 2)], onMatchPoint: ["a"] },
-    { name: "both fencers", touches: [touch("a", 4), touch("b", 4)], onMatchPoint: ["a", "b"] },
-    { name: "nobody once won", touches: [touch("a", 5), touch("b", 4)], onMatchPoint: [] },
-  ])("match point: $name", ({ touches, onMatchPoint }) => {
-    expect(tally(touches, IDS, 5).onMatchPoint).toEqual(onMatchPoint);
-  });
 });
 
 describe("optimisticTouches", () => {
@@ -162,22 +153,14 @@ describe("historyRows", () => {
 });
 
 describe("scoringPhase", () => {
-  const result = (winnerId: string | null, onMatchPoint: string[] = []) => ({
+  const result = (winnerId: string | null) => ({
     scores: [0, 0] as [number, number],
     winnerId,
-    onMatchPoint,
   });
 
   it.each<{ name: string; status: BoutStatus; tally: Tally; pending: ScoringAction[]; phase: ScoringPhase }>([
     { name: "upcoming", status: "upcoming", tally: result(null), pending: [], phase: { kind: "not-started" } },
-    { name: "active", status: "active", tally: result(null), pending: [], phase: { kind: "scoring", onMatchPoint: [] } },
-    {
-      name: "active on match point",
-      status: "active",
-      tally: result(null, ["a"]),
-      pending: [],
-      phase: { kind: "scoring", onMatchPoint: ["a"] },
-    },
+    { name: "active", status: "active", tally: result(null), pending: [], phase: { kind: "scoring" } },
     { name: "won", status: "active", tally: result("a"), pending: [], phase: { kind: "confirming", winnerId: "a" } },
     { name: "won and ending", status: "active", tally: result("a"), pending: [END], phase: { kind: "over", winnerId: "a" } },
     { name: "ending", status: "active", tally: result(null), pending: [END], phase: { kind: "over", winnerId: null } },
@@ -190,9 +173,9 @@ describe("scoringPhase", () => {
 
 describe("canUndo", () => {
   it.each<{ phase: ScoringPhase; touchCount: number; expected: boolean }>([
-    { phase: { kind: "scoring", onMatchPoint: [] }, touchCount: 1, expected: true },
+    { phase: { kind: "scoring" }, touchCount: 1, expected: true },
     { phase: { kind: "confirming", winnerId: "a" }, touchCount: 5, expected: true },
-    { phase: { kind: "scoring", onMatchPoint: [] }, touchCount: 0, expected: false },
+    { phase: { kind: "scoring" }, touchCount: 0, expected: false },
     { phase: { kind: "not-started" }, touchCount: 3, expected: false },
     { phase: { kind: "over", winnerId: "a" }, touchCount: 3, expected: false },
   ])("$phase.kind with $touchCount touches -> $expected", ({ phase, touchCount, expected }) => {
