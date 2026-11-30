@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { TimeGroupList } from "@/components/primitives/time-group";
+import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { TournamentCardSkeleton } from "@/features/tournament/components/tournament-card-skeleton";
@@ -43,6 +44,7 @@ function TournamentBrowserSkeleton() {
             defaultValue={search}
           />
           <FilterSheet visibility="public" />
+          <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
         </div>
 
         <ActiveFilterChips className="px-5 pb-2.5" filters={activeFilters} />

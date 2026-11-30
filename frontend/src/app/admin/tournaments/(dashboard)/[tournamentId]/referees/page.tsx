@@ -1,11 +1,10 @@
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
-import { Pagination } from "@/components/primitives/pagination";
 import { getSessionToken } from "@/features/auth/services/session";
 import { getEvents } from "@/features/event/services/getEvents";
 import { getReferees } from "@/features/referee/services/getReferees";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
-import { readOffsetParam, readStringParam } from "@/lib/search-params";
+import { readStringParam } from "@/lib/search-params";
 
 import { RefereeFilterSheet } from "./_components/referee-filter-sheet";
 import { RefereeRoster } from "./_components/referee-roster";
@@ -25,7 +24,6 @@ export default async function RefereesTab({
   const [{ tournamentId }, query] = await Promise.all([params, searchParams]);
 
   const search = readStringParam(query, "q");
-  const offset = readOffsetParam(query);
   const basePath = `/admin/tournaments/${tournamentId}/referees`;
 
   const [role, events, token] = await Promise.all([
@@ -41,13 +39,8 @@ export default async function RefereesTab({
   const email = canSearchEmails ? readStringParam(query, "email") : "";
   const pool = pools.find(({ id }) => id === readStringParam(query, "pool"));
 
-  const { data, total, limit } = await getReferees(
-    tournamentId,
-    PAGE_SIZE,
-    offset,
-    { query: search, email, pool: pool?.id },
-    token,
-  );
+  const filters = { query: search, email, pool: pool?.id };
+  const { data, total, limit } = await getReferees(tournamentId, PAGE_SIZE, 0, filters, token);
   const filtered = Boolean(search || email || pool);
 
   return (
@@ -65,16 +58,12 @@ export default async function RefereesTab({
       <RefereeRoster
         tournamentId={tournamentId}
         referees={data}
+        total={total}
+        pageSize={limit}
+        filters={filters}
         pools={pools}
         canManage={isAdmin}
         emptyMessage={filtered ? "No referees match these filters." : "No referees yet."}
-      />
-      <Pagination
-        total={total}
-        limit={limit}
-        offset={offset}
-        basePath={basePath}
-        params={{ q: search, email, pool: pool?.id }}
       />
     </div>
   );

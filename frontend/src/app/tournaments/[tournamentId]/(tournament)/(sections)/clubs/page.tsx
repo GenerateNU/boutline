@@ -1,11 +1,10 @@
-import { Pagination } from "@/components/primitives/pagination";
 import { Text } from "@/components/primitives/text";
-import { ClubCard } from "@/features/competitor/components/club-card";
 import { ClubFilterSheet } from "@/features/competitor/components/club-filter-sheet";
 import { getTeams } from "@/features/competitor/services/getTeams";
-import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
 import { SearchForm } from "@/features/tournament/components/search-form";
-import { readOffsetParam, readStringParam } from "@/lib/search-params";
+import { readStringParam } from "@/lib/search-params";
+
+import { ClubList } from "./_components/club-list";
 
 const PAGE_SIZE = 20;
 
@@ -16,10 +15,9 @@ export default async function ClubsTab({
   const [{ tournamentId }, query] = await Promise.all([params, searchParams]);
 
   const search = readStringParam(query, "q");
-  const offset = readOffsetParam(query);
   const basePath = `/tournaments/${tournamentId}/clubs`;
 
-  const { data, total, limit } = await getTeams(tournamentId, PAGE_SIZE, offset, search);
+  const { data, total, limit } = await getTeams(tournamentId, PAGE_SIZE, 0, search);
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,24 +45,8 @@ export default async function ClubsTab({
             : "No clubs are competing in this tournament yet."}
         </Text>
       ) : (
-        <PinnedFirstList
-          className="flex flex-col gap-3"
-          entries={data.map(({ name }) => ({
-            key: name,
-            label: name,
-            pin: { kind: "club", item: { tournamentId, name } },
-            node: <ClubCard name={name} tournamentId={tournamentId} />,
-          }))}
-        />
+        <ClubList tournamentId={tournamentId} clubs={data} total={total} pageSize={limit} search={search} />
       )}
-
-      <Pagination
-        total={total}
-        limit={limit}
-        offset={offset}
-        basePath={basePath}
-        params={{ q: search }}
-      />
     </div>
   );
 }

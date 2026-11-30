@@ -114,7 +114,8 @@ manage it, and the Next dev server runs on the host.
 - `backend/seeds/seed.sql` is idempotent (fixed UUIDs, `ON CONFLICT DO NOTHING`).
   It holds 5 users (password `password123`), 25 tournaments (3 real, 22 for
   pagination), memberships, 4 events, 32 competitors, pool stages, pools,
-  17 bouts and DE rounds.
+  17 bouts and DE rounds. Spring Regional adds infinite-scroll fixtures: 24
+  referees and a 24-fencer event from 24 clubs, each past one page of 20.
 
 ### 1.4 Continuous integration
 
@@ -491,7 +492,7 @@ from the venue floor.
 **Status:** Partial.
 
 - A list of public tournaments with a status (Upcoming / Active / Ended), empty
-  states, and pagination, 20 per page.
+  states, and infinite scroll: 36 at first, then 36 more as the end scrolls into view.
 - **Search:** by name (`?q=`). It works without JavaScript.
 - **Dates:** a strip of days and a calendar pick one day (`?date=`), filtering by
   `start_time`. A picked day lists only tournaments starting that day, grouped by
@@ -527,7 +528,7 @@ back to `/tournaments`. An unknown ID is a 404.
   own, and loads the next page as its end scrolls into view.
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
-- **Clubs:** a searchable, paginated list of clubs from `GET /tournaments/{id}/teams`;
+- **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
   each opens the Fencers tab filtered to that club. Clubs store no location yet, and
   the clubs API only searches by name, so its other filters are placeholders.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
@@ -564,8 +565,8 @@ Where login and signup land by default, behind the login gate. A "Create a new
 tournament" card links to the creation form (§10.6), then the tournaments the
 caller created or is staff in (`GET /tournaments?mine=true`, which matches
 `created_by` or any `tournament_users` row, admin or referee; the `created_by`
-match keeps tournaments made before creators got an admin row), paginated and
-filterable by status (All / Completed / In Progress / Scheduled, `?status=`). Each
+match keeps tournaments made before creators got an admin row), loaded 20 more at
+a time as the list scrolls, and filterable by status (All / Completed / In Progress / Scheduled, `?status=`). Each
 card shows the created date and the caller's role, from the list's `role` field,
 and opens the tournament's dashboard (§4.6); public `/tournaments` cards still open
 the public page. Organizers see `pending` as "Scheduled"; public screens keep
@@ -586,7 +587,7 @@ Scheduled), date range (as on the Overview in §4.3) and location.
 
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 
-- **Referees:** a searchable, paginated roster of the tournament's referees, from
+- **Referees:** a searchable, infinitely scrolling roster of the tournament's referees, from
   `GET /tournaments/{id}/users?role=referee`. A filter sheet narrows it by referee
   and pool (a dropdown of every pool, "Pool 1 · Y14 Foil"); applied filters stay in
   the URL and show as chips. Out of scope: managing PII. Emails are personally
