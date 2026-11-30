@@ -169,8 +169,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   a muted description, and a two-column `ModalFooter` (outline Cancel plus a filled
   or `destructive` action).
 - **Sheet:** the `rounded-t-3xl` bottom-anchored container with a `text-xl` title and
-  close (X) header. The filter sheet and the create forms build on it.
-- **Filter sheet:** a `rounded-t-3xl` bottom sheet. Its search sections are a label
+  close (X) header. From `lg` it opens as a centred `rounded-3xl` modal instead,
+  popping in like `Modal`. The filter sheet and the create forms build on it.
+- **Filter sheet:** a `Sheet`, so a bottom sheet on phones and a modal from `lg`. Its search sections are a label
   above a `FilterSearchField`, whose suggestions show in a `Dropdown` of
   `DropdownOption` rows while typing, floating over the sections below rather than
   pushing them down. Picked values show as removable `Chip` tags at the top until
