@@ -35,15 +35,16 @@ const card = () => screen.queryByRole("region", { name: "Pool bout" });
 
 describe("PoolBouts", () => {
   it.each([
-    ["nothing is tapped", () => {}, true],
-    ["a bout is selected", () => tap("Wang, Yan vs Lee, Caitlin"), false],
-  ])("shows standings and the tapped-bout line correctly when %s", (_, act, idle) => {
+    ["nothing is tapped", () => {}, false],
+    ["a bout is selected", () => tap("Wang, Yan vs Lee, Caitlin"), true],
+  ])("keeps the standings and tap hint and shows the card only when %s", (_, act, selected) => {
     renderBouts();
     act();
 
-    expect(!!standings()).toBe(idle);
-    expect(!!card()).toBe(!idle);
-    expect(!!screen.queryByText("Showing the bout you tapped")).toBe(!idle);
+    expect(standings()).toBeInTheDocument();
+    expect(screen.getByText("Tap a square to see its bout")).toBeInTheDocument();
+    expect(!!card()).toBe(selected);
+    expect(!!screen.queryByText("Showing the bout you tapped")).toBe(selected);
   });
 
   it("selects both mirrored cells and shows the finished bout", () => {
@@ -69,7 +70,7 @@ describe("PoolBouts", () => {
   it.each([
     ["tapping the selected bout again", () => tap("Wang, Yan vs Lee, Caitlin")],
     ["All bouts", () => fireEvent.click(screen.getByRole("button", { name: "All bouts" }))],
-  ])("clears the selection and restores standings on %s", (_, deselect) => {
+  ])("clears the selection and hides the card on %s", (_, deselect) => {
     renderBouts();
     tap("Wang, Yan vs Lee, Caitlin");
     deselect();

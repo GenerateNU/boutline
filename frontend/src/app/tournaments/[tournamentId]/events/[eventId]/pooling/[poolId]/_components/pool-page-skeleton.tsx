@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { PoolStandingsHead, STAT_COLUMNS } from "../../_components/pool-standings-head";
 import { PoolTableSkeleton } from "../../_components/pool-table-skeleton";
 
+import { BoutTapHint } from "./bout-tap-hint";
+
 const STANDINGS_ROWS = Array.from({ length: 6 }, (_, index) => index);
 
 function StandingsRowSkeleton() {
@@ -45,16 +47,20 @@ export function PoolPageSkeleton() {
           <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pooling`}>
             <span className="sr-only">Back to </span>Pooling
           </BackButton>
-          <Skeleton className="size-6 rounded-full" />
+          <Skeleton className="size-6 rounded-full lg:hidden" />
         </div>
         <div className="flex items-center gap-2.5">
           <Skeleton className="h-6 w-20 rounded-full" />
           <span aria-hidden className="size-1 rounded-full bg-neutral-muted" />
           <Skeleton className="h-4 w-16" />
+          <Skeleton className="ml-2 hidden h-8 w-24 rounded-md lg:block" />
         </div>
       </div>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[repeat(2,24rem)] lg:items-start">
-        <PoolTableSkeleton />
+        <div className="flex flex-col gap-3">
+          <PoolTableSkeleton />
+          <BoutTapHint />
+        </div>
         <div className="overflow-hidden rounded-[12px] border border-outline bg-card">
           <table className="w-full border-collapse">
             <PoolStandingsHead />
