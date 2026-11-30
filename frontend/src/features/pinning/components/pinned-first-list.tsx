@@ -1,7 +1,10 @@
 "use client";
 
+import { cn } from "cn";
+
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import type { Pin } from "@/features/pinning/types/pinning";
+import { useReorderAnimation } from "@/lib/hooks/use-reorder-animation";
 
 interface PinnedFirstEntry {
   key: string;
@@ -32,9 +35,11 @@ function PinnedFirstList({ entries, className, "aria-label": ariaLabel }: Pinned
   const { isPinned } = usePinnedItems();
   // `as never`: TypeScript can't tie pin.kind to pin.item through the union, though Pin guarantees they match.
   const ordered = pinnedFirst(entries, ({ pin }) => isPinned(pin.kind, pin.item as never), ({ label }) => label);
+  const listRef = useReorderAnimation<HTMLUListElement>(ordered.map(({ key }) => key));
 
   return (
-    <ul aria-label={ariaLabel} className={className}>
+    // `relative` makes the list its items' offsetParent, which the reorder slide measures against.
+    <ul ref={listRef} aria-label={ariaLabel} className={cn("relative", className)}>
       {ordered.map(({ key, node }) => (
         <li key={key}>{node}</li>
       ))}
