@@ -122,8 +122,7 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 
 ## Motion
 
-- Transitions and keyframes ease in-out, or ease out for an entrance that should
-  start moving at once.
+- Transitions and keyframes ease in-out.
 - Every animation is off under reduced motion (`motion-safe:` or a
   `prefers-reduced-motion` override), and the screen still makes sense without it.
   A fade that shows a state change, such as an icon swap, stays and loses only its
@@ -136,8 +135,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `blue-light/60` backdrop fades in, holds until the scroll has landed and fades out
   over 1.5s. It is a fade, so it stays under reduced motion.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
-- `Background` patterns fade in from their top-left corner over 500ms, easing out,
-  once the image has loaded.
+- `Background` patterns fade in from their top-left corner once the image has
+  loaded.
 
 ## Components
 
