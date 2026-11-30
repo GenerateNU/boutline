@@ -76,7 +76,7 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFil
       onSubmit={() => {
         setFilters({
           q: refereeField.submitValue(),
-          email: canSearchEmails ? emailField.submitValue() : undefined,
+          email: canSearchEmails ? emailField.submitValue() : (searchParams.get("email") ?? undefined),
           pool: poolId || undefined,
         });
         setOpen(false);
