@@ -12,7 +12,7 @@ import { Text } from "@/components/primitives/text";
 
 import { EventDashboardTabNav } from "./[eventId]/_components/event-dashboard-tab-nav";
 
-const CARD_COUNT = 3;
+const EVENT_CARDS = Array.from({ length: 3 }, (_, index) => index);
 
 // Covers both the events list and the event layout below it, which fetches: an event draws
 // its header and tabs while that loads, and each tab's own skeleton follows.
@@ -25,7 +25,7 @@ export default function EventsLoading() {
         <p role="status" className="sr-only">
           Loading events
         </p>
-        {Array.from({ length: CARD_COUNT }, (_, index) => (
+        {EVENT_CARDS.map((index) => (
           <Card key={index} orientation="horizontal" className="gap-3">
             <div className="flex flex-1 flex-col gap-2">
               <Skeleton className="h-4 w-3/4" />

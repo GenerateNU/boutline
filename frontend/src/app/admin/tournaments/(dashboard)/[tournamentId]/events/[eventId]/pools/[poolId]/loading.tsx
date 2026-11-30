@@ -7,7 +7,7 @@ import { Card } from "@/components/primitives/card";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Skeleton } from "@/components/primitives/skeleton";
 
-const BOUT_CARD_COUNT = 3;
+const BOUT_CARDS = Array.from({ length: 3 }, (_, index) => index);
 
 // A loading screen receives no params, so the back link reads them from the URL.
 export default function AdminPoolLoading() {
@@ -26,7 +26,7 @@ export default function AdminPoolLoading() {
       </div>
       <SearchBar placeholder="Search fencers" aria-label="Search fencers" disabled />
       <div aria-hidden className="flex flex-col gap-4">
-        {Array.from({ length: BOUT_CARD_COUNT }, (_, index) => (
+        {BOUT_CARDS.map((index) => (
           <Card key={index} className="gap-3">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-6 w-32" />

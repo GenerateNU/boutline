@@ -6,7 +6,7 @@ import { Card } from "@/components/primitives/card";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
-const CARD_COUNT = 4;
+const EVENT_CARDS = Array.from({ length: 4 }, (_, index) => index);
 
 export default function EventsLoading() {
   const pathname = usePathname();
@@ -35,7 +35,7 @@ export default function EventsLoading() {
       <Skeleton className="h-7 w-24" />
 
       <ul aria-hidden className="flex flex-col gap-3">
-        {Array.from({ length: CARD_COUNT }, (_, index) => (
+        {EVENT_CARDS.map((index) => (
           <li key={index}>
             <Card orientation="horizontal" className="gap-3">
               <div className="grid min-w-0 flex-1 gap-1.5">

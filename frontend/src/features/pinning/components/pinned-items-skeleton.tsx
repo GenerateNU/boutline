@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 const TABS = ["All", "Fencers", "Clubs", "Pools", "Tableaus"];
 const SELECTED_TAB = "All";
-const FENCER_CARD_COUNT = 3;
+const FENCER_CARDS = Array.from({ length: 3 }, (_, index) => index);
 const EMPTY_SECTION_TITLES = ["Clubs", "Pools", "Tableaus"];
 
 interface SectionHeadingProps {
@@ -40,7 +40,7 @@ function PinnedItemsSkeleton() {
         <section className="flex flex-col gap-3">
           <SectionHeading title="Fencers" />
           <ul aria-hidden className="flex flex-col gap-2">
-            {Array.from({ length: FENCER_CARD_COUNT }, (_, index) => (
+            {FENCER_CARDS.map((index) => (
               <li key={index}>
                 <ListCardSkeleton badge />
               </li>

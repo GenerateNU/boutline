@@ -8,6 +8,7 @@ import {
   parseEventFilters,
 } from "@/features/event/lib/event-filters";
 import { getEvents } from "@/features/event/services/getEvents";
+import { TournamentEvent } from "@/features/event/types/event";
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { SearchForm } from "@/features/tournament/components/search-form";
@@ -21,6 +22,23 @@ import {
   selectEventDay,
 } from "@/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
+
+interface EventListProps {
+  events: TournamentEvent[];
+  competitorCounts: Map<string, number>;
+}
+
+function EventList({ events, competitorCounts }: EventListProps) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {events.map((event) => (
+        <li key={event.id}>
+          <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 // Only the total is needed, so ask for a single row.
 async function competitorCount(tournamentId: string, eventId: string) {
@@ -86,13 +104,7 @@ export default async function EventsTab({
           <Text as="h2" variant="title">
             {startTime ? formatTimeLabel(startTime) : "Time TBC"}
           </Text>
-          <ul className="flex flex-col gap-3">
-            {grouped.map((event) => (
-              <li key={event.id}>
-                <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
-              </li>
-            ))}
-          </ul>
+          <EventList events={grouped} competitorCounts={competitorCounts} />
         </section>
       ))}
     </div>

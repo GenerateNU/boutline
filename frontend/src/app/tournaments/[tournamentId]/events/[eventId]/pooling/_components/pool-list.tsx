@@ -23,14 +23,16 @@ export function PoolList({ pools, poolingPath, event }: PoolListProps) {
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
-      <div className="flex gap-2">
+      {/* The mobile column minus its gutters, so the search is as long as on a phone. It
+          sticks while the page scrolls down the pools, like the tableau's search and rounds. */}
+      <div className="sticky top-4 z-20 flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
         <PoolSearch value={search} onChange={setSearch} options={options} />
         <PoolFilterSheet filters={filters} options={options} onApply={setFilters} />
       </div>
       {matches.length > 0 ? (
         <PinnedFirstList
           aria-label="Pools"
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-6 lg:grid lg:grid-cols-3"
           entries={matches.map((pool) => ({
             key: pool.id,
             label: poolTitle(pool),

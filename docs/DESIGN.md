@@ -24,6 +24,20 @@ still look like the earlier outlined set. Components use tokens, never raw color
   still scroll. Scrollable areas inside a page keep their scrollbars.
 - A row of controls too wide for the screen scrolls sideways with its scrollbar
   hidden, and fades out at the edge with more past it as the scroll hint.
+- An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
+  and Tableau leave it for a `px-10` margin, left-aligned with the search row at
+  phone length. Pools lays its cards in a three-column grid and the pool page in two
+  24rem columns. Tableau shows as many bracket rounds as fit, `w-32` round buttons,
+  and its list view as a grid of 22rem cards.
+- The tableau fills the screen under the tabs over its `Background` pattern at
+  every width, so the back link and event title float over it. The round buttons,
+  the bracket and its skeleton run off the screen edge past the page margin, and
+  the bracket still snaps its columns to the margin (`scroll-px`). Picking a round
+  scrolls the page only when that round's first bout is out of view, then
+  highlights its column once; a search that jumps to a round highlights it too.
+- A tab's search row sticks 16px below the top of the screen (`top-4`, the page
+  gutter) with no background as the page scrolls, with the tableau's round buttons
+  under it.
 
 ## Navigation
 
@@ -111,6 +125,15 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - Transitions and keyframes ease in-out.
 - Every animation is off under reduced motion (`motion-safe:` or a
   `prefers-reduced-motion` override), and the screen still makes sense without it.
+  A fade that shows a state change, such as an icon swap, stays and loses only its
+  movement or resize.
+- A control that changes its icon (pin, clear search, list or bracket, edit or done)
+  swaps it through `IconSwap`: the old icon fades, blurs and shrinks out in 100ms
+  while the new one fades, sharpens and grows in over 150ms, in the same spot. A
+  glyph whose weight sits off its box's centre is nudged a pixel to look centred.
+- Content a control jumps to is highlighted once (`animate-highlight`): a
+  `blue-light/60` backdrop fades in, holds until the scroll has landed and fades out
+  over 1.5s. It is a fade, so it stays under reduced motion.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
   loaded.
@@ -132,7 +155,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `border-red-dark` when `aria-invalid` or `:user-invalid` (a required field left
   empty once edited or submitted), and `bg-disabled` when disabled. A required
   field's label ends in a `text-red-dark` asterisk, hidden from screen readers since
-  `required` is already announced.
+  `required` is already announced. A required `ChipGroup` takes the same
+  `aria-invalid`, which gives each of its chips that 2px `border-red-dark`.
   - Select is Radix Select, its menu capped at `max-h-80` and scrolling past that.
   - The date field opens the calendar in a Radix Popover on the picked day (or
     today) and shows `MMM d, yyyy`.
@@ -155,6 +179,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `triggerActive` gives the trigger its pressed look while filters are applied.
 - **Applied filters** show as `Name: Value` removable `Chip` tags (e.g. "Status: In
   Progress") under the page's search bar.
+- **Selection bar:** while edit mode has rows checked, a navy `rounded-xl` bar floats
+  at the bottom of the screen with "N selected", a Clear, and the selection's actions
+  as equal-width outline buttons (`SelectionBar`, in the creation form for now).
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second
@@ -171,6 +198,10 @@ data changes when it lands. Controls that would act on unloaded data are disable
   that fetches gets its boundary one level up, which draws its tabs too (the
   dashboard's `(dashboard)` group, the tournament's `(tournament)` group, the event
   shell in `events/loading.tsx`).
+- The event shell lays out in the tab's own `EventTabBody` column and draws the Pools
+  skeleton on Pools, so nothing jumps when the layout resolves. Its back link is
+  always real. The tournament and event names it already saw on the way in
+  (remembered on navigation, in memory) render for real and shimmer on a fresh load.
 - Route groups and in-page `Suspense` keep a fallback off pages it doesn't fit:
   `/tournaments` and `/admin/tournaments` use `Suspense`, and an event's fencer list
   sits in `fencers/(list)`. Client fetches render their skeleton in place.
