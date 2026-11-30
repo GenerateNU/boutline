@@ -27,6 +27,7 @@ type ScoringService interface {
 	ListScoring(ctx context.Context, input *ScoringListInput) (*ScoringListOutput, error)
 	UpdateScoringByID(ctx context.Context, input *ScoringUpdateInput) (*ScoringOutput, error)
 	GetScoringHistory(ctx context.Context, input *ScoringHistoryInput) (*ScoringHistoryOutput, error)
+	RecordBoutResult(ctx context.Context, input *BoutResultInput) (*BoutResultOutput, error)
 }
 
 // BoutLookup is the slice of bout.BoutRepository the scoring service needs.

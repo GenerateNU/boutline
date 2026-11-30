@@ -44,7 +44,7 @@ describe("Scoreboard", () => {
     },
   ])("$name", async ({ initial, taps, settleBetween = true, expected }) => {
     const { live } = installBackend(initial);
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     for (const label of taps) {
@@ -77,7 +77,7 @@ describe("Scoreboard", () => {
     },
   ])("counts $name once while the history is still loading", async ({ initial, tap, expected }) => {
     const { backend } = installBackend(initial);
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     let releaseHistory = () => {};
@@ -98,7 +98,7 @@ describe("Scoreboard", () => {
 
   it("shows the error and keeps the server score when a touch fails", async () => {
     const { backend, live } = installBackend([{ id: 1, competitor_id: BEN.id, points: 1 }]);
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     backend.failNextCreate = true;
@@ -113,7 +113,7 @@ describe("Scoreboard", () => {
 
   it("explains which field failed when the bout id is rejected", async () => {
     installBackend([]);
-    render(<Scoreboard boutId="p1" />);
+    render(<Scoreboard boutId="p1" clockMode={null} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "validation failed (path.id: expected string to be RFC 4122 uuid)",
@@ -125,7 +125,7 @@ describe("Scoreboard", () => {
     { name: "the seeded fallback user when no referee is assigned", refereeId: null, expected: "a0000000-0000-4000-8000-000000000001" },
   ])("records touches as $name", async ({ refereeId, expected }) => {
     const { live } = installBackend([], { refereeId });
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     fireEvent.click(screen.getByRole("button", { name: "Touch Alice Chen" }));
@@ -140,7 +140,7 @@ describe("Scoreboard", () => {
   describe("ending the bout", () => {
     async function showDecided() {
       const installed = installBackend(aliceOneShort);
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
       await screen.findByLabelText("Alice Chen score");
       fireEvent.click(screen.getByRole("button", { name: "Touch Alice Chen" }));
       await settle();
@@ -175,7 +175,7 @@ describe("Scoreboard", () => {
       await settle();
 
       expect(screen.getByRole("button", { name: "Touch Alice Chen" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "End bout" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("status", { name: "Result" })).not.toBeInTheDocument();
       expect(scoreOf("Alice Chen")).toBe("4");
       expect(historyRows()[0]).toContain("Alice Chen5 - 0Revoked");
     });
@@ -194,9 +194,76 @@ describe("Scoreboard", () => {
     });
   });
 
+  describe("ending short of the winning score", () => {
+    const aliceAhead = [
+      { id: 1, competitor_id: ALICE.id, points: 3 },
+      { id: 2, competitor_id: BEN.id, points: 2 },
+    ];
+    const endButton = () => screen.getByRole("button", { name: "End bout" });
+
+    it.each([
+      { name: "without the clock, any time someone is ahead", mode: "off" as const, initial: aliceAhead, saved: 0, hint: null },
+      {
+        name: "never while tied",
+        mode: "off" as const,
+        initial: [{ id: 1, competitor_id: ALICE.id, points: 2 }, { id: 2, competitor_id: BEN.id, points: 2 }],
+        saved: 0,
+        hint: "A tied bout can't end. Fence for priority.",
+      },
+      {
+        name: "with the clock, not while time is left",
+        mode: "on" as const,
+        initial: aliceAhead,
+        saved: 60_000,
+        hint: "You can end the bout once time runs out.",
+      },
+      { name: "with the clock, once time is up", mode: "on" as const, initial: aliceAhead, saved: 180_000, hint: null },
+    ])("End bout is allowed $name", async ({ mode, initial, saved, hint }) => {
+      installBackend(initial, { clockElapsedMs: saved });
+      render(<Scoreboard boutId={BOUT_ID} clockMode={mode} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      if (hint) {
+        expect(endButton()).toBeDisabled();
+        expect(screen.getByText(hint)).toBeInTheDocument();
+      } else {
+        expect(endButton()).toBeEnabled();
+      }
+    });
+
+    it("asks first, then ends the bout with the leader as winner", async () => {
+      const { backend } = installBackend(aliceAhead);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="off" />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(endButton());
+      const dialog = within(screen.getByRole("dialog", { name: "End the bout?" }));
+      expect(dialog.getByText("Alice Chen wins 3 - 2.")).toBeInTheDocument();
+      fireEvent.click(dialog.getByRole("button", { name: "End bout" }));
+      await settle();
+
+      expect(screen.getByRole("status", { name: "Bout over" })).toHaveTextContent("Alice Chen wins");
+      expect(backend.status).toBe("ended");
+    });
+
+    it("Keep fencing leaves the bout running", async () => {
+      const { backend } = installBackend(aliceAhead);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="off" />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(endButton());
+      fireEvent.click(screen.getByRole("button", { name: "Keep fencing" }));
+      await settle();
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Touch Alice Chen" })).toBeInTheDocument();
+      expect(backend.status).toBe("active");
+    });
+  });
+
   it("an upcoming bout shows Start match instead of scoring, and starting opens the normal flow", async () => {
     const { backend } = installBackend([], { status: "upcoming" });
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     expect(screen.queryByRole("status", { name: "Bout over" })).not.toBeInTheDocument();
@@ -219,7 +286,7 @@ describe("Scoreboard", () => {
     { name: "the signed-in referee claiming an unassigned bout", refereeId: null, expected: REFEREE_ID },
   ])("starts an upcoming bout refereed by $name", async ({ refereeId, expected }) => {
     const { backend } = installBackend([], { status: "upcoming", refereeId });
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     fireEvent.click(screen.getByRole("button", { name: "Start match" }));
@@ -232,7 +299,7 @@ describe("Scoreboard", () => {
 
   it("keeps Start match and shows the reason when the backend refuses to start", async () => {
     const { backend } = installBackend([], { status: "upcoming" });
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     // Another device started it after this screen loaded.
@@ -244,12 +311,12 @@ describe("Scoreboard", () => {
     expect(backend.refereeId).toBe(REFEREE_ID);
   });
 
-  it("shows only the final score for a bout that has already ended, without naming a winner short of the target", async () => {
+  it("names the leader of a bout that ended at time, short of the target", async () => {
     installBackend([{ id: 1, competitor_id: BEN.id, points: 1 }], { status: "ended" });
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
-    expect(screen.getByRole("status", { name: "Bout over" })).not.toHaveTextContent("wins");
+    expect(screen.getByRole("status", { name: "Bout over" })).toHaveTextContent("Ben Ortiz wins");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(scoreOf("Ben Ortiz")).toBe("1");
   });
@@ -265,7 +332,7 @@ describe("Scoreboard", () => {
       { id: 1, competitor_id: ALICE.id, points: 1 },
       { id: 2, competitor_id: BEN.id, points: 1 },
     ]);
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     fireEvent.click(screen.getByRole("button", { name: "Touch Ben Ortiz" }));
@@ -293,7 +360,7 @@ describe("Scoreboard", () => {
       { id: 1, competitor_id: ALICE.id, points: 1 },
       { id: 2, competitor_id: BEN.id, points: 1 },
     ]);
-    render(<Scoreboard boutId={BOUT_ID} />);
+    render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
     await screen.findByLabelText("Alice Chen score");
 
     fireEvent.click(screen.getByRole("button", { name: "Undo last action" }));
@@ -309,38 +376,24 @@ describe("Scoreboard", () => {
   });
 
   describe("timekeeping", () => {
-    const keepTime = () => fireEvent.click(screen.getByRole("switch", { name: "Keep time on this screen" }));
-
     it.each([
-      { name: "the clock is hidden until the referee turns timekeeping on", toggle: false, clock: null },
-      { name: "turning timekeeping on shows the bout's time limit", toggle: true, clock: "3:00" },
-    ])("$name", async ({ toggle, clock }) => {
-      installBackend([]);
-      render(<Scoreboard boutId={BOUT_ID} />);
+      { name: "refereeing with the clock shows the bout's time limit", mode: "on" as const, saved: 0, clock: "3:00" },
+      { name: "refereeing without the clock hides it", mode: "off" as const, saved: 60_000, clock: null },
+      { name: "opened directly, a fresh bout has no clock", mode: null, saved: 0, clock: null },
+      { name: "opened directly, a bout whose clock has run shows it", mode: null, saved: 60_000, clock: "2:00" },
+    ])("$name", async ({ mode, saved, clock }) => {
+      installBackend([], { clockElapsedMs: saved });
+      render(<Scoreboard boutId={BOUT_ID} clockMode={mode} />);
       await screen.findByLabelText("Alice Chen score");
-
-      if (toggle) {
-        keepTime();
-      }
 
       expect(screen.queryByLabelText("Time remaining")?.textContent ?? null).toBe(clock);
     });
 
-    it("reopening a bout whose clock has run shows the clock at its saved time", async () => {
-      installBackend([], { clockElapsedMs: 60_000 });
-      render(<Scoreboard boutId={BOUT_ID} />);
-      await screen.findByLabelText("Alice Chen score");
-
-      expect(screen.getByRole("switch", { name: "Keep time on this screen" })).toBeChecked();
-      expect(screen.getByLabelText("Time remaining")).toHaveTextContent("2:00");
-    });
-
     it("can't run the clock before the bout starts", async () => {
       installBackend([], { status: "upcoming" });
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
       await screen.findByLabelText("Alice Chen score");
 
-      keepTime();
 
       expect(screen.getByRole("button", { name: "Start clock" })).toBeDisabled();
     });
@@ -350,7 +403,7 @@ describe("Scoreboard", () => {
       { name: "typing plain seconds", typed: "45", shown: "0:45", stored: 135_000 },
     ])("tapping the time sets it by $name and saves it", async ({ typed, shown, stored }) => {
       const { backend } = installBackend([], { clockElapsedMs: 30_000 });
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: "Edit time remaining" }));
@@ -364,7 +417,7 @@ describe("Scoreboard", () => {
 
     it("refuses a typed time past the limit and keeps the editor open", async () => {
       installBackend([], { clockElapsedMs: 30_000 });
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: "Edit time remaining" }));
@@ -377,7 +430,7 @@ describe("Scoreboard", () => {
 
     it("cancelling the editor leaves the time alone", async () => {
       const { backend } = installBackend([], { clockElapsedMs: 30_000 });
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: "Edit time remaining" }));
@@ -393,7 +446,7 @@ describe("Scoreboard", () => {
       { name: "−10s takes time off", button: "Take 10 seconds off the clock", shown: "2:20", stored: 40_000 },
     ])("$name and saves it", async ({ button, shown, stored }) => {
       const { backend } = installBackend([], { clockElapsedMs: 30_000 });
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: button }));
@@ -405,10 +458,9 @@ describe("Scoreboard", () => {
 
     it("can't change the time before the bout starts", async () => {
       installBackend([], { status: "upcoming" });
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
       await screen.findByLabelText("Alice Chen score");
 
-      keepTime();
 
       expect(screen.queryByRole("button", { name: "Edit time remaining" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Put 10 seconds back on the clock" })).toBeDisabled();
@@ -417,10 +469,9 @@ describe("Scoreboard", () => {
 
     it("a touch stops the running clock", async () => {
       installBackend([]);
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode="on" />);
       await screen.findByLabelText("Alice Chen score");
 
-      keepTime();
       fireEvent.click(screen.getByRole("button", { name: "Start clock" }));
       expect(screen.getByRole("button", { name: "Stop clock" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Touch Alice Chen" }));
@@ -448,7 +499,7 @@ describe("Scoreboard", () => {
       },
     ])("$name", async ({ tap, expected, cards, history }) => {
       const { live } = installBackend([]);
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: tap }));
@@ -466,7 +517,7 @@ describe("Scoreboard", () => {
 
     it("a second yellow gives the opponent a touch and shows as a split card", async () => {
       installBackend([]);
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: "Yellow card Ben Ortiz" }));
@@ -486,7 +537,7 @@ describe("Scoreboard", () => {
 
     it("a red card at match point decides the bout", async () => {
       installBackend([1, 2, 3, 4].map((id) => ({ id, competitor_id: ALICE.id, points: 1 })));
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: "Red card Ben Ortiz" }));
@@ -498,7 +549,7 @@ describe("Scoreboard", () => {
 
     it("undo takes back the last card", async () => {
       const { live } = installBackend([]);
-      render(<Scoreboard boutId={BOUT_ID} />);
+      render(<Scoreboard boutId={BOUT_ID} clockMode={null} />);
       await screen.findByLabelText("Alice Chen score");
 
       fireEvent.click(screen.getByRole("button", { name: "Red card Alice Chen" }));

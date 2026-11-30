@@ -85,4 +85,14 @@ func RegisterScoringService(api huma.API, service ScoringService) {
 		Description: "Returns all of a match's scores newest first by created_at, ties broken by id, undone ones included and marked with revoked_at, each with both competitors' running scores. Not paginated: a bout's scores are bounded by its points_to_win.",
 		Tags:        []string{"Scoring"},
 	}, service.GetScoringHistory)
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "recordBoutResult",
+		Method:        http.MethodPost,
+		Path:          "/api/v1/bouts/{id}/result",
+		Summary:       "Record a bout's final score",
+		Description:   "For a bout fenced off the app. Ends an upcoming or active bout that has no live scores and stores each side's final score as one scoring. Only the bout's assigned referee. Scores run from 0 to points_to_win and can't tie.",
+		Tags:          []string{"Scoring"},
+		DefaultStatus: http.StatusCreated,
+	}, service.RecordBoutResult)
 }

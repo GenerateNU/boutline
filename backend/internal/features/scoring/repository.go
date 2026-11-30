@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
@@ -20,6 +21,7 @@ type ScoringRepository interface {
 	RevokeScoring(ctx context.Context, scoring *Scoring) error
 	ListScoringHistory(ctx context.Context, boutID uuid.UUID) ([]Scoring, error)
 	HasLiveCard(ctx context.Context, boutID, competitorID uuid.UUID) (bool, error)
+	RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error
 }
 
 // errBoutNotActive deliberately does not wrap errs.ErrConflict, which RevokeScoring reads as "already revoked".
@@ -201,4 +203,35 @@ func (r *scoringRepository) HasLiveCard(ctx context.Context, boutID, competitorI
 	}
 
 	return found, nil
+}
+
+// RecordBoutResult ends a bout with no live scores and stores its final scores, in
+// one transaction. The WHERE is the race guard: a touch or an end that lands first
+// makes it match no row, and nothing is written.
+func (r *scoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&bout.Bout{}).
+			Where("id = ? AND status IN ?", boutID, []bout.BoutStatus{bout.BoutStatusUpcoming, bout.BoutStatusActive}).
+			Where("NOT EXISTS (SELECT 1 FROM scorings WHERE scorings.bout_id = bouts.id AND scorings.revoked_at IS NULL)").
+			Updates(map[string]any{
+				"status":       bout.BoutStatusEnded,
+				"started_at":   gorm.Expr("COALESCE(started_at, ?)", endedAt),
+				"completed_at": endedAt,
+			})
+		if result.Error != nil {
+			return fmt.Errorf("end bout %s: %w", boutID, result.Error)
+		}
+		if result.RowsAffected == 0 {
+			return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
+		}
+
+		if len(scores) == 0 {
+			return nil
+		}
+		if err := tx.Create(&scores).Error; err != nil {
+			return fmt.Errorf("create result scorings for match %s: %w", boutID, err)
+		}
+
+		return nil
+	})
 }

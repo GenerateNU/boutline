@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
-
 import { Section } from "@/components/primitives/section";
 
 import { useBoutClock } from "../_hooks/use-bout-clock";
 import { useBoutScoring } from "../_hooks/use-bout-scoring";
-import { competitorIdsOf } from "../tally-helper";
+import { endBlocker } from "../end-rule";
+import { competitorIdsOf, winnerFirst } from "../tally-helper";
 
 import { BoutClock } from "./bout-clock";
 import { PhaseControls } from "./phase-controls";
@@ -14,16 +13,19 @@ import { PhaseHeader } from "./phase-header";
 import { ScoreHistory } from "./score-history";
 import { ScorePanel } from "./score-panel";
 import { ScoreboardSkeleton } from "./scoreboard-skeleton";
-import { TimekeepingToggle } from "./timekeeping-toggle";
 
 // Bouts created without a limit get the pool-bout default the server uses (§11).
 const DEFAULT_TIME_LIMIT_SECONDS = 180;
 
+export type ClockMode = "on" | "off";
+
 interface ScoreboardProps {
   boutId: string;
+  // The referee's choice from the bout card; null when the screen was opened directly.
+  clockMode: ClockMode | null;
 }
 
-export function Scoreboard({ boutId }: ScoreboardProps) {
+export function Scoreboard({ boutId, clockMode }: ScoreboardProps) {
   // TODO: restore the referee gate once the fallback scorer is removed.
   // const { matchup, error, canScore, canUndo, locked, tally, touch, undo } = useBoutScoring(boutId);
   const {
@@ -41,8 +43,6 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     undo,
     end,
   } = useBoutScoring(boutId);
-  // Null until the referee flips the toggle: a bout whose clock has already run opens with it on.
-  const [keepTimeChoice, setKeepTimeChoice] = useState<boolean | null>(null);
   const clock = useBoutClock(
     boutId,
     matchup?.bout.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS,
@@ -67,21 +67,17 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
   );
   const nameOf = (competitorId: string) => names.get(competitorId) ?? "Unknown fencer";
   const competitorIds = competitorIdsOf(matchup.bout);
-  const keepingTime = keepTimeChoice ?? matchup.bout.clock_elapsed_ms > 0;
+  // Opened directly, a bout whose clock has already run here is taken to be timed.
+  const keepingTime = clockMode ? clockMode === "on" : matchup.bout.clock_elapsed_ms > 0;
+  const leader = tally.leaderId ?? competitorIds[0];
+  const blocker = endBlocker({ phase, scores: tally.scores, timed: keepingTime, timeUp: clock.remainingMs === 0 });
+  const [leading, trailing] = winnerFirst(tally.scores, competitorIds, leader);
+  const earlyResult = phase.kind === "scoring" ? `${nameOf(leader)} wins ${leading} - ${trailing}.` : null;
 
   return (
     <>
       <Section title="Referee view">
         <p className="text-xs text-muted-foreground">First to {matchup.bout.points_to_win}</p>
-        {phase.kind !== "over" && (
-          <TimekeepingToggle
-            checked={keepingTime}
-            onCheckedChange={(checked) => {
-              clock.stop();
-              setKeepTimeChoice(checked);
-            }}
-          />
-        )}
         {keepingTime && phase.kind !== "over" && (
           <BoutClock
             remainingMs={clock.remainingMs}
@@ -130,6 +126,8 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
         <PhaseControls
           phase={phase}
           canUndo={canUndo}
+          endBlocker={blocker}
+          earlyResult={earlyResult}
           onEnd={() => {
             clock.stop();
             end();

@@ -64,7 +64,7 @@ export function useBoutScoring(boutId: string) {
       }
     },
     end: () => {
-      if (phase?.kind === "decided" && pending.length === 0) {
+      if ((phase?.kind === "scoring" || phase?.kind === "decided") && pending.length === 0) {
         submit({ kind: "end" });
       }
     },

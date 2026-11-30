@@ -42,6 +42,13 @@ describe("tally", () => {
   ])("winner: $name", ({ touches, winnerId }) => {
     expect(tally(touches, IDS, 5).winnerId).toBe(winnerId);
   });
+
+  it.each([
+    { name: "the side ahead", touches: [touch("a", 2), touch("b", 3)], leaderId: "b" },
+    { name: "nobody while tied", touches: [touch("a", 2), touch("b", 2)], leaderId: null },
+  ])("leader: $name", ({ touches, leaderId }) => {
+    expect(tally(touches, IDS, 5).leaderId).toBe(leaderId);
+  });
 });
 
 describe("optimisticTouches", () => {
@@ -153,9 +160,10 @@ describe("historyRows", () => {
 });
 
 describe("scoringPhase", () => {
-  const result = (winnerId: string | null) => ({
+  const result = (winnerId: string | null, leaderId: string | null = winnerId) => ({
     scores: [0, 0] as [number, number],
     winnerId,
+    leaderId,
   });
 
   it.each<{ name: string; status: BoutStatus; tally: Tally; pending: ScoringAction[]; phase: ScoringPhase }>([
@@ -165,6 +173,13 @@ describe("scoringPhase", () => {
     { name: "won and ending", status: "active", tally: result("a"), pending: [END], phase: { kind: "over", winnerId: "a" } },
     { name: "ending", status: "active", tally: result(null), pending: [END], phase: { kind: "over", winnerId: null } },
     { name: "ended", status: "ended", tally: result(null), pending: [], phase: { kind: "over", winnerId: null } },
+    {
+      name: "ended at time",
+      status: "ended",
+      tally: result(null, "b"),
+      pending: [],
+      phase: { kind: "over", winnerId: "b" },
+    },
     { name: "ended with a winner", status: "ended", tally: result("a"), pending: [], phase: { kind: "over", winnerId: "a" } },
   ])("$name -> $phase.kind", ({ status, tally, pending, phase }) => {
     expect(scoringPhase(status, tally, pending)).toEqual(phase);

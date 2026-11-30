@@ -1,18 +1,21 @@
-import FlagOutlined from "@mui/icons-material/FlagOutlined";
 import UndoOutlined from "@mui/icons-material/UndoOutlined";
 
 import { Button } from "@/components/primitives/button";
 
 import { ScoringPhase } from "../_types/scoring-state";
 
+import { EndBoutButton } from "./end-bout-button";
+
 interface PhaseControlsProps {
   phase: ScoringPhase;
   canUndo: boolean;
+  endBlocker: string | null;
+  earlyResult: string | null;
   onEnd: () => void;
   onUndo: () => void;
 }
 
-export function PhaseControls({ phase, canUndo, onEnd, onUndo }: PhaseControlsProps) {
+export function PhaseControls({ phase, canUndo, endBlocker, earlyResult, onEnd, onUndo }: PhaseControlsProps) {
   const undoButton = (
     <Button
       variant="outline"
@@ -27,15 +30,11 @@ export function PhaseControls({ phase, canUndo, onEnd, onUndo }: PhaseControlsPr
 
   switch (phase.kind) {
     case "scoring":
-      return undoButton;
     case "decided":
       return (
         <>
-          <Button onClick={onEnd} className="h-14 w-full touch-manipulation rounded-xl text-base">
-            <FlagOutlined />
-            End bout
-          </Button>
           {undoButton}
+          <EndBoutButton blocker={endBlocker} earlyResult={earlyResult} onEnd={onEnd} />
         </>
       );
     case "not-started":

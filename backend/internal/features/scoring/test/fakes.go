@@ -40,7 +40,7 @@ func NewTestBouts() *FakeBoutLookup {
 	return NewFakeBoutLookup(
 		bout.Bout{
 			ID: TestBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive,
-			Competitor1ID: TestFencer1ID, Competitor2ID: TestFencer2ID,
+			Competitor1ID: TestFencer1ID, Competitor2ID: TestFencer2ID, PointsToWin: 5,
 		},
 		bout.Bout{ID: TestAdminBoutID, TournamentID: TestTournamentID, RefereeID: &TestAdminID, Status: bout.BoutStatusActive},
 		bout.Bout{ID: TestUpcomingBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusUpcoming},
@@ -269,4 +269,30 @@ func (f *FakeScoringRepository) HasLiveCard(_ context.Context, boutID, competito
 	}
 
 	return false, nil
+}
+
+// RecordBoutResult refuses a bout with live scores. It can't see bout statuses; the
+// service checks those against the bout lookup.
+func (f *FakeScoringRepository) RecordBoutResult(
+	_ context.Context,
+	boutID uuid.UUID,
+	scores []scoring.Scoring,
+	_ time.Time,
+) error {
+	if f.Err != nil {
+		return f.Err
+	}
+	for _, stored := range f.Scores {
+		if stored.BoutID == boutID && stored.RevokedAt == nil {
+			return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
+		}
+	}
+
+	for i := range scores {
+		scores[i].ID = f.nextID
+		f.nextID++
+		f.Scores[scores[i].ID] = scores[i]
+	}
+
+	return nil
 }

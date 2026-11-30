@@ -5,6 +5,8 @@ import { poolTitle } from "../../_services/pool-title";
 
 import { PoolBouts } from "./pool-bouts";
 
+jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
+
 const fencersPath = "/tournaments/t/events/e/fencers";
 const boutsPath = "/tournaments/t/events/e/bout";
 const pool = buildPool({
@@ -110,5 +112,14 @@ describe("PoolBouts", () => {
 
     const link = within(card()!).queryByRole("link", { name: "Referee bout" });
     expect(link?.getAttribute("href") ?? null).toBe(href);
+  });
+
+  it("asks how to referee a bout that hasn't ended", () => {
+    renderBouts(true);
+    tap("Lee, Caitlin vs Min, Claire");
+
+    fireEvent.click(within(card()!).getByRole("button", { name: "Referee bout" }));
+
+    expect(screen.getByRole("dialog", { name: "Referee bout" })).toBeInTheDocument();
   });
 });

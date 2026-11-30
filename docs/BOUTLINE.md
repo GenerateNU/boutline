@@ -384,6 +384,7 @@ that time).
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
 | POST | `/bouts/{id}/end` | `active → ended` |
+| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. Registered by the scoring feature |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past `time_limit_seconds`. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
 | DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
 
@@ -771,16 +772,26 @@ so it is built to survive double taps, slow networks and failed requests.
 Its back button leads to the event's Pools tab, where referee links start; the bout
 page only knows the seeded bouts.
 
+**Choosing how to referee.** On a pool bout's card, "Referee bout" opens a dialog
+for any bout that hasn't ended (an ended bout links straight to the screen):
+
+- **Referee with the clock**: the screen with the bout clock (§15), `?clock=on`.
+- **Referee without the clock**: the screen without it, `?clock=off`, for a
+  referee keeping time elsewhere.
+- **Enter the final score**: a form in the dialog for a bout that has already been
+  fenced. It claims an upcoming bout, then calls `POST /bouts/{id}/result`, closes
+  and refreshes the pool. The server's refusal (a tie, a score past the target,
+  touches already recorded) shows in the form.
+
+Opened without `?clock`, the screen shows the clock only if the bout's saved clock
+has run.
+
 | Phase | When | Referee sees |
 | --- | --- | --- |
 | `not-started` | bout `upcoming` | "Start match" (claims the bout for the signed-in referee if none is assigned) |
-| `scoring` | active, no winner | a large "Touch {name}" button per fencer with Yellow and Red card buttons under it, Undo |
+| `scoring` | active, no winner | a large "Touch {name}" button per fencer with Yellow and Red card buttons under it, Undo, End bout (see Ending, §5.2) |
 | `decided` | a side reached `points_to_win` | "{winner} wins A–B", End bout, Undo |
-| `over` | bout `ended` | the winner banner; no controls |
-
-Until the bout is over, a "Keep time on this screen" toggle (off by default) shows
-the bout clock (§15) for referees who keep time themselves, as at local
-tournaments.
+| `over` | bout `ended` | the winner banner (the side ahead, for a bout ended at time); no controls |
 
 ### 5.2 Scoring rules
 
@@ -799,6 +810,11 @@ tournaments.
   the referee taps End bout, which stops the clock and calls
   `POST /bouts/{id}/end`. A failed end shows the error and leaves End bout to try
   again.
+- **Ending at time.** Short of `points_to_win`, End bout is there too: without the
+  clock it's available any time, since the referee keeps time elsewhere; with the
+  clock, only once it reads 0:00. It's never available while tied (that goes to
+  priority), and it first asks "End the bout?" with "{leader} wins A–B". The side
+  ahead wins.
 - **Recovery.** Any failed request shows an error, then reloads the bout, touches
   and history from the server, which wins.
 - **History.** A newest-first log of time, "Touch {name}", running score
@@ -1806,23 +1822,24 @@ and ending at time are not.
 **What it is:** the referee runs the bout's clock on the same screen as the score,
 instead of on a separate timer.
 
-The referee turns it on with the referee screen's timekeeping toggle (§5.1). Until
-the rest ships, the referee still ends a bout at time or on priority by hand (§9.2).
+The referee picks it when choosing how to referee a bout (§5.1). With it, End bout
+short of the winning score waits for 0:00 (§5.2). Priority still isn't built: a
+tie at time can't end.
 
 - **Built:** Start/stop, and a countdown from the bout's `time_limit_seconds`
   (180 when the bout has none). It runs only while the bout is being scored,
   stops on every touch (each touch is a halt), and stops itself at 0:00, shown as
-  "Time". Turning the toggle off stops it.
+  "Time".
 - **Built:** the referee can wind the clock back or forward while the bout is
   active. −10s and +10s buttons change the time remaining, and tapping the time
   stops the clock and opens an editor that takes `m:ss` or plain seconds, up to
   the time limit. A running clock keeps running after ±10s; winding back from
   "Time" lets it run again.
 - **Built:** the screen saves the elapsed time to `clock_elapsed_ms`
-  (`PUT /bouts/{id}/clock`) at every halt (stop, touch, card, toggle off,
-  reaching 0:00), on every change of the time, and every 5 seconds while it runs. A reload or another phone opens the
-  bout with timekeeping on and the clock stopped at the saved time, at most 5
-  seconds behind. Saves don't go through the scoring queue (§5.2), so they never
+  (`PUT /bouts/{id}/clock`) at every halt (stop, touch, card, ending the bout,
+  reaching 0:00), on every change of the time, and every 5 seconds while it runs.
+  A reload or another phone opens the bout with the clock stopped at the saved
+  time, at most 5 seconds behind. Saves don't go through the scoring queue (§5.2), so they never
   block a touch; a failed save shows a notice and the next save retries it.
 - Periods and the 1-minute break for DE bouts (§8.5).
 - At time with a tied score, priority is assigned at random and the bout goes one
