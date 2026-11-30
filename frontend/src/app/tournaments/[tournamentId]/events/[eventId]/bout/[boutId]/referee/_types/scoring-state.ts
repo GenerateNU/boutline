@@ -6,10 +6,11 @@ export type ScoringAction =
   // competitorId is the carded fencer.
   | { kind: "card"; card: CardKind; competitorId: string }
   | { kind: "undo" }
-  | { kind: "end"; touchCount: number };
+  | { kind: "end" };
 
 export type ScoringPhase =
   | { kind: "not-started" }
   | { kind: "scoring" }
-  | { kind: "confirming"; winnerId: string }
+  // A side reached the winning score; the referee ends the bout or undoes.
+  | { kind: "decided"; winnerId: string }
   | { kind: "over"; winnerId: string | null };

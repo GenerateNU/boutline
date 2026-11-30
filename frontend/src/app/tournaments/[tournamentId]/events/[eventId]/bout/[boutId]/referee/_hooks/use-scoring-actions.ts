@@ -47,9 +47,6 @@ export function useScoringActions({
   // history's "Saving…" row read it the same way whatever the length.
   const [pending, setPending] = useState<ScoringAction[]>([]);
   const [error, setError] = useState<string | null>(null);
-  // Bumped whenever the score may have changed, which voids result confirmations
-  // given against the old score (see useResultConfirmation).
-  const [scoreVersion, setScoreVersion] = useState(0);
   // State only updates on the next render, too late to stop a second tap in the same
   // tick, so a ref decides whether an action is already running.
   const busy = useRef(false);
@@ -67,11 +64,7 @@ export function useScoringActions({
       return;
     }
     busy.current = true;
-    const changesScore = action.kind === "touch" || action.kind === "card" || action.kind === "undo";
     setError(null);
-    if (changesScore) {
-      setScoreVersion((current) => current + 1);
-    }
     setPending([action]);
     sendAndRecover(action);
   }
@@ -94,7 +87,7 @@ export function useScoringActions({
       case "start":
         return startMatch();
       case "end":
-        return endMatch(action.touchCount);
+        return endMatch();
       case "touch":
         return recordTouch(action.competitorId);
       case "card":
@@ -111,12 +104,7 @@ export function useScoringActions({
     setBout(await startBout(boutId));
   }
 
-  // touchCount is the number of touches both fencers confirmed. If an undo or touch
-  // landed since, the result they agreed to is stale, so the end is refused.
-  async function endMatch(touchCount: number) {
-    if (confirmed.current.length !== touchCount) {
-      throw new Error("The score changed before the bout could end");
-    }
+  async function endMatch() {
     setBout(await endBout(boutId));
   }
 
@@ -159,11 +147,8 @@ export function useScoringActions({
   // Shows the error and replaces the optimistic score with what the server has. Taps
   // stay ignored until the reload finishes.
   async function recoverFrom(caught: unknown) {
-    setScoreVersion((current) => current + 1);
     setError(errorMessage(caught));
     await reloadFromServer();
-    // The reload may have replaced the score, so confirmations given while it ran are void.
-    setScoreVersion((current) => current + 1);
   }
 
   // Each part reloads independently, so one failing doesn't leave the others stale.
@@ -178,5 +163,5 @@ export function useScoringActions({
     await Promise.allSettled([reloadBout(), reloadScores(), refreshHistory()]);
   }
 
-  return { pending, error, scoreVersion, submit };
+  return { pending, error, submit };
 }

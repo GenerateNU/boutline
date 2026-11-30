@@ -24,7 +24,7 @@ const touch = (competitor_id: string, points = 1): Touch => ({
 const tap = (competitorId: string): ScoringAction => ({ kind: "touch", competitorId });
 const card = (kind: "yellow" | "red", competitorId: string): ScoringAction => ({ kind: "card", card: kind, competitorId });
 const UNDO: ScoringAction = { kind: "undo" };
-const END: ScoringAction = { kind: "end", touchCount: 5 };
+const END: ScoringAction = { kind: "end" };
 
 describe("tally", () => {
   it.each([
@@ -161,7 +161,7 @@ describe("scoringPhase", () => {
   it.each<{ name: string; status: BoutStatus; tally: Tally; pending: ScoringAction[]; phase: ScoringPhase }>([
     { name: "upcoming", status: "upcoming", tally: result(null), pending: [], phase: { kind: "not-started" } },
     { name: "active", status: "active", tally: result(null), pending: [], phase: { kind: "scoring" } },
-    { name: "won", status: "active", tally: result("a"), pending: [], phase: { kind: "confirming", winnerId: "a" } },
+    { name: "won", status: "active", tally: result("a"), pending: [], phase: { kind: "decided", winnerId: "a" } },
     { name: "won and ending", status: "active", tally: result("a"), pending: [END], phase: { kind: "over", winnerId: "a" } },
     { name: "ending", status: "active", tally: result(null), pending: [END], phase: { kind: "over", winnerId: null } },
     { name: "ended", status: "ended", tally: result(null), pending: [], phase: { kind: "over", winnerId: null } },
@@ -174,7 +174,7 @@ describe("scoringPhase", () => {
 describe("canUndo", () => {
   it.each<{ phase: ScoringPhase; touchCount: number; expected: boolean }>([
     { phase: { kind: "scoring" }, touchCount: 1, expected: true },
-    { phase: { kind: "confirming", winnerId: "a" }, touchCount: 5, expected: true },
+    { phase: { kind: "decided", winnerId: "a" }, touchCount: 5, expected: true },
     { phase: { kind: "scoring" }, touchCount: 0, expected: false },
     { phase: { kind: "not-started" }, touchCount: 3, expected: false },
     { phase: { kind: "over", winnerId: "a" }, touchCount: 3, expected: false },

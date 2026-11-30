@@ -6,7 +6,7 @@ import { ScoringPhase } from "../_types/scoring-state";
 import { winnerFirst } from "../tally-helper";
 
 import { BoutOverBanner } from "./bout-over-banner";
-import { ConfirmResultBanner } from "./confirm-result-banner";
+import { WinnerBanner } from "./winner-banner";
 
 interface PhaseHeaderProps {
   phase: ScoringPhase;
@@ -32,9 +32,9 @@ export function PhaseHeader({ phase, scores, competitorIds, starting, nameOf, on
       );
     case "scoring":
       return null;
-    case "confirming":
+    case "decided":
       return (
-        <ConfirmResultBanner
+        <WinnerBanner
           winnerName={nameOf(phase.winnerId)}
           score={winnerFirst(scores, competitorIds, phase.winnerId)}
         />

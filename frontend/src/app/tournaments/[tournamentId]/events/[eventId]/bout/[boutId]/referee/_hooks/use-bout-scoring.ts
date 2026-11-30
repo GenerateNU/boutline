@@ -11,7 +11,6 @@ import {
 } from "../tally-helper";
 
 import { useMatchup } from "./use-matchup";
-import { useResultConfirmation } from "./use-result-confirmation";
 import { useScoreHistory } from "./use-score-history";
 import { useScoringActions } from "./use-scoring-actions";
 
@@ -21,13 +20,11 @@ export function useBoutScoring(boutId: string) {
   const {
     pending,
     error: queueError,
-    scoreVersion,
     submit,
   } = useScoringActions({ boutId, matchup, confirmed, setConfirmed, setBout, refreshHistory });
 
   const competitorIds = matchup ? competitorIdsOf(matchup.bout) : null;
   const touches = competitorIds ? optimisticTouches(scores, pending, competitorIds) : [];
-  const { confirmedBy, confirm } = useResultConfirmation(scoreVersion, touches.length, submit);
 
   const result = matchup && competitorIds ? tally(touches, competitorIds, matchup.bout.points_to_win) : null;
   const phase = matchup && result ? scoringPhase(matchup.bout.status, result, pending) : null;
@@ -46,7 +43,6 @@ export function useBoutScoring(boutId: string) {
     tally: result,
     history: historyRows(history, pending),
     cardsOf: (competitorId: string) => cardsOf(touches, competitorId),
-    confirmedBy,
     start: () => {
       if (phase?.kind === "not-started" && !starting) {
         submit({ kind: "start" });
@@ -67,10 +63,9 @@ export function useBoutScoring(boutId: string) {
         submit({ kind: "undo" });
       }
     },
-    confirm: (competitorId: string) => {
-      // While a touch or undo is saving, the end a second confirmation submits would be ignored.
-      if (phase?.kind === "confirming" && pending.length === 0) {
-        confirm(competitorId);
+    end: () => {
+      if (phase?.kind === "decided" && pending.length === 0) {
+        submit({ kind: "end" });
       }
     },
   };
