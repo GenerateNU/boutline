@@ -114,7 +114,8 @@ manage it, and the Next dev server runs on the host.
 - `backend/seeds/seed.sql` is idempotent (fixed UUIDs, `ON CONFLICT DO NOTHING`).
   It holds 5 users (password `password123`), 25 tournaments (3 real, 22 for
   pagination), memberships, 4 events, 32 competitors, pool stages, pools,
-  17 bouts and DE rounds.
+  17 bouts and DE rounds. Spring Regional adds infinite-scroll fixtures: 24
+  referees and a 24-fencer event from 24 clubs, each past one page of 20.
 
 ### 1.4 Continuous integration
 

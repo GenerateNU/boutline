@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 
 import { Card } from "@/components/primitives/card";
 import { Checkbox } from "@/components/primitives/checkbox";
+import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
 import { setCheckedIn } from "@/features/competitor/services/setCheckedIn";
@@ -61,13 +62,7 @@ export function CheckInCard({
   const [shownCompetitors, setShownCompetitors] = useState(competitors);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const {
-    items: rows,
-    loading,
-    hasMore,
-    error: loadError,
-    endRef,
-  } = useInfiniteList(competitors, total, async (offset) => {
+  const { items: rows, ...end } = useInfiniteList(competitors, total, async (offset) => {
     const { data } = await listCompetitors(source, pageSize, offset);
     return data;
   });
@@ -116,15 +111,11 @@ export function CheckInCard({
             onToggle={toggle}
           />
         ))}
-        {loading ? (
-          <li className="py-3 text-center text-xs text-muted-foreground">Loading…</li>
-        ) : hasMore ? (
-          <li ref={endRef} aria-hidden />
-        ) : null}
       </ul>
-      {error || loadError ? (
+      <InfiniteListEnd {...end} />
+      {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {error ?? loadError}
+          {error}
         </p>
       ) : null}
     </Card>

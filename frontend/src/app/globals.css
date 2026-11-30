@@ -93,6 +93,7 @@
   --animate-sheet-out: sheet-out 200ms ease-in;
   --animate-shimmer: shimmer 1.5s ease-in-out infinite;
   --animate-highlight: highlight 1.5s ease-in-out;
+  --animate-spin-ease: spin-ease 800ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
 
   /* `scale` and `translate` are their own properties, so these don't clobber
      Tailwind's -translate-*-1/2 centring the way a `transform` keyframe would. */
@@ -160,6 +161,17 @@
       opacity: 1;
     }
   }
+  /* Each turn speeds up and settles, so the spinner breathes instead of whirring.
+     `from` is pinned to 0 so a -rotate-* on the element can't add a jump per loop. */
+  @keyframes spin-ease {
+    from {
+      rotate: 0deg;
+    }
+    to {
+      rotate: 360deg;
+    }
+  }
+
   @keyframes shimmer {
     to {
       translate: 100% 0;

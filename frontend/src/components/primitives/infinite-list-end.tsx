@@ -1,4 +1,4 @@
-import { Loading } from "@/components/primitives/loading";
+import { CircularProgress } from "@/components/primitives/circular-progress";
 
 interface InfiniteListEndProps {
   loading: boolean;
@@ -9,9 +9,18 @@ interface InfiniteListEndProps {
 
 // What follows a list fed by useInfiniteList: a spinner while a page loads, the
 // marker that loads the next one as it scrolls into view, or why loading stopped.
+// The spinner fades in on mount so a quick page doesn't flash it.
 function InfiniteListEnd({ loading, hasMore, error, endRef }: InfiniteListEndProps) {
   if (loading) {
-    return <Loading className="py-3" />;
+    return (
+      <div
+        role="status"
+        className="flex justify-center py-3 transition-opacity duration-150 ease-in-out starting:opacity-0"
+      >
+        <CircularProgress value={25} aria-hidden className="size-6 motion-safe:animate-spin-ease" />
+        <span className="sr-only">Loading more</span>
+      </div>
+    );
   }
   if (error) {
     return (

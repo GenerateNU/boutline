@@ -226,11 +226,13 @@ data changes when it lands. Controls that would act on unloaded data are disable
   label; the blocks are `aria-hidden`. `Skeleton` shimmers with `motion-safe:` and
   stays flat when reduced motion is on.
 - The `Loading` spinner is left for inline waits, such as `FilterSearchField`
-  suggestions and a list's next page.
+  suggestions.
 - Lists never page with buttons. The server renders the first page and
   `useInfiniteList` appends the next as the list's end nears the viewport, with
-  `InfiniteListEnd` after the list: the spinner while a page loads, or the error
-  that stopped it. A search or filter starts the list over from its first page.
+  `InfiniteListEnd` after the list: a spinner while a page loads, or the error
+  that stopped it. Its arc turns with `animate-spin-ease` (each turn eases in-out)
+  and fades in over 150ms via `starting:`, so a quick page doesn't flash it; under
+  reduced motion the arc stays still. A search or filter starts the list over from its first page.
 
 ## Open questions
 
