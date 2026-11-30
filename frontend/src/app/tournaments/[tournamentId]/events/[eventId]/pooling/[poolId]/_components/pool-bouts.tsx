@@ -21,15 +21,11 @@ interface PoolBoutsProps {
   canReferee: boolean;
 }
 
-// The bout card sits in its own track, the second row on phones and the second column on laptops,
-// which stays at zero until a bout is tapped. Grid tracks interpolate between sizes where `auto`
-// can't, so the card opens and the standings make room for it without keyframes.
 const OPEN_TRACKS = "grid-rows-[auto_1fr_auto] lg:grid-cols-[minmax(0,24rem)_minmax(0,25.5rem)_minmax(0,25.5rem)]";
 const CLOSED_TRACKS = "grid-rows-[auto_0fr_auto] lg:grid-cols-[minmax(0,24rem)_minmax(0,0rem)_minmax(0,25.5rem)]";
 
 export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBoutsProps) {
   const [selectedBoutId, setSelectedBoutId] = useState<string | null>(null);
-  // The card keeps the last bout while its track closes, so closing animates like opening.
   const [shownBoutId, setShownBoutId] = useState<string | null>(null);
   const detail = shownBoutId ? poolBoutDetail(pool, shownBoutId) : null;
   const open = selectedBoutId !== null;
@@ -42,7 +38,6 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
   }
 
   return (
-    // Spacing is padding inside the tracks rather than a gap, so the closed track leaves none behind.
     <div
       className={cn(
         "grid transition-[grid-template-rows,grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none lg:grid-rows-none lg:items-start",
@@ -60,8 +55,6 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
       </div>
       <div aria-live="polite" className="overflow-hidden">
         {detail && (
-          // The card fades in once its track is mostly open and out before it closes, and its minimum
-          // width keeps it clipped rather than squeezed while the laptop column widens.
           <div
             inert={!open}
             aria-hidden={!open || undefined}

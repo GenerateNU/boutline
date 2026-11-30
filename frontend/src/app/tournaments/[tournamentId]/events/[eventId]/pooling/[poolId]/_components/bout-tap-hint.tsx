@@ -5,9 +5,6 @@ interface BoutTapHintProps {
   dismissed?: boolean;
 }
 
-// The skeleton keeps the hint, transparent, so its line is reserved and nothing shifts when the
-// pool lands. The loaded hint fades in from `@starting-style` the moment it renders, and once
-// dismissed fades out while its row closes, so no blank line is left under the grid.
 export function BoutTapHint({ loading, dismissed }: BoutTapHintProps) {
   const visible = !loading && !dismissed;
 
