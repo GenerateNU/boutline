@@ -49,6 +49,16 @@ describe("TournamentCard", () => {
   });
 
   it.each([
+    { name: "a city and country", city: "Oakland", country: "US", want: "Oakland, US" },
+    { name: "only a country", city: null, country: "FR", want: "FR" },
+    { name: "no location", city: null, country: null, want: "TBA" },
+  ])("shows the location for $name", ({ city, country, want }) => {
+    render(<TournamentCard tournament={{ ...TOURNAMENT, city, country }} />);
+
+    expect(screen.getByText(want)).toBeInTheDocument();
+  });
+
+  it.each([
     { name: "public", admin: false, want: "Upcoming" },
     { name: "admin", admin: true, want: "Scheduled" },
   ])("labels a pending tournament for the $name view", ({ admin, want }) => {
