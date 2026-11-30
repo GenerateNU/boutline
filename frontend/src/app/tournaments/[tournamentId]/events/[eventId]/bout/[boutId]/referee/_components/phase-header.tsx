@@ -7,7 +7,6 @@ import { winnerFirst } from "../tally-helper";
 
 import { BoutOverBanner } from "./bout-over-banner";
 import { ConfirmResultBanner } from "./confirm-result-banner";
-import { MatchPointBanner } from "./match-point-banner";
 
 interface PhaseHeaderProps {
   phase: ScoringPhase;
@@ -32,7 +31,7 @@ export function PhaseHeader({ phase, scores, competitorIds, starting, nameOf, on
         </Button>
       );
     case "scoring":
-      return phase.onMatchPoint.length > 0 ? <MatchPointBanner names={phase.onMatchPoint.map(nameOf)} /> : null;
+      return null;
     case "confirming":
       return (
         <ConfirmResultBanner

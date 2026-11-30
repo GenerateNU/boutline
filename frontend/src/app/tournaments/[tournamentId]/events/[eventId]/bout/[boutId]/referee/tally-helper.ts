@@ -16,13 +16,8 @@ export function tally(touches: Touch[], competitorIds: [string, string], pointsT
 
   const winner = scores.findIndex((score) => score >= pointsToWin);
   const winnerId = winner === -1 ? null : competitorIds[winner];
-  const isDecided = winnerId !== null;
-  const matchPointScore = pointsToWin - 1;
-  const onMatchPoint = isDecided
-    ? []
-    : competitorIds.filter((_, side) => scores[side] === matchPointScore);
 
-  return { scores, winnerId, onMatchPoint };
+  return { scores, winnerId };
 }
 
 // Matches the backend's history order: oldest first by created_at, id breaking ties.
@@ -106,7 +101,7 @@ export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringActi
 
 export function scoringPhase(
   status: BoutStatus,
-  { winnerId, onMatchPoint }: Tally,
+  { winnerId }: Tally,
   pending: ScoringAction[],
 ): ScoringPhase {
   const isEnding = pending.some((action) => action.kind === "end");
@@ -121,7 +116,7 @@ export function scoringPhase(
   if (winnerId) {
     return { kind: "confirming", winnerId };
   }
-  return { kind: "scoring", onMatchPoint };
+  return { kind: "scoring" };
 }
 
 export function canUndo(phase: ScoringPhase, touchCount: number) {

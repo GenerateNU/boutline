@@ -683,7 +683,7 @@ page only knows the seeded bouts.
 | Phase | When | Referee sees |
 | --- | --- | --- |
 | `not-started` | bout `upcoming` | "Start match" (claims the bout for the signed-in referee if none is assigned) |
-| `scoring` | active, no winner | a large "Touch {name}" button per fencer with Yellow and Red card buttons under it, Undo, a match-point banner when a side is one touch away (both sides can be) |
+| `scoring` | active, no winner | a large "Touch {name}" button per fencer with Yellow and Red card buttons under it, Undo |
 | `confirming` | a side reached `points_to_win` | "{winner} wins A–B", one confirm button per fencer, Undo |
 | `over` | bout `ended` | the winner banner; no controls |
 
@@ -979,7 +979,6 @@ editable. Block writes to all of them once the tournament has ended.
   more of them.
 - `GET /scoring/match/{id}` returns newest first, but its description says "in the
   order they were recorded".
-- With `points_to_win = 1`, both fencers show as on match point at 0–0.
 - Status guards the CRUD routes lack: a pool can be created in a stage that has
   started, a pool's referee can be changed after it has ended, and a DE can be
   deleted in any state.
