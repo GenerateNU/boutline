@@ -100,7 +100,7 @@ describe("RefereeBoutButton", () => {
 
     fireEvent.click(option(title));
     await settle();
-    expect(option(title)).toHaveTextContent("Tap again to confirm");
+    expect(option(title)).toHaveAccessibleName(/Tap again to confirm/);
     expect(backend.mode).toBeNull();
     expect(mockPush).not.toHaveBeenCalled();
 
@@ -121,8 +121,9 @@ describe("RefereeBoutButton", () => {
     fireEvent.click(option("Referee with the clock"));
     fireEvent.click(option("Referee without the clock"));
 
-    expect(option("Referee with the clock")).not.toHaveTextContent("Tap again");
-    expect(option("Referee without the clock")).toHaveTextContent("Tap again to confirm");
+    expect(option("Referee with the clock")).not.toHaveAccessibleName(/Tap again/);
+    expect(option("Referee with the clock")).toHaveAccessibleName(/Run the bout's time on this screen/);
+    expect(option("Referee without the clock")).toHaveAccessibleName(/Tap again to confirm/);
     expect(backend.mode).toBeNull();
   });
 
