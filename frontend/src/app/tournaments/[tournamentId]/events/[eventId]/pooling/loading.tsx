@@ -1,5 +1,5 @@
-import { PoolsSkeleton } from "./_components/pools-skeleton";
+import { PoolingTabSkeleton } from "./_components/pooling-tab-skeleton";
 
 export default function PoolingTabLoading() {
-  return <PoolsSkeleton />;
+  return <PoolingTabSkeleton />;
 }
