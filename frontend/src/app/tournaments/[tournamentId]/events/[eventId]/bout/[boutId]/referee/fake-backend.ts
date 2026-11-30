@@ -24,6 +24,7 @@ export interface FakeBackend {
   scores: StoredScore[];
   status: BoutStatus;
   clockElapsedMs: number;
+  clockRecordedAt: string | null;
   failNextClock: boolean;
   refereeId: string | null;
   failNextCreate: boolean;
@@ -59,6 +60,7 @@ export function installBackend(
     })),
     status,
     clockElapsedMs,
+    clockRecordedAt: null,
     failNextClock: false,
     refereeId,
     failNextCreate: false,
@@ -121,7 +123,11 @@ export function installBackend(
       if (backend.status !== "active") {
         return reply(409, { detail: "only an active bout's clock can be saved" });
       }
-      backend.clockElapsedMs = Math.max(backend.clockElapsedMs, body.elapsed_ms);
+      // Like the server, the latest reading wins and an older one is ignored.
+      if (backend.clockRecordedAt === null || Date.parse(backend.clockRecordedAt) < Date.parse(body.recorded_at)) {
+        backend.clockElapsedMs = body.elapsed_ms;
+        backend.clockRecordedAt = body.recorded_at;
+      }
       return reply(200, boutBody());
     }
     if (url === "/api/v1/bouts/p1") {

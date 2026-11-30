@@ -99,7 +99,7 @@ func RegisterBoutService(api huma.API, service BoutService) {
 		Method:      http.MethodPut,
 		Path:        boutBasePath + "/{id}/clock",
 		Summary:     "Save a bout's clock",
-		Description: "Records how much of the time limit the referee's clock has run. Only the assigned referee, only while the bout is active. The stored time never goes backwards: a smaller elapsed_ms than the stored one is ignored.",
+		Description: "Records how much of the time limit the referee's clock has run, which may be less than before when the referee winds it back. Only the assigned referee, only while the bout is active. The latest recorded_at wins: a save recorded before the stored one is ignored and returns the bout unchanged.",
 		Tags:        []string{"Bouts"},
 	}, service.SaveBoutClock)
 

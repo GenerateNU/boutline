@@ -486,7 +486,10 @@ func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) 
 		return nil, errs.HumaError(errs.Public("elapsed_ms must not exceed the bout's time limit", errs.ErrInvalidInput))
 	}
 
-	err = s.repo.SaveBoutClockByID(ctx, id, input.Body.ElapsedMs)
+	err = s.repo.SaveBoutClockByID(ctx, id, BoutClock{
+		ElapsedMs:  input.Body.ElapsedMs,
+		RecordedAt: input.Body.RecordedAt.UTC(),
+	})
 
 	return s.afterUpdate(ctx, id, err, "only an active bout's clock can be saved")
 }

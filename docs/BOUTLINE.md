@@ -334,7 +334,8 @@ timed, on a strip.
 `time_limit_seconds?`, `location?` (strip, max 200 chars), `group_number`,
 `start_time`, `status` (`upcoming` | `active` | `ended`), `started_at`,
 `completed_at`, `clock_elapsed_ms` (≥ 0, default 0; how much of the time the
-referee's clock has run, §15).
+referee's clock has run, §15), `clock_recorded_at` (when the referee's screen read
+that time).
 
 | Method | Path | Rules |
 | --- | --- | --- |
@@ -346,7 +347,7 @@ referee's clock has run, §15).
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
 | POST | `/bouts/{id}/end` | `active → ended` |
-| PUT | `/bouts/{id}/clock` | `{elapsed_ms}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past `time_limit_seconds`. Never goes backwards: a smaller value than the stored one is ignored, so out-of-order saves are safe |
+| PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past `time_limit_seconds`. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
 | DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
 
 ### 2.9 Scoring
@@ -1644,9 +1645,14 @@ the rest ships, the referee still ends a bout at time or on priority by hand (§
   (180 when the bout has none). It runs only while the bout is being scored,
   stops on every touch (each touch is a halt), and stops itself at 0:00, shown as
   "Time". Turning the toggle off stops it.
+- **Built:** the referee can wind the clock back or forward while the bout is
+  active. −10s and +10s buttons change the time remaining, and tapping the time
+  stops the clock and opens an editor that takes `m:ss` or plain seconds, up to
+  the time limit. A running clock keeps running after ±10s; winding back from
+  "Time" lets it run again.
 - **Built:** the screen saves the elapsed time to `clock_elapsed_ms`
-  (`PUT /bouts/{id}/clock`) at every halt (stop, touch, toggle off, reaching
-  0:00) and every 5 seconds while it runs. A reload or another phone opens the
+  (`PUT /bouts/{id}/clock`) at every halt (stop, touch, card, toggle off,
+  reaching 0:00), on every change of the time, and every 5 seconds while it runs. A reload or another phone opens the
   bout with timekeeping on and the clock stopped at the saved time, at most 5
   seconds behind. Saves don't go through the scoring queue (§5.2), so they never
   block a touch; a failed save shows a notice and the next save retries it.

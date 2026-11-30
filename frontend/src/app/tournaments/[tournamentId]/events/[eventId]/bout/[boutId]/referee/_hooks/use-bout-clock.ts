@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { saveBoutClock } from "../_services/scoring-api";
 
@@ -23,13 +23,18 @@ export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedM
   const [local, setLocal] = useState<ClockState | null>(null);
   const [now, setNow] = useState(0);
   const [saveFailed, setSaveFailed] = useState(false);
+  const lastRecordedAt = useRef(0);
   const clock = local ?? { bankedMs: Math.min(limitMs, savedElapsedMs), startedAt: null };
 
-  // Saves are fire-and-forget: the server keeps the largest time it has seen, so an
-  // out-of-order save can't wind it back, and the next save retries a failed one.
+  // Saves are fire-and-forget: the server keeps the reading with the latest
+  // recorded_at, so an out-of-order save can't overwrite a newer one, and the next save
+  // retries a failed one. recorded_at must strictly increase, or a wind-back in the
+  // same millisecond as a periodic save would be dropped as stale.
   const save = useCallback(
     (elapsedMs: number) => {
-      saveBoutClock(boutId, elapsedMs).then(
+      const recordedAt = Math.max(Date.now(), lastRecordedAt.current + 1);
+      lastRecordedAt.current = recordedAt;
+      saveBoutClock(boutId, elapsedMs, recordedAt).then(
         () => setSaveFailed(false),
         () => setSaveFailed(true),
       );
@@ -58,8 +63,20 @@ export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedM
     };
   }, [bankedMs, startedAt, limitMs, save]);
 
+  // A running clock keeps running from the new time, unless the new time is up.
+  function setRemaining(remainingMs: number) {
+    const elapsedMs = Math.min(limitMs, Math.max(0, limitMs - remainingMs));
+    const tick = Date.now();
+    setNow(tick);
+    setLocal({ bankedMs: elapsedMs, startedAt: startedAt === null || elapsedMs >= limitMs ? null : tick });
+    save(elapsedMs);
+  }
+
+  const remainingMs = Math.max(0, limitMs - elapsedAt(clock, now));
+
   return {
-    remainingMs: Math.max(0, limitMs - elapsedAt(clock, now)),
+    remainingMs,
+    limitMs,
     running: startedAt !== null,
     saveFailed,
     start: () => {
@@ -76,5 +93,8 @@ export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedM
         save(elapsedMs);
       }
     },
+    setRemaining,
+    // Reads the time fresh, so a tap mid-tick adjusts what's on the clock now.
+    addRemaining: (deltaMs: number) => setRemaining(limitMs - elapsedAt(clock, Date.now()) + deltaMs),
   };
 }

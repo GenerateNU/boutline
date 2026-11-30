@@ -3,6 +3,7 @@ package test
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"boutline/internal/features/bout"
 
@@ -14,11 +15,14 @@ import (
 func TestSaveBoutClock(t *testing.T) {
 	t.Parallel()
 
+	recordedAt := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+
 	tests := []struct {
 		name       string
 		status     bout.BoutStatus
 		limit      *int
 		stored     int64
+		storedAt   *time.Time // when the stored time was recorded; nil means never saved
 		caller     uuid.UUID
 		elapsedMs  int64
 		wantCode   int // 0 means saved
@@ -27,8 +31,16 @@ func TestSaveBoutClock(t *testing.T) {
 	}{
 		{name: "saves the elapsed time", status: bout.BoutStatusActive, caller: TestRefereeID, elapsedMs: 42_000, wantStored: 42_000},
 		{
-			name: "ignores a save older than the stored time", status: bout.BoutStatusActive, stored: 50_000,
-			caller: TestRefereeID, elapsedMs: 42_000, wantStored: 50_000,
+			name: "winds the clock back with a newer save", status: bout.BoutStatusActive, stored: 50_000,
+			storedAt: ptr(recordedAt.Add(-time.Second)), caller: TestRefereeID, elapsedMs: 40_000, wantStored: 40_000,
+		},
+		{
+			name: "ignores a save recorded before the stored one", status: bout.BoutStatusActive, stored: 50_000,
+			storedAt: ptr(recordedAt.Add(time.Second)), caller: TestRefereeID, elapsedMs: 60_000, wantStored: 50_000,
+		},
+		{
+			name: "ignores a repeated save", status: bout.BoutStatusActive, stored: 50_000,
+			storedAt: ptr(recordedAt), caller: TestRefereeID, elapsedMs: 60_000, wantStored: 50_000,
 		},
 		{
 			name: "accepts exactly the time limit", status: bout.BoutStatusActive, limit: ptr(180),
@@ -64,11 +76,12 @@ func TestSaveBoutClock(t *testing.T) {
 			stored := seededBout(tt.status, uuid.New())
 			stored.TimeLimitSeconds = tt.limit
 			stored.ClockElapsedMs = tt.stored
+			stored.ClockRecordedAt = tt.storedAt
 			repo := NewFakeBoutRepository(stored)
 			service := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID))
 
 			out, err := service.SaveBoutClock(callerCtx(t, false, tt.caller), &bout.BoutClockInput{
-				ID: stored.ID.String(), Body: bout.BoutClockBody{ElapsedMs: tt.elapsedMs},
+				ID: stored.ID.String(), Body: bout.BoutClockBody{ElapsedMs: tt.elapsedMs, RecordedAt: recordedAt},
 			})
 
 			if tt.wantCode != 0 {

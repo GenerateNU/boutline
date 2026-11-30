@@ -1,4 +1,4 @@
-h1:lutcJn47Ur132LCEuoVAm0lE9K0WHtxr1BdaoichRcY=
+h1:aHX4FrwUPZ5ZH9ctp1yvrBNhhNfm88L+iGrv4jEwXeo=
 20260912065155_create_examples.sql h1:0KjoBLsLY6UbTg23Ctie16NbsSEZPGfFV/QxvOV7NHE=
 20260919030549_create_tournaments.sql h1:x/6bQNnr7O+E76TEIpBmjwvZeZDH9AYV8c6v8SEB0w4=
 20260921045710_create_users.sql h1:sYJ+YDgRgLEeCsWY1twv4IioM7e9VT5NQwjkT99CngM=
@@ -30,3 +30,4 @@ h1:lutcJn47Ur132LCEuoVAm0lE9K0WHtxr1BdaoichRcY=
 20261116145731_add_competitors_checked_in_at.sql h1:Cu5xi2a4z/3NRcvz2UZufcc8tlIO3RJvFJ8y0F+M2gQ=
 20261130013753_add_bouts_clock_elapsed_ms.sql h1:trWotr+bTrJmP6dZHhpQ7mmBZtJcrVTiJPAnyBZ9QH4=
 20261130014416_add_scoring_cards.sql h1:Ibm/GSiYCNFrTJLn789f2yiSVH7e/O9wkp+U26z2iaE=
+20261130015005_add_bouts_clock_recorded_at.sql h1:DOvgF0HcJ6AqGJeYAms5MbUcAZYv+oDgvzqV/tMsuLQ=

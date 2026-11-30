@@ -86,11 +86,15 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
         {keepingTime && phase.kind !== "over" && (
           <BoutClock
             remainingMs={clock.remainingMs}
+            limitMs={clock.limitMs}
             running={clock.running}
             saveFailed={clock.saveFailed}
             canRun={phase.kind === "scoring"}
+            canAdjust={phase.kind === "scoring" || phase.kind === "confirming"}
             onStart={clock.start}
             onStop={clock.stop}
+            onSetRemaining={clock.setRemaining}
+            onAddRemaining={clock.addRemaining}
           />
         )}
         <PhaseHeader

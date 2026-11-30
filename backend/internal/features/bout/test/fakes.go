@@ -176,13 +176,16 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	return nil
 }
 
-func (f *FakeBoutRepository) SaveBoutClockByID(_ context.Context, id uuid.UUID, elapsedMs int64) error {
+func (f *FakeBoutRepository) SaveBoutClockByID(_ context.Context, id uuid.UUID, clock bout.BoutClock) error {
 	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
 	if err != nil {
 		return err
 	}
+	if stored.ClockRecordedAt != nil && !stored.ClockRecordedAt.Before(clock.RecordedAt) {
+		return nil
+	}
 
-	stored.ClockElapsedMs = max(stored.ClockElapsedMs, elapsedMs)
+	stored.ClockElapsedMs, stored.ClockRecordedAt = clock.ElapsedMs, &clock.RecordedAt
 	f.save(id, stored)
 
 	return nil
