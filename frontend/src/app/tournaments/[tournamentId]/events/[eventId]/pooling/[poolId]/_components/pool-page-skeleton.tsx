@@ -8,7 +8,28 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { PoolStandingsHead, STAT_COLUMNS } from "../../_components/pool-standings-head";
 import { PoolTableSkeleton } from "../../_components/pool-table-skeleton";
 
-const STANDINGS_ROW_COUNT = 6;
+const STANDINGS_ROWS = Array.from({ length: 6 }, (_, index) => index);
+
+function StandingsRowSkeleton() {
+  return (
+    <tr>
+      <td className="px-2 py-2">
+        <Skeleton className="h-4 w-4" />
+      </td>
+      <td className="w-full px-2 py-2">
+        <div className="flex flex-col gap-1">
+          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+      </td>
+      {STAT_COLUMNS.map((label) => (
+        <td key={label} className="px-2 py-2">
+          <Skeleton className="mx-auto h-4 w-5" />
+        </td>
+      ))}
+    </tr>
+  );
+}
 
 // Drawn by loading screens, which receive no params, so the back link reads them from the URL.
 export function PoolPageSkeleton() {
@@ -38,23 +59,8 @@ export function PoolPageSkeleton() {
           <table className="w-full border-collapse">
             <PoolStandingsHead />
             <tbody aria-hidden className="divide-y divide-outline">
-              {Array.from({ length: STANDINGS_ROW_COUNT }, (_, index) => (
-                <tr key={index}>
-                  <td className="px-2 py-2">
-                    <Skeleton className="h-4 w-4" />
-                  </td>
-                  <td className="w-full px-2 py-2">
-                    <div className="flex flex-col gap-1">
-                      <Skeleton className="h-3.5 w-28" />
-                      <Skeleton className="h-3 w-20" />
-                    </div>
-                  </td>
-                  {STAT_COLUMNS.map((label) => (
-                    <td key={label} className="px-2 py-2">
-                      <Skeleton className="mx-auto h-4 w-5" />
-                    </td>
-                  ))}
-                </tr>
+              {STANDINGS_ROWS.map((index) => (
+                <StandingsRowSkeleton key={index} />
               ))}
             </tbody>
           </table>

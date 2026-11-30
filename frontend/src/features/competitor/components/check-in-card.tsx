@@ -22,6 +22,33 @@ interface CheckInCardProps {
   pageSize: number;
 }
 
+interface CheckInRowProps {
+  competitor: Competitor;
+  checked: boolean;
+  editable: boolean;
+  pending: boolean;
+  onToggle: (competitor: Competitor) => void;
+}
+
+function CheckInRow({ competitor, checked, editable, pending, onToggle }: CheckInRowProps) {
+  const name = `${competitor.firstName} ${competitor.lastName}`;
+  return (
+    <li className="flex items-center justify-between py-3 text-sm">
+      <span className="uppercase">{name}</span>
+      {editable ? (
+        <Checkbox
+          checked={checked}
+          aria-label={`Check in ${name}`}
+          disabled={pending}
+          onCheckedChange={() => onToggle(competitor)}
+        />
+      ) : (
+        <StatusBadge status={checked ? "present" : "absent"} />
+      )}
+    </li>
+  );
+}
+
 export function CheckInCard({
   competitors,
   checkedInTotal,
@@ -79,25 +106,16 @@ export function CheckInCard({
         <span className="text-xs text-muted-foreground">{checkedInCount} checked in</span>
       </div>
       <ul className="divide-y divide-border">
-        {rows.map((competitor) => {
-          const checked = isCheckedIn(competitor);
-          const name = `${competitor.firstName} ${competitor.lastName}`;
-          return (
-            <li key={competitor.id} className="flex items-center justify-between py-3 text-sm">
-              <span className="uppercase">{name}</span>
-              {editable ? (
-                <Checkbox
-                  checked={checked}
-                  aria-label={`Check in ${name}`}
-                  disabled={pending}
-                  onCheckedChange={() => toggle(competitor)}
-                />
-              ) : (
-                <StatusBadge status={checked ? "present" : "absent"} />
-              )}
-            </li>
-          );
-        })}
+        {rows.map((competitor) => (
+          <CheckInRow
+            key={competitor.id}
+            competitor={competitor}
+            checked={isCheckedIn(competitor)}
+            editable={editable}
+            pending={pending}
+            onToggle={toggle}
+          />
+        ))}
         {loading ? (
           <li className="py-3 text-center text-xs text-muted-foreground">Loading…</li>
         ) : hasMore ? (

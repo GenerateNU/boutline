@@ -7,12 +7,14 @@ import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Button } from "@/components/primitives/button";
 import {
   Dropdown,
   DropdownMessage,
   DropdownOption,
   DropdownSection,
 } from "@/components/primitives/dropdown";
+import { IconSwap } from "@/components/primitives/icon-swap";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
@@ -161,22 +163,28 @@ function SearchForm({
           }
         }}
         icon={
-          value ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={clear}
-              className="cursor-pointer rounded-full text-neutral-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <CancelOutlined aria-hidden className="size-4" />
-            </button>
-          ) : (
-            <SearchOutlined
-              aria-hidden
-              data-pending={isPending || undefined}
-              className="size-4 text-neutral-secondary transition-opacity data-pending:opacity-40"
-            />
-          )
+          <IconSwap
+            active={value !== ""}
+            icon={
+              <SearchOutlined
+                aria-hidden
+                data-pending={isPending || undefined}
+                className="size-4 text-neutral-secondary transition-opacity data-pending:opacity-40"
+              />
+            }
+            activeIcon={
+              <Button
+                type="button"
+                variant={null}
+                size={null}
+                aria-label="Clear search"
+                onClick={clear}
+                className="rounded-full text-neutral-secondary"
+              >
+                <CancelOutlined aria-hidden />
+              </Button>
+            }
+          />
         }
       >
         <SuggestionDropdown

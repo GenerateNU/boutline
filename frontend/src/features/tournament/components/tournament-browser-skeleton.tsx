@@ -11,7 +11,7 @@ import { statusLabels } from "@/features/tournament/components/tournament-status
 import { countryName } from "@/features/tournament/lib/country-name";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 
-const CARD_COUNT = 5;
+const CARDS = Array.from({ length: 5 }, (_, index) => index);
 
 // Mirrors TournamentBrowser's layout so the page doesn't jump when results arrive.
 // The date strip isn't drawn here: the page renders the real one above this.
@@ -50,7 +50,7 @@ function TournamentBrowserSkeleton() {
         </div>
 
         <ul aria-hidden className="flex flex-col gap-5 px-5 pt-2.5">
-          {Array.from({ length: CARD_COUNT }, (_, index) => (
+          {CARDS.map((index) => (
             <li key={index}>
               <TournamentCardSkeleton />
             </li>

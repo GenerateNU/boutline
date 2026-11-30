@@ -18,6 +18,7 @@ export default async function BoutPage({ params }: BoutPageProps) {
   }
 
   const { round, left, right, audit } = bout;
+  const fencers = [left, right];
 
   return (
     <>
@@ -26,7 +27,7 @@ export default async function BoutPage({ params }: BoutPageProps) {
       </BackButton>
       <Section title={`Bout · ${round}`}>
         <div className="grid grid-cols-2 gap-3">
-          {[left, right].map((fencer, index) => (
+          {fencers.map((fencer, index) => (
             <div
               key={index}
               className="flex flex-col gap-1 rounded-md border border-foreground px-4 py-3"

@@ -3,6 +3,8 @@ import { cn } from "cn";
 import { BoutLocation } from "./bout-location";
 import { BoutPinButton } from "./bout-pin-button";
 
+const SIDES = [0, 1];
+
 interface TbaBoutProps {
   dimmed?: boolean;
 }
@@ -27,7 +29,7 @@ function TbaBout({ dimmed = false }: TbaBoutProps) {
         className="disabled:text-neutral-muted"
       />
       <div className="flex flex-1 flex-col divide-y divide-muted-foreground/40">
-        {[0, 1].map((side) => (
+        {SIDES.map((side) => (
           <div key={side} className="flex flex-1 flex-col justify-center">
             <p>TBA</p>
             <p className="text-xs">TBA</p>

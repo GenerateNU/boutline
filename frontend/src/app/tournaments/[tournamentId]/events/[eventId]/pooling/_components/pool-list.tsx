@@ -23,8 +23,9 @@ export function PoolList({ pools, poolingPath, event }: PoolListProps) {
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
-      {/* The mobile column minus its gutters, so the search is as long as on a phone. */}
-      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
+      {/* The mobile column minus its gutters, so the search is as long as on a phone. It
+          sticks while the page scrolls down the pools, like the tableau's search and rounds. */}
+      <div className="sticky top-4 z-20 flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
         <PoolSearch value={search} onChange={setSearch} options={options} />
         <PoolFilterSheet filters={filters} options={options} onApply={setFilters} />
       </div>

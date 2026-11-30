@@ -15,6 +15,56 @@ const eslintConfig = defineConfig([
         "error",
         { allowInterfaces: "with-single-extends" },
       ],
+      "no-restricted-syntax": [
+        "error",
+        // An array rendered as JSX children is declared as a const first, not built inline:
+        // [4, 2, 1], Array.from({ length }), Array(n), directly or one or two calls down a
+        // `.map(...)` chain. Array.from(iterable) copies data that already exists, so it passes.
+        ...[
+          "",
+          "CallExpression > MemberExpression.callee > ",
+          "CallExpression > MemberExpression.callee > CallExpression.object > MemberExpression.callee > ",
+        ].map((chain) => ({
+          selector: `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > ${chain}:matches(ArrayExpression, CallExpression[callee.object.name='Array'][arguments.0.type='ObjectExpression'], :matches(CallExpression, NewExpression)[callee.name='Array'])${chain && ".object"}`,
+          message:
+            "Declare this array as a const outside the return block and render from that const.",
+        })),
+        {
+          selector:
+            "JSXExpressionContainer > CallExpression[callee.property.name='map'] JSXExpressionContainer > CallExpression[callee.property.name='map']",
+          message:
+            "Render the inner list from a helper component in the same file instead of nesting maps.",
+        },
+        {
+          // A map callback with its own statements before returning JSX is a component written inline.
+          selector:
+            "CallExpression[callee.property.name='map'] > :function > BlockStatement > ReturnStatement:has(JSXElement, JSXFragment)",
+          message:
+            "Declare this item as a component at the top level of the file and render it from the map.",
+        },
+      ],
+      // Components are declared at the top level of a file, never inside another component.
+      // Render functions passed as props (wrapMenuButton) stay allowed.
+      "react/no-unstable-nested-components": ["error", { allowAsProps: true }],
+      "react/forbid-elements": [
+        "error",
+        {
+          forbid: [
+            {
+              element: "button",
+              message:
+                "use the Button primitive (variant={null} size={null} leaves the styling to you)",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // The primitives are where the raw elements get wrapped.
+  {
+    files: ["src/components/primitives/**"],
+    rules: {
+      "react/forbid-elements": "off",
     },
   },
   // Override default ignores of eslint-config-next.
