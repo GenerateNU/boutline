@@ -16,8 +16,11 @@ function TournamentListHeading({ date }: TournamentListHeadingProps) {
           Tournaments
         </Text>
         <Text variant="caption">
-          {(date && formatDateLabel(date, "EEEE, MMMM d")) ||
-            "All dates · Pick a day to see its schedule"}
+          {date ? (
+            formatDateLabel(date, "EEEE, MMMM d")
+          ) : (
+            <>All dates &middot; Pick a day to see its schedule</>
+          )}
         </Text>
       </div>
       <CalendarButton submitLabel="Show Tournaments" />
