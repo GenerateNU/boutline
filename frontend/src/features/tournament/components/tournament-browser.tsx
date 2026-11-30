@@ -1,4 +1,5 @@
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
+import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { TournamentList } from "@/features/tournament/components/tournament-list";
@@ -6,12 +7,13 @@ import { TournamentListHeading } from "@/features/tournament/components/tourname
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
-import {
-  parseTournamentFilters,
-  TOURNAMENT_PAGE_SIZE,
-} from "@/features/tournament/lib/tournament-filters";
+import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 import { getTournaments } from "@/features/tournament/services/getTournaments";
 import { TournamentVisibility } from "@/features/tournament/types/tournament";
+
+// A desktop grid shows about 28 cards a screen, so a page of 36 fills it in one
+// request. The server can't see the screen, so phones get 36 too.
+const PAGE_SIZE = 36;
 
 interface TournamentBrowserProps {
   basePath: string;
@@ -27,7 +29,7 @@ async function TournamentBrowser({
   const { status, date, search, tz, club, country } = parseTournamentFilters(query);
   const filters = { query: search, status, visibility, date, timeZone: tz, club, country };
 
-  const { data, total, limit } = await getTournaments(TOURNAMENT_PAGE_SIZE, 0, filters);
+  const { data, total, limit } = await getTournaments(PAGE_SIZE, 0, filters);
 
   const activeFilters = [
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
@@ -46,6 +48,7 @@ async function TournamentBrowser({
           defaultValue={search}
         />
         <FilterSheet visibility={visibility} />
+        <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
       </div>
 
       <ActiveFilterChips className="px-5 pb-2.5" filters={activeFilters} />

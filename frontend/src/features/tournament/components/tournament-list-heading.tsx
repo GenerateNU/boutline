@@ -7,7 +7,7 @@ interface TournamentListHeadingProps {
 }
 
 // The caption says which dates the list covers, and doubles as the hint that a day
-// can be picked while none is.
+// can be picked while none is. From lg the calendar moves up beside the filter button.
 function TournamentListHeading({ date }: TournamentListHeadingProps) {
   return (
     <div className="flex items-center justify-between px-6 py-1.25">
@@ -23,7 +23,7 @@ function TournamentListHeading({ date }: TournamentListHeadingProps) {
           )}
         </Text>
       </div>
-      <CalendarButton submitLabel="Show Tournaments" />
+      <CalendarButton submitLabel="Show Tournaments" className="lg:hidden" />
     </div>
   );
 }

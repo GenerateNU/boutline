@@ -492,7 +492,7 @@ from the venue floor.
 **Status:** Partial.
 
 - A list of public tournaments with a status (Upcoming / Active / Ended), empty
-  states, and infinite scroll: 20 at first, then 20 more as the end scrolls into view.
+  states, and infinite scroll: 36 at first, then 36 more as the end scrolls into view.
 - **Search:** by name (`?q=`). It works without JavaScript.
 - **Dates:** a strip of days and a calendar pick one day (`?date=`), filtering by
   `start_time`. A picked day lists only tournaments starting that day, grouped by
