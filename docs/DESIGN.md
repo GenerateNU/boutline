@@ -154,6 +154,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   Progress") under the page's search bar.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
+- A list card may carry an optional leading node ahead of its title column, e.g.
+  a rank number, as used by the final rankings list.
 - A component used by one route stays in that route's `_components/` until a second
   route needs it.
 

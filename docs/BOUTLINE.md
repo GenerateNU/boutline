@@ -453,9 +453,9 @@ different roles in different tournaments.
 
 ## 4. Browsing tournaments
 
-**Status:** Partial. The tournament screens, the event's Pools tab (§11.6) and its
-Tableau tab (§12.5) use the real API. The Results tab and the bout page run on
-placeholder data until chapter 13.
+**Status:** Partial. The tournament screens, the event's Pools tab (§11.6), its
+Tableau tab (§12.5) and its Results tab (§13.3) use the real API. Only the bout
+page still runs on placeholder data.
 
 **What it is:** the public face of Boutline. Anyone can find a tournament by name
 or date, open a private one by its code, and look through its events, fencers and
@@ -547,7 +547,10 @@ tournament. An event not in the tournament is a 404.
   is placeholder text.
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
-- **Results** (Placeholder): static text. Replaced in §13.3.
+- **Results** (Partial): one of three states, picked automatically with no tab
+  selector (§13.3). Empty until a pool stage has ended; qualifying, between the
+  pool stage ending and the DE ending; final rankings once the DE (or, DE-less,
+  the event) has ended.
 - **Bout page** (`…/bout/[boutId]`, Placeholder): the two scores, a touch log and a
   link to the referee screen, from fixture data. Only the referee link reaches the
   real API.
@@ -1285,8 +1288,7 @@ fencer in two pools, or re-seat a pool that has just started.
 
 ### 11.3 Pool results
 
-**Status:** Partial. The pool sheet is built; the stage results endpoint is
-planned.
+**Status:** Partial. The pool sheet and the stage results endpoint are built.
 
 Two reads share one standings function (`pool/standings.go`):
 
@@ -1302,9 +1304,12 @@ Two reads share one standings function (`pool/standings.go`):
     registration order, which can differ from the order create seats them in
     (§11.2). Until `bouts.winner_id` exists (§9.2), the higher score wins, so a
     priority win at a tied score shows no winner.
-- **Stage results** (planned): `GET /pool-stages/{id}/results` returns the
-  stage's overall ranking, computed from ended bouts, which seeds the DE. Each
-  pool's grid comes from the pool sheet.
+- **Stage results** (built): `GET /events/{id}/pool-stage-results` ranks every
+  fencer of the event's latest pool stage from ended bouts, which seeds the DE.
+  Each row has the fencer's stage-wide place and standings columns, name, club,
+  rating, rating year, pool number, the pool's strip, and `status` (`pending`
+  until the tableau is drawn, then `advanced` or `eliminated`). It is empty when
+  the event has no pool stage. Each pool's grid comes from the pool sheet.
 
 | Column | Meaning |
 | --- | --- |
@@ -1495,7 +1500,7 @@ once the event's pool stage has ended:
 
 ## 13. Results
 
-**Status:** Planned. Issue: #129.
+**Status:** Partial. Issue: #129.
 
 **What it is:** the final standings of every event, published on the event page and
 exported in the format the ratings authorities import.
@@ -1505,10 +1510,14 @@ them.
 
 ### 13.1 Placings
 
-**Status:** Planned.
+**Status:** Completed. Issue: #204.
 
 `GET /events/{id}/results` returns the final placings (from the DE, §12.4, or from
-the pool ranking for fencers cut after pools) with name, club, rating and place.
+the pool ranking for fencers cut after pools), one row per fencer with place,
+competitor_id, first_name, last_name, club, rating, rating_year and `decided_by`
+(`pool` or `direct_elimination`, which stage's ranking placed the fencer). The
+response is empty until a stage has ended. Ties share a place and the next place
+skips accordingly (e.g. two fencers tied at 3rd, the next is 5th).
 
 ### 13.2 Export
 
@@ -1518,10 +1527,27 @@ Admins export placings in askFRED / USA Fencing format.
 
 ### 13.3 Results tab and podiums
 
-**Status:** Planned.
+**Status:** Partial. Issue: #254.
 
-The Results tab (static today) shows the table, and the tournament overview links
-each ended event's podium.
+The Results tab picks one of three states automatically, with no manual tab
+selector:
+
+- **Empty**, until a stage has ended: "No results yet. Results appear once a
+  stage has ended." An active pool stage always lands here, and this is where the
+  admin "End pool stage" action appears.
+- **Qualifying**, once the pool stage has ended but before the DE has ended:
+  reads `GET /events/{id}/pool-stage-results` (§11.3) for a qualifiers/
+  disqualifiers count, a percent-qualified tile, and Qualifiers and Disqualifiers
+  lists of fencer cards; tapping a card opens a popup with that fencer's pool and
+  strip. Qualified means got out of pools — the status is fixed when the tableau
+  is drawn and does not shrink as fencers are knocked out of the DE.
+- **Final rankings**, once the DE has ended, or, for a DE-less event, once the
+  event has ended: reads `GET /events/{id}/results` (§13.1) for a Rankings list of
+  cards (place, name, country · club, rating badge), each linking to the event
+  fencer page.
+
+Podium links on the tournament overview are deferred: no design exists for them
+yet.
 
 ---
 
