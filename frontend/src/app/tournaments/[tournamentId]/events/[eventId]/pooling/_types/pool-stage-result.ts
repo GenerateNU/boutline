@@ -1,6 +1,6 @@
 import type { ListResponse } from "@/types/list-response";
 
-import type { PoolStanding } from "./pool-board";
+import type { PoolStanding } from "@/features/pool/types/pool-board";
 
 export type PoolStageResultStatus = "pending" | "advanced" | "eliminated";
 

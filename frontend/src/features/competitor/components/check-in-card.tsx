@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 
 import { Card } from "@/components/primitives/card";
 import { Checkbox } from "@/components/primitives/checkbox";
+import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
 import { setCheckedIn } from "@/features/competitor/services/setCheckedIn";
@@ -22,6 +23,33 @@ interface CheckInCardProps {
   pageSize: number;
 }
 
+interface CheckInRowProps {
+  competitor: Competitor;
+  checked: boolean;
+  editable: boolean;
+  pending: boolean;
+  onToggle: (competitor: Competitor) => void;
+}
+
+function CheckInRow({ competitor, checked, editable, pending, onToggle }: CheckInRowProps) {
+  const name = `${competitor.firstName} ${competitor.lastName}`;
+  return (
+    <li className="flex items-center justify-between py-3 text-sm">
+      <span className="uppercase">{name}</span>
+      {editable ? (
+        <Checkbox
+          checked={checked}
+          aria-label={`Check in ${name}`}
+          disabled={pending}
+          onCheckedChange={() => onToggle(competitor)}
+        />
+      ) : (
+        <StatusBadge status={checked ? "present" : "absent"} />
+      )}
+    </li>
+  );
+}
+
 export function CheckInCard({
   competitors,
   checkedInTotal,
@@ -34,13 +62,7 @@ export function CheckInCard({
   const [shownCompetitors, setShownCompetitors] = useState(competitors);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const {
-    items: rows,
-    loading,
-    hasMore,
-    error: loadError,
-    endRef,
-  } = useInfiniteList(competitors, total, async (offset) => {
+  const { items: rows, ...end } = useInfiniteList(competitors, total, async (offset) => {
     const { data } = await listCompetitors(source, pageSize, offset);
     return data;
   });
@@ -79,34 +101,21 @@ export function CheckInCard({
         <span className="text-xs text-muted-foreground">{checkedInCount} checked in</span>
       </div>
       <ul className="divide-y divide-border">
-        {rows.map((competitor) => {
-          const checked = isCheckedIn(competitor);
-          const name = `${competitor.firstName} ${competitor.lastName}`;
-          return (
-            <li key={competitor.id} className="flex items-center justify-between py-3 text-sm">
-              <span className="uppercase">{name}</span>
-              {editable ? (
-                <Checkbox
-                  checked={checked}
-                  aria-label={`Check in ${name}`}
-                  disabled={pending}
-                  onCheckedChange={() => toggle(competitor)}
-                />
-              ) : (
-                <StatusBadge status={checked ? "present" : "absent"} />
-              )}
-            </li>
-          );
-        })}
-        {loading ? (
-          <li className="py-3 text-center text-xs text-muted-foreground">Loading…</li>
-        ) : hasMore ? (
-          <li ref={endRef} aria-hidden />
-        ) : null}
+        {rows.map((competitor) => (
+          <CheckInRow
+            key={competitor.id}
+            competitor={competitor}
+            checked={isCheckedIn(competitor)}
+            editable={editable}
+            pending={pending}
+            onToggle={toggle}
+          />
+        ))}
       </ul>
-      {error || loadError ? (
+      <InfiniteListEnd {...end} endLabel={`All ${rows.length} fencers shown`} />
+      {error ? (
         <p role="alert" className="text-sm text-destructive">
-          {error ?? loadError}
+          {error}
         </p>
       ) : null}
     </Card>

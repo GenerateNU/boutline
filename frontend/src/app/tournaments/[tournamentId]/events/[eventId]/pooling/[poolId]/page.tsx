@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
-import { getPool } from "../_services/get-pool";
+import { getPool } from "@/features/pool/services/get-pool";
 
 import { PoolBouts } from "./_components/pool-bouts";
 import { PoolHeader } from "./_components/pool-header";
@@ -20,7 +20,8 @@ export default async function PoolPage({ params }: PoolPageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6 font-manrope">
+    // Fitted on laptops so the pin ends at the right column rather than the screen edge.
+    <div className="flex flex-col gap-6 font-manrope lg:w-fit">
       <PoolHeader
         pool={pool}
         poolingPath={`${eventPath}/pooling`}

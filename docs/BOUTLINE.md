@@ -114,7 +114,8 @@ manage it, and the Next dev server runs on the host.
 - `backend/seeds/seed.sql` is idempotent (fixed UUIDs, `ON CONFLICT DO NOTHING`).
   It holds 5 users (password `password123`), 25 tournaments (3 real, 22 for
   pagination), memberships, 4 events, 32 competitors, pool stages, pools,
-  17 bouts and DE rounds.
+  17 bouts and DE rounds. Spring Regional adds infinite-scroll fixtures: 24
+  referees and a 24-fencer event from 24 clubs, each past one page of 20.
 
 ### 1.4 Continuous integration
 
@@ -227,7 +228,7 @@ is deleted.
 | Method | Path | |
 | --- | --- | --- |
 | POST | `/tournaments/{id}/users` | add `{user_id, role}`; 409 if already a member, naming the role they hold (a person has one role per tournament; an admin can still referee a pool they're assigned to) |
-| GET | `/tournaments/{id}/users?role&q&limit&offset` | list; each member carries first and last name, `occupied` (running a started pool or an active bout here) and `pool_number` (that pool, else their next unfinished one; null if none). `q` is a fuzzy name search |
+| GET | `/tournaments/{id}/users?role&q&email&pool&limit&offset` | list; each member carries first and last name, `occupied` (running a started pool or an active bout here) and `pool_number` (that pool, else their next unfinished one; null if none). `q` is a fuzzy name search; `pool` (a pool id) keeps members refereeing that pool of the tournament, finished or not (400 for a malformed id). Only the tournament's admins get each member's `email` and may filter by part of it (`email`, ignoring case; 403 for anyone else). Emails are PII, and the app keeps email search switched off (§4.6) |
 | PATCH | `/tournaments/{id}/users/{user_id}` | change role |
 | DELETE | `/tournaments/{id}/users/{user_id}` | remove |
 | GET | `/tournaments/{id}/role` | the caller's role, `{"role": "admin" \| "referee" \| null}`; null when they're signed out, aren't on the staff, or the tournament is unknown. A public read: the token is used when sent |
@@ -491,10 +492,14 @@ from the venue floor.
 **Status:** Partial.
 
 - A list of public tournaments with a status (Upcoming / Active / Ended), empty
-  states, and pagination, 20 per page.
+  states, and infinite scroll: 36 at first, then 36 more as the end scrolls into view.
 - **Search:** by name (`?q=`). It works without JavaScript.
 - **Dates:** a strip of days and a calendar pick one day (`?date=`), filtering by
-  `start_time`. With no day picked, the list shows tournaments on every date.
+  `start_time`. A picked day lists only tournaments starting that day, grouped by
+  start time in the viewer's time zone. With no day picked, the list shows
+  tournaments on every date, ungrouped. The caption under the heading names the
+  picked day, or says the list covers all dates, and a picked day shows as a
+  removable Date filter.
 - **Filters:** Status, Club and Country, each removable on its own once applied.
   Club suggests names from `GET /clubs` and sets `?club=`, or takes typed text;
   Country offers only countries that have tournaments, from `GET /countries`, and
@@ -523,7 +528,7 @@ back to `/tournaments`. An unknown ID is a 404.
   own, and loads the next page as its end scrolls into view.
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
-- **Clubs:** a searchable, paginated list of clubs from `GET /tournaments/{id}/teams`;
+- **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
   each opens the Fencers tab filtered to that club. Clubs store no location yet, and
   the clubs API only searches by name, so its other filters are placeholders.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
@@ -556,12 +561,12 @@ tournament. An event not in the tournament is a 404.
 
 **Status:** Partial.
 
-Where login and signup land by default, behind the login gate. A "Create
+Where login and signup land by default, behind the login gate. A "Create a new
 tournament" card links to the creation form (§10.6), then the tournaments the
 caller created or is staff in (`GET /tournaments?mine=true`, which matches
 `created_by` or any `tournament_users` row, admin or referee; the `created_by`
-match keeps tournaments made before creators got an admin row), paginated and
-filterable by status (All / Completed / In Progress / Scheduled, `?status=`). Each
+match keeps tournaments made before creators got an admin row), loaded 20 more at
+a time as the list scrolls, and filterable by status (All / Completed / In Progress / Scheduled, `?status=`). Each
 card shows the created date and the caller's role, from the list's `role` field,
 and opens the tournament's dashboard (§4.6); public `/tournaments` cards still open
 the public page. Organizers see `pending` as "Scheduled"; public screens keep
@@ -582,17 +587,54 @@ Scheduled), date range (as on the Overview in §4.3) and location.
 
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 
-- **Referees:** a searchable, paginated roster of the tournament's referees, from
-  `GET /tournaments/{id}/users?role=referee`. Admins can add a referee, found by
+- **Referees:** a searchable, infinitely scrolling roster of the tournament's referees, from
+  `GET /tournaments/{id}/users?role=referee`. A filter sheet narrows it by referee
+  and pool (a dropdown of every pool, "Pool 1 · Y14 Foil"); applied filters stay in
+  the URL and show as chips. Out of scope: managing PII. Emails are personally
+  identifiable, so the admin-only Email filter and its autofill stay behind
+  `PII_EMAIL_SEARCH_ENABLED` in the Referees page, off until PII handling is
+  decided. The page loads the pools once
+  (one `/pool-sheets?event_id=` request per event) for the filter and for Add
+  Referees, which offers only the upcoming ones. Admins can add a referee, found by
   name or email and optionally placed on one of the tournament's pools, and remove
   one after a confirmation. Each row shows Occupied or Available and the referee's
   pool (§10.3).
 - **Fencers:** the public Fencers tab's list (§4.3), plus Edit Mode for admins.
   Its "Add fencers" button is disabled until a ticket defines that flow.
-- **Events** and **Settings** (Planned): placeholders until a ticket defines what
-  they show.
-- **Event page** (`/admin/tournaments/[id]/events/[eventId]`): nested under Events,
-  with the event's pool stage and, once it ends, the direct elimination.
+- **Events:** the tournament's events in start-time order, each a card with its
+  status and competitor count that opens the event dashboard.
+- **Settings** (Planned): a placeholder until a ticket defines what it shows.
+- **Event dashboard** (`/admin/tournaments/[id]/events/[eventId]`): nested under
+  Events, it replaces the tournament's tabs with its own. The header shows the
+  event's name, status, start time and competitor count. Tabs:
+  - Edit mode on every tab is a toggle. Only tournament admins see the Add and
+    Edit controls; referees see the tabs read-only.
+  - **Pools** (the index page): the event's pools as cards (number, strip,
+    status, fencers), each opening its pool page. Admins always see Add Pools and
+    Edit Mode, and can:
+    - Add a pool, while the tournament is active and the event has no pool stage
+      or it is upcoming (otherwise Add Pools is disabled with the reason): number,
+      strip and 4–10 fencers picked from the event's checked-in fencers not already
+      in another pool. Adding the first pool of an event with no pool stage creates
+      the stage (max 10 fencers per pool).
+    - Edit a pool's number, strip and fencers. Changing the fencers re-seats the
+      pool and regenerates its bouts, and is allowed only before the pool starts.
+      Status is shown, not edited; it changes by starting and ending.
+    - Delete a pool that hasn't started, after a confirmation. This removes its
+      bouts (`DELETE /pools/{id}`); a started pool can't be deleted.
+
+    Below the pools: the pool stage's status and End control and, once it ends, the
+    direct elimination.
+  - **Pool page** (`/admin/tournaments/[id]/events/[eventId]/pools/[poolId]`):
+    nested under Pools, it keeps the event's tabs and has a back button in place
+    of the header. It lists the pool's bouts (bout n of total, fencers, scores,
+    status), searchable by fencer and filterable by status. Each bout opens the
+    referee screen (Start Match or Continue Match) or, once ended, an audit log of
+    its touches from the scoring history. In edit mode admins can change an
+    upcoming bout's two fencers, or delete a bout that isn't active, after a
+    confirmation.
+  - **Fencers**, **Results** and **Settings** (Planned): placeholders until their
+    tickets land.
 
 ---
 
@@ -1073,12 +1115,15 @@ name, club and rating.
 - **Built:** the parser (`frontend/src/lib/competitor-import/`). It maps headers,
   checks ratings and birthdates, finds duplicates by member number, and caps
   uploads at 2 MiB and 5000 rows, with tests.
-- **Sample:** the creation form's dropzone says it takes only `.csv` and opens a
+- **Off the creation form for now (#348):** adding fencers is moving to its own
+  page, so the dropzone below and the fencer cards are built but not shown, and
+  events are created without fencers.
+- **Sample:** the dropzone says it takes only `.csv` and opens a
   sample CSV in a dialog, whose Download Sample CSV button saves it as
   `sample-competitors.csv`. The sample is the valid rows of #80's example upload
   (`example-competitor-import.ts`), and a parser test keeps every row of it valid.
-- **Autofill:** the creation form's dropzone runs the parser and sorts valid rows
-  into event cards (§10.6). Rejected files and parse errors show inline.
+- **Autofill:** the dropzone runs the parser and sorts valid rows into events by
+  their Event column. Rejected files and parse errors show inline.
 - **Planned:** submit commits the fencers with `POST /competitors` and reports
   created and skipped counts (#208).
 
@@ -1106,53 +1151,42 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
 
 ### 10.6 Creation form (`/admin/tournaments/new`)
 
-**Status:** Partial. Issues: #136, #252.
+**Status:** Partial. Issues: #136, #252, #348.
 
-- **Built (UI only):** one page holds the tournament fields (§10.1), a CSV
-  dropzone (§10.4), and one card per event, titled by its event name ("Event 2"
-  until it has one), with the attributes in §8.5. Cards can be added and removed,
-  keeping at least one.
-- **Import:** the CSV's valid rows are sorted into cards by their Event column. A
-  card with a matching name (ignoring case) gets those fencers in place of its own,
-  so a second upload doesn't double them. Other events fill a blank card that has no
-  fencers yet, then get new cards. A toast says how many events and fencers were
-  autofilled and how many rows were skipped; a file that can't be read gets an
-  inline error instead, so it doesn't vanish before it's fixed.
-- **Saving:** the tournament details card has its own Save, and Save event stays
-  disabled until the tournament exists on the server. Either Save checks only its
-  own card (an event also checks its fencers) and marks empty fields. It then
-  sends the card to the API and collapses it to a summary
-  until Edit reopens it. The first Save tournament is `POST /tournaments`, later
-  ones `PATCH`. Save event does `POST`/`PATCH /events`, then deletes fencers
-  removed from the card, `PATCH`es fencers edited since their last save, and
-  `POST`s new ones. Each server id is written to the draft as soon as it arrives,
-  so a retry after a failure sends only what failed. A card can't be edited while
-  it saves. Removing a saved card deletes the
-  event first and drops the card only if that succeeds. An upload that replaces a
-  saved card's fencers deletes the old competitors on the next save and reopens
-  the card for review. A fencer's errors show on its card as "First Last: message".
-  The form sends the location as `city`, the date and time as the admin's local
+- **Tournament page:** the tournament fields (§10.1), then a collapsible Create
+  Events section listing one card per event by name ("Event 2" until it has one),
+  then Clear All and Continue. Add Events adds a blank event to the draft and opens
+  it on the event page. Edit Mode (disabled until there's an event) turns on edit
+  mode, where each card gets a checkbox and a pencil that reopens its event, until
+  Exit Edit Mode or until every event is removed. Checking events shows a selection
+  bar ("2 selected", Clear) whose Remove asks to confirm, naming the events, before
+  removing them. An event added but left with nothing filled in (Add Events, then
+  Back) is dropped when the page shows again.
+  Removing an event an earlier Continue already sent deletes it on the server first,
+  and keeps it with an error under its card if that fails.
+- **Event page (`/admin/tournaments/new/event?id=`):** the attributes in §8.5 for
+  one draft event, with Weapon and Gender Mix as chip rows. Edits go straight into
+  the draft. Continue checks the event and goes back; Clear All empties its fields.
+  An id that isn't in the draft says so and links back.
+- **Continue:** checks the tournament fields (marking empty ones), that there is
+  at least one event, and that every unsent event is complete, naming any that
+  aren't. It then sends the tournament (`POST /tournaments`, or `PATCH` once it
+  exists) and every unsent event in parallel (`POST`/`PATCH /events`). When all
+  succeed it clears the draft and opens the tournament dashboard (§4.6). Otherwise
+  it stays, names what failed with each event's error under its card, and keeps
+  the draft; each server id is written to the draft as soon as it arrives, so the
+  next Continue sends only what failed. Editing a sent tournament or event marks it
+  to be sent again. The form is disabled while anything saves.
+- The form sends the location as `city`, the date and time as the admin's local
   time converted to an instant, and a blank rating as `U`.
-- **Fencers:** each is a card inside its event, showing name, club, rating and
-  member number, plus what it is still missing. First and last name, gender, birth
-  date and division are required, as `POST /competitors` requires them. Imported
-  genders are mapped to F, M or O; anything else is left blank to be filled in. While the
-  event is being edited, fencers can be edited, removed, or added by hand.
-- **Collapsing:** event cards and fencer lists collapse, and a card's header shows
-  its title and fencer count either way. Collapsed fields escape the browser's
-  required check, so submit reopens any unsaved card that is missing fields or has
-  incomplete fencers, and names it.
-- **Draft:** the whole form, events and fencers included, is kept in
-  sessionStorage, so a reload doesn't lose it. Its key starts with `account:`.
-  Fencers' details mustn't reach the next account in the tab, so logging out
-  clears `account:` keys, and so does signing in as a different account than the
-  one that owned them (an expired session skips logout). The same account signing
-  back in keeps its draft.
-- **Submit:** Create tournament runs the same checks, saves the tournament if it
-  isn't saved, then every unsaved event in parallel. When all succeed it clears
-  the draft and opens the tournament dashboard (§4.6). Otherwise it stays, names
-  the cards that failed, and keeps the draft; the button is disabled while anything
-  saves.
+- **Draft:** the whole form, events included, is kept in sessionStorage, so a
+  reload or the trip to the event page doesn't lose it. Its key starts with
+  `account:`, so logging out clears it, and so does signing in as a different
+  account than the one that owned it (an expired session skips logout). The same
+  account signing back in keeps its draft. Clear All on the tournament page empties
+  it.
+- **Fencers:** not on this form for now (§10.4). The draft still holds each
+  event's fencers, and saving an event still sends any it has.
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds
   on the server but fails on the network can be duplicated by the retry.
 - **Planned:** adding staff and showing the competitor and staff counts on the
@@ -1358,9 +1392,10 @@ API, and the pool results read the stage results (§11.3).
 
 - **Pool list:** the event's pools from `GET /pool-sheets?event_id=…`, each showing
   either its V/D grid or its standings (place, fencer, V, V/M, TS, TR, Ind), with a
-  link to the pool page. Pools can be searched by fencer or club name, filtered by
-  fencer, club, status and pool number, and sorted by pool number, start time or
-  strip. A pool can be pinned (§6.3), and pinned pools always lead the list.
+  link to the pool page. Pools can be searched by fencer or club name (focusing the
+  empty search lists the first five of each, so it shows what can be searched),
+  filtered by fencer, club, status and pool number, and sorted by pool number,
+  start time or strip. A pool can be pinned (§6.3), and pinned pools always lead the list.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in
   the stage ranking with their place, club, status, V, V/M and TS. It can be
   searched by fencer or club name and filtered by status and pool number.

@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { readStringParam } from "@/lib/search-params";
 
 import { PoolListSection } from "./_components/pool-list-section";
-import { PoolListSkeleton } from "./_components/pool-list-skeleton";
 import { PoolStageResultsSection } from "./_components/pool-stage-results-section";
 import { PoolStageResultsSkeleton } from "./_components/pool-stage-results-skeleton";
 import { PoolingViewTabs } from "./_components/pooling-view-tabs";
+import { PoolsSkeleton } from "./_components/pools-skeleton";
 import { poolingView } from "./_services/pooling-view";
 
 interface PoolingTabProps
@@ -25,7 +25,7 @@ export default async function PoolingTab({ params, searchParams }: PoolingTabPro
           <PoolStageResultsSection eventId={eventId} />
         </Suspense>
       ) : (
-        <Suspense key={view} fallback={<PoolListSkeleton />}>
+        <Suspense key={view} fallback={<PoolsSkeleton />}>
           <PoolListSection tournamentId={tournamentId} eventId={eventId} />
         </Suspense>
       )}

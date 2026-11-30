@@ -1,6 +1,6 @@
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
 import type { TournamentStatus } from "@/features/tournament/types/tournament";
-import { readOffsetParam, type SearchParams, readStringParam } from "@/lib/search-params";
+import { type SearchParams, readStringParam } from "@/lib/search-params";
 
 const STATUSES: TournamentStatus[] = ["pending", "active", "ended"];
 const MAX_CLUB_LENGTH = 120;
@@ -14,7 +14,6 @@ export function parseTournamentFilters(query: SearchParams) {
   const country = readStringParam(query, "country");
 
   return {
-    offset: readOffsetParam(query),
     status: STATUSES.find((status) => status === query.status),
     // No day selected, or an invalid one, lists every date.
     date: day ? formatDateParam(day) : undefined,

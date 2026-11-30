@@ -1,31 +1,43 @@
-import { SearchBar } from "@/components/primitives/search-bar";
+"use client";
+
+import { useParams } from "next/navigation";
+
 import { Skeleton } from "@/components/primitives/skeleton";
+import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
-const ROW_COUNT = 8;
+import { NO_POOL_STAGE_RESULT_FILTERS } from "../_services/filter-pool-stage-results";
+import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
+import { PoolStageResultsControls } from "./pool-stage-results-controls";
+
+const ROWS = Array.from({ length: 8 }, (_, index) => index);
+
+// The search and filters work before the results arrive, and carry over once they do.
 export function PoolStageResultsSkeleton() {
+  const { eventId } = useParams<{ eventId: string }>();
+  const keys = poolStageResultDraftKeys(eventId);
+  const [search, setSearch] = useLoadingDraft(keys.search, "");
+  const [filters, setFilters] = useLoadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS);
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-[calc(var(--container-mobile)-2rem)] flex-col gap-4">
       <span role="status" className="sr-only">
         Loading pool results
       </span>
-      <div className="flex gap-2">
-        <SearchBar
-          type="search"
-          aria-label="Search pool results"
-          placeholder="Search pool results"
-          disabled
-          className="flex-1"
-        />
-        <Skeleton className="size-11.5 rounded-[12px]" />
-      </div>
+      <PoolStageResultsControls
+        results={[]}
+        search={search}
+        onSearchChange={setSearch}
+        filters={filters}
+        onFiltersChange={setFilters}
+      />
       <div aria-hidden className="overflow-hidden rounded-[12px] border border-outline bg-card">
         <div className="flex gap-4 bg-blue-lightest px-3 py-2">
           <Skeleton className="h-4 w-20" />
           <Skeleton className="h-4 w-20" />
         </div>
         <ul className="divide-y divide-outline border-t border-outline">
-          {Array.from({ length: ROW_COUNT }, (_, index) => (
+          {ROWS.map((index) => (
             <li key={index} className="flex items-center gap-3 px-2 py-3">
               <Skeleton className="h-4 w-4 shrink-0" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">

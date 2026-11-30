@@ -1,7 +1,5 @@
 "use client";
 
-import PushPin from "@mui/icons-material/PushPin";
-import PushPinOutlined from "@mui/icons-material/PushPinOutlined";
 import { cn } from "cn";
 
 import { PinButton } from "@/components/primitives/pin-button";
@@ -9,7 +7,7 @@ import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
 
 import { poolTitle } from "../_services/pool-title";
-import type { PoolBoard } from "../_types/pool-board";
+import type { PoolBoard } from "@/features/pool/types/pool-board";
 
 interface PoolPinButtonProps {
   pool: PoolBoard;
@@ -21,7 +19,6 @@ export function PoolPinButton({ pool, event, className }: PoolPinButtonProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const item = { ...event, id: pool.id };
   const pinned = isPinned("pool", item);
-  const PinIcon = pinned ? PushPin : PushPinOutlined;
 
   return (
     <PinButton
@@ -31,8 +28,6 @@ export function PoolPinButton({ pool, event, className }: PoolPinButtonProps) {
       aria-label={`${pinned ? "Unpin" : "Pin"} ${poolTitle(pool)}`}
       onClick={() => togglePin("pool", item)}
       className={cn("[&_svg]:size-5", className)}
-    >
-      <PinIcon aria-hidden />
-    </PinButton>
+    />
   );
 }

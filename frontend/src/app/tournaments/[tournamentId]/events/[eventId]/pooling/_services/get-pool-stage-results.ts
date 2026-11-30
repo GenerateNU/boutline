@@ -1,7 +1,7 @@
 import { serverRequest } from "@/services/server-request";
 import type { PoolStageResult, PoolStageResultList } from "../_types/pool-stage-result";
 
-import { getAllPages, PAGE_LIMIT } from "./get-all-pages";
+import { getAllPages, PAGE_LIMIT } from "@/services/get-all-pages";
 
 export function getPoolStageResults(eventId: string): Promise<PoolStageResult[]> {
   return getAllPages((offset) =>

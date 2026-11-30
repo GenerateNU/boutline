@@ -3,7 +3,7 @@ import { StatusTabs } from "@/features/tournament/components/status-tabs";
 import { TournamentCardSkeleton } from "@/features/tournament/components/tournament-card-skeleton";
 import { TournamentStatus } from "@/features/tournament/types/tournament";
 
-const CARD_COUNT = 5;
+const CARDS = Array.from({ length: 5 }, (_, index) => index);
 
 interface AdminTournamentBrowserSkeletonProps {
   status?: TournamentStatus;
@@ -25,7 +25,7 @@ function AdminTournamentBrowserSkeleton({ status }: AdminTournamentBrowserSkelet
       </div>
 
       <ul aria-hidden className="flex flex-col gap-5">
-        {Array.from({ length: CARD_COUNT }, (_, index) => (
+        {CARDS.map((index) => (
           <li key={index}>
             <TournamentCardSkeleton />
           </li>

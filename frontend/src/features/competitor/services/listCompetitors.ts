@@ -1,4 +1,5 @@
 import { apiRequest } from "@/services/api-request";
+import { toSearchParams } from "@/services/query-params";
 import type { CompetitorListResult } from "@/types/competitor";
 
 export interface CompetitorQuery {
@@ -18,11 +19,17 @@ export function listCompetitors(
   limit: number,
   offset: number,
 ): Promise<CompetitorListResult> {
-  const params = new URLSearchParams({ tournament_id: tournamentId, limit: `${limit}`, offset: `${offset}` });
-  for (const [key, value] of Object.entries({ eventId, q: query, team, rating, gender, weapon, ageCategory })) {
-    if (value) {
-      params.set(key, value);
-    }
-  }
+  const params = toSearchParams({
+    tournament_id: tournamentId,
+    limit,
+    offset,
+    eventId,
+    q: query,
+    team,
+    rating,
+    gender,
+    weapon,
+    ageCategory,
+  });
   return apiRequest<CompetitorListResult>(`/competitors?${params}`);
 }

@@ -2,32 +2,35 @@
 
 import { useState } from "react";
 
-import { SearchBar } from "@/components/primitives/search-bar";
+import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 
 import { filterPoolStageResults, NO_POOL_STAGE_RESULT_FILTERS } from "../_services/filter-pool-stage-results";
 import type { PoolStageResult } from "../_types/pool-stage-result";
+import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
-import { PoolStageResultsFilterSheet } from "./pool-stage-results-filter-sheet";
+import { PoolStageResultsControls } from "./pool-stage-results-controls";
 import { PoolStageResultsTable } from "./pool-stage-results-table";
 
-export function PoolStageResults({ results }: { results: PoolStageResult[] }) {
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState(NO_POOL_STAGE_RESULT_FILTERS);
+interface PoolStageResultsProps {
+  results: PoolStageResult[];
+  eventId: string;
+}
+
+export function PoolStageResults({ results, eventId }: PoolStageResultsProps) {
+  const keys = poolStageResultDraftKeys(eventId);
+  const [search, setSearch] = useState(() => loadingDraft(keys.search, ""));
+  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS));
   const matches = filterPoolStageResults(results, search, filters);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex gap-2">
-        <SearchBar
-          type="search"
-          aria-label="Search pool results"
-          placeholder="Search pool results"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="flex-1"
-        />
-        <PoolStageResultsFilterSheet results={results} filters={filters} onApply={setFilters} />
-      </div>
+    <div className="flex max-w-[calc(var(--container-mobile)-2rem)] flex-col gap-4">
+      <PoolStageResultsControls
+        results={results}
+        search={search}
+        onSearchChange={setSearch}
+        filters={filters}
+        onFiltersChange={setFilters}
+      />
       {matches.length > 0 ? (
         <PoolStageResultsTable results={matches} />
       ) : (

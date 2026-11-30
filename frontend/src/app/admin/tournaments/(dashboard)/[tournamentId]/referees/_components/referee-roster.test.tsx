@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import type { RefereeResponse } from "@/features/referee/types/referee";
+import { installFakeIntersectionObserver, reachListEnd } from "@/lib/hooks/fixtures/fake-intersection-observer";
 import { apiRequest } from "@/services/api-request";
 
 import { RefereeRoster } from "./referee-roster";
@@ -38,10 +39,19 @@ const REFEREES: RefereeResponse[] = [
   },
 ];
 
-function renderRoster(referees: RefereeResponse[], canManage = true) {
+function renderRoster(referees: RefereeResponse[], canManage = true, total = referees.length) {
   render(
     <Toaster>
-      <RefereeRoster tournamentId="t-1" referees={referees} events={[]} canManage={canManage} />
+      <RefereeRoster
+        tournamentId="t-1"
+        referees={referees}
+        total={total}
+        pageSize={1}
+        filters={{ query: "an", pool: "p-1" }}
+        pools={[]}
+        canManage={canManage}
+        emptyMessage="No referees yet."
+      />
     </Toaster>,
   );
 }
@@ -57,6 +67,8 @@ async function confirmRemove() {
 }
 
 describe("RefereeRoster", () => {
+  beforeAll(installFakeIntersectionObserver);
+
   beforeEach(() => {
     refresh.mockClear();
     apiRequestMock.mockReset();
@@ -114,5 +126,16 @@ describe("RefereeRoster", () => {
     expect(apiRequestMock).toHaveBeenCalledWith("/tournaments/t-1/users/u-1", { method: "DELETE" });
     expect(screen.getByText(toast)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("loads the next page with the same filters as the end scrolls into view", async () => {
+    apiRequestMock.mockResolvedValue({ data: [REFEREES[1]], total: 2, limit: 1, offset: 1 });
+    renderRoster([REFEREES[0]], true, 2);
+
+    await reachListEnd();
+
+    expect(apiRequestMock).toHaveBeenCalledWith("/tournaments/t-1/users?role=referee&limit=1&offset=1&q=an&pool=p-1");
+    expect(screen.getByText("Ana Diaz")).toBeInTheDocument();
+    expect(screen.getByText("Yan Wang")).toBeInTheDocument();
   });
 });

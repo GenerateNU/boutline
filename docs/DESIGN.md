@@ -24,6 +24,27 @@ still look like the earlier outlined set. Components use tokens, never raw color
   still scroll. Scrollable areas inside a page keep their scrollbars.
 - A row of controls too wide for the screen scrolls sideways with its scrollbar
   hidden, and fades out at the edge with more past it as the scroll hint.
+- An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
+  and Tableau leave it for a `px-10` margin, left-aligned with the search row at
+  phone length. Pools lays its cards in a three-column grid and the pool page in two
+  24rem columns. Tableau shows as many bracket rounds as fit, `w-32` round buttons,
+  and its list view as a grid of 22rem cards.
+- The tableau fills the screen under the tabs over its `Background` pattern at
+  every width, so the back link and event title float over it. The round buttons,
+  the bracket and its skeleton run off the screen edge past the page margin, and
+  the bracket still snaps its columns to the margin (`scroll-px`). Picking a round
+  scrolls the page only when that round's first bout is out of view, then
+  highlights its column once; a search that jumps to a round highlights it too.
+- A list split by start time (a day's tournaments, a day's events) uses `TimeGroup`:
+  a `title` time heading over its cards, one column on phones and, from `lg`, a
+  grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is
+  the same grid without a heading. `/tournaments` leaves the mobile column from `lg`
+  for a `px-10` margin, keeping its search row at phone length, with the calendar
+  moved up from the heading to sit beside the filter button as a framed toggle, and
+  its date strip shows a week of days rather than five (`WeekStrip wide`).
+- A tab's search row sticks 16px below the top of the screen (`top-4`, the page
+  gutter) with no background as the page scrolls, with the tableau's round buttons
+  under it.
 
 ## Navigation
 
@@ -38,6 +59,10 @@ still look like the earlier outlined set. Components use tokens, never raw color
   level's header. Each draws one back button, labelled with where it goes, in its
   place. `TabPageOnly` hides the level's header by URL depth, so a loading screen
   above the layout agrees.
+- **A nested level with its own tabs** (the admin event dashboard) replaces its
+  parent's tab row rather than stacking under it. Its tabs are a light in-page row
+  under its header: `text-sm` labels on a `border-outline` hairline, with the active
+  tab `font-semibold text-obsidian` over a 2px `accent-green` underline.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
@@ -108,6 +133,18 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - Transitions and keyframes ease in-out.
 - Every animation is off under reduced motion (`motion-safe:` or a
   `prefers-reduced-motion` override), and the screen still makes sense without it.
+  A fade that shows a state change, such as an icon swap, stays and loses only its
+  movement or resize.
+- A control that changes its icon (pin, clear search, list or bracket, edit or done)
+  swaps it through `IconSwap`: the old icon fades, blurs and shrinks out in 100ms
+  while the new one fades, sharpens and grows in over 150ms, in the same spot. A
+  glyph whose weight sits off its box's centre is nudged a pixel to look centred.
+- Content a control jumps to is highlighted once (`animate-highlight`): a
+  `blue-light/60` backdrop fades in, holds until the scroll has landed and fades out
+  over 1.5s. It is a fade, so it stays under reduced motion.
+- A list that reorders in place, like a pinned-first list when an item is pinned,
+  slides its moved items to their new spots over 250ms (`useReorderAnimation`)
+  instead of jumping. Filtering, paging and resizing don't slide.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
   loaded.
@@ -120,16 +157,17 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   tag: `rounded-md border-blue-light bg-blue-lightest text-blue` with a close X when
   it is removable), chip group, text, label, button, segmented button, search bar,
   dropdown, text field, select, date field, time field, checkbox, radio, toggle,
-  slider, calendar, dropzone and upload dialog, modal, filter sheet, pagination,
-  toast, tooltip, progress indicators, a loading spinner, and a shimmering skeleton
-  block.
+  slider, calendar, dropzone and upload dialog, modal, filter sheet, toast, tooltip,
+  progress indicators, a loading spinner, an infinite list end, and a shimmering
+  skeleton block.
 - **Form fields** (text field, select, date field, time field) share one hi-fi
   frame: a `text-xs` label above a `rounded-md border-outline` box that turns
   `border-blue` with a `ring-blue-lighter` halo on focus or open, a 2px
   `border-red-dark` when `aria-invalid` or `:user-invalid` (a required field left
   empty once edited or submitted), and `bg-disabled` when disabled. A required
   field's label ends in a `text-red-dark` asterisk, hidden from screen readers since
-  `required` is already announced.
+  `required` is already announced. A required `ChipGroup` takes the same
+  `aria-invalid`, which gives each of its chips that 2px `border-red-dark`.
   - Select is Radix Select, its menu capped at `max-h-80` and scrolling past that.
   - The date field opens the calendar in a Radix Popover on the picked day (or
     today) and shows `MMM d, yyyy`.
@@ -141,7 +179,10 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - **Modal:** a `rounded-3xl p-5` card with an `text-xl` title and close (X) header,
   a muted description, and a two-column `ModalFooter` (outline Cancel plus a filled
   or `destructive` action).
-- **Filter sheet:** a `rounded-t-3xl` bottom sheet. Its search sections are a label
+- **Sheet:** the `rounded-t-3xl` bottom-anchored container with a `text-xl` title and
+  close (X) header. From `lg` it opens as a centred `rounded-3xl` modal instead,
+  popping in like `Modal`. The filter sheet and the create forms build on it.
+- **Filter sheet:** a `Sheet`, so a bottom sheet on phones and a modal from `lg`. Its search sections are a label
   above a `FilterSearchField`, whose suggestions show in a `Dropdown` of
   `DropdownOption` rows while typing, floating over the sections below rather than
   pushing them down. Picked values show as removable `Chip` tags at the top until
@@ -150,6 +191,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `triggerActive` gives the trigger its pressed look while filters are applied.
 - **Applied filters** show as `Name: Value` removable `Chip` tags (e.g. "Status: In
   Progress") under the page's search bar.
+- **Selection bar:** while edit mode has rows checked, a navy `rounded-xl` bar floats
+  at the bottom of the screen with "N selected", a Clear, and the selection's actions
+  as equal-width outline buttons (`SelectionBar`, in the creation form for now).
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second
@@ -162,10 +206,19 @@ the response shimmers as `Skeleton` blocks; fixed headings, labels, tabs, static
 cards and controls that need no fetched data render for real, so nothing but the
 data changes when it lands. Controls that would act on unloaded data are disabled.
 
+- A page's search and filter controls are the exception: its loading screen renders
+  them live, never as a shimmer or disabled. URL-driven ones carry over through the
+  URL. Client-side ones (the pools, tableau and admin pool pages) keep their state in
+  `useLoadingDraft`, so the loaded page starts from what was typed or applied.
+  Suggestions and filter options that come from the data fill in when it lands.
 - Each fetching route segment has its own `loading.tsx`, under its tab bar. A layout
   that fetches gets its boundary one level up, which draws its tabs too (the
   dashboard's `(dashboard)` group, the tournament's `(tournament)` group, the event
   shell in `events/loading.tsx`).
+- The event shell lays out in the tab's own `EventTabBody` column and draws the Pools
+  skeleton on Pools, so nothing jumps when the layout resolves. Its back link is
+  always real. The tournament and event names it already saw on the way in
+  (remembered on navigation, in memory) render for real and shimmer on a fresh load.
 - Route groups and in-page `Suspense` keep a fallback off pages it doesn't fit:
   `/tournaments` and `/admin/tournaments` use `Suspense`, and an event's fencer list
   sits in `fencers/(list)`. Client fetches render their skeleton in place.
@@ -177,6 +230,16 @@ data changes when it lands. Controls that would act on unloaded data are disable
   stays flat when reduced motion is on.
 - The `Loading` spinner is left for inline waits, such as `FilterSearchField`
   suggestions.
+- Lists never page with buttons. The server renders the first page and
+  `useInfiniteList` appends the next as the list's end nears the viewport, with
+  `InfiniteListEnd` after the list. While more are left it is a spinner, which is
+  also the marker that triggers the next page, so it shows and spins before the
+  page hydrates. Its arc turns with `animate-spin-ease` (each turn eases in-out)
+  and fades in over 150ms via `starting:`; under reduced motion the arc stays
+  still. A failed page shows its error with a Try again button that asks for the
+  same rows again. A list that scrolled past its first page ends in a caption
+  ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
+  starts the list over from its first page.
 
 ## Open questions
 

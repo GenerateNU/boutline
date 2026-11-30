@@ -6,6 +6,11 @@ import type { TableauRound } from "../../_types/tableau";
 import { BracketRound } from "./bracket-round";
 import { latestMatchingRoundId } from "./latest-matching-round";
 
+interface RoundHighlight {
+  roundId: string;
+  count: number;
+}
+
 // How long scrolling pauses before settling and snapping to the nearest round.
 const SCROLL_SETTLE_MS = 100;
 
@@ -13,6 +18,7 @@ interface TableauBracketProps {
   rounds: TableauRound[];
   focusedRoundId: string;
   onFocusedRoundChange: (roundId: string) => void;
+  highlight?: RoundHighlight;
   query: string;
   boutBasePath: string;
 }
@@ -23,6 +29,7 @@ function TableauBracket({
   rounds,
   focusedRoundId,
   onFocusedRoundChange,
+  highlight,
   query,
   boutBasePath,
 }: TableauBracketProps) {
@@ -39,40 +46,45 @@ function TableauBracket({
   // True when the selected round changed because the user swiped there, so the
   // effect below shouldn't scroll again (it would jump back to the top).
   const focusFromSwipe = useRef(false);
+  // The query the search effect last scrolled for. A round change arriving with a new
+  // query came from the search, whose scroll to the match is the only one to run.
+  const scrolledQuery = useRef(query);
   const firstRoundId = rounds[0]?.id;
 
-  // Scrolls so the column sits at the left edge and the bout sits just below the
-  // round buttons floating above the scroller (hence the pt-16 clearance).
+  // Scrolls the bracket so the column sits at the left gutter, and the page so the
+  // bout sits just below the search row and round buttons stuck to the top of the screen.
   function scrollToBout(column: HTMLElement, bout: HTMLElement) {
     const scroller = scrollerRef.current;
     if (!scroller) {
       return;
     }
-    const clearance = 64;
-    const scrollerRect = scroller.getBoundingClientRect();
+    // The 16px margin above the sticky block, its 46px search row, 16px gap and 40px
+    // round buttons, then 24px of room.
+    const clearance = 142;
+    const gutter = parseFloat(getComputedStyle(scroller).scrollPaddingLeft) || 0;
     const left =
       scroller.scrollLeft +
       column.getBoundingClientRect().left -
-      scrollerRect.left;
-    const top =
-      scroller.scrollTop +
-      bout.getBoundingClientRect().top -
-      scrollerRect.top -
-      clearance;
+      scroller.getBoundingClientRect().left -
+      gutter;
     // The last rounds can't reach the left edge (nothing left to scroll), so clamp.
     const maxLeft = scroller.scrollWidth - scroller.clientWidth;
-    const maxTop = scroller.scrollHeight - scroller.clientHeight;
     const targetLeft = Math.min(Math.max(left, 0), maxLeft);
-    const targetTop = Math.min(Math.max(top, 0), maxTop);
     // No movement means no scroll event, which would leave the pick flag stuck.
-    if (
-      Math.abs(targetLeft - scroller.scrollLeft) < 1 &&
-      Math.abs(targetTop - scroller.scrollTop) < 1
-    ) {
-      return;
+    if (Math.abs(targetLeft - scroller.scrollLeft) >= 1) {
+      scrollingToButtonPick.current = true;
+      scroller.scrollTo({ left: targetLeft, behavior: "smooth" });
     }
-    scrollingToButtonPick.current = true;
-    scroller.scrollTo({ left: targetLeft, top: targetTop, behavior: "smooth" });
+    // Only move the page when the bout is hidden, so a pick doesn't scroll the search away.
+    const boutRect = bout.getBoundingClientRect();
+    const boutHidden =
+      boutRect.top < clearance || boutRect.bottom > window.innerHeight;
+    if (boutHidden) {
+      window.scrollTo({
+        top: window.scrollY + boutRect.top - clearance,
+        behavior: "smooth",
+      });
+    }
   }
 
   // Round picked in the button group (or by a swipe): scroll to its column by the left edge.
@@ -88,17 +100,23 @@ function TableauBracket({
       focusFromSwipe.current = false;
       return;
     }
+    if (query !== scrolledQuery.current) {
+      return;
+    }
     const column = columnRefs.current[focusedRoundId];
     // The round's first (top) bout: a link, or a TBA placeholder.
     const firstBout = column?.querySelector<HTMLElement>("a, [role='group']");
     if (column && firstBout) {
       scrollToBout(column, firstBout);
     }
+    // Only a round change scrolls here; a query change alone is the search effect's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedRoundId, firstRoundId]);
 
   // On a new search, scroll to the first match in the latest round it appears in.
-  // Declared after the effect above so its scroll wins when both fire.
+  // Declared after the effect above, which steps aside when the round came with the search.
   useEffect(() => {
+    scrolledQuery.current = query;
     const roundId = latestMatchingRoundId(rounds, query);
     const column = roundId ? columnRefs.current[roundId] : null;
     const match = column?.querySelector<HTMLElement>("[data-matched]");
@@ -162,32 +180,40 @@ function TableauBracket({
   }
 
   return (
-    <div className="h-full">
-      {/* Scrolls both ways. Top padding keeps the first cards clear of the round
-          buttons, which float over it; snap-x lines columns up on swipe. */}
-      <div
-        ref={scrollerRef}
-        onScroll={handleScroll}
-        className="h-full snap-x snap-mandatory overflow-auto pt-16 pb-6"
-      >
-        <div className="flex w-max gap-11.5">
-          {rounds.map((round, roundIndex) => (
-            <BracketRound
-              key={round.id}
-              ref={(element) => {
-                columnRefs.current[round.id] = element;
-              }}
-              round={round}
-              isFirst={roundIndex === 0}
-              isLast={roundIndex === rounds.length - 1}
-              query={query}
-              boutBasePath={boutBasePath}
-            />
-          ))}
-        </div>
+    // Scrolls sideways only; the page scrolls it vertically. The negative margin runs it to
+    // the screen edges, and scroll-px snaps columns to the page gutter rather than the edge.
+    <div
+      ref={scrollerRef}
+      onScroll={handleScroll}
+      className="-mx-4 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pt-6 pb-6 lg:-mx-10 lg:scroll-px-10 lg:px-10"
+    >
+      <div className="flex w-max gap-11.5">
+        {rounds.map((round, roundIndex) => (
+          <BracketRound
+            key={round.id}
+            ref={(element) => {
+              columnRefs.current[round.id] = element;
+            }}
+            round={round}
+            isFirst={roundIndex === 0}
+            isLast={roundIndex === rounds.length - 1}
+            highlightKey={
+              highlight?.roundId === round.id ? highlight.count : undefined
+            }
+            query={query}
+            boutBasePath={boutBasePath}
+          />
+        ))}
+        {/* Room past the final so it can scroll to the middle of the screen: half the screen
+            beside the column, less the gap before this and the scroller's right padding. */}
+        <div
+          aria-hidden
+          className="w-[max(0px,calc((100vw_-_--spacing(63.5))/2_-_--spacing(15.5)))] shrink-0 lg:w-[max(0px,calc((100vw_-_--spacing(63.5))/2_-_--spacing(21.5)))]"
+        />
       </div>
     </div>
   );
 }
 
 export { TableauBracket };
+export type { RoundHighlight };

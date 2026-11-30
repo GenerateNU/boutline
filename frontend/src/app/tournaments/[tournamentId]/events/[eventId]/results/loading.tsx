@@ -2,6 +2,8 @@ import { Section } from "@/components/primitives/section";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitives/tabs";
 
+const RESULT_ROWS = Array.from({ length: 8 }, (_, index) => index);
+
 export default function ResultsTabLoading() {
   return (
     <div className="flex flex-col gap-4">
@@ -19,7 +21,7 @@ export default function ResultsTabLoading() {
           </TabsList>
           <TabsContent value="post-pool" className="pt-2">
             <ul aria-hidden className="flex flex-col gap-3">
-              {Array.from({ length: 8 }, (_, index) => (
+              {RESULT_ROWS.map((index) => (
                 <li
                   key={index}
                   className="flex items-center gap-3 rounded-md border border-foreground px-3 py-2"

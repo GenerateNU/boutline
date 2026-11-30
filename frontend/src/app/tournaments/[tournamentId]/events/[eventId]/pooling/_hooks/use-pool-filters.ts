@@ -1,14 +1,17 @@
 import { useState } from "react";
 
+import { loadingDraft } from "@/lib/hooks/use-loading-draft";
+
+import { poolDraftKeys } from "../pool-draft-helpers";
 import { applyPoolFilters, defaultPoolFilters } from "../_services/apply-pool-filters";
 import { filterPools } from "../_services/filter-pools";
 import { poolFilterOptions } from "../_services/pool-filter-options";
-import type { PoolBoard } from "../_types/pool-board";
-import type { PoolFilters } from "../_types/pool-filters";
+import type { PoolBoard } from "@/features/pool/types/pool-board";
 
-export function usePoolFilters(pools: PoolBoard[]) {
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<PoolFilters>(defaultPoolFilters);
+export function usePoolFilters(pools: PoolBoard[], eventId: string) {
+  const keys = poolDraftKeys(eventId);
+  const [search, setSearch] = useState(() => loadingDraft(keys.search, ""));
+  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, defaultPoolFilters));
 
   const matches = applyPoolFilters(filterPools(pools, search), filters);
 

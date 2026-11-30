@@ -28,7 +28,7 @@ function rowTexts() {
 
 describe("PoolStageResults", () => {
   it("lists each fencer's place, status and stats in ranking order", () => {
-    render(<PoolStageResults results={RESULTS} />);
+    render(<PoolStageResults results={RESULTS} eventId="e1" />);
 
     expect(screen.getByRole("rowheader", { name: "Maya Chen Boston Fencing Club" })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Ethan Kowalski" })).toBeInTheDocument();
@@ -39,14 +39,14 @@ describe("PoolStageResults", () => {
   });
 
   it("shows only the statuses present in the legend", () => {
-    render(<PoolStageResults results={[buildPoolStageResult({ status: "pending" })]} />);
+    render(<PoolStageResults results={[buildPoolStageResult({ status: "pending" })]} eventId="e1" />);
 
     const legend = screen.getByRole("list", { name: "Status legend" });
     expect(within(legend).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Pending"]);
   });
 
   it("narrows the table to fencers matching the search", () => {
-    render(<PoolStageResults results={RESULTS} />);
+    render(<PoolStageResults results={RESULTS} eventId="e1" />);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search pool results" }), {
       target: { value: "kowal" },
@@ -59,7 +59,7 @@ describe("PoolStageResults", () => {
     { name: "no results yet", results: [], search: "", want: "No pool results yet." },
     { name: "a search with no match", results: RESULTS, search: "zzz", want: "No fencers match your search or filters." },
   ])("says so when there are $name", ({ results, search, want }) => {
-    render(<PoolStageResults results={results} />);
+    render(<PoolStageResults results={results} eventId="e1" />);
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search pool results" }), {
       target: { value: search },
