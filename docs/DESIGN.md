@@ -114,7 +114,7 @@ Tokens live in `src/app/globals.css`.
 | `charcoal` (#1e1e1e) | the `Text` `heading` variant |
 | `green` (#32944b) | the V tile on the pool bout card |
 | `amber` (#f5a623) | the Eliminated dot on pool results, beside `accent-green` for Advanced |
-| `yellow` (#f5c400) and `red` (#d90036) | only fencing cards: the referee screen's card buttons and card swatches |
+| `yellow` (#f5c400) and `red` (#d90036) | only fencing cards: the referee screen's card buttons and card swatches. A yellow that counts as red is one swatch split diagonally, yellow top-left and red bottom-right |
 
 No Tailwind palette colors. Status pills (tournament, pool and event status) go
 through the `StatusBadge` primitive, which maps a status to one of the status pairs.

@@ -70,6 +70,24 @@ describe("optimisticTouches", () => {
       pending: [card("red", "b")],
       expected: [{ kind: "red", competitor_id: "a", carded_competitor_id: "b", points: 1 }],
     },
+    {
+      name: "a second pending yellow counts as a red",
+      confirmed: [{ kind: "yellow", competitor_id: "b", carded_competitor_id: "b", points: 0 } as Touch],
+      pending: [card("yellow", "b")],
+      expected: [
+        { kind: "yellow", competitor_id: "b", carded_competitor_id: "b", points: 0 },
+        { kind: "yellow_red", competitor_id: "a", carded_competitor_id: "b", points: 1 },
+      ],
+    },
+    {
+      name: "a yellow after the other fencer's card is still a warning",
+      confirmed: [{ kind: "yellow", competitor_id: "a", carded_competitor_id: "a", points: 0 } as Touch],
+      pending: [card("yellow", "b")],
+      expected: [
+        { kind: "yellow", competitor_id: "a", carded_competitor_id: "a", points: 0 },
+        { kind: "yellow", competitor_id: "b", carded_competitor_id: "b", points: 0 },
+      ],
+    },
     { name: "start and end are ignored", confirmed: [touch("a")], pending: [{ kind: "start" } as const, END], expected: [touch("a")] },
   ])("$name", ({ confirmed, pending, expected }) => {
     expect(optimisticTouches(confirmed, pending, IDS)).toEqual(expected);

@@ -556,6 +556,26 @@ describe("Scoreboard", () => {
       expect(live()).toHaveLength(1);
     });
 
+    it("a second yellow gives the opponent a touch and shows as a split card", async () => {
+      installBackend([]);
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: "Yellow card Ben Ortiz" }));
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: "Yellow card Ben Ortiz" }));
+      await settle();
+
+      expect(scoreOf("Alice Chen")).toBe("1");
+      expect(scoreOf("Ben Ortiz")).toBe("0");
+      const list = within(screen.getByRole("list", { name: "Ben Ortiz cards" }));
+      expect(list.getAllByRole("listitem").map((item) => item.getAttribute("aria-label"))).toEqual([
+        "Yellow card",
+        "Yellow card (red)",
+      ]);
+      expect(historyRows()[0]?.replace(/^.*?Yellow/, "Yellow")).toBe("Yellow card (red) Ben Ortiz1 - 0");
+    });
+
     it("a red card at match point moves the bout to confirming", async () => {
       installBackend([1, 2, 3, 4].map((id) => ({ id, competitor_id: ALICE.id, points: 1 })));
       render(<Scoreboard boutId={BOUT_ID} />);

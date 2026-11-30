@@ -10,7 +10,8 @@ import (
 
 // newScoring builds the row a create body asks for. For a card the server decides
 // who the points go to and how many, so a client can't record an inconsistent card.
-func newScoring(body ScoringCreateBody, match *bout.Bout) (*Scoring, error) {
+// priorCard says the carded fencer already has a live card, so a yellow counts as red.
+func newScoring(body ScoringCreateBody, match *bout.Bout, priorCard bool) (*Scoring, error) {
 	kind := body.Kind
 	if kind == "" {
 		kind = ScoringKindTouch
@@ -37,6 +38,9 @@ func newScoring(body ScoringCreateBody, match *bout.Bout) (*Scoring, error) {
 		opponent, ok := opponentOf(match, carded)
 		if !ok {
 			return nil, errs.Public("carded_competitor_id must be one of the bout's competitors", errs.ErrInvalidInput)
+		}
+		if kind == ScoringKindYellow && priorCard {
+			kind = ScoringKindYellowRed
 		}
 		if kind == ScoringKindYellow {
 			return &Scoring{Kind: kind, Points: 0, CompetitorID: carded, CardedCompetitorID: &carded, BoutID: match.ID}, nil

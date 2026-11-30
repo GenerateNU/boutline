@@ -397,16 +397,16 @@ row is never deleted: undo marks it revoked, so the full history of a bout
 survives.
 
 `scorings`: `id` (bigserial, so rows sort by insert order), `bout_id`, `kind`
-(`touch` | `yellow` | `red`, default `touch`), `competitor_id` (who the points go
+(`touch` | `yellow` | `red` | `yellow_red`, default `touch`), `competitor_id` (who the points go
 to), `carded_competitor_id` (who got the card; null exactly for a touch),
-`points` (≥ 1 for a touch and a red card, 0 for a yellow card), `created_by`,
+`points` (≥ 1 for a touch, 1 for a red or `yellow_red` card, 0 for a yellow card), `created_by`,
 `revoked_at`, `revoked_by`. A row's points always go to `competitor_id`, so every
 score sum (pools, tableau, results) adds up `points` by `competitor_id` and never
 looks at `kind`.
 
 | Method | Path | |
 | --- | --- | --- |
-| POST | `/scoring` | award a touch (`competitor_id`, `points`), or give a card (`kind`, `carded_competitor_id`, one of the bout's two fencers, 400 otherwise). For a card the server sets `competitor_id` and `points`: a yellow is 0 to the carded fencer, a red 1 to their opponent; `points` sent with a card is ignored. 409 unless the bout is `active` |
+| POST | `/scoring` | award a touch (`competitor_id`, `points`), or give a card (`kind`, `carded_competitor_id`, one of the bout's two fencers, 400 otherwise). For a card the server sets `competitor_id` and `points`: a yellow is 0 to the carded fencer, a red 1 to their opponent. A yellow for a fencer who already has a live card in the bout is stored as `yellow_red` and counts as a red. `points` sent with a card is ignored. 409 unless the bout is `active` |
 | GET | `/scoring/{id}` | |
 | PATCH | `/scoring/{id}` | change a touch's points or competitor; 409 if revoked, a card, or the bout isn't `active` |
 | POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) or the bout isn't `active` |
@@ -1851,8 +1851,11 @@ excludes the fencer.
   back.
 - **Built:** a red card at match point decides the bout; the fencers confirm the
   result as usual (§5.2).
-- The referee decides when an offence earns a red rather than a yellow; the
-  screen doesn't escalate a second yellow on its own.
+- **Built:** a yellow card for a fencer who already has a live card in the bout
+  (a yellow or a red) is turned into a red by the server: kind `yellow_red`, one
+  touch to the opponent. It shows as a swatch split diagonally yellow and red, and
+  in the history as "Yellow card (red)". Undoing the earlier card first means the
+  next yellow is a warning again.
 - A black card withdraws the fencer from the event (chapter 17).
 - Cards stay in the bout's history and the audit trail (#17).
 

@@ -84,3 +84,7 @@ func (r *cachedScoringRepository) ListScoring(
 ) ([]Scoring, int64, error) {
 	return r.inner.ListScoring(ctx, filter)
 }
+
+func (r *cachedScoringRepository) HasLiveCard(ctx context.Context, boutID, competitorID uuid.UUID) (bool, error) {
+	return r.inner.HasLiveCard(ctx, boutID, competitorID)
+}

@@ -85,7 +85,11 @@ func (s *scoringService) CreateScoring(
 		return nil, errs.HumaError(errBoutNotActivePublic)
 	}
 
-	scoring, err := newScoring(input.Body, match)
+	priorCard, err := s.hasPriorCard(ctx, input.Body)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	scoring, err := newScoring(input.Body, match, priorCard)
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
@@ -99,6 +103,29 @@ func (s *scoringService) CreateScoring(
 	}
 
 	return &ScoringOutput{Body: newScoringResponse(*scoring)}, nil
+}
+
+// hasPriorCard reports whether a yellow card's fencer already has a live card, which
+// turns the yellow into a red. Other kinds don't depend on earlier cards.
+func (s *scoringService) hasPriorCard(ctx context.Context, body ScoringCreateBody) (bool, error) {
+	if body.Kind != ScoringKindYellow {
+		return false, nil
+	}
+	carded, err := utils.ParseUUID(body.CardedCompetitorID, "carded_competitor_id")
+	if err != nil {
+		return false, err
+	}
+	boutID, err := utils.ParseUUID(body.BoutID, "bout_id")
+	if err != nil {
+		return false, err
+	}
+
+	found, err := s.repo.HasLiveCard(ctx, boutID, carded)
+	if err != nil {
+		return false, fmt.Errorf("check prior card: %w", err)
+	}
+
+	return found, nil
 }
 
 func (s *scoringService) GetScoringByID(

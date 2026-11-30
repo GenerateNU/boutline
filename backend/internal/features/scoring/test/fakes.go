@@ -255,3 +255,18 @@ func (f *FakeScoringRepository) ListScoringHistory(_ context.Context, boutID uui
 
 	return scores, nil
 }
+
+func (f *FakeScoringRepository) HasLiveCard(_ context.Context, boutID, competitorID uuid.UUID) (bool, error) {
+	if f.Err != nil {
+		return false, f.Err
+	}
+
+	for _, stored := range f.Scores {
+		if stored.BoutID == boutID && stored.RevokedAt == nil &&
+			stored.CardedCompetitorID != nil && *stored.CardedCompetitorID == competitorID {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
