@@ -263,6 +263,20 @@ describe("WeekStrip", () => {
       expect(offset).toBeCloseTo(want, 1);
     });
 
+    // Removing a filter lists more days, which moves the page boundaries.
+    it("shows the selected day's page when the listed days change", () => {
+      mockSearch = "date=2026-11-12";
+      const { rerender } = render(<WeekStrip days={["2026-11-02", "2026-11-12", "2026-11-25"]} />);
+      fireEvent.click(screen.getByRole("button", { name: "Nov 25" }));
+      mockSearch = "date=2026-11-25";
+      rerender(<WeekStrip days={["2026-11-02", "2026-11-12", "2026-11-25"]} />);
+
+      rerender(<WeekStrip days={DAYS} />);
+
+      expect(visibleDays()).toEqual(LAST_PAGE);
+      expect(pressedDay()).toBe("Nov 25");
+    });
+
     it("springs back from a drag with no page that way", () => {
       render(<WeekStrip days={["2026-11-11", "2026-11-12", "2026-11-13"]} />);
       const track = screen.getByRole("button", { name: "Nov 11" }).parentElement!.parentElement!;

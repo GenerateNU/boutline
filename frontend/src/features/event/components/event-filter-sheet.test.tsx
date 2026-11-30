@@ -12,7 +12,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 async function openSheet() {
-  render(<EventFilterSheet eventDays={["2026-10-05"]} />);
+  render(<EventFilterSheet />);
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Filter events" }));
   });
@@ -33,16 +33,9 @@ describe("EventFilterSheet", () => {
     await openSheet();
 
     const labels = screen
-      .getAllByText(/^(Weapon|Age Category|Gender|Event Status|Date|Event Type)$/)
+      .getAllByText(/^(Weapon|Age Category|Gender|Event Status|Event Type)$/)
       .map((node) => node.textContent);
-    expect(labels).toEqual([
-      "Weapon",
-      "Age Category",
-      "Gender",
-      "Event Status",
-      "Date",
-      "Event Type",
-    ]);
+    expect(labels).toEqual(["Weapon", "Age Category", "Gender", "Event Status", "Event Type"]);
   });
 
   it.each([
@@ -61,34 +54,23 @@ describe("EventFilterSheet", () => {
     expect(replace).toHaveBeenLastCalledWith(`/tournaments/t1/events?${url}`, { scroll: false });
   });
 
-  it("keeps the search and clears every filter on Clear All", async () => {
+  // The day strip and calendar own the date, so the sheet leaves it alone.
+  it("keeps the search and date and clears every filter on Clear All", async () => {
     currentParams = new URLSearchParams("q=open&weapon=foil&type=team&date=2026-10-05");
     await openSheet();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
     fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
 
-    expect(replace).toHaveBeenLastCalledWith("/tournaments/t1/events?q=open", { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith("/tournaments/t1/events?q=open&date=2026-10-05", {
+      scroll: false,
+    });
   });
 
   it("starts from the filters already in the URL", async () => {
-    currentParams = new URLSearchParams("weapon=epee&date=2026-10-05");
+    currentParams = new URLSearchParams("weapon=epee");
     await openSheet();
 
     expect(screen.getByRole("radio", { name: "Epee" })).toBeChecked();
-    expect(screen.getByRole("combobox", { name: "Date" })).toHaveTextContent("Oct 5, 2026");
-  });
-
-  it("sets the picked date", async () => {
-    currentParams = new URLSearchParams("date=2026-10-05");
-    await openSheet();
-
-    fireEvent.click(screen.getByRole("combobox", { name: "Date" }));
-    fireEvent.click(screen.getByRole("button", { name: /October 9/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
-
-    expect(replace).toHaveBeenLastCalledWith("/tournaments/t1/events?date=2026-10-09", {
-      scroll: false,
-    });
   });
 });

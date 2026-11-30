@@ -20,7 +20,6 @@ interface DateFieldProps {
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
   className?: string;
-  eventDates?: Date[];
 }
 
 function DateField({
@@ -34,7 +33,6 @@ function DateField({
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
   className,
-  eventDates = [],
 }: DateFieldProps) {
   const fallbackId = useId();
   const triggerId = id ?? fallbackId;
@@ -87,7 +85,6 @@ function DateField({
               autoFocus
               selected={value}
               defaultMonth={value}
-              modifiers={{ hasEvent: eventDates }}
               onSelect={(next) => {
                 onValueChange(next);
                 setOpen(false);

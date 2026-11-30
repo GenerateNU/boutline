@@ -78,7 +78,7 @@ export default async function EventsTab({
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2.5">
         <SearchForm action={basePath} label="Search events" placeholder="Search events" defaultValue={search} />
-        <EventFilterSheet eventDays={days} />
+        <EventFilterSheet />
       </div>
       <ActiveFilterChips filters={chips} />
 

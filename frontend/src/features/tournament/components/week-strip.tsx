@@ -96,6 +96,8 @@ function WeekStrip({
   // Days this strip wrote to the URL that haven't landed yet, oldest first.
   const [pendingPicks, setPendingPicks] = useState<string[]>([]);
   const [seenDate, setSeenDate] = useState(dateParam);
+  const daysKey = days?.join();
+  const [seenDaysKey, setSeenDaysKey] = useState(daysKey);
   const pageFrom = pagedStart ?? anchor;
   const start = pageFrom && pageStart(pageFrom, visibleDays, listed);
 
@@ -117,6 +119,13 @@ function WeekStrip({
       const pages = picked ? Math.floor(differenceInCalendarDays(picked, shownStart) / visibleDays) : 0;
       setPagedStart(addDays(shownStart, pages * visibleDays));
     }
+  }
+
+  // A filter that adds or drops days moves the page boundaries, so a page the strip
+  // was turned to may no longer hold the selected day.
+  if (daysKey !== seenDaysKey) {
+    setSeenDaysKey(daysKey);
+    setPagedStart(undefined);
   }
 
   function pickDate(day: Date) {

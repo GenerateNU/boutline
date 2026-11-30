@@ -8,7 +8,6 @@ import { EventFilterSheet } from "@/features/event/components/event-filter-sheet
 import { SearchForm } from "@/features/tournament/components/search-form";
 
 const EVENT_CARDS = Array.from({ length: 4 }, (_, index) => index);
-const NO_DAYS: string[] = [];
 
 export default function EventsLoading() {
   const pathname = usePathname();
@@ -26,9 +25,7 @@ export default function EventsLoading() {
           placeholder="Search events"
           defaultValue={search}
         />
-        {/* Filters go into the URL, so they apply once the events load; only the date
-            picker's event-day dots wait for them. */}
-        <EventFilterSheet eventDays={NO_DAYS} />
+        <EventFilterSheet />
       </div>
 
       <div className="flex items-center gap-1">
