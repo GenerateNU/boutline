@@ -88,7 +88,8 @@ type BoutUpdateInput struct {
 }
 
 type BoutClockBody struct {
-	ElapsedMs int64 `json:"elapsed_ms" minimum:"0" doc:"Time the clock has run so far"`
+	ElapsedMs  int64     `json:"elapsed_ms" minimum:"0" doc:"Time the clock has run so far"`
+	RecordedAt time.Time `json:"recorded_at" doc:"When the referee's screen read this time; a save recorded before the stored one is ignored"`
 }
 
 type BoutClockInput struct {

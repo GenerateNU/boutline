@@ -22,7 +22,7 @@ type BoutRepository interface {
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
-	SaveBoutClockByID(ctx context.Context, id uuid.UUID, elapsedMs int64) error
+	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
 	MoveReferee(ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
@@ -117,6 +117,11 @@ func (t BoutTransition) columns() map[string]any {
 	}
 
 	return columns
+}
+
+type BoutClock struct {
+	ElapsedMs  int64
+	RecordedAt time.Time
 }
 
 type BoutListFilter struct {
@@ -295,22 +300,27 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 // errPoolStageConfirmed doesn't wrap errs.ErrConflict, which DeleteBoutByID reads as "active".
 var errPoolStageConfirmed = errors.New("pool stage confirmed")
 
-// GREATEST keeps the clock from running backwards when a periodic save arrives
-// after the save of a later halt.
-func (r *boutRepository) SaveBoutClockByID(ctx context.Context, id uuid.UUID, elapsedMs int64) error {
+// The recorded_at guard lets the latest reading win, so a referee can wind the clock
+// back while a delayed or repeated older save still can't overwrite a newer one. A
+// stale save on an active bout matches no row and is not an error.
+func (r *boutRepository) SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error {
 	result := r.db.WithContext(ctx).Model(&Bout{}).
 		Where("id = ?", id).
 		Where("status = ?", BoutStatusActive).
-		Update("clock_elapsed_ms", gorm.Expr("GREATEST(clock_elapsed_ms, ?)", elapsedMs))
+		Where("clock_recorded_at IS NULL OR clock_recorded_at < ?", clock.RecordedAt).
+		Updates(map[string]any{"clock_elapsed_ms": clock.ElapsedMs, "clock_recorded_at": clock.RecordedAt})
 	if result.Error != nil {
 		return translateBoutWriteError(fmt.Sprintf("save bout clock %s", id), result.Error)
 	}
 
 	if result.RowsAffected == 0 {
-		if _, err := r.GetBoutByID(ctx, id); err != nil {
+		stored, err := r.GetBoutByID(ctx, id)
+		if err != nil {
 			return err
 		}
-		return fmt.Errorf("save bout clock %s: %w", id, errs.ErrConflict)
+		if stored.Status != BoutStatusActive {
+			return fmt.Errorf("save bout clock %s: %w", id, errs.ErrConflict)
+		}
 	}
 
 	return nil

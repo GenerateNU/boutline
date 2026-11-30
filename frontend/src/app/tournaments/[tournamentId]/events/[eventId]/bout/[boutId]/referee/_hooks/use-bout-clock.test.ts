@@ -4,7 +4,8 @@ import { BOUT_ID, installBackend } from "../fake-backend";
 
 import { useBoutClock } from "./use-bout-clock";
 
-type Step = "start" | "stop" | number;
+// A number advances time; add and set change the time remaining.
+type Step = "start" | "stop" | number | { add: number } | { set: number };
 
 interface ClockCase {
   name: string;
@@ -47,6 +48,37 @@ describe("useBoutClock", () => {
     { name: "stops itself at zero and saves the full time", steps: ["start", 200_000], remainingMs: 0, running: false, stored: 180_000 },
     { name: "won't restart once time is up", steps: ["start", 200_000, "start", 1_000], remainingMs: 0, running: false, stored: 180_000 },
     {
+      name: "puts 10 seconds back while stopped",
+      steps: ["start", 30_000, "stop", { add: 10_000 }],
+      remainingMs: 160_000,
+      running: false,
+      stored: 20_000,
+    },
+    {
+      name: "takes 10 seconds off and keeps running",
+      steps: ["start", 4_000, { add: -10_000 }],
+      remainingMs: 166_000,
+      running: true,
+      stored: 14_000,
+    },
+    { name: "sets the time remaining directly", steps: [{ set: 60_000 }], remainingMs: 60_000, running: false, stored: 120_000 },
+    { name: "never sets more than the limit", steps: [{ set: 999_000 }], remainingMs: 180_000, running: false, stored: 0 },
+    { name: "taking off more than is left stops at time", steps: ["start", { add: -200_000 }], remainingMs: 0, running: false, stored: 180_000 },
+    {
+      name: "winding back from time lets the clock run again",
+      steps: ["start", 200_000, { add: 10_000 }, "start", 2_000],
+      remainingMs: 8_000,
+      running: true,
+      stored: 170_000,
+    },
+    {
+      name: "a wind-back in the same millisecond as a periodic save still wins",
+      steps: ["start", 5_000, { add: 10_000 }],
+      remainingMs: 180_000,
+      running: true,
+      stored: 0,
+    },
+    {
       name: "reports a save that failed",
       failSave: true,
       steps: ["start", 3_000, "stop"],
@@ -66,8 +98,12 @@ describe("useBoutClock", () => {
           result.current.start();
         } else if (step === "stop") {
           result.current.stop();
-        } else {
+        } else if (typeof step === "number") {
           jest.advanceTimersByTime(step);
+        } else if ("add" in step) {
+          result.current.addRemaining(step.add);
+        } else {
+          result.current.setRemaining(step.set);
         }
       });
       await flushSaves();

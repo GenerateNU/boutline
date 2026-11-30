@@ -437,6 +437,76 @@ describe("Scoreboard", () => {
       expect(screen.getByRole("button", { name: "Start clock" })).toBeDisabled();
     });
 
+    it.each([
+      { name: "typing m:ss", typed: "1:30", shown: "1:30", stored: 90_000 },
+      { name: "typing plain seconds", typed: "45", shown: "0:45", stored: 135_000 },
+    ])("tapping the time sets it by $name and saves it", async ({ typed, shown, stored }) => {
+      const { backend } = installBackend([], { clockElapsedMs: 30_000 });
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit time remaining" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Time remaining" }), { target: { value: typed } });
+      fireEvent.click(screen.getByRole("button", { name: "Set" }));
+      await settle();
+
+      expect(screen.getByLabelText("Time remaining")).toHaveTextContent(shown);
+      expect(backend.clockElapsedMs).toBe(stored);
+    });
+
+    it("refuses a typed time past the limit and keeps the editor open", async () => {
+      installBackend([], { clockElapsedMs: 30_000 });
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit time remaining" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Time remaining" }), { target: { value: "4:00" } });
+      fireEvent.click(screen.getByRole("button", { name: "Set" }));
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter the time as m:ss, up to 3:00.");
+      expect(screen.getByRole("textbox", { name: "Time remaining" })).toBeInTheDocument();
+    });
+
+    it("cancelling the editor leaves the time alone", async () => {
+      const { backend } = installBackend([], { clockElapsedMs: 30_000 });
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit time remaining" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "Time remaining" }), { target: { value: "0:10" } });
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.getByLabelText("Time remaining")).toHaveTextContent("2:30");
+      expect(backend.clockElapsedMs).toBe(30_000);
+    });
+
+    it.each([
+      { name: "+10s winds the clock back", button: "Put 10 seconds back on the clock", shown: "2:40", stored: 20_000 },
+      { name: "−10s takes time off", button: "Take 10 seconds off the clock", shown: "2:20", stored: 40_000 },
+    ])("$name and saves it", async ({ button, shown, stored }) => {
+      const { backend } = installBackend([], { clockElapsedMs: 30_000 });
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      await settle();
+
+      expect(screen.getByLabelText("Time remaining")).toHaveTextContent(shown);
+      expect(backend.clockElapsedMs).toBe(stored);
+    });
+
+    it("can't change the time before the bout starts", async () => {
+      installBackend([], { status: "upcoming" });
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      keepTime();
+
+      expect(screen.queryByRole("button", { name: "Edit time remaining" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Put 10 seconds back on the clock" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Take 10 seconds off the clock" })).toBeDisabled();
+    });
+
     it("a touch stops the running clock", async () => {
       installBackend([]);
       render(<Scoreboard boutId={BOUT_ID} />);

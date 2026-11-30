@@ -21,10 +21,10 @@ export function endBout(boutId: string) {
   return apiRequest<Bout>(`/bouts/${boutId}/end`, { method: "POST" });
 }
 
-export function saveBoutClock(boutId: string, elapsedMs: number) {
+export function saveBoutClock(boutId: string, elapsedMs: number, recordedAt: number) {
   return apiRequest<Bout>(`/bouts/${boutId}/clock`, {
     method: "PUT",
-    body: JSON.stringify({ elapsed_ms: Math.round(elapsedMs) }),
+    body: JSON.stringify({ elapsed_ms: Math.round(elapsedMs), recorded_at: new Date(recordedAt).toISOString() }),
   });
 }
 
