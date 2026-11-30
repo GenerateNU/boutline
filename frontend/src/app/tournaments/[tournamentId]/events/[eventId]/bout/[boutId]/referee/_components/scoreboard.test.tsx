@@ -32,13 +32,13 @@ describe("Scoreboard", () => {
         { id: 1, competitor_id: ALICE.id, points: 1 },
         { id: 2, competitor_id: BEN.id, points: 1 },
       ],
-      taps: ["Undo last touch"],
+      taps: ["Undo last action"],
       expected: { alice: "1", ben: "0" },
     },
     {
       name: "a tap while the previous one is still saving is ignored",
       initial: [{ id: 1, competitor_id: BEN.id, points: 1 }],
-      taps: ["Touch Alice Chen", "Undo last touch"],
+      taps: ["Touch Alice Chen", "Undo last action"],
       settleBetween: false,
       expected: { alice: "1", ben: "1" },
     },
@@ -78,7 +78,7 @@ describe("Scoreboard", () => {
         { id: 1, competitor_id: ALICE.id, points: 1 },
         { id: 2, competitor_id: BEN.id, points: 1 },
       ],
-      tap: "Undo last touch",
+      tap: "Undo last action",
       expected: { alice: "1", ben: "0" },
     },
   ])("counts $name once while the history is still loading", async ({ initial, tap, expected }) => {
@@ -208,7 +208,7 @@ describe("Scoreboard", () => {
       expect(screen.queryByRole("button", { name: /^Touch / })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Confirm Alice Chen" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Confirm Ben Ortiz" })).toBeEnabled();
-      expect(screen.getByRole("button", { name: "Undo last touch" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Undo last action" })).toBeEnabled();
       expect(backend.status).toBe("active");
     });
 
@@ -248,7 +248,7 @@ describe("Scoreboard", () => {
       await showConfirming();
 
       fireEvent.click(screen.getByRole("button", { name: "Confirm Alice Chen" }));
-      fireEvent.click(screen.getByRole("button", { name: "Undo last touch" }));
+      fireEvent.click(screen.getByRole("button", { name: "Undo last action" }));
       await settle();
 
       expect(screen.getByRole("button", { name: "Touch Alice Chen" })).toBeInTheDocument();
@@ -308,7 +308,7 @@ describe("Scoreboard", () => {
 
     expect(screen.queryByRole("status", { name: "Bout over" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Touch Alice Chen" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Undo last touch" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo last action" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Start match" }));
     expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
@@ -403,7 +403,7 @@ describe("Scoreboard", () => {
     render(<Scoreboard boutId={BOUT_ID} />);
     await screen.findByLabelText("Alice Chen score");
 
-    fireEvent.click(screen.getByRole("button", { name: "Undo last touch" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo last action" }));
     // Nothing is marked until the server confirms the undo.
     expect(historyRows().some((row) => row?.includes("Revoked"))).toBe(false);
     await settle();
@@ -464,6 +464,68 @@ describe("Scoreboard", () => {
       await settle();
 
       expect(screen.getByRole("button", { name: "Start clock" })).toBeEnabled();
+    });
+  });
+
+  describe("cards", () => {
+    it.each([
+      {
+        name: "a yellow card changes no score and marks the carded fencer",
+        tap: "Yellow card Ben Ortiz",
+        expected: { alice: "0", ben: "0" },
+        cards: { "Ben Ortiz": ["Yellow card"] },
+        history: "Yellow card Ben Ortiz0 - 0",
+      },
+      {
+        name: "a red card gives the opponent a touch",
+        tap: "Red card Ben Ortiz",
+        expected: { alice: "1", ben: "0" },
+        cards: { "Ben Ortiz": ["Red card"] },
+        history: "Red card Ben Ortiz1 - 0",
+      },
+    ])("$name", async ({ tap, expected, cards, history }) => {
+      const { live } = installBackend([]);
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: tap }));
+      await settle();
+
+      expect(scoreOf("Alice Chen")).toBe(expected.alice);
+      expect(scoreOf("Ben Ortiz")).toBe(expected.ben);
+      for (const [name, labels] of Object.entries(cards)) {
+        const list = within(screen.getByRole("list", { name: `${name} cards` }));
+        expect(list.getAllByRole("listitem").map((item) => item.getAttribute("aria-label"))).toEqual(labels);
+      }
+      expect(historyRows()[0]?.replace(/^.*?(Yellow|Red)/, "$1")).toBe(history);
+      expect(live()).toHaveLength(1);
+    });
+
+    it("a red card at match point moves the bout to confirming", async () => {
+      installBackend([1, 2, 3, 4].map((id) => ({ id, competitor_id: ALICE.id, points: 1 })));
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: "Red card Ben Ortiz" }));
+      await settle();
+
+      expect(scoreOf("Alice Chen")).toBe("5");
+      expect(screen.getByRole("button", { name: /Confirm.*Alice Chen/i })).toBeInTheDocument();
+    });
+
+    it("undo takes back the last card", async () => {
+      const { live } = installBackend([]);
+      render(<Scoreboard boutId={BOUT_ID} />);
+      await screen.findByLabelText("Alice Chen score");
+
+      fireEvent.click(screen.getByRole("button", { name: "Red card Alice Chen" }));
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: "Undo last action" }));
+      await settle();
+
+      expect(scoreOf("Ben Ortiz")).toBe("0");
+      expect(screen.queryByRole("list", { name: "Alice Chen cards" })).not.toBeInTheDocument();
+      expect(live()).toHaveLength(0);
     });
   });
 });

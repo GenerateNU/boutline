@@ -30,7 +30,7 @@ Every chapter and subsection carries a status:
 | --- | --- | --- |
 | Built | 1 Platform · 2 Data and API · 3 Accounts · 4 Browsing tournaments · 5 Live scoring · 6 Pinning | Completed or Partial |
 | Current scope | 7 Identity and access · 8 Schema corrections · 9 Bout integrity · 10 Tournament setup · 11 Pools · 12 Direct elimination · 13 Results · 14 Live updates | Planned |
-| After the current scope | 15 Bout clock · 16 Cards · 17 Withdrawal | Next in line, then Out of scope |
+| After the current scope | 15 Bout clock · 16 Cards · 17 Withdrawal | 15 and 16 Partial (pulled ahead for local tournaments), 17 Out of scope |
 
 A planned chapter's "Done when" list gates the backend work of the next chapter.
 Frontend work against placeholder data can run ahead of its chapter, and a chapter
@@ -353,18 +353,23 @@ referee's clock has run, §15).
 
 **Status:** Completed. Server-side rules are §9.1.
 
-A scoring row is one touch awarded to a fencer in a bout. A touch is never
-deleted: undo marks it revoked, so the full history of a bout survives.
+A scoring row is one touch, or one yellow or red card (chapter 16), in a bout. A
+row is never deleted: undo marks it revoked, so the full history of a bout
+survives.
 
-`scorings`: `id` (bigserial, so touches sort by insert order), `bout_id`,
-`competitor_id`, `points` (≥ 1, default 1), `created_by`, `revoked_at`,
-`revoked_by`.
+`scorings`: `id` (bigserial, so rows sort by insert order), `bout_id`, `kind`
+(`touch` | `yellow` | `red`, default `touch`), `competitor_id` (who the points go
+to), `carded_competitor_id` (who got the card; null exactly for a touch),
+`points` (≥ 1 for a touch and a red card, 0 for a yellow card), `created_by`,
+`revoked_at`, `revoked_by`. A row's points always go to `competitor_id`, so every
+score sum (pools, tableau, results) adds up `points` by `competitor_id` and never
+looks at `kind`.
 
 | Method | Path | |
 | --- | --- | --- |
-| POST | `/scoring` | award a touch |
+| POST | `/scoring` | award a touch (`competitor_id`, `points`), or give a card (`kind`, `carded_competitor_id`, one of the bout's two fencers, 400 otherwise). For a card the server sets `competitor_id` and `points`: a yellow is 0 to the carded fencer, a red 1 to their opponent; `points` sent with a card is ignored |
 | GET | `/scoring/{id}` | |
-| PATCH | `/scoring/{id}` | change points or competitor; 409 if revoked |
+| PATCH | `/scoring/{id}` | change a touch's points or competitor; 409 if revoked or a card |
 | POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) |
 | GET | `/scoring/match/{bout_id}?include_revoked` | live touches, paginated |
 | GET | `/scoring/match/{bout_id}/history` | every touch, newest first, with running `competitor_1_score` / `competitor_2_score`; revoked touches are listed but not counted; never paginated |
@@ -677,7 +682,7 @@ page only knows the seeded bouts.
 | Phase | When | Referee sees |
 | --- | --- | --- |
 | `not-started` | bout `upcoming` | "Start match" (claims the bout for the signed-in referee if none is assigned) |
-| `scoring` | active, no winner | a large "Touch {name}" button per fencer, Undo, a match-point banner when a side is one touch away (both sides can be) |
+| `scoring` | active, no winner | a large "Touch {name}" button per fencer with Yellow and Red card buttons under it, Undo, a match-point banner when a side is one touch away (both sides can be) |
 | `confirming` | a side reached `points_to_win` | "{winner} wins A–B", one confirm button per fencer, Undo |
 | `over` | bout `ended` | the winner banner; no controls |
 
@@ -694,7 +699,8 @@ tournaments.
 - **One action in flight.** Touch, undo, start and end go through a single queue
   that refuses new input while a request is pending. Touches show immediately as
   "Saving…" rows (optimistic) and settle when the server replies.
-- **Undo** revokes the most recent live touch, whichever fencer it belongs to.
+- **Undo** revokes the most recent live touch or card, whichever fencer it
+  belongs to.
   Available in `scoring` and `confirming`.
 - **Two-party confirmation.** The bout ends only when both fencers have confirmed
   the same score. Each confirmation records the score version it was given
@@ -1652,16 +1658,25 @@ the rest ships, the referee still ends a bout at time or on priority by hand (§
 
 ## 16. Cards
 
-**Status:** Out of scope.
+**Status:** Partial. Yellow and red cards are built; black cards and withdrawal
+(chapter 17) are not.
 
 **What it is:** the referee gives a fencer a card for a foul, from the referee
 screen. Yellow is a warning, red gives the opponent a penalty touch, and black
 excludes the fencer.
 
-- Cards are scoring rows with a `kind`. A yellow card is worth no touches, so the
-  `points ≥ 1` check applies only to `touch` and `red`, and the score sums only
-  those kinds.
-- A red card at match point can end the bout.
+- **Built:** cards are scoring rows with a `kind` (§2.9). A yellow card is worth
+  no touches; a red card is one touch for the carded fencer's opponent, stored
+  with the opponent as `competitor_id` so the score sums need no change.
+- **Built:** the referee screen gives a card from Yellow and Red buttons under each
+  fencer's touch button while the bout is being scored. Each fencer's live cards
+  show as small yellow or red swatches under their club. A card stops the bout
+  clock (§15), goes through the scoring queue like a touch, and Undo takes it
+  back.
+- **Built:** a red card at match point decides the bout; the fencers confirm the
+  result as usual (§5.2).
+- The referee decides when an offence earns a red rather than a yellow; the
+  screen doesn't escalate a second yellow on its own.
 - A black card withdraws the fencer from the event (chapter 17).
 - Cards stay in the bout's history and the audit trail (#17).
 

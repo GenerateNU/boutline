@@ -137,8 +137,28 @@ func TestCreateEndpoint(t *testing.T) {
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
-			name:       "rejects a missing competitor_id",
+			name:       "rejects a touch with no competitor_id",
+			caller:     TestRefereeID,
 			body:       map[string]any{"created_by": creator, "bout_id": match},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:   "gives a red card's point to the carded fencer's opponent",
+			caller: TestRefereeID,
+			body: map[string]any{
+				"created_by": creator, "kind": "red", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
+			},
+			wantStatus: http.StatusCreated,
+			wantFields: map[string]any{
+				"kind": "red", "points": float64(1),
+				"competitor_id": TestFencer2ID.String(), "carded_competitor_id": TestFencer1ID.String(),
+			},
+		},
+		{
+			name: "rejects an unknown kind before the handler runs",
+			body: map[string]any{
+				"created_by": creator, "kind": "black", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
+			},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{

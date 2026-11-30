@@ -1,4 +1,14 @@
-import { optimisticTouches, canUndo, competitorIdsOf, historyRows, scoringPhase, tally } from "../tally-helper";
+import { CardKind } from "@/types/scoring";
+
+import {
+  canUndo,
+  cardsOf,
+  competitorIdsOf,
+  historyRows,
+  optimisticTouches,
+  scoringPhase,
+  tally,
+} from "../tally-helper";
 
 import { useMatchup } from "./use-matchup";
 import { useResultConfirmation } from "./use-result-confirmation";
@@ -15,10 +25,11 @@ export function useBoutScoring(boutId: string) {
     submit,
   } = useScoringActions({ boutId, matchup, confirmed, setConfirmed, setBout, refreshHistory });
 
-  const touches = optimisticTouches(scores, pending);
+  const competitorIds = matchup ? competitorIdsOf(matchup.bout) : null;
+  const touches = competitorIds ? optimisticTouches(scores, pending, competitorIds) : [];
   const { confirmedBy, confirm } = useResultConfirmation(scoreVersion, touches.length, submit);
 
-  const result = matchup ? tally(touches, competitorIdsOf(matchup.bout), matchup.bout.points_to_win) : null;
+  const result = matchup && competitorIds ? tally(touches, competitorIds, matchup.bout.points_to_win) : null;
   const phase = matchup && result ? scoringPhase(matchup.bout.status, result, pending) : null;
   const undoable = phase !== null && canUndo(phase, touches.length);
   const starting = pending.some((action) => action.kind === "start");
@@ -34,6 +45,7 @@ export function useBoutScoring(boutId: string) {
     canUndo: undoable,
     tally: result,
     history: historyRows(history, pending),
+    cardsOf: (competitorId: string) => cardsOf(touches, competitorId),
     confirmedBy,
     start: () => {
       if (phase?.kind === "not-started" && !starting) {
@@ -43,6 +55,11 @@ export function useBoutScoring(boutId: string) {
     touch: (competitorId: string) => {
       if (phase?.kind === "scoring") {
         submit({ kind: "touch", competitorId });
+      }
+    },
+    card: (competitorId: string, card: CardKind) => {
+      if (phase?.kind === "scoring") {
+        submit({ kind: "card", card, competitorId });
       }
     },
     undo: () => {

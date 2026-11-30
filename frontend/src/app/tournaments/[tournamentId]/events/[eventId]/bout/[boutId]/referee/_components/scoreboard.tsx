@@ -35,8 +35,10 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     tally,
     history,
     confirmedBy,
+    cardsOf,
     start,
     touch,
+    card,
     undo,
     confirm,
   } = useBoutScoring(boutId);
@@ -106,13 +108,18 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
               name={nameOf(id)}
               team={team}
               score={tally.scores[side]}
+              cards={cardsOf(id)}
               scoringClosed={phase.kind !== "scoring"}
               // TODO: restore the referee gate once the fallback scorer is removed.
               // disabled={!canScore}
-              // Every touch is a halt, and the clock stops at every halt.
+              // Touches and cards are given at a halt, and the clock stops at every halt.
               onTouch={() => {
                 clock.stop();
                 touch(id);
+              }}
+              onCard={(kind) => {
+                clock.stop();
+                card(id, kind);
               }}
             />
           ))}

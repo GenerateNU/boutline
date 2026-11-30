@@ -48,14 +48,18 @@ func NewScoringService(
 	return &scoringService{repo: repo, bouts: bouts, memberships: memberships}
 }
 
-// requireAssignedReferee loads the bout a score belongs to and checks the caller is its assigned referee.
-func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid.UUID) error {
+// loadAssignedBout loads the bout a score belongs to and checks the caller is its assigned referee.
+func (s *scoringService) loadAssignedBout(ctx context.Context, boutID uuid.UUID) (*bout.Bout, error) {
 	match, err := s.bouts.GetBoutByID(ctx, boutID)
 	if err != nil {
-		return fmt.Errorf("get bout: %w", err)
+		return nil, fmt.Errorf("get bout: %w", err)
 	}
 
-	return tournamentuser.RequireAssignedReferee(ctx, s.memberships, match.TournamentID, match.RefereeID)
+	if err := tournamentuser.RequireAssignedReferee(ctx, s.memberships, match.TournamentID, match.RefereeID); err != nil {
+		return nil, err
+	}
+
+	return match, nil
 }
 
 func (s *scoringService) CreateScoring(
@@ -66,25 +70,21 @@ func (s *scoringService) CreateScoring(
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	competitorID, err := utils.ParseUUID(input.Body.CompetitorID, "competitor_id")
-	if err != nil {
-		return nil, errs.HumaError(err)
-	}
-	BoutID, err := utils.ParseUUID(input.Body.BoutID, "bout_id")
+	boutID, err := utils.ParseUUID(input.Body.BoutID, "bout_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
-	if err := s.requireAssignedReferee(ctx, BoutID); err != nil {
+	match, err := s.loadAssignedBout(ctx, boutID)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create scoring: %w", err))
 	}
 
-	scoring := &Scoring{
-		CreatedBy:    createdBy,
-		Points:       input.Body.Points,
-		CompetitorID: competitorID,
-		BoutID:       BoutID,
+	scoring, err := newScoring(input.Body, match)
+	if err != nil {
+		return nil, errs.HumaError(err)
 	}
+	scoring.CreatedBy = createdBy
 
 	if err := s.repo.CreateScoring(ctx, scoring); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create scoring: %w", err))
@@ -153,13 +153,17 @@ func (s *scoringService) UpdateScoringByID(
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
 	}
 
-	if err := s.requireAssignedReferee(ctx, scoring.BoutID); err != nil {
+	if _, err := s.loadAssignedBout(ctx, scoring.BoutID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("update scoring: %w", err))
 	}
 
 	if scoring.RevokedAt != nil {
 		return nil, errs.HumaError(errs.Public(
 			"score has been revoked and can no longer be edited", errs.ErrConflict))
+	}
+	if scoring.CardedCompetitorID != nil {
+		return nil, errs.HumaError(errs.Public(
+			"a card can't be edited; revoke it and give a new one", errs.ErrConflict))
 	}
 
 	if input.Body.Points == nil && input.Body.CompetitorID == nil {
@@ -199,7 +203,7 @@ func (s *scoringService) RevokeScoring(
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
 	}
 
-	if err := s.requireAssignedReferee(ctx, scoring.BoutID); err != nil {
+	if _, err := s.loadAssignedBout(ctx, scoring.BoutID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("revoke scoring: %w", err))
 	}
 
@@ -263,13 +267,15 @@ func newHistoryEntries(match *bout.Bout, scores []Scoring) []ScoringHistoryEntry
 		}
 
 		entries[i] = ScoringHistoryEntry{
-			ID:               scoring.ID,
-			CompetitorID:     scoring.CompetitorID.String(),
-			Points:           scoring.Points,
-			CreatedAt:        scoring.CreatedAt,
-			RevokedAt:        scoring.RevokedAt,
-			Competitor1Score: scored1,
-			Competitor2Score: scored2,
+			ID:                 scoring.ID,
+			Kind:               scoring.Kind,
+			CompetitorID:       scoring.CompetitorID.String(),
+			CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
+			Points:             scoring.Points,
+			CreatedAt:          scoring.CreatedAt,
+			RevokedAt:          scoring.RevokedAt,
+			Competitor1Score:   scored1,
+			Competitor2Score:   scored2,
 		}
 	}
 

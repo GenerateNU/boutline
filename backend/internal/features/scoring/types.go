@@ -1,17 +1,23 @@
 package scoring
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 type ScoringResponse struct {
-	ID           int64      `json:"id"`
-	CreatedBy    string     `json:"created_by" format:"uuid"`
-	Points       int        `json:"points" doc:"Points granted for this score"`
-	CompetitorID string     `json:"competitor_id" format:"uuid"`
-	BoutID       string     `json:"bout_id" format:"uuid"`
-	RevokedAt    *time.Time `json:"revoked_at" doc:"Set when a referee revokes the score (soft delete), otherwise null"`
-	RevokedBy    *string    `json:"revoked_by" format:"uuid" doc:"Referee who revoked the score, otherwise null"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	ID                 int64       `json:"id"`
+	CreatedBy          string      `json:"created_by" format:"uuid"`
+	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red"`
+	Points             int         `json:"points" doc:"Points granted for this score"`
+	CompetitorID       string      `json:"competitor_id" format:"uuid" doc:"Competitor the points go to"`
+	CardedCompetitorID *string     `json:"carded_competitor_id" format:"uuid" doc:"Competitor who got the card; null for a touch"`
+	BoutID             string      `json:"bout_id" format:"uuid"`
+	RevokedAt          *time.Time  `json:"revoked_at" doc:"Set when a referee revokes the score (soft delete), otherwise null"`
+	RevokedBy          *string     `json:"revoked_by" format:"uuid" doc:"Referee who revoked the score, otherwise null"`
+	CreatedAt          time.Time   `json:"created_at"`
+	UpdatedAt          time.Time   `json:"updated_at"`
 }
 
 func newScoringResponse(scoring Scoring) ScoringResponse {
@@ -22,23 +28,27 @@ func newScoringResponse(scoring Scoring) ScoringResponse {
 	}
 
 	return ScoringResponse{
-		ID:           scoring.ID,
-		CreatedBy:    scoring.CreatedBy.String(),
-		Points:       scoring.Points,
-		CompetitorID: scoring.CompetitorID.String(),
-		BoutID:       scoring.BoutID.String(),
-		RevokedAt:    scoring.RevokedAt,
-		RevokedBy:    revokedBy,
-		CreatedAt:    scoring.CreatedAt,
-		UpdatedAt:    scoring.UpdatedAt,
+		ID:                 scoring.ID,
+		CreatedBy:          scoring.CreatedBy.String(),
+		Kind:               scoring.Kind,
+		Points:             scoring.Points,
+		CompetitorID:       scoring.CompetitorID.String(),
+		CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
+		BoutID:             scoring.BoutID.String(),
+		RevokedAt:          scoring.RevokedAt,
+		RevokedBy:          revokedBy,
+		CreatedAt:          scoring.CreatedAt,
+		UpdatedAt:          scoring.UpdatedAt,
 	}
 }
 
 type ScoringCreateBody struct {
-	CreatedBy    string `json:"created_by" format:"uuid" doc:"User recording the score"`
-	Points       int    `json:"points,omitempty" default:"1" minimum:"1" doc:"Points granted for this score, defaults to 1"`
-	CompetitorID string `json:"competitor_id" format:"uuid" doc:"Competitor who scored"`
-	BoutID       string `json:"bout_id" format:"uuid" doc:"Match the score belongs to"`
+	CreatedBy          string      `json:"created_by" format:"uuid" doc:"User recording the score"`
+	Kind               ScoringKind `json:"kind,omitempty" enum:"touch,yellow,red" default:"touch" doc:"A touch, or a yellow or red card"`
+	Points             int         `json:"points,omitempty" default:"1" minimum:"1" doc:"Points granted for a touch, defaults to 1; ignored for a card"`
+	CompetitorID       string      `json:"competitor_id,omitempty" format:"uuid" doc:"Competitor who scored; a touch only"`
+	CardedCompetitorID string      `json:"carded_competitor_id,omitempty" format:"uuid" doc:"Competitor who got the card; a card only"`
+	BoutID             string      `json:"bout_id" format:"uuid" doc:"Match the score belongs to"`
 }
 
 type ScoringCreateInput struct {
@@ -95,13 +105,15 @@ type ScoringHistoryInput struct {
 }
 
 type ScoringHistoryEntry struct {
-	ID               int64      `json:"id"`
-	CompetitorID     string     `json:"competitor_id" format:"uuid"`
-	Points           int        `json:"points"`
-	CreatedAt        time.Time  `json:"created_at"`
-	RevokedAt        *time.Time `json:"revoked_at" doc:"Set when the score was undone; later scores no longer count it"`
-	Competitor1Score int        `json:"competitor_1_score" doc:"Competitor 1's total once this score is added to the live scores before it"`
-	Competitor2Score int        `json:"competitor_2_score" doc:"Competitor 2's total once this score is added to the live scores before it"`
+	ID                 int64       `json:"id"`
+	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red"`
+	CompetitorID       string      `json:"competitor_id" format:"uuid" doc:"Competitor the points go to"`
+	CardedCompetitorID *string     `json:"carded_competitor_id" format:"uuid" doc:"Competitor who got the card; null for a touch"`
+	Points             int         `json:"points"`
+	CreatedAt          time.Time   `json:"created_at"`
+	RevokedAt          *time.Time  `json:"revoked_at" doc:"Set when the score was undone; later scores no longer count it"`
+	Competitor1Score   int         `json:"competitor_1_score" doc:"Competitor 1's total once this score is added to the live scores before it"`
+	Competitor2Score   int         `json:"competitor_2_score" doc:"Competitor 2's total once this score is added to the live scores before it"`
 }
 
 type ScoringHistoryBody struct {
@@ -110,4 +122,13 @@ type ScoringHistoryBody struct {
 
 type ScoringHistoryOutput struct {
 	Body ScoringHistoryBody
+}
+
+func optionalUUIDString(id *uuid.UUID) *string {
+	if id == nil {
+		return nil
+	}
+
+	formatted := id.String()
+	return &formatted
 }
