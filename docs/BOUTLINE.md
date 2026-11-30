@@ -496,7 +496,9 @@ from the venue floor.
 - **Dates:** a strip of days and a calendar pick one day (`?date=`), filtering by
   `start_time`. A picked day lists only tournaments starting that day, grouped by
   start time in the viewer's time zone. With no day picked, the list shows
-  tournaments on every date, ungrouped.
+  tournaments on every date, ungrouped. The caption under the heading names the
+  picked day, or says the list covers all dates, and a picked day shows as a
+  removable Date filter.
 - **Filters:** Status, Club and Country, each removable on its own once applied.
   Club suggests names from `GET /clubs` and sets `?club=`, or takes typed text;
   Country offers only countries that have tournaments, from `GET /countries`, and

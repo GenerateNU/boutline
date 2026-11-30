@@ -1,12 +1,13 @@
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { Pagination } from "@/components/primitives/pagination";
 import { TimeGroup, TimeGroupList } from "@/components/primitives/time-group";
-import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
+import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
 import { TournamentCard } from "@/features/tournament/components/tournament-card";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { countryName } from "@/features/tournament/lib/country-name";
+import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import {
   parseTournamentFilters,
   TOURNAMENT_PAGE_SIZE,
@@ -55,6 +56,7 @@ async function TournamentBrowser({
   });
 
   const activeFilters = [
+    { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
     { param: "club", name: "Club", value: club },
     { param: "country", name: "Country", value: country && countryName(country) },
@@ -74,10 +76,7 @@ async function TournamentBrowser({
 
       <ActiveFilterChips className="px-5 pb-2.5" filters={activeFilters} />
 
-      <div className="flex items-center justify-between px-6 py-1.25">
-        <h1 className="text-xl font-semibold text-obsidian">Tournaments</h1>
-        <CalendarButton submitLabel="Show Tournaments" />
-      </div>
+      <TournamentListHeading date={date} />
 
       {data.length === 0 && (
         <p className="px-5 pt-2.5 text-sm text-neutral-secondary">
