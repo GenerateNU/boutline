@@ -88,3 +88,13 @@ func (r *cachedScoringRepository) ListScoring(
 func (r *cachedScoringRepository) HasLiveCard(ctx context.Context, boutID, competitorID uuid.UUID) (bool, error) {
 	return r.inner.HasLiveCard(ctx, boutID, competitorID)
 }
+
+func (r *cachedScoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error {
+	if err := r.inner.RecordBoutResult(ctx, boutID, scores, endedAt); err != nil {
+		return err
+	}
+
+	r.clearHistoryCache(ctx, boutID)
+
+	return nil
+}

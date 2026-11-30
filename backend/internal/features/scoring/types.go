@@ -132,3 +132,17 @@ func optionalUUIDString(id *uuid.UUID) *string {
 	formatted := id.String()
 	return &formatted
 }
+
+type BoutResultBody struct {
+	Competitor1Score int `json:"competitor_1_score" minimum:"0" doc:"Competitor 1's final score"`
+	Competitor2Score int `json:"competitor_2_score" minimum:"0" doc:"Competitor 2's final score"`
+}
+
+type BoutResultInput struct {
+	ID   string `path:"id" format:"uuid" doc:"Bout ID"`
+	Body BoutResultBody
+}
+
+type BoutResultOutput struct {
+	Body ScoringListBody
+}

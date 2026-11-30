@@ -3,7 +3,6 @@ import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 import { Button } from "@/components/primitives/button";
 import { Section } from "@/components/primitives/section";
 import { Skeleton } from "@/components/primitives/skeleton";
-import { Toggle } from "@/components/primitives/toggle";
 
 const SIDES = [0, 1];
 const HISTORY_ROWS = Array.from({ length: 3 }, (_, index) => index);
@@ -17,10 +16,6 @@ export function ScoreboardSkeleton() {
       <Section title="Referee view">
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           First to <Skeleton className="h-3 w-4" />
-        </div>
-        <div aria-hidden className="flex items-center justify-between gap-3 text-sm">
-          Keep time on this screen
-          <Toggle disabled />
         </div>
         <Button disabled className="h-14 w-full touch-manipulation rounded-xl text-base">
           <PlayArrowOutlined />

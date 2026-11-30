@@ -5,5 +5,8 @@ export type Touch = Pick<Scoring, "kind" | "competitor_id" | "carded_competitor_
 
 export interface Tally {
   scores: [number, number];
+  // Reached the winning score.
   winnerId: string | null;
+  // Ahead on the score; null while tied. Wins a bout ended at time.
+  leaderId: string | null;
 }

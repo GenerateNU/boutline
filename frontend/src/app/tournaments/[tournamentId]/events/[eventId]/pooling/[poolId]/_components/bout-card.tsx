@@ -1,12 +1,14 @@
 import ArrowForwardOutlined from "@mui/icons-material/ArrowForwardOutlined";
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { cn } from "cn";
 
 import { Button } from "@/components/primitives/button";
 import type { BoutStatus } from "@/types/bout";
 
 import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bout-detail";
+
+import { RefereeBoutDialog } from "./referee-bout-dialog";
 
 interface BoutCardProps {
   detail: PoolBoutDetail;
@@ -58,6 +60,7 @@ function InfoCell({ label, value }: { label: string; value: string | number }) {
 
 export function BoutCard({ detail, fencersPath, refereePath, onShowAll }: BoutCardProps) {
   const headingId = useId();
+  const [choosing, setChoosing] = useState(false);
 
   return (
     <section
@@ -95,10 +98,17 @@ export function BoutCard({ detail, fencersPath, refereePath, onShowAll }: BoutCa
           </Button>
         ))}
       </div>
-      {refereePath && (
+      {/* An ended bout has nothing left to choose, so it links straight to its result. */}
+      {refereePath && detail.status === "ended" && (
         <Button asChild>
           <Link href={refereePath}>Referee bout</Link>
         </Button>
+      )}
+      {refereePath && detail.status !== "ended" && (
+        <>
+          <Button onClick={() => setChoosing(true)}>Referee bout</Button>
+          <RefereeBoutDialog detail={detail} refereePath={refereePath} open={choosing} onOpenChange={setChoosing} />
+        </>
       )}
     </section>
   );
