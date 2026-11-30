@@ -1,5 +1,6 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import { Button } from "@/components/primitives/button";
 import {
   installFakeIntersectionObserver,
   reachListEnd,
@@ -18,7 +19,7 @@ interface ListProps {
 }
 
 function List({ initial, total, loadPage }: ListProps) {
-  const { items, hasMore, error, endRef } = useInfiniteList(initial, total, loadPage);
+  const { items, loading, hasMore, error, endRef, retry } = useInfiniteList(initial, total, loadPage);
   return (
     <>
       <ul>
@@ -27,7 +28,13 @@ function List({ initial, total, loadPage }: ListProps) {
         ))}
         {hasMore && <li ref={endRef} aria-hidden />}
       </ul>
+      {loading && <p>Loading</p>}
       {error && <p role="alert">{error}</p>}
+      {error && (
+        <Button type="button" onClick={retry}>
+          Retry
+        </Button>
+      )}
     </>
   );
 }
@@ -88,5 +95,100 @@ describe("useInfiniteList", () => {
     });
 
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["x", "y"]);
+  });
+
+  it("stops paging when a page comes back empty", async () => {
+    let resolvePage: (page: string[]) => void = () => {};
+    const loadPage = jest.fn(
+      () =>
+        new Promise<string[]>((resolve) => {
+          resolvePage = resolve;
+        }),
+    );
+    render(<List initial={FIRST_PAGE} total={5} loadPage={loadPage} />);
+    // Resolving in a later act lets the loading state render first, as a real request does.
+    let landed: unknown;
+    act(() => {
+      landed = showListEnd();
+    });
+    await act(async () => {
+      resolvePage([]);
+      await landed;
+    });
+
+    act(() => {
+      showListEnd();
+    });
+
+    expect(loadPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops an error from a request for a replaced first page", async () => {
+    let rejectPage: (error: Error) => void = () => {};
+    const loadPage = jest.fn(
+      () =>
+        new Promise<string[]>((_, reject) => {
+          rejectPage = reject;
+        }),
+    );
+    const { rerender } = render(<List initial={FIRST_PAGE} total={3} loadPage={loadPage} />);
+    let landed: unknown;
+    act(() => {
+      landed = showListEnd();
+    });
+
+    rerender(<List initial={["x", "y"]} total={3} loadPage={loadPage} />);
+    await act(async () => {
+      rejectPage(new Error("Network down"));
+      await landed;
+    });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("starts a new first page's load at once, and an older load can't end it", async () => {
+    const resolvers: ((page: string[]) => void)[] = [];
+    const loadPage = jest.fn(
+      () =>
+        new Promise<string[]>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const { rerender } = render(<List initial={FIRST_PAGE} total={3} loadPage={loadPage} />);
+    let older: unknown;
+    act(() => {
+      older = showListEnd();
+    });
+
+    rerender(<List initial={["x", "y"]} total={3} loadPage={loadPage} />);
+    act(() => {
+      showListEnd();
+    });
+    await act(async () => {
+      resolvers[0](["c"]);
+      await older;
+    });
+
+    expect(loadPage).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Loading")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["x", "y"]);
+  });
+
+  it("retries a failed page at the same offset, keeping the rows already loaded", async () => {
+    const loadPage = jest
+      .fn()
+      .mockResolvedValueOnce(["c"])
+      .mockRejectedValueOnce(new Error("Network down"))
+      .mockResolvedValueOnce(["d"]);
+    render(<List initial={FIRST_PAGE} total={4} loadPage={loadPage} />);
+    await reachListEnd();
+    await reachListEnd();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await reachListEnd();
+
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["a", "b", "c", "d"]);
+    expect(loadPage.mock.calls.map(([offset]) => offset)).toEqual([2, 3, 3]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

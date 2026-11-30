@@ -105,7 +105,7 @@ function RefereeRoster({
           }
         />
       )}
-      <InfiniteListEnd {...end} />
+      <InfiniteListEnd {...end} endLabel={`All ${rows.length} referees shown`} />
       {canManage && (
         <AddRefereeDialog
           tournamentId={tournamentId}

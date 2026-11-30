@@ -55,7 +55,7 @@ function TournamentList({ tournaments, total, pageSize, filters, admin, classNam
   return (
     <div className={cn("flex flex-col gap-5", className)}>
       {list}
-      <InfiniteListEnd {...end} />
+      <InfiniteListEnd {...end} endLabel={`All ${items.length} tournaments shown`} />
     </div>
   );
 }

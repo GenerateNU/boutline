@@ -112,7 +112,7 @@ export function CheckInCard({
           />
         ))}
       </ul>
-      <InfiniteListEnd {...end} />
+      <InfiniteListEnd {...end} endLabel={`All ${rows.length} fencers shown`} />
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

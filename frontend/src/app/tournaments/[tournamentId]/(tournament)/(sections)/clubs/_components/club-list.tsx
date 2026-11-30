@@ -33,7 +33,7 @@ function ClubList({ tournamentId, clubs, total, pageSize, search }: ClubListProp
           node: <ClubCard name={name} tournamentId={tournamentId} />,
         }))}
       />
-      <InfiniteListEnd {...end} />
+      <InfiniteListEnd {...end} endLabel={`All ${items.length} clubs shown`} />
     </div>
   );
 }

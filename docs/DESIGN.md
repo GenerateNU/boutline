@@ -39,7 +39,9 @@ still look like the earlier outlined set. Components use tokens, never raw color
   a `title` time heading over its cards, one column on phones and, from `lg`, a
   grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is
   the same grid without a heading. `/tournaments` leaves the mobile column from `lg`
-  for a `px-10` margin, keeping its search row at phone length.
+  for a `px-10` margin, keeping its search row at phone length, with the calendar
+  moved up from the heading to sit beside the filter button as a framed toggle, and
+  its date strip shows a week of days rather than five (`WeekStrip wide`).
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
   gutter) with no background as the page scrolls, with the tableau's round buttons
   under it.
@@ -229,10 +231,14 @@ data changes when it lands. Controls that would act on unloaded data are disable
   suggestions.
 - Lists never page with buttons. The server renders the first page and
   `useInfiniteList` appends the next as the list's end nears the viewport, with
-  `InfiniteListEnd` after the list: a spinner while a page loads, or the error
-  that stopped it. Its arc turns with `animate-spin-ease` (each turn eases in-out)
-  and fades in over 150ms via `starting:`, so a quick page doesn't flash it; under
-  reduced motion the arc stays still. A search or filter starts the list over from its first page.
+  `InfiniteListEnd` after the list. While more are left it is a spinner, which is
+  also the marker that triggers the next page, so it shows and spins before the
+  page hydrates. Its arc turns with `animate-spin-ease` (each turn eases in-out)
+  and fades in over 150ms via `starting:`; under reduced motion the arc stays
+  still. A failed page shows its error with a Try again button that asks for the
+  same rows again. A list that scrolled past its first page ends in a caption
+  ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
+  starts the list over from its first page.
 
 ## Open questions
 

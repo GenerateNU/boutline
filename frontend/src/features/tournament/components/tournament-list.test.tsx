@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { TournamentList } from "@/features/tournament/components/tournament-list";
 import type { Tournament } from "@/features/tournament/types/tournament";
@@ -63,15 +63,22 @@ describe("TournamentList", () => {
     expect(apiRequestMock).toHaveBeenCalledWith(wantPath);
     expect(screen.getByText("Northeastern Open")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Boston Open/ })).toHaveAttribute("href", wantHref);
+    expect(screen.getByText("All 2 tournaments shown")).toBeInTheDocument();
   });
 
-  it("shows why loading stopped when a page fails", async () => {
-    apiRequestMock.mockRejectedValue(new Error("Network down"));
+  it("shows why loading stopped when a page fails, and Try again loads it", async () => {
+    apiRequestMock.mockRejectedValueOnce(new Error("Network down"));
     render(<TournamentList tournaments={[tournament("t1", "Northeastern Open")]} total={2} pageSize={1} filters={{}} />);
 
     await reachListEnd();
-
     expect(screen.getByRole("alert")).toHaveTextContent("Network down");
+
+    apiRequestMock.mockResolvedValueOnce({ data: [tournament("t2", "Boston Open")], total: 2, limit: 1, offset: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await reachListEnd();
+
+    expect(screen.getByText("Boston Open")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("groups a picked day's cards by start time, later pages included", async () => {
@@ -93,5 +100,18 @@ describe("TournamentList", () => {
     await reachListEnd();
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["1:00 PM", "5:00 PM"]);
+  });
+
+  // The server renders this before the page hydrates, so a slow load still shows
+  // that more is coming at the end of the list.
+  it.each([
+    { name: "ends in a spinner while more are left", total: 2, want: true },
+    { name: "ends plainly once every card is shown", total: 1, want: false },
+  ])("$name, before anything loads", ({ total, want }) => {
+    render(<TournamentList tournaments={[tournament("t1", "Northeastern Open")]} total={total} pageSize={1} filters={{}} />);
+
+    expect(screen.queryByRole("status") !== null).toBe(want);
+    // A list that never paged needs no line saying it's complete.
+    expect(screen.queryByText(/shown$/)).not.toBeInTheDocument();
   });
 });
