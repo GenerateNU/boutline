@@ -15,7 +15,7 @@ import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 import { errorMessage } from "@/utils/error-message";
 
-import { EMD_FORM_FIELDS } from "../../_constants/emd-form-fields";
+import { EMD_FORM_FIELDS } from "../../constants";
 import { updatePool } from "../_services/update-pool";
 import type { PickedFencer } from "../_types/picked-fencer";
 import { PoolFencerField } from "./pool-fencer-field";
