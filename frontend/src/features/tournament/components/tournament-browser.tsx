@@ -1,22 +1,40 @@
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { Pagination } from "@/components/primitives/pagination";
-import { CalendarButton } from "@/features/tournament/components/calendar-button";
+import { TimeGroup, TimeGroupList } from "@/components/primitives/time-group";
 import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
+import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
 import { TournamentCard } from "@/features/tournament/components/tournament-card";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { countryName } from "@/features/tournament/lib/country-name";
+import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import {
   parseTournamentFilters,
   TOURNAMENT_PAGE_SIZE,
 } from "@/features/tournament/lib/tournament-filters";
+import {
+  formatStartTime,
+  groupByStartTime,
+} from "@/features/tournament/lib/tournament-time-groups";
 import { getTournaments } from "@/features/tournament/services/getTournaments";
-import type { TournamentVisibility } from "@/features/tournament/types/tournament";
+import { Tournament, TournamentVisibility } from "@/features/tournament/types/tournament";
 
 interface TournamentBrowserProps {
   basePath: string;
   query: Record<string, string | string[] | undefined>;
   visibility?: TournamentVisibility;
+}
+
+interface TournamentItemsProps {
+  tournaments: Tournament[];
+}
+
+function TournamentItems({ tournaments }: TournamentItemsProps) {
+  return tournaments.map((tournament) => (
+    <li key={tournament.id}>
+      <TournamentCard tournament={tournament} />
+    </li>
+  ));
 }
 
 async function TournamentBrowser({
@@ -38,14 +56,15 @@ async function TournamentBrowser({
   });
 
   const activeFilters = [
+    { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
     { param: "club", name: "Club", value: club },
     { param: "country", name: "Country", value: country && countryName(country) },
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col bg-background pb-5 font-manrope">
-      <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5">
+    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col bg-background pb-5 font-manrope lg:max-w-none lg:px-5">
+      <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5 lg:max-w-mobile">
         <SearchForm
           action={basePath}
           label="Search tournaments"
@@ -57,10 +76,7 @@ async function TournamentBrowser({
 
       <ActiveFilterChips className="px-5 pb-2.5" filters={activeFilters} />
 
-      <div className="flex items-center justify-between px-6 py-1.25">
-        <h1 className="text-xl font-semibold text-obsidian">Tournaments</h1>
-        <CalendarButton submitLabel="Show Tournaments" />
-      </div>
+      <TournamentListHeading date={date} />
 
       {data.length === 0 && (
         <p className="px-5 pt-2.5 text-sm text-neutral-secondary">
@@ -70,13 +86,24 @@ async function TournamentBrowser({
         </p>
       )}
 
-      <ul className="flex flex-col gap-5 px-5 pt-2.5">
-        {data.map((tournament) => (
-          <li key={tournament.id}>
-            <TournamentCard tournament={tournament} />
-          </li>
-        ))}
-      </ul>
+      <div className="px-5 pt-2.5">
+        {date ? (
+          <div className="flex flex-col gap-5">
+            {groupByStartTime(data).map(({ startTime, tournaments }) => (
+              <TimeGroup
+                key={startTime ?? "tbc"}
+                title={startTime ? formatStartTime(startTime, tz) : "Time TBC"}
+              >
+                <TournamentItems tournaments={tournaments} />
+              </TimeGroup>
+            ))}
+          </div>
+        ) : (
+          <TimeGroupList className="gap-5">
+            <TournamentItems tournaments={data} />
+          </TimeGroupList>
+        )}
+      </div>
 
       <div className="px-5 pt-5">
         <Pagination
