@@ -30,7 +30,10 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
   const [selectedRoundId, setSelectedRoundId] = useState(
     () => latestMatchingRoundId(tableau.rounds, query) ?? tableau.rounds[0]?.id ?? "",
   );
-  const [highlight, setHighlight] = useState<RoundHighlight>();
+  const [highlight, setHighlight] = useState<RoundHighlight | undefined>(() => {
+    const roundId = latestMatchingRoundId(tableau.rounds, query);
+    return roundId ? { roundId, count: 1 } : undefined;
+  });
 
   // Flashes a round's column, so the eye lands on it once it's scrolled in, or on
   // laptops, where every round is already on screen.
