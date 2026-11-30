@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { PoolStandingsHead, STAT_COLUMNS } from "../../_components/pool-standings-head";
 import { PoolTableSkeleton } from "../../_components/pool-table-skeleton";
 
+import { BoutTapHint } from "./bout-tap-hint";
+
 const STANDINGS_ROWS = Array.from({ length: 6 }, (_, index) => index);
 
 function StandingsRowSkeleton() {
@@ -54,7 +56,10 @@ export function PoolPageSkeleton() {
         </div>
       </div>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[repeat(2,24rem)] lg:items-start">
-        <PoolTableSkeleton />
+        <div>
+          <PoolTableSkeleton />
+          <BoutTapHint loading />
+        </div>
         <div className="overflow-hidden rounded-[12px] border border-outline bg-card">
           <table className="w-full border-collapse">
             <PoolStandingsHead />

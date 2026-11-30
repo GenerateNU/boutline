@@ -32,18 +32,21 @@ function tap(name: string) {
 
 const standings = () => screen.queryByRole("table", { name: `${poolTitle(pool)} standings` });
 const card = () => screen.queryByRole("region", { name: "Pool bout" });
+const hintHidden = () =>
+  screen.getByText("Tap a square to see its bout").closest("p")?.getAttribute("aria-hidden") === "true";
 
 describe("PoolBouts", () => {
   it.each([
-    ["nothing is tapped", () => {}, true],
-    ["a bout is selected", () => tap("Wang, Yan vs Lee, Caitlin"), false],
-  ])("shows standings and the tapped-bout line correctly when %s", (_, act, idle) => {
+    ["nothing is tapped", () => {}, false],
+    ["a bout is selected", () => tap("Wang, Yan vs Lee, Caitlin"), true],
+  ])("keeps the standings and shows the card, not the tap hint, only when %s", (_, act, selected) => {
     renderBouts();
     act();
 
-    expect(!!standings()).toBe(idle);
-    expect(!!card()).toBe(!idle);
-    expect(!!screen.queryByText("Showing the bout you tapped")).toBe(!idle);
+    expect(standings()).toBeInTheDocument();
+    expect(hintHidden()).toBe(selected);
+    expect(!!card()).toBe(selected);
+    expect(!!screen.queryByText("Showing the bout you tapped")).toBe(selected);
   });
 
   it("selects both mirrored cells and shows the finished bout", () => {
@@ -69,13 +72,14 @@ describe("PoolBouts", () => {
   it.each([
     ["tapping the selected bout again", () => tap("Wang, Yan vs Lee, Caitlin")],
     ["All bouts", () => fireEvent.click(screen.getByRole("button", { name: "All bouts" }))],
-  ])("clears the selection and restores standings on %s", (_, deselect) => {
+  ])("clears the selection, hides the card and brings the hint back on %s", (_, deselect) => {
     renderBouts();
     tap("Wang, Yan vs Lee, Caitlin");
     deselect();
 
     expect(card()).not.toBeInTheDocument();
     expect(standings()).toBeInTheDocument();
+    expect(hintHidden()).toBe(false);
     expect(screen.getByRole("button", { name: "Wang, Yan vs Lee, Caitlin" })).toHaveAttribute("aria-pressed", "false");
   });
 
