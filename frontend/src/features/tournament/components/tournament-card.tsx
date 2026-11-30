@@ -29,7 +29,7 @@ function TournamentCard({ tournament, admin }: TournamentCardProps) {
     >
       <Card
         orientation="horizontal"
-        className="h-full items-start gap-3 transition-colors hover:bg-blue-lightest"
+        className="h-full gap-3 transition-colors hover:bg-blue-lightest data-[orientation=horizontal]:items-start"
       >
         <CardHeader>
           <CardTitle className="text-base font-medium text-obsidian uppercase">
