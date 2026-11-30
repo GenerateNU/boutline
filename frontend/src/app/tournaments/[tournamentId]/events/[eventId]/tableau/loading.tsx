@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
-import { TableauToolbar, TableauViewMode, tableauDraftKeys } from "./_components/tableau-toolbar";
+import { TableauToolbar, TableauViewMode } from "./_components/tableau-toolbar";
+import { tableauDraftKeys } from "./tableau-draft-helpers";
 
 const ROUND_BUTTONS = Array.from({ length: 4 }, (_, index) => index);
 // Each bracket column's bout slots: 4, 2 and 1, like a bracket's first rounds.

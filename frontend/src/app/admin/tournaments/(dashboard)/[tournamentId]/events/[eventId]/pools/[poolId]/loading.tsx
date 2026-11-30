@@ -6,14 +6,12 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Card } from "@/components/primitives/card";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Skeleton } from "@/components/primitives/skeleton";
-import { PoolStatus } from "@/features/pool/types/pool-board";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
 import { BoutStatusFilterSheet } from "./_components/bout-status-filter-sheet";
-import { boutDraftKeys } from "./_components/pool-bout-board";
+import { boutDraftKeys, NO_STATUSES } from "./bout-draft-helpers";
 
 const BOUT_CARDS = Array.from({ length: 3 }, (_, index) => index);
-const NO_STATUSES: PoolStatus[] = [];
 
 // A loading screen receives no params, so the back link reads them from the URL. The search and
 // status filter work before the bouts arrive, and carry over once they do.

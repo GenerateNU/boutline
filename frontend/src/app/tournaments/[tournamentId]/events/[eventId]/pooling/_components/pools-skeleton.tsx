@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
 import { defaultPoolFilters } from "../_services/apply-pool-filters";
-import { poolDraftKeys } from "../_hooks/use-pool-filters";
+import { poolDraftKeys } from "../pool-draft-helpers";
 
 import { VIEW_ITEM_CLASS } from "./pool-card";
 import { PoolFilterSheet } from "./pool-filter-sheet";

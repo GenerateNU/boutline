@@ -11,7 +11,8 @@ import type { Tableau } from "../../_types/tableau";
 import { latestMatchingRoundId } from "./latest-matching-round";
 import { RoundHighlight, TableauBracket } from "./tableau-bracket";
 import { TableauList } from "./tableau-list";
-import { TableauToolbar, TableauViewMode, tableauDraftKeys } from "./tableau-toolbar";
+import { tableauDraftKeys } from "../tableau-draft-helpers";
+import { TableauToolbar, TableauViewMode } from "./tableau-toolbar";
 
 interface TableauViewProps {
   tableau: Tableau;
