@@ -72,14 +72,14 @@ describe("PoolBouts", () => {
   it.each([
     ["tapping the selected bout again", () => tap("Wang, Yan vs Lee, Caitlin")],
     ["All bouts", () => fireEvent.click(screen.getByRole("button", { name: "All bouts" }))],
-  ])("clears the selection and hides the card on %s", (_, deselect) => {
+  ])("clears the selection, hides the card and brings the hint back on %s", (_, deselect) => {
     renderBouts();
     tap("Wang, Yan vs Lee, Caitlin");
     deselect();
 
     expect(card()).not.toBeInTheDocument();
     expect(standings()).toBeInTheDocument();
-    expect(hintHidden()).toBe(true);
+    expect(hintHidden()).toBe(false);
     expect(screen.getByRole("button", { name: "Wang, Yan vs Lee, Caitlin" })).toHaveAttribute("aria-pressed", "false");
   });
 

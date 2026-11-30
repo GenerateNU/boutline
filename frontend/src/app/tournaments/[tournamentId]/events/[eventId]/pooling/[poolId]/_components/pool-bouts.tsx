@@ -56,8 +56,7 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
           selectedBoutId={selectedBoutId}
           onSelectBout={(boutId) => selectBout(selectedBoutId === boutId ? null : boutId)}
         />
-        {/* The shown bout is only ever set by a tap, so the hint goes for good after the first. */}
-        <BoutTapHint dismissed={shownBoutId !== null} />
+        <BoutTapHint dismissed={open} />
       </div>
       <div aria-live="polite" className="overflow-hidden">
         {detail && (
