@@ -190,8 +190,8 @@ function WeekStrip({
           it, so its width is still exactly one page. */}
       <div
         className={cn(
-          "max-w-91.75 min-w-0 flex-1 overflow-hidden px-4 mask-l-from-[calc(100%-1rem)] mask-r-from-[calc(100%-1rem)]",
-          { "lg:max-w-125.25": wide },
+          "max-w-89.75 min-w-0 flex-1 overflow-hidden px-3 mask-l-from-[calc(100%-0.75rem)] mask-r-from-[calc(100%-0.75rem)]",
+          { "lg:max-w-123.25": wide },
         )}
       >
         <div

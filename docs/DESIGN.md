@@ -24,7 +24,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   still scroll. Scrollable areas inside a page keep their scrollbars.
 - A row of controls too wide for the screen scrolls sideways with its scrollbar
   hidden, and fades out at the edge with more past it as the scroll hint. The date
-  strip fades the same way, but over 1rem of padding past its visible page, so the
+  strip fades the same way, but over 0.75rem of padding past its visible page, so the
   days on show stay whole and the next page's days fade in as it's dragged.
 - An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
   and Tableau leave it for a `px-10` margin, left-aligned with the search row at
