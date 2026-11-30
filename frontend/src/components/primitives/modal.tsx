@@ -48,7 +48,7 @@ function Modal({
           <div
             className={cn(
               "flex items-center justify-between",
-              icon && "relative flex-col gap-4 pt-6",
+              icon && "relative flex-col gap-4 pt-6 text-center",
             )}
           >
             {icon}
