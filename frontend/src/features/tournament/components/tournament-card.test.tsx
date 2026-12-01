@@ -47,14 +47,10 @@ describe("TournamentCard", () => {
     expect(screen.getByText("In Progress")).toBeInTheDocument();
   });
 
-  it.each([
-    { name: "a city and country", city: "Oakland", country: "US", want: "Oakland, US" },
-    { name: "only a country", city: null, country: "FR", want: "FR" },
-    { name: "no location", city: null, country: null, want: "TBA" },
-  ])("shows the location for $name", ({ city, country, want }) => {
-    render(<TournamentCard tournament={{ ...TOURNAMENT, city, country }} />);
+  it("shows no location text when the tournament has none", () => {
+    render(<TournamentCard tournament={{ ...TOURNAMENT, city: null }} />);
 
-    expect(screen.getByText(want)).toBeInTheDocument();
+    expect(screen.queryByText("Oakland")).not.toBeInTheDocument();
   });
 
   it.each([

@@ -6,7 +6,6 @@ import EditOutlined from "@mui/icons-material/EditOutlined";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/primitives/button";
-import { IconSwap } from "@/components/primitives/icon-swap";
 
 import { FencerDraft } from "../_types/tournament-draft";
 import { FENCER_FIELD_LABELS, formatRating, missingFencerFields } from "../tournament-draft-helpers";
@@ -60,7 +59,7 @@ function FencerDraftCard({ fencer, editable, showErrors, onChange, onRemove }: F
               onClick={() => setEditing(!showFields)}
               className="-my-2 text-neutral-secondary [&_svg]:size-5"
             >
-              <IconSwap active={showFields} icon={<EditOutlined aria-hidden />} activeIcon={<CheckOutlined aria-hidden />} />
+              {showFields ? <CheckOutlined aria-hidden /> : <EditOutlined aria-hidden />}
             </Button>
             <Button
               type="button"

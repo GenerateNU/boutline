@@ -1,5 +1,6 @@
 export interface TournamentRequest {
   name: string;
+  city: string;
   venue: string;
   start_time: string;
   sanctioning_authority: string;
