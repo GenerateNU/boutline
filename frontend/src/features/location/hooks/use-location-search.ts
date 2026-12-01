@@ -10,18 +10,22 @@ import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
 // anything. The proxy enforces the same minimum; this is what stops the request
 // being made at all.
 const MIN_QUERY_LENGTH = 3;
-const DEBOUNCE_MS = 400;
 
 // Keeps the whole picked suggestion, not just a value. A label cannot be
 // recovered from coordinates, which is why the plain committed-string hook does
 // not fit a location.
 function useLocationSearch() {
   const [picked, setPicked] = useState<LocationSuggestion | null>(null);
-  const field = useSearchSuggestions<LocationSuggestion>(
-    async (term) => (await searchLocations(term)).data,
-    { minLength: MIN_QUERY_LENGTH, debounceMs: DEBOUNCE_MS },
-  );
+  const field = useSearchSuggestions<LocationSuggestion>(async (term) => {
+    if (term.length < MIN_QUERY_LENGTH) {
+      return [];
+    }
+    return (await searchLocations(term)).data;
+  });
 
+  // A query under the minimum never reaches the provider, so its empty result
+  // reads as "nothing searched yet" rather than "no matches".
+  const belowMinLength = field.query.trim().length < MIN_QUERY_LENGTH;
   const options = (field.suggestions ?? []).map(({ id, label }) => ({ value: id, label }));
 
   // Returns what was picked so a caller can act on it in the same handler,
@@ -44,7 +48,7 @@ function useLocationSearch() {
   return {
     picked,
     query: field.query,
-    suggestions: field.suggestions === null ? null : options,
+    suggestions: field.suggestions === null || belowMinLength ? null : options,
     failed: field.failed,
     loading: field.loading,
     change: field.change,
@@ -53,4 +57,4 @@ function useLocationSearch() {
   };
 }
 
-export { DEBOUNCE_MS, MIN_QUERY_LENGTH, useLocationSearch };
+export { MIN_QUERY_LENGTH, useLocationSearch };
