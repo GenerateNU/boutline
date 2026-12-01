@@ -1,22 +1,13 @@
 import { serverRequest } from "@/services/server-request";
 import { CompetitorListResult } from "@/types/competitor";
 
-interface CompetitorFilters {
-  eventId?: string;
-  query?: string;
-  team?: string;
-  rating?: string;
-  gender?: string;
-  checkedIn?: string;
-  weapon?: string;
-  ageCategory?: string;
-}
+import type { CompetitorFilters } from "./listCompetitors";
 
 export function getCompetitors(
   tournamentId: string,
   limit: number,
   offset: number,
-  { eventId, query, team, rating, gender, checkedIn, weapon, ageCategory }: CompetitorFilters = {},
+  { eventId, query, team, rating, gender, birthdate, division, checkedIn, weapon, ageCategory }: CompetitorFilters = {},
 ): Promise<CompetitorListResult> {
   return serverRequest<CompetitorListResult>("/competitors", {
     params: {
@@ -28,6 +19,8 @@ export function getCompetitors(
       team,
       rating,
       gender,
+      birthdate,
+      division,
       checkedIn,
       weapon,
       ageCategory,
