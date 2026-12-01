@@ -12,8 +12,10 @@ import { Text } from "@/components/primitives/text";
 import { TimeField } from "@/components/primitives/time-field";
 import { useToast } from "@/components/primitives/toast";
 import {
+  AGE_LABELS,
   AGE_OPTIONS,
   GENDER_OPTIONS,
+  RATING_LIMIT_LABELS,
   RATING_LIMIT_OPTIONS,
   TYPE_OPTIONS,
   WEAPON_OPTIONS,
@@ -53,6 +55,17 @@ function unsetIfNone<T extends string>(choice: string) {
   return (choice === NONE ? "" : choice) as T | "";
 }
 
+// A retired value an event still has stays visible in its select, without being offered to others.
+function withCurrent<T extends string>(
+  options: { value: string; label: string }[],
+  labels: Record<T, string>,
+  current: T | "",
+) {
+  return current && !options.some(({ value }) => value === current)
+    ? [...options, { value: current, label: labels[current] }]
+    : options;
+}
+
 interface EventSettingsFormProps {
   event: TournamentEvent;
   canManage: boolean;
@@ -67,7 +80,14 @@ export function EventSettingsForm({
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(() => valuesFrom(event));
+  const [syncedEvent, setSyncedEvent] = useState(event);
   const editable = event.status === "upcoming";
+
+  // router.refresh() keeps client state, so pick up a refreshed event here unless a draft is open.
+  if (event !== syncedEvent && !editing) {
+    setSyncedEvent(event);
+    setValues(valuesFrom(event));
+  }
 
   function change(patch: Partial<EventSettingsValues>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -79,6 +99,10 @@ export function EventSettingsForm({
   }
 
   function save() {
+    if (Boolean(values.date) !== Boolean(values.time)) {
+      toast({ description: "Pick both a date and a time" });
+      return;
+    }
     startTransition(async () => {
       try {
         await updateEvent(event.id, updateFrom(values, event));
@@ -117,7 +141,7 @@ export function EventSettingsForm({
         <SelectField
           label="Type of Event"
           options={TYPE_CHOICES}
-          value={values.type}
+          value={values.type || NONE}
           onValueChange={(type) =>
             change({ type: unsetIfNone<EventType>(type) })
           }
@@ -149,8 +173,8 @@ export function EventSettingsForm({
         />
         <SelectField
           label="Age Category"
-          options={AGE_CHOICES}
-          value={values.ageCategory}
+          options={withCurrent(AGE_CHOICES, AGE_LABELS, values.ageCategory)}
+          value={values.ageCategory || NONE}
           onValueChange={(ageCategory) =>
             change({ ageCategory: unsetIfNone<EventAgeCategory>(ageCategory) })
           }
@@ -163,7 +187,7 @@ export function EventSettingsForm({
         />
         <SelectField
           label="Rating Level"
-          options={RATING_LIMIT_OPTIONS}
+          options={withCurrent(RATING_LIMIT_OPTIONS, RATING_LIMIT_LABELS, values.ratingLimit)}
           value={values.ratingLimit}
           onValueChange={(ratingLimit) =>
             change({ ratingLimit: ratingLimit as EventRatingLimit })

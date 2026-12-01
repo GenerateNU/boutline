@@ -49,6 +49,18 @@ describe("DateField", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it.each([
+    { presentation: "popover", popup: "Calendar" },
+    { presentation: "modal", popup: "Calendar" },
+  ] as const)("as a $presentation, points the open trigger at its popup", ({ presentation, popup }) => {
+    render(<ControlledDateField presentation={presentation} />);
+    const trigger = screen.getByRole("combobox", { name: "Start" });
+
+    fireEvent.click(trigger);
+    const controlled = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+    expect(controlled).toHaveAccessibleName(popup);
+  });
+
   it("as a modal, drops the pick when closed without choosing", () => {
     const onValueChange = jest.fn();
     render(<ControlledDateField presentation="modal" initial={new Date(2026, 9, 5)} onValueChange={onValueChange} />);
