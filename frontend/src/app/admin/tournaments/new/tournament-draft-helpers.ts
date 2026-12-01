@@ -105,7 +105,7 @@ export function isBlankEvent(event: EventDraft) {
   return untouched && !event.eventId && event.fencers.length === 0;
 }
 
-const REQUIRED_TOURNAMENT_FIELDS = ["name", "location", "venue", "date", "time", "authority"] as const;
+const REQUIRED_TOURNAMENT_FIELDS = ["name", "location", "venue", "date", "time"] as const;
 
 export type RequiredTournamentField = (typeof REQUIRED_TOURNAMENT_FIELDS)[number];
 
