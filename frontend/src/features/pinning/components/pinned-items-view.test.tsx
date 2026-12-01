@@ -6,7 +6,7 @@ import { PINNED_STORAGE_KEY, type PinnedItems } from "@/features/pinning/types/p
 import type { Competitor } from "@/types/competitor";
 
 function fencer(id: string, firstName: string, tournamentId = "t1"): Competitor {
-  return { id, eventId: "e1", tournamentId, firstName, lastName: "Smith", rating: "A", ratingYear: 26, team: "", checkedInAt: null };
+  return { id, eventId: "e1", tournamentId, firstName, lastName: "Smith", rating: "A", ratingYear: 26, team: "", checkedInAt: null, gender: "M", birthdate: "2004-10-31", division: "New England" };
 }
 
 const ANN = fencer("ann-smith", "Ann");

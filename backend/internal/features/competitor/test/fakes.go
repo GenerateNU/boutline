@@ -166,6 +166,15 @@ func (f *FakeCompetitorRepository) ListCompetitors(
 		if filter.Gender != nil && candidate.Gender != *filter.Gender {
 			continue
 		}
+		if filter.Birthdate != nil && !candidate.Birthdate.Equal(*filter.Birthdate) {
+			continue
+		}
+		if filter.Division != nil && candidate.Division != *filter.Division {
+			continue
+		}
+		if filter.CheckedIn != nil && (candidate.CheckedInAt != nil) != *filter.CheckedIn {
+			continue
+		}
 		if filter.Team != nil && !strings.Contains(strings.ToLower(candidate.Team), strings.ToLower(*filter.Team)) {
 			continue
 		}

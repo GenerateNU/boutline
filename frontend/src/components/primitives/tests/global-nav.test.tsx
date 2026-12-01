@@ -2,12 +2,31 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { GlobalNav } from "@/components/primitives/global-nav";
 
+let mockPathname = "/tournaments";
+
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/tournaments",
+  usePathname: () => mockPathname,
   useRouter: () => ({ push: jest.fn() }),
 }));
 
 describe("GlobalNav", () => {
+  beforeEach(() => {
+    mockPathname = "/tournaments";
+  });
+
+  it.each([
+    { pathname: "/", href: "/tournaments" },
+    { pathname: "/tournaments/t1/events", href: "/tournaments" },
+    { pathname: "/settings", href: "/tournaments" },
+    { pathname: "/admin/tournaments/t1", href: "/admin/tournaments" },
+  ])("links the wordmark to $href from $pathname", ({ pathname, href }) => {
+    mockPathname = pathname;
+
+    render(<GlobalNav />);
+
+    expect(screen.getByRole("link", { name: "BOUTLINE" })).toHaveAttribute("href", href);
+  });
+
   it("closes the drawer from its X button", () => {
     render(<GlobalNav />);
 

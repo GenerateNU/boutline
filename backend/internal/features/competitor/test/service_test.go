@@ -395,6 +395,10 @@ func TestListCompetitorsFilters(t *testing.T) {
 	otherEvent.EventID = uuid.New()
 	baker := seeded("B", "Baker", competitor.RatingA, "BU Fencing")
 	baker.Gender = competitor.GenderM
+	checkedInAt := time.Now()
+	baker.CheckedInAt = &checkedInAt
+	baker.Birthdate = time.Date(2004, time.October, 31, 0, 0, 0, 0, time.UTC)
+	baker.Division = "Division I-A"
 	seed := []competitor.Competitor{
 		seeded("A", "Adams", competitor.RatingA, "NU Fencing"),
 		baker,
@@ -421,6 +425,26 @@ func TestListCompetitorsFilters(t *testing.T) {
 			name:     "filters by gender",
 			input:    &competitor.CompetitorListInput{EventID: testEventID.String(), Gender: "M"},
 			wantLast: []string{"Baker"},
+		},
+		{
+			name:     "filters by birthdate",
+			input:    &competitor.CompetitorListInput{EventID: testEventID.String(), Birthdate: "2004-10-31"},
+			wantLast: []string{"Baker"},
+		},
+		{
+			name:     "filters by division",
+			input:    &competitor.CompetitorListInput{EventID: testEventID.String(), Division: "Division I-A"},
+			wantLast: []string{"Baker"},
+		},
+		{
+			name:     "filters to checked-in competitors",
+			input:    &competitor.CompetitorListInput{EventID: testEventID.String(), CheckedIn: "true"},
+			wantLast: []string{"Baker"},
+		},
+		{
+			name:     "filters to competitors not checked in",
+			input:    &competitor.CompetitorListInput{EventID: testEventID.String(), CheckedIn: "false"},
+			wantLast: []string{"Adams", "Clark"},
 		},
 		{
 			name: "combines rating and gender",

@@ -14,6 +14,9 @@ const YAN: Competitor = {
   ratingYear: 26,
   team: "Boston Blade Club",
   checkedInAt: null,
+  gender: "M",
+  birthdate: "2004-10-31",
+  division: "New England",
 };
 
 describe("FencerCard", () => {
@@ -74,5 +77,20 @@ describe("FencerCard", () => {
 
     expect(screen.getByRole("button", { name: /^Yan Wang/ })).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("shows the given icon instead of the chevron when it opens something in place", () => {
+    render(<FencerCard competitor={YAN} onSelect={() => {}} selectIcon={<svg data-testid="pencil" />} />);
+
+    expect(screen.getByTestId("pencil")).toBeInTheDocument();
+  });
+
+  it("has no pin, even a stored one, or chevron in a staff view", () => {
+    sessionStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify({ fencerIds: ["c-1"] }));
+    render(<FencerCard competitor={YAN} staff />);
+
+    expect(screen.queryByRole("button", { name: /pin Yan Wang/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ChevronRightOutlinedIcon")).not.toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/tournaments/t1/events/e1/fencers/c-1");
   });
 });

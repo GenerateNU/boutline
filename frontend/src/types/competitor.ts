@@ -9,6 +9,9 @@ export interface Competitor {
   ratingYear: number | null;
   team: string;
   checkedInAt: string | null;
+  gender: string;
+  birthdate: string;
+  division: string;
 }
 
 export interface Team {

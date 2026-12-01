@@ -21,6 +21,7 @@ interface SelectProps extends React.ComponentProps<typeof SelectPrimitive.Root> 
   "aria-describedby"?: string;
   // Replaces the chevron, e.g. TimeField's clock.
   icon?: React.ReactNode;
+  side?: "top" | "bottom";
 }
 
 function Select({
@@ -31,6 +32,7 @@ function Select({
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
   icon,
+  side,
   children,
   ...props
 }: SelectProps) {
@@ -54,6 +56,7 @@ function Select({
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content
           position="popper"
+          side={side}
           sideOffset={4}
           className="z-50 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) origin-(--radix-select-content-transform-origin) rounded-[12px] border border-outline bg-background shadow-md motion-safe:data-[state=open]:animate-pop-in motion-safe:data-[state=closed]:animate-pop-out"
         >

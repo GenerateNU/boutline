@@ -24,8 +24,9 @@ const FILTER_PARAMS = ["weapon", "age", "gender", "status", "type"];
 const NO_VALUES = Object.fromEntries(FILTER_PARAMS.map((param) => [param, ""]));
 
 interface EventFilterSheetProps {
-  // "YYYY-MM-DD" days with events, marked in the date picker.
-  eventDays: string[];
+  // "YYYY-MM-DD" days with events. Passing them adds a Date picker that marks them, for pages
+  // without a day strip; otherwise the strip owns the date and the sheet leaves it alone.
+  eventDays?: string[];
 }
 
 function EventFilterSheet({ eventDays }: EventFilterSheetProps) {
@@ -36,7 +37,9 @@ function EventFilterSheet({ eventDays }: EventFilterSheetProps) {
 
   function load() {
     setValues(Object.fromEntries(FILTER_PARAMS.map((param) => [param, searchParams.get(param) ?? ""])));
-    setDate(parseDateParam(searchParams.get("date")));
+    if (eventDays) {
+      setDate(parseDateParam(searchParams.get("date")));
+    }
   }
 
   // The picks so far, as chips at the top of the sheet; removing one only clears it here until Show Events.
@@ -77,7 +80,7 @@ function EventFilterSheet({ eventDays }: EventFilterSheetProps) {
         setDate(undefined);
       }}
       onSubmit={() => {
-        setFilters({ ...values, date: date && formatDateParam(date) });
+        setFilters(eventDays ? { ...values, date: date && formatDateParam(date) } : values);
         setOpen(false);
       }}
     >
@@ -111,12 +114,14 @@ function EventFilterSheet({ eventDays }: EventFilterSheetProps) {
         <ChipGroupOptions options={STATUS_OPTIONS} />
       </ChipGroup>
 
-      <DateField
-        label="Date"
-        value={date}
-        onValueChange={setDate}
-        eventDates={eventDays.flatMap((day) => parseDateParam(day) ?? [])}
-      />
+      {eventDays ? (
+        <DateField
+          label="Date"
+          value={date}
+          onValueChange={setDate}
+          eventDates={eventDays.flatMap((day) => parseDateParam(day) ?? [])}
+        />
+      ) : null}
 
       <ChipGroup label="Event Type" {...groupProps("type")}>
         <ChipGroupOptions options={TYPE_OPTIONS} />

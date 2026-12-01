@@ -48,6 +48,9 @@ const EXTRA: Competitor = {
   ratingYear: null,
   team: "Club",
   checkedInAt: "2026-01-01",
+  gender: "M",
+  birthdate: "2004-10-31",
+  division: "New England",
 };
 
 function renderDialog(maxFencers = 5) {

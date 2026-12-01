@@ -18,6 +18,9 @@ const BASE: Competitor = {
   ratingYear: 26,
   team: "Boston Blade Club",
   checkedInAt: null,
+  gender: "M",
+  birthdate: "2004-10-31",
+  division: "New England",
 };
 
 const COMPETITORS: Competitor[] = [
