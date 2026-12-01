@@ -17,7 +17,7 @@ import { EventFencerFilterSheet } from "./_components/event-fencer-filter-sheet"
 import { EventFencerList } from "./_components/event-fencer-list";
 import { parseBirthdateFilter } from "./_lib/birthdate-filter";
 import { CHECK_IN_OPTIONS, parseCheckInFilter } from "./_lib/check-in-filter";
-import { DIVISION_CHOICES } from "./_lib/division-choices";
+import { DIVISION_CHOICES } from "./constants";
 
 export default async function AdminEventFencersTab({
   params,
