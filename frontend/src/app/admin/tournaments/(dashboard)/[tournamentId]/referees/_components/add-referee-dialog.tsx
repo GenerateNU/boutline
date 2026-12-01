@@ -12,6 +12,7 @@ import { useToast } from "@/components/primitives/toast";
 import type { AuthUser } from "@/features/auth/types/auth";
 import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
 import { ApiError, apiRequest } from "@/services/api-request";
+import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
 import type { ListResponse } from "@/types/list-response";
 import { errorMessage } from "@/utils/error-message";
 
@@ -65,6 +66,7 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
   });
 
   const upcomingPools = pools.filter(({ upcoming }) => upcoming);
+  const timedOut = error === REQUEST_TIMEOUT_MESSAGE;
 
   function handleOpenChange(next: boolean) {
     setPickedUser(null);
@@ -154,7 +156,7 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
         )}
         <ModalFooter className="grid-cols-1">
           <Button type="submit" disabled={!pickedUser || pending}>
-            Add Referee
+            {timedOut ? "Retry" : "Add Referee"}
           </Button>
         </ModalFooter>
       </form>

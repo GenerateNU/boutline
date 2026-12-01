@@ -1,3 +1,5 @@
+import { RequestTimeoutError } from "./request-timeout-error";
+
 interface ProblemDetails {
   detail?: string;
   errors?: { location?: string; message?: string }[];
@@ -37,8 +39,6 @@ export function onUnauthorized(handler: () => void) {
 }
 
 const REQUEST_TIMEOUT_MS = 15_000;
-export const REQUEST_TIMEOUT_MESSAGE =
-  "The request timed out. It may still have gone through, so check before retrying.";
 
 // Paths are relative to /api/v1, which Next proxies to the backend (see next.config.ts).
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -52,7 +52,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   try {
     response = await fetch(`/api/v1${path}`, { ...init, headers, signal });
   } catch (err) {
-    throw err instanceof DOMException && err.name === "TimeoutError" ? new Error(REQUEST_TIMEOUT_MESSAGE) : err;
+    throw err instanceof DOMException && err.name === "TimeoutError" ? new RequestTimeoutError() : err;
   }
   if (response.status === 204) {
     return undefined as T;

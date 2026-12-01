@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import { Toaster } from "@/components/primitives/toast";
 import { ApiError, apiRequest } from "@/services/api-request";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 
 import type { PoolOption } from "../_services/get-tournament-pools";
 import { AddRefereeDialog } from "./add-referee-dialog";
@@ -190,12 +191,30 @@ describe("AddRefereeDialog", () => {
     mockApi();
     renderDialog();
     await pickUser();
-    apiRequestMock.mockReturnValue(new Promise(() => {}));
+    let finishSave!: () => void;
+    apiRequestMock.mockReturnValue(new Promise((resolve) => (finishSave = () => resolve({}))));
 
     await submit();
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     fireEvent.pointerDown(document.querySelector(".fixed.inset-0")!);
 
     expect(onOpenChange).not.toHaveBeenCalled();
+    await act(async () => finishSave());
+  });
+
+  it("offers Retry after the save times out", async () => {
+    mockApi(new RequestTimeoutError());
+    renderDialog();
+    await pickUser();
+
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(REQUEST_TIMEOUT_MESSAGE);
+    mockApi();
+    await act(async () => {
+      await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    });
+
+    expect(await screen.findByText("Added Ana Diaz as a referee")).toBeInTheDocument();
   });
 });

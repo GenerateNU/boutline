@@ -8,6 +8,7 @@ import { Sheet } from "@/components/primitives/sheet";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
 import { isValidPool } from "@/features/pool/lib/pool-limits";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
 import { EMD_FORM_FIELDS } from "../../constants";
@@ -41,6 +42,7 @@ function AddPoolSheet({
   const [strip, setStrip] = useState("");
   const [fencers, setFencers] = useState<PickedFencer[]>([]);
   const [pending, startTransition] = useTransition();
+  const [timedOut, setTimedOut] = useState(false);
 
   const poolNumber = Number(number);
   const valid = isValidPool(poolNumber, fencers.length, maxFencers);
@@ -51,11 +53,13 @@ function AddPoolSheet({
       setNumber(String(nextNumber));
       setStrip("");
       setFencers([]);
+      setTimedOut(false);
     }
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setTimedOut(false);
     startTransition(async () => {
       try {
         await createPool({ eventId, poolStageId, number: poolNumber, strip, fencerIds: fencers.map(({ id }) => id) });
@@ -63,7 +67,11 @@ function AddPoolSheet({
         router.refresh();
         setOpen(false);
       } catch (err) {
-        toast({ description: errorMessage(err) });
+        if (err instanceof RequestTimeoutError) {
+          setTimedOut(true);
+        } else {
+          toast({ description: errorMessage(err) });
+        }
       }
     });
   }
@@ -101,8 +109,13 @@ function AddPoolSheet({
           eventId={eventId}
           excludedIds={excludedIds}
         />
+        {timedOut && (
+          <p role="alert" className="text-sm text-red-dark">
+            {REQUEST_TIMEOUT_MESSAGE}
+          </p>
+        )}
         <Button type="submit" className="w-full" disabled={!valid || pending}>
-          Add Pool
+          {timedOut ? "Retry" : "Add Pool"}
         </Button>
       </form>
     </Sheet>

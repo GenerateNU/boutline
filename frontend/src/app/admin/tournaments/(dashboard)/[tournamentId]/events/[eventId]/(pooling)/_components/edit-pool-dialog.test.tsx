@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 import { apiRequest } from "@/services/api-request";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import type { Competitor } from "@/types/competitor";
 
 import { EditPoolDialog } from "./edit-pool-dialog";
@@ -127,7 +128,8 @@ describe("EditPoolDialog", () => {
   });
 
   it("can't be closed while the save is in flight", async () => {
-    jest.mocked(apiRequest).mockReturnValue(new Promise(() => {}));
+    let finishSave!: () => void;
+    jest.mocked(apiRequest).mockReturnValue(new Promise((resolve) => (finishSave = () => resolve({}))));
     renderDialog();
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
@@ -136,5 +138,19 @@ describe("EditPoolDialog", () => {
     fireEvent.pointerDown(document.querySelector(".fixed.inset-0")!);
 
     expect(onOpenChange).not.toHaveBeenCalled();
+    await act(async () => finishSave());
+  });
+
+  it("offers Retry after the save times out", async () => {
+    jest.mocked(apiRequest).mockRejectedValueOnce(new RequestTimeoutError());
+    renderDialog();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
+    expect(await screen.findByText(REQUEST_TIMEOUT_MESSAGE)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Pool updated")).toBeInTheDocument();
+    expect(apiRequest).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,4 +1,5 @@
-import { ApiError, apiRequest, onUnauthorized, REQUEST_TIMEOUT_MESSAGE } from "./api-request";
+import { ApiError, apiRequest, onUnauthorized } from "./api-request";
+import { RequestTimeoutError } from "./request-timeout-error";
 
 function respondWith(status: number, body: unknown) {
   global.fetch = jest.fn(async () => ({
@@ -114,7 +115,7 @@ describe("apiRequest", () => {
       expect(jest.getTimerCount()).toBeGreaterThan(0);
       jest.advanceTimersByTime(1);
 
-      expect(await settled).toMatchObject({ message: REQUEST_TIMEOUT_MESSAGE });
+      expect(await settled).toBeInstanceOf(RequestTimeoutError);
     });
 
     it("still rejects with the caller's own abort", async () => {
