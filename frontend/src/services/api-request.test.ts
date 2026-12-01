@@ -1,4 +1,5 @@
 import { ApiError, apiRequest, onUnauthorized } from "./api-request";
+import { RequestTimeoutError } from "./request-timeout-error";
 
 function respondWith(status: number, body: unknown) {
   global.fetch = jest.fn(async () => ({
@@ -89,6 +90,43 @@ describe("apiRequest", () => {
 
     const sent = (global.fetch as jest.Mock).mock.calls[0][1].headers as Headers;
     expect(Object.fromEntries(sent.entries())).toEqual(expected);
+  });
+
+  describe("timeout", () => {
+    function hang() {
+      global.fetch = jest.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+          }),
+      ) as unknown as typeof fetch;
+    }
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("rejects with a timeout message after 15 seconds", async () => {
+      hang();
+      const request = apiRequest("/pools/p1", { method: "PATCH" });
+      const settled = request.catch((err: Error) => err);
+
+      jest.advanceTimersByTime(14_999);
+      await Promise.resolve();
+      expect(jest.getTimerCount()).toBeGreaterThan(0);
+      jest.advanceTimersByTime(1);
+
+      expect(await settled).toBeInstanceOf(RequestTimeoutError);
+    });
+
+    it("still rejects with the caller's own abort", async () => {
+      hang();
+      const controller = new AbortController();
+      const settled = apiRequest("/anything", { signal: controller.signal }).catch((err: Error) => err);
+
+      controller.abort();
+
+      expect(await settled).toMatchObject({ name: "AbortError" });
+    });
   });
 
   describe("onUnauthorized", () => {

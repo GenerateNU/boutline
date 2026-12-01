@@ -6,6 +6,7 @@ import {
   formatEventDateRange,
   formatTimeLabel,
   scheduleForDay,
+  searchEvents,
   selectEventDay,
 } from "@/lib/event-schedule";
 
@@ -229,6 +230,22 @@ describe("eventsWithStatus", () => {
     eventsWithStatus(events, "upcoming");
 
     expect(events.map((e) => e.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("searchEvents", () => {
+  const events = [
+    makeEvent("late", "Men's Sabre", "2026-10-06T10:00:00Z"),
+    makeEvent("undated", "Open Demo", null),
+    makeEvent("early", "Mixed Épée", "2026-10-05T09:30:00Z"),
+  ];
+
+  it.each([
+    { name: "keeps every day's events, undated last", search: "", want: ["early", "late", "undated"] },
+    { name: "matches search ignoring accents and case", search: "EPEE", want: ["early"] },
+    { name: "returns nothing when no name matches", search: "foil", want: [] },
+  ])("$name", ({ search, want }) => {
+    expect(searchEvents(events, search).map((e) => e.id)).toEqual(want);
   });
 });
 

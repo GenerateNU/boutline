@@ -1,12 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import type { PoolBoard, PoolBout, PoolFencer } from "@/features/pool/types/pool-board";
 import { apiRequest } from "@/services/api-request";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 
 import { EditBoutDialog } from "./edit-bout-dialog";
 
 const refresh = jest.fn();
+const onOpenChange = jest.fn();
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 jest.mock("../../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
@@ -33,7 +35,7 @@ const BOUT = { id: "b1", competitor_1_id: "a", competitor_2_id: "b" } as PoolBou
 function renderDialog() {
   const { baseElement } = render(
     <Toaster>
-      <EditBoutDialog bout={BOUT} pool={POOL} onOpenChange={jest.fn()} />
+      <EditBoutDialog bout={BOUT} pool={POOL} onOpenChange={onOpenChange} />
     </Toaster>,
   );
   // Radix mirrors each Select into a hidden native select, the only one jsdom can drive.
@@ -44,6 +46,7 @@ function renderDialog() {
 describe("EditBoutDialog", () => {
   beforeEach(() => {
     refresh.mockClear();
+    onOpenChange.mockClear();
     apiRequestMock.mockReset();
   });
 
@@ -79,5 +82,32 @@ describe("EditBoutDialog", () => {
 
     expect(await screen.findByText("bout already started")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("can't be closed while the save is in flight", async () => {
+    let finishSave!: () => void;
+    apiRequestMock.mockReturnValue(new Promise((resolve) => (finishSave = () => resolve({}))));
+    renderDialog();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.pointerDown(document.querySelector(".fixed.inset-0")!);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await act(async () => finishSave());
+  });
+
+  it("offers Retry after the save times out", async () => {
+    apiRequestMock.mockRejectedValueOnce(new RequestTimeoutError()).mockResolvedValueOnce({});
+    renderDialog();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
+    expect(await screen.findByText(REQUEST_TIMEOUT_MESSAGE)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Bout updated")).toBeInTheDocument();
+    expect(apiRequestMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
 import { apiRequest } from "@/services/api-request";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import type { Competitor } from "@/types/competitor";
 
 import { AddPoolSheet } from "./add-pool-sheet";
@@ -97,5 +98,34 @@ describe("AddPoolSheet", () => {
 
     expect(await screen.findByText("pool number taken")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("can't be closed while the save is in flight", async () => {
+    renderSheet();
+    await addFencers(4);
+    let finishSave!: () => void;
+    jest.mocked(apiRequest).mockReturnValue(new Promise((resolve) => (finishSave = () => resolve({}))));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Pool" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add Pool" })).toBeDisabled());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.pointerDown(document.querySelector(".fixed.inset-0")!);
+
+    expect(screen.getByRole("dialog", { name: "Add Pools" })).toBeInTheDocument();
+    await act(async () => finishSave());
+  });
+
+  it("offers Retry after the save times out", async () => {
+    renderSheet();
+    await addFencers(4);
+    jest.mocked(apiRequest).mockRejectedValueOnce(new RequestTimeoutError());
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Pool" }));
+    expect(await screen.findByText(REQUEST_TIMEOUT_MESSAGE)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Pool 3 added")).toBeInTheDocument();
+    expect(apiRequest).toHaveBeenCalledTimes(2);
   });
 });
