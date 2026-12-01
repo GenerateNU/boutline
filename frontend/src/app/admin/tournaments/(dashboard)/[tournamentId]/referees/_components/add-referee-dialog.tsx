@@ -113,7 +113,8 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
   return (
     <Modal
       open={open}
-      onOpenChange={handleOpenChange}
+      // Closing mid-save and reopening would reset the form, then the save would close it.
+      onOpenChange={(next) => !pending && handleOpenChange(next)}
       title="Add Referees"
       description="Search by name or email."
       // There's no Dialog.Trigger to return focus to, so Radix would drop it on <body>.

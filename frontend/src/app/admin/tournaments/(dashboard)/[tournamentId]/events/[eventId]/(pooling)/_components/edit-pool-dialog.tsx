@@ -61,8 +61,10 @@ function EditPoolDialog({ pool, onOpenChange, tournamentId, eventId, maxFencers,
     });
   }
 
+  // Closing mid-save would unmount this dialog and lose `pending`, so a reopened one could
+  // resubmit while the first save is still in flight.
   return (
-    <Modal open onOpenChange={onOpenChange} title="Edit Pool Info">
+    <Modal open onOpenChange={(next) => !pending && onOpenChange(next)} title="Edit Pool Info">
       <form onSubmit={handleSubmit} className={EMD_FORM_FIELDS}>
         <PoolFencerField
           fencers={fencers}
@@ -89,7 +91,7 @@ function EditPoolDialog({ pool, onOpenChange, tournamentId, eventId, maxFencers,
           <Button type="submit" disabled={!valid || pending}>
             Confirm edits
           </Button>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
         </ModalFooter>

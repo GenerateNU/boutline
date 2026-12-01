@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import type { PoolBoard, PoolBout, PoolFencer } from "@/features/pool/types/pool-board";
@@ -7,6 +7,7 @@ import { apiRequest } from "@/services/api-request";
 import { EditBoutDialog } from "./edit-bout-dialog";
 
 const refresh = jest.fn();
+const onOpenChange = jest.fn();
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 jest.mock("../../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
@@ -33,7 +34,7 @@ const BOUT = { id: "b1", competitor_1_id: "a", competitor_2_id: "b" } as PoolBou
 function renderDialog() {
   const { baseElement } = render(
     <Toaster>
-      <EditBoutDialog bout={BOUT} pool={POOL} onOpenChange={jest.fn()} />
+      <EditBoutDialog bout={BOUT} pool={POOL} onOpenChange={onOpenChange} />
     </Toaster>,
   );
   // Radix mirrors each Select into a hidden native select, the only one jsdom can drive.
@@ -44,6 +45,7 @@ function renderDialog() {
 describe("EditBoutDialog", () => {
   beforeEach(() => {
     refresh.mockClear();
+    onOpenChange.mockClear();
     apiRequestMock.mockReset();
   });
 
@@ -79,5 +81,16 @@ describe("EditBoutDialog", () => {
 
     expect(await screen.findByText("bout already started")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("can't be closed while the save is in flight", async () => {
+    apiRequestMock.mockReturnValue(new Promise(() => {}));
+    renderDialog();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

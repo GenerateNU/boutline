@@ -185,4 +185,16 @@ describe("AddRefereeDialog", () => {
     );
     expect(document.querySelector('select[name="pool"] option[value="p-1"]')).toBeNull();
   });
+
+  it("can't be closed while the save is in flight", async () => {
+    mockApi();
+    renderDialog();
+    await pickUser();
+    apiRequestMock.mockReturnValue(new Promise(() => {}));
+
+    await submit();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
 });

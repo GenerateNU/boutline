@@ -98,4 +98,16 @@ describe("AddPoolSheet", () => {
     expect(await screen.findByText("pool number taken")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it("can't be closed while the save is in flight", async () => {
+    renderSheet();
+    await addFencers(4);
+    jest.mocked(apiRequest).mockReturnValue(new Promise(() => {}));
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Pool" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add Pool" })).toBeDisabled());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+    expect(screen.getByRole("dialog", { name: "Add Pools" })).toBeInTheDocument();
+  });
 });

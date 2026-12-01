@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
@@ -123,6 +123,17 @@ describe("EditPoolDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
 
     expect(await screen.findByText("pool already started")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("can't be closed while the save is in flight", async () => {
+    jest.mocked(apiRequest).mockReturnValue(new Promise(() => {}));
+    renderDialog();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
