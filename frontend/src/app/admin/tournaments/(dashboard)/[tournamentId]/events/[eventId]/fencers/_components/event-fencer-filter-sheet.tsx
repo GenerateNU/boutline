@@ -8,15 +8,13 @@ import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { SelectField } from "@/components/primitives/select-field";
 import { GENDER_OPTIONS, optionLabel } from "@/features/competitor/lib/fencer-filters";
+import { listTeams } from "@/features/competitor/services/listTeams";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
-import { apiRequest } from "@/services/api-request";
-import type { TeamListResult } from "@/types/competitor";
 
 import { EMD_FORM_FIELDS } from "../../constants";
 import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
-import { DIVISION_CHOICES } from "../_lib/division-choices";
-import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";
+import { DIVISION_CHOICES, NO_RATING, RATING_CHOICES } from "../constants";
 import { BirthdateField } from "./birthdate-field";
 
 const SUGGESTION_LIMIT = 10;
@@ -37,8 +35,7 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
   const [division, setDivision] = useState("");
 
   const clubField = useFilterSearch(async (term) => {
-    const query = new URLSearchParams({ limit: String(SUGGESTION_LIMIT), q: term });
-    const result = await apiRequest<TeamListResult>(`/tournaments/${encodeURIComponent(tournamentId)}/teams?${query}`);
+    const result = await listTeams(tournamentId, SUGGESTION_LIMIT, 0, term);
     return result.data.map(({ name: team }) => ({ value: team, label: team }));
   });
 
