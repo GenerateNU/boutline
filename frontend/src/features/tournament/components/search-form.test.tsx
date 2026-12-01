@@ -143,6 +143,17 @@ describe("SearchForm", () => {
       expect(screen.queryByText("Fencers")).not.toBeInTheDocument();
     });
 
+    it("keeps the other filters when picking a suggestion for the current page", async () => {
+      CURRENT_PARAMS.set("rating", "A");
+      await typeInto({ tournamentId: "t1", sources: [{ kind: "fencers", href: "/tournaments" }] });
+
+      fireEvent.click(screen.getByRole("button", { name: "Eric Kitagawa" }));
+
+      expect(push).not.toHaveBeenCalled();
+      expect(replace).toHaveBeenLastCalledWith("/tournaments?q=Eric+Kitagawa&rating=A", { scroll: false });
+      CURRENT_PARAMS.delete("rating");
+    });
+
     it("closes on Escape", async () => {
       await typeInto(SUGGEST);
 
