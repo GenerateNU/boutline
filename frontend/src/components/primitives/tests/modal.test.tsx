@@ -28,6 +28,18 @@ describe("Modal", () => {
     expect(dialog).toHaveAccessibleDescription("You will need to sign in again.");
   });
 
+  it("shows an icon above the title, keeping the title as its name", () => {
+    render(
+      <Modal open onOpenChange={() => {}} title="Delete Event?" icon={<span data-testid="icon" />}>
+        <p>Body</p>
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Delete Event?" });
+    expect(dialog).toContainElement(screen.getByTestId("icon"));
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
   it("renders its children", () => {
     render(<Harness />);
 

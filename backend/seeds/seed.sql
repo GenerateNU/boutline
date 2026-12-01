@@ -374,6 +374,96 @@ INSERT INTO scorings (id, created_by, points, competitor_id, bout_id, revoked_at
   (132, 'a0000000-0000-4000-8000-000000000003', 1, 'd0000000-0000-4000-8000-000000000013', 'e0000000-0000-4000-8000-000000000017', NULL, NULL, now() - interval '90 days' + interval '7 hours' + interval '1728 seconds', now() - interval '90 days' + interval '7 hours' + interval '1728 seconds')
 ON CONFLICT DO NOTHING;
 
+-- Infinite-scroll fixtures, kept in Spring Regional so the counts the integration
+-- tests read from Fall Open don't move: 24 referees and an event of 24 fencers from
+-- 24 different clubs, each past one page of 20, so the Referees, Clubs and Fencers
+-- lists all have a second page to load. Their ids start at 0x101, clear of the
+-- sequential ids above, which local databases may already hold rows at.
+INSERT INTO users (id, email, password, first_name, last_name, created_at, updated_at) VALUES
+  ('a0000000-0000-4000-8000-000000000101', 'avery.brooks@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Avery', 'Brooks', now(), now()),
+  ('a0000000-0000-4000-8000-000000000102', 'bianca.rossi@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Bianca', 'Rossi', now(), now()),
+  ('a0000000-0000-4000-8000-000000000103', 'caleb.okafor@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Caleb', 'Okafor', now(), now()),
+  ('a0000000-0000-4000-8000-000000000104', 'dana.fischer@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Dana', 'Fischer', now(), now()),
+  ('a0000000-0000-4000-8000-000000000105', 'elijah.mensah@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Elijah', 'Mensah', now(), now()),
+  ('a0000000-0000-4000-8000-000000000106', 'farah.haddad@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Farah', 'Haddad', now(), now()),
+  ('a0000000-0000-4000-8000-000000000107', 'gabriel.silva@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Gabriel', 'Silva', now(), now()),
+  ('a0000000-0000-4000-8000-000000000108', 'hannah.kowalski@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Hannah', 'Kowalski', now(), now()),
+  ('a0000000-0000-4000-8000-000000000109', 'isaac.abramov@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Isaac', 'Abramov', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010a', 'julia.moreau@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Julia', 'Moreau', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010b', 'kofi.asante@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Kofi', 'Asante', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010c', 'lena.novak@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Lena', 'Novak', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010d', 'marco.bianchi@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Marco', 'Bianchi', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010e', 'nadia.petrova@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Nadia', 'Petrova', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010f', 'omar.farouk@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Omar', 'Farouk', now(), now()),
+  ('a0000000-0000-4000-8000-000000000110', 'paige.sullivan@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Paige', 'Sullivan', now(), now()),
+  ('a0000000-0000-4000-8000-000000000111', 'quentin.laurent@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Quentin', 'Laurent', now(), now()),
+  ('a0000000-0000-4000-8000-000000000112', 'rosa.delgado@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Rosa', 'Delgado', now(), now()),
+  ('a0000000-0000-4000-8000-000000000113', 'simon.berg@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Simon', 'Berg', now(), now()),
+  ('a0000000-0000-4000-8000-000000000114', 'tara.quinn@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Tara', 'Quinn', now(), now()),
+  ('a0000000-0000-4000-8000-000000000115', 'umar.siddiqui@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Umar', 'Siddiqui', now(), now()),
+  ('a0000000-0000-4000-8000-000000000116', 'vera.lindqvist@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Vera', 'Lindqvist', now(), now()),
+  ('a0000000-0000-4000-8000-000000000117', 'wes.harper@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Wes', 'Harper', now(), now()),
+  ('a0000000-0000-4000-8000-000000000118', 'yara.costa@boutline.dev', '$2a$10$DOaE.gxzhdP6pfsKK4XnDOyjjlI/1eb1yhikghBaU1m6kCu3AdqCq', 'Yara', 'Costa', now(), now())
+ON CONFLICT DO NOTHING;
+
+INSERT INTO tournament_users (user_id, tournament_id, role, created_at, updated_at) VALUES
+  ('a0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000102', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000103', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000104', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000105', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000106', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000107', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000108', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000109', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010a', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010b', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010c', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010d', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010e', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-00000000010f', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000110', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000111', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000112', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000113', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000114', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000115', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000116', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000117', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now()),
+  ('a0000000-0000-4000-8000-000000000118', 'b0000000-0000-4000-8000-00000000001a', 'referee', now(), now())
+ON CONFLICT DO NOTHING;
+
+INSERT INTO events (id, tournament_id, name, status, start_time, started_at, completed_at, created_at, updated_at, weapon, age_category) VALUES
+  ('c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Open Sabre', 'upcoming', now() + interval '60 days', NULL, NULL, now() - interval '1 day', now(), 'sabre', 'open')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO competitors (id, event_id, tournament_id, first_name, last_name, rating, team, gender, birthdate, division, created_at, updated_at, primary_club, secondary_club) VALUES
+  ('d0000000-0000-4000-8000-000000000101', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Adrian', 'Vogel', 'A', 'Hudson Valley Fencers', 'M', '1990-01-10', 'New York', now(), now(), 'Hudson Valley Fencers', NULL),
+  ('d0000000-0000-4000-8000-000000000102', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Bella', 'Marchetti', 'B', 'Riverside Blades', 'F', '1991-02-11', 'Connecticut', now(), now(), 'Riverside Blades', NULL),
+  ('d0000000-0000-4000-8000-000000000103', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Cyrus', 'Tehrani', 'C', 'Granite State Fencing', 'M', '1992-03-12', 'New Hampshire', now(), now(), 'Granite State Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000104', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Delia', 'Ferreira', 'U', 'Ocean State Fencing', 'F', '1993-04-13', 'Rhode Island', now(), now(), 'Ocean State Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000105', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Emil', 'Strand', 'B', 'Green Mountain Fencing', 'M', '1994-05-14', 'Vermont', now(), now(), 'Green Mountain Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000106', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Fiona', 'Gallagher', 'A', 'Harbor City Fencing', 'F', '1995-06-15', 'Maryland', now(), now(), 'Harbor City Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000107', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Gideon', 'Weiss', 'D', 'Keystone Fencing Academy', 'M', '1996-07-16', 'Pennsylvania', now(), now(), 'Keystone Fencing Academy', NULL),
+  ('d0000000-0000-4000-8000-000000000108', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Ines', 'Carvalho', 'C', 'Liberty Fencing Club', 'F', '1997-08-17', 'New Jersey', now(), now(), 'Liberty Fencing Club', NULL),
+  ('d0000000-0000-4000-8000-000000000109', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Jonah', 'Pike', 'E', 'Pine Tree Fencing', 'M', '1998-09-18', 'Maine', now(), now(), 'Pine Tree Fencing', NULL),
+  ('d0000000-0000-4000-8000-00000000010a', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Kira', 'Volkova', 'B', 'Empire Fencing Academy', 'F', '1999-10-19', 'New York', now(), now(), 'Empire Fencing Academy', NULL),
+  ('d0000000-0000-4000-8000-00000000010b', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Luca', 'Romano', 'A', 'Charles River Fencing', 'M', '2000-11-20', 'Massachusetts', now(), now(), 'Charles River Fencing', NULL),
+  ('d0000000-0000-4000-8000-00000000010c', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Mira', 'Shah', 'U', 'Narragansett Blades', 'F', '2001-12-21', 'Rhode Island', now(), now(), 'Narragansett Blades', NULL),
+  ('d0000000-0000-4000-8000-00000000010d', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Nico', 'Alvarez', 'C', 'Capital District Fencing', 'M', '2002-01-22', 'New York', now(), now(), 'Capital District Fencing', NULL),
+  ('d0000000-0000-4000-8000-00000000010e', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Odette', 'Blanc', 'D', 'Brandywine Fencing', 'F', '2003-02-23', 'Delaware', now(), now(), 'Brandywine Fencing', NULL),
+  ('d0000000-0000-4000-8000-00000000010f', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Pavel', 'Horak', 'B', 'Lehigh Valley Fencing', 'M', '2004-03-24', 'Pennsylvania', now(), now(), 'Lehigh Valley Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000110', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Rhea', 'Kapoor', 'A', 'Long Island Fencing Center', 'F', '1990-04-25', 'New York', now(), now(), 'Long Island Fencing Center', NULL),
+  ('d0000000-0000-4000-8000-000000000111', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Stefan', 'Ilic', 'U', 'Mystic Fencing Club', 'M', '1991-05-26', 'Connecticut', now(), now(), 'Mystic Fencing Club', NULL),
+  ('d0000000-0000-4000-8000-000000000112', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Talia', 'Ben-David', 'C', 'Cape Cod Fencing', 'F', '1992-06-27', 'Massachusetts', now(), now(), 'Cape Cod Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000113', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Ulrich', 'Brandt', 'E', 'Merrimack Fencing', 'M', '1993-07-10', 'New Hampshire', now(), now(), 'Merrimack Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000114', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Valentina', 'Cruz', 'B', 'Chesapeake Fencing', 'F', '1994-08-11', 'Maryland', now(), now(), 'Chesapeake Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000115', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Wyatt', 'Holloway', 'D', 'Berkshire Fencing', 'M', '1995-09-12', 'Massachusetts', now(), now(), 'Berkshire Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000116', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Ximena', 'Rojas', 'A', 'Garden State Fencing', 'F', '1996-10-13', 'New Jersey', now(), now(), 'Garden State Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000117', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Yusuf', 'Demir', 'C', 'Adirondack Fencing', 'M', '1997-11-14', 'New York', now(), now(), 'Adirondack Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000118', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Zoe', 'Lambert', 'U', 'Champlain Fencing', 'F', '1998-12-15', 'Vermont', now(), now(), 'Champlain Fencing', NULL)
+ON CONFLICT DO NOTHING;
+
 -- Fixed ids bypass the sequence, so move it past them or the API's next insert collides.
 -- This has to run after the inserts: before them there is nothing to move it past.
 DO $$ BEGIN PERFORM setval('scorings_id_seq', (SELECT max(id) FROM scorings)); END $$;

@@ -6,9 +6,9 @@ import { useState, useTransition } from "react";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { useToast } from "@/components/primitives/toast";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
-import { apiRequest } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
 
+import { deletePool } from "../_services/delete-pool";
 import { AdminPoolCard } from "./admin-pool-card";
 import { EditPoolDialog } from "./edit-pool-dialog";
 
@@ -36,7 +36,7 @@ function AdminPoolList({ pools, editing, poolsPath, tournamentId, eventId, maxFe
     const { id } = poolToDelete;
     startTransition(async () => {
       try {
-        await apiRequest(`/pools/${encodeURIComponent(id)}`, { method: "DELETE" });
+        await deletePool(id);
         toast({ description: "Pool deleted" });
         router.refresh();
         setPoolToDelete(null);
@@ -72,14 +72,17 @@ function AdminPoolList({ pools, editing, poolsPath, tournamentId, eventId, maxFe
         pending={pending}
         onConfirm={confirmDelete}
       />
-      <EditPoolDialog
-        pool={poolToEdit}
-        onOpenChange={(open) => !open && setPoolToEdit(null)}
-        tournamentId={tournamentId}
-        eventId={eventId}
-        maxFencers={maxFencers}
-        excludedIds={otherFencerIds}
-      />
+      {poolToEdit && (
+        <EditPoolDialog
+          key={poolToEdit.id}
+          pool={poolToEdit}
+          onOpenChange={(open) => !open && setPoolToEdit(null)}
+          tournamentId={tournamentId}
+          eventId={eventId}
+          maxFencers={maxFencers}
+          excludedIds={otherFencerIds}
+        />
+      )}
     </>
   );
 }

@@ -46,6 +46,26 @@ func RequireRole(
 	return nil
 }
 
+// HasRole is RequireRole as a question: true when the caller holds role in the
+// tournament, false when they don't (including signed out). Only a failed lookup
+// is an error. Use it to decide what to show rather than whether to proceed.
+func HasRole(
+	ctx context.Context,
+	memberships MembershipLookup,
+	tournamentID uuid.UUID,
+	role TournamentUserRole,
+) (bool, error) {
+	err := RequireRole(ctx, memberships, tournamentID, role)
+	if errors.Is(err, errs.ErrForbidden) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
 // RequireAssignedReferee refuses the caller unless they hold the referee role in
 // the tournament and are the bout's assigned referee, refereeID. The admin role
 // alone is not enough: an admin referees only the bouts they are assigned to.

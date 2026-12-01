@@ -7,9 +7,10 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { fencerName } from "@/features/pool/lib/fencer-name";
 import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
-import { apiRequest } from "@/services/api-request";
-import type { ScoringHistoryEntry, ScoringHistoryResponse } from "@/types/scoring";
+import type { ScoringHistoryEntry } from "@/types/scoring";
 import { errorMessage } from "@/utils/error-message";
+
+import { getBoutHistory } from "../_services/get-bout-history";
 
 interface BoutAuditLogDialogProps {
   bout: PoolBout;
@@ -27,9 +28,19 @@ export function BoutAuditLogDialog({ bout, pool, onOpenChange }: BoutAuditLogDia
 
   useEffect(() => {
     let ignore = false;
-    apiRequest<ScoringHistoryResponse>(`/scoring/match/${bout.id}/history`)
-      .then(({ data }) => !ignore && setHistory({ status: "loaded", entries: data }))
-      .catch((err) => !ignore && setHistory({ status: "failed", message: errorMessage(err) }));
+    async function load() {
+      try {
+        const entries = await getBoutHistory(bout.id);
+        if (!ignore) {
+          setHistory({ status: "loaded", entries });
+        }
+      } catch (err) {
+        if (!ignore) {
+          setHistory({ status: "failed", message: errorMessage(err) });
+        }
+      }
+    }
+    load();
     return () => {
       ignore = true;
     };

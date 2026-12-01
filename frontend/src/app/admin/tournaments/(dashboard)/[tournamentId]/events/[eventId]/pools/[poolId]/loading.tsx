@@ -6,12 +6,20 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Card } from "@/components/primitives/card";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Skeleton } from "@/components/primitives/skeleton";
+import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
-const BOUT_CARD_COUNT = 3;
+import { BoutStatusFilterSheet } from "./_components/bout-status-filter-sheet";
+import { boutDraftKeys, NO_STATUSES } from "./bout-draft-helpers";
 
-// A loading screen receives no params, so the back link reads them from the URL.
+const BOUT_CARDS = Array.from({ length: 3 }, (_, index) => index);
+
+// A loading screen receives no params, so the back link reads them from the URL. The search and
+// status filter work before the bouts arrive, and carry over once they do.
 export default function AdminPoolLoading() {
-  const { tournamentId, eventId } = useParams<{ tournamentId: string; eventId: string }>();
+  const { tournamentId, eventId, poolId } = useParams<{ tournamentId: string; eventId: string; poolId: string }>();
+  const keys = boutDraftKeys(poolId);
+  const [search, setSearch] = useLoadingDraft(keys.search, "");
+  const [statuses, setStatuses] = useLoadingDraft(keys.statuses, NO_STATUSES);
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
@@ -24,9 +32,18 @@ export default function AdminPoolLoading() {
         </BackButton>
         <Skeleton className="h-8 w-48" />
       </div>
-      <SearchBar placeholder="Search fencers" aria-label="Search fencers" disabled />
+      <div className="flex gap-2">
+        <SearchBar
+          className="flex-1"
+          placeholder="Search fencers and clubs"
+          aria-label="Search fencers"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <BoutStatusFilterSheet statuses={statuses} onApply={setStatuses} />
+      </div>
       <div aria-hidden className="flex flex-col gap-4">
-        {Array.from({ length: BOUT_CARD_COUNT }, (_, index) => (
+        {BOUT_CARDS.map((index) => (
           <Card key={index} className="gap-3">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-6 w-32" />

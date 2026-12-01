@@ -1,22 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Button } from "@/components/primitives/button";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
-import type { PoolBoard, PoolStatus } from "@/features/pool/types/pool-board";
-import { apiRequest } from "@/services/api-request";
+import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import { errorMessage } from "@/utils/error-message";
 
+import { boutDraftKeys, NO_STATUSES } from "../bout-draft-helpers";
+import { deleteBout } from "../_services/delete-bout";
 import { filterBouts } from "../_services/filter-bouts";
 
 import { AdminBoutCard } from "./admin-bout-card";
+import { EditModeLink } from "../../../_components/edit-mode-link";
 import { BoutAuditLogDialog } from "./bout-audit-log-dialog";
 import { BoutStatusFilterSheet } from "./bout-status-filter-sheet";
 import { EditBoutDialog } from "./edit-bout-dialog";
@@ -25,28 +26,33 @@ interface PoolBoutBoardProps {
   pool: PoolBoard;
   editing: boolean;
   canManage: boolean;
-  editHref: string;
-  exitHref: string;
+  poolPath: string;
   refereeBasePath: string;
 }
 
-export function PoolBoutBoard({ pool, editing, canManage, editHref, exitHref, refereeBasePath }: PoolBoutBoardProps) {
+export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBasePath }: PoolBoutBoardProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const [search, setSearch] = useState("");
-  const [statuses, setStatuses] = useState<PoolStatus[]>([]);
+  const keys = boutDraftKeys(pool.id);
+  const [search, setSearch] = useState(() => loadingDraft(keys.search, ""));
+  const [statuses, setStatuses] = useState(() => loadingDraft(keys.statuses, NO_STATUSES));
   const [editId, setEditId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [auditId, setAuditId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const bouts = filterBouts(pool, search, statuses);
+  const details = filterBouts(pool, search, statuses)
+    .map((bout) => poolBoutDetail(pool, bout.id))
+    .filter((detail) => detail !== null);
   const editBout = pool.bouts.find((bout) => bout.id === editId) ?? null;
   const auditBout = pool.bouts.find((bout) => bout.id === auditId) ?? null;
 
-  function deleteBout() {
+  function confirmDelete() {
+    if (!deleteId) {
+      return;
+    }
     startTransition(async () => {
       try {
-        await apiRequest(`/bouts/${deleteId}`, { method: "DELETE" });
+        await deleteBout(deleteId);
         toast({ description: "Bout deleted" });
         setDeleteId(null);
         router.refresh();
@@ -69,27 +75,20 @@ export function PoolBoutBoard({ pool, editing, canManage, editHref, exitHref, re
         <BoutStatusFilterSheet statuses={statuses} onApply={setStatuses} />
       </div>
       {canManage && (
-        <Button asChild size="sm" className="self-start">
-          <Link href={editing ? exitHref : editHref}>{editing ? "Exit Edit Mode" : "Edit Mode"}</Link>
-        </Button>
+        <EditModeLink editing={editing} path={poolPath} className="self-start" />
       )}
-      {bouts.length > 0 ? (
-        bouts.map((bout) => {
-          const detail = poolBoutDetail(pool, bout.id);
-          return (
-            detail && (
-              <AdminBoutCard
-                key={bout.id}
-                detail={detail}
-                editing={editing}
-                refereeBasePath={refereeBasePath}
-                onEdit={() => setEditId(bout.id)}
-                onDelete={() => setDeleteId(bout.id)}
-                onAuditLog={() => setAuditId(bout.id)}
-              />
-            )
-          );
-        })
+      {details.length > 0 ? (
+        details.map((detail) => (
+          <AdminBoutCard
+            key={detail.id}
+            detail={detail}
+            editing={editing}
+            refereeBasePath={refereeBasePath}
+            onEdit={() => setEditId(detail.id)}
+            onDelete={() => setDeleteId(detail.id)}
+            onAuditLog={() => setAuditId(detail.id)}
+          />
+        ))
       ) : (
         <Text variant="muted">No bouts match your search or filters.</Text>
       )}
@@ -98,7 +97,7 @@ export function PoolBoutBoard({ pool, editing, canManage, editHref, exitHref, re
         onOpenChange={(open) => !open && setDeleteId(null)}
         title="Delete Bout?"
         pending={pending}
-        onConfirm={deleteBout}
+        onConfirm={confirmDelete}
       />
       {editBout && <EditBoutDialog bout={editBout} pool={pool} onOpenChange={(open) => !open && setEditId(null)} />}
       {auditBout && (

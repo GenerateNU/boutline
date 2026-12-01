@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/primitives/skeleton";
 
-const ROW_COUNT = 6;
+const RANKING_ROWS = Array.from({ length: 6 }, (_, index) => index);
 
 export default function ResultsLoading() {
   return (
@@ -8,7 +8,7 @@ export default function ResultsLoading() {
       <p role="status" className="sr-only">
         Loading results
       </p>
-      {Array.from({ length: ROW_COUNT }, (_, index) => (
+      {RANKING_ROWS.map((index) => (
         <Skeleton key={index} className="h-18 rounded-[12px]" />
       ))}
     </div>

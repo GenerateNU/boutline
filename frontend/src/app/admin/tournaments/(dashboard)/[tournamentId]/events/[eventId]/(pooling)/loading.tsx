@@ -1,7 +1,7 @@
 import { Section } from "@/components/primitives/section";
 import { Skeleton } from "@/components/primitives/skeleton";
 
-const POOL_CARD_SKELETONS = 2;
+const POOL_CARD_SKELETONS = Array.from({ length: 2 }, (_, index) => index);
 
 export default function PoolingLoading() {
   return (
@@ -10,7 +10,7 @@ export default function PoolingLoading() {
         Loading pools
       </p>
       <div aria-hidden className="flex flex-col gap-4">
-        {Array.from({ length: POOL_CARD_SKELETONS }, (_, index) => (
+        {POOL_CARD_SKELETONS.map((index) => (
           <Skeleton key={index} className="h-40 rounded-[12px]" />
         ))}
       </div>

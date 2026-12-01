@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays, format, isSameDay } from "date-fns";
+import { addDays, differenceInCalendarDays, format, isSameDay } from "date-fns";
 import { cn } from "cn";
 import ChevronLeftOutlined from "@mui/icons-material/ChevronLeftOutlined";
 import ChevronRightOutlined from "@mui/icons-material/ChevronRightOutlined";
@@ -10,9 +10,13 @@ import { Button } from "@/components/primitives/button";
 import { useDayDrag } from "@/features/tournament/hooks/use-day-drag";
 import { useToday } from "@/features/tournament/hooks/use-today";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { parseDateParam } from "@/features/tournament/lib/date-param";
+import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 
 const VISIBLE_DAYS = 5;
+// A wide strip shows a full week from lg, Tailwind's laptop breakpoint.
+const WIDE_VISIBLE_DAYS = 7;
+const LAPTOP_QUERY = "(min-width: 64rem)";
 
 const CHEVRON_COLOR = { dark: "text-white", light: "text-obsidian" };
 
@@ -59,16 +63,47 @@ interface WeekStripProps {
   // No day is selected until one is tapped, and tapping the selected day clears it,
   // so the page shows every date.
   deselectable?: boolean;
+  // Seven days from lg instead of five, for a strip that spans the page rather than
+  // a phone column.
+  wide?: boolean;
 }
 
-function WeekStrip({ defaultDay, surface = "dark", deselectable = false }: WeekStripProps) {
+function WeekStrip({ defaultDay, surface = "dark", deselectable = false, wide = false }: WeekStripProps) {
+  const isLaptop = useMediaQuery(LAPTOP_QUERY);
+  const visibleDays = wide && isLaptop ? WIDE_VISIBLE_DAYS : VISIBLE_DAYS;
   const { searchParams, setDate, clearDate } = useTournamentFilters();
   const dateParam = searchParams.get("date");
   const today = useToday();
-  const anchor = parseDateParam(dateParam) ?? parseDateParam(defaultDay) ?? today;
+  const anchorFor = (param: string | null) => parseDateParam(param) ?? parseDateParam(defaultDay) ?? today;
+  const anchor = anchorFor(dateParam);
   const selected = deselectable ? parseDateParam(dateParam) : anchor;
   const [pagedStart, setPagedStart] = useState<Date>();
+  // Days this strip wrote to the URL that haven't landed yet, oldest first.
+  const [pendingPicks, setPendingPicks] = useState<string[]>([]);
+  const [seenDate, setSeenDate] = useState(dateParam);
   const start = pagedStart ?? anchor;
+
+  // A date set elsewhere (the calendar, a chip) turns whole pages from where the strip
+  // was, so its days keep their place in the five-day pages rather than the picked day
+  // jumping to the front. The strip's own picks are skipped: one that lands after a
+  // quicker second page would otherwise pull the strip back.
+  if (dateParam !== seenDate) {
+    setSeenDate(dateParam);
+    const ownPick = dateParam ? pendingPicks.indexOf(dateParam) : -1;
+    const shownStart = pagedStart ?? anchorFor(seenDate);
+    const picked = parseDateParam(dateParam);
+    if (ownPick >= 0) {
+      setPendingPicks(pendingPicks.slice(ownPick + 1));
+    } else if (shownStart) {
+      const pages = picked ? Math.floor(differenceInCalendarDays(picked, shownStart) / visibleDays) : 0;
+      setPagedStart(addDays(shownStart, pages * visibleDays));
+    }
+  }
+
+  function pickDate(day: Date) {
+    setPendingPicks((picks) => [...picks, formatDateParam(day)]);
+    setDate(day);
+  }
 
   // A strip that always has a day shows today when the URL has none. Once the
   // browser knows its own today, write that into the URL so the page lists the
@@ -82,7 +117,7 @@ function WeekStrip({ defaultDay, surface = "dark", deselectable = false }: WeekS
 
   // One page of days either side of the visible one, revealed while dragging.
   const days = start
-    ? Array.from({ length: VISIBLE_DAYS * 3 }, (_, i) => addDays(start, i - VISIBLE_DAYS))
+    ? Array.from({ length: visibleDays * 3 }, (_, i) => addDays(start, i - visibleDays))
     : [];
 
   // Turning the page also selects its first day, so the selection stays leftmost.
@@ -92,12 +127,12 @@ function WeekStrip({ defaultDay, surface = "dark", deselectable = false }: WeekS
       const pageStart = addDays(start, step);
       setPagedStart(pageStart);
       if (selected) {
-        setDate(pageStart);
+        pickDate(pageStart);
       }
     }
   }
 
-  const { rowRef, rowStyle, trackHandlers } = useDayDrag(VISIBLE_DAYS, page);
+  const { rowRef, rowStyle, trackHandlers } = useDayDrag(visibleDays, page);
 
   // Tapping the selected day again clears it when the strip is deselectable, else keeps it.
   function select(day: Date) {
@@ -109,7 +144,7 @@ function WeekStrip({ defaultDay, surface = "dark", deselectable = false }: WeekS
     if (tappedSelected) {
       clearDate();
     } else {
-      setDate(day);
+      pickDate(day);
     }
   }
 
@@ -124,14 +159,17 @@ function WeekStrip({ defaultDay, surface = "dark", deselectable = false }: WeekS
         variant="text"
         size="icon"
         aria-label="Earlier days"
-        onClick={() => page(-VISIBLE_DAYS)}
+        onClick={() => page(-visibleDays)}
         className={cn("size-6 rounded-none hover:bg-transparent [&_svg]:size-6", CHEVRON_COLOR[surface])}
       >
         <ChevronLeftOutlined />
       </Button>
       <div
         {...trackHandlers}
-        className="max-w-83.75 min-w-0 flex-1 cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing"
+        className={cn(
+          "max-w-83.75 min-w-0 flex-1 cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing",
+          { "lg:max-w-117.25": wide },
+        )}
       >
         <div ref={rowRef} style={rowStyle} className="flex items-start">
           {days.map((day, i) => (
@@ -139,7 +177,7 @@ function WeekStrip({ defaultDay, surface = "dark", deselectable = false }: WeekS
               key={day.toISOString()}
               day={day}
               selected={selected}
-              offScreen={i < VISIBLE_DAYS || i >= VISIBLE_DAYS * 2}
+              offScreen={i < visibleDays || i >= visibleDays * 2}
               surface={surface}
               onSelect={select}
             />
@@ -151,7 +189,7 @@ function WeekStrip({ defaultDay, surface = "dark", deselectable = false }: WeekS
         variant="text"
         size="icon"
         aria-label="Later days"
-        onClick={() => page(VISIBLE_DAYS)}
+        onClick={() => page(visibleDays)}
         className={cn("size-6 rounded-none hover:bg-transparent [&_svg]:size-6", CHEVRON_COLOR[surface])}
       >
         <ChevronRightOutlined />

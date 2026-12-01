@@ -6,6 +6,21 @@ import {
   DropdownSection,
 } from "@/components/primitives/dropdown";
 
+interface TestSectionProps {
+  title: string;
+  rows: string[];
+}
+
+function TestSection({ title, rows }: TestSectionProps) {
+  return (
+    <DropdownSection title={title}>
+      {rows.map((row) => (
+        <DropdownItem key={row}>{row}</DropdownItem>
+      ))}
+    </DropdownSection>
+  );
+}
+
 describe("Dropdown", () => {
   const sections = [
     { title: "Fencers", rows: ["Eric Kitagawa", "Ana Diaz"] },
@@ -16,11 +31,7 @@ describe("Dropdown", () => {
     render(
       <Dropdown>
         {sections.map(({ title, rows }) => (
-          <DropdownSection key={title} title={title}>
-            {rows.map((row) => (
-              <DropdownItem key={row}>{row}</DropdownItem>
-            ))}
-          </DropdownSection>
+          <TestSection key={title} title={title} rows={rows} />
         ))}
       </Dropdown>,
     );

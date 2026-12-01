@@ -9,10 +9,12 @@ import { Card } from "@/components/primitives/card";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { Text } from "@/components/primitives/text";
+import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
+import { SearchForm } from "@/features/tournament/components/search-form";
 
 import { EventDashboardTabNav } from "./[eventId]/_components/event-dashboard-tab-nav";
 
-const CARD_COUNT = 3;
+const EVENT_CARDS = Array.from({ length: 3 }, (_, index) => index);
 
 // Covers both the events list and the event layout below it, which fetches: an event draws
 // its header and tabs while that loads, and each tab's own skeleton follows.
@@ -21,19 +23,35 @@ export default function EventsLoading() {
 
   if (!eventId) {
     return (
-      <div className="flex flex-col gap-3">
-        <p role="status" className="sr-only">
+      <div className="flex flex-col gap-5">
+        <span role="status" className="sr-only">
           Loading events
-        </p>
-        {Array.from({ length: CARD_COUNT }, (_, index) => (
-          <Card key={index} orientation="horizontal" className="gap-3">
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3 w-1/3" />
-            </div>
-            <Skeleton className="h-6 w-24 rounded-full" />
-          </Card>
-        ))}
+        </span>
+        <div className="flex items-center gap-2.5">
+          <SearchForm
+            action={`/admin/tournaments/${tournamentId}/events`}
+            label="Search events"
+            placeholder="Search events"
+          />
+          <EventFilterSheet eventDays={[]} />
+        </div>
+        <ul aria-hidden className="flex flex-col gap-5">
+          {EVENT_CARDS.map((index) => (
+            <li key={index}>
+              <Card className="gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <Skeleton className="h-5.5 w-20 shrink-0 rounded-full" />
+                </div>
+                <Skeleton className="h-10 w-full rounded-md" />
+              </Card>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
