@@ -1,17 +1,19 @@
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
-import { Pagination } from "@/components/primitives/pagination";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
-import { TournamentCard } from "@/features/tournament/components/tournament-card";
+import { TournamentList } from "@/features/tournament/components/tournament-list";
+import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { countryName } from "@/features/tournament/lib/country-name";
-import {
-  parseTournamentFilters,
-  TOURNAMENT_PAGE_SIZE,
-} from "@/features/tournament/lib/tournament-filters";
+import { formatDateLabel } from "@/features/tournament/lib/date-param";
+import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 import { getTournaments } from "@/features/tournament/services/getTournaments";
-import type { TournamentVisibility } from "@/features/tournament/types/tournament";
+import { TournamentVisibility } from "@/features/tournament/types/tournament";
+
+// A desktop grid shows about 28 cards a screen, so a page of 36 fills it in one
+// request. The server can't see the screen, so phones get 36 too.
+const PAGE_SIZE = 36;
 
 interface TournamentBrowserProps {
   basePath: string;
@@ -24,28 +26,21 @@ async function TournamentBrowser({
   query,
   visibility,
 }: TournamentBrowserProps) {
-  const { offset, status, date, search, tz, club, country } =
-    parseTournamentFilters(query);
+  const { status, date, search, tz, club, country } = parseTournamentFilters(query);
+  const filters = { query: search, status, visibility, date, timeZone: tz, club, country };
 
-  const { data, total, limit } = await getTournaments(TOURNAMENT_PAGE_SIZE, offset, {
-    query: search,
-    status,
-    visibility,
-    date,
-    timeZone: tz,
-    club,
-    country,
-  });
+  const { data, total, limit } = await getTournaments(PAGE_SIZE, 0, filters);
 
   const activeFilters = [
+    { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
     { param: "club", name: "Club", value: club },
     { param: "country", name: "Country", value: country && countryName(country) },
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col bg-background pb-5 font-manrope">
-      <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5">
+    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col bg-background pb-5 font-manrope lg:max-w-none lg:px-5">
+      <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5 lg:max-w-mobile">
         <SearchForm
           action={basePath}
           label="Search tournaments"
@@ -53,14 +48,12 @@ async function TournamentBrowser({
           defaultValue={search}
         />
         <FilterSheet visibility={visibility} />
+        <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
       </div>
 
       <ActiveFilterChips className="px-5 pb-2.5" filters={activeFilters} />
 
-      <div className="flex items-center justify-between px-6 py-1.25">
-        <h1 className="text-xl font-semibold text-obsidian">Tournaments</h1>
-        <CalendarButton submitLabel="Show Tournaments" />
-      </div>
+      <TournamentListHeading date={date} />
 
       {data.length === 0 && (
         <p className="px-5 pt-2.5 text-sm text-neutral-secondary">
@@ -70,30 +63,13 @@ async function TournamentBrowser({
         </p>
       )}
 
-      <ul className="flex flex-col gap-5 px-5 pt-2.5">
-        {data.map((tournament) => (
-          <li key={tournament.id}>
-            <TournamentCard tournament={tournament} />
-          </li>
-        ))}
-      </ul>
-
-      <div className="px-5 pt-5">
-        <Pagination
-          total={total}
-          limit={limit}
-          offset={offset}
-          basePath={basePath}
-          params={{
-            q: search,
-            status,
-            club,
-            country,
-            date,
-            tz: date ? tz : undefined,
-          }}
-        />
-      </div>
+      <TournamentList
+        className="px-5 pt-2.5"
+        tournaments={data}
+        total={total}
+        pageSize={limit}
+        filters={filters}
+      />
     </main>
   );
 }

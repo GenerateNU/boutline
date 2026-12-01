@@ -51,6 +51,7 @@
   --color-neutral-secondary: var(--neutral-secondary);
   --color-neutral-muted: var(--neutral-muted);
   --color-accent-green: var(--accent-green);
+  --color-amber: var(--amber);
   --color-amber-light: var(--amber-light);
   --color-amber-dark: var(--amber-dark);
   --color-lavender-light: var(--lavender-light);
@@ -84,6 +85,7 @@
   --animate-drawer-out: drawer-out 200ms ease-in;
   --animate-fade-in: fade-in 250ms ease-out;
   --animate-fade-out: fade-out 200ms ease-in;
+  --animate-reveal-from-top-left: reveal-from-top-left 1s ease-in-out both;
   --animate-collapsible-down: collapsible-down 300ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-collapsible-up: collapsible-up 220ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-pop-in: pop-in 180ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -91,8 +93,8 @@
   --animate-sheet-in: sheet-in 250ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-sheet-out: sheet-out 200ms ease-in;
   --animate-shimmer: shimmer 1.5s ease-in-out infinite;
-  --animate-tab-in: tab-in 300ms ease-in-out backwards;
-  --animate-tab-row-in: tab-row-in 250ms ease-in-out;
+  --animate-highlight: highlight 1.5s ease-in-out;
+  --animate-spin-ease: spin-ease 800ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
 
   /* `scale` and `translate` are their own properties, so these don't clobber
      Tailwind's -translate-*-1/2 centring the way a `transform` keyframe would. */
@@ -134,30 +136,43 @@
       opacity: 0;
     }
   }
+  /* Slides an element's 300%-sized diagonal fade mask from its clear corner to its opaque
+     one, so the element fades in starting at its top-left. */
+  @keyframes reveal-from-top-left {
+    from {
+      mask-position: 100% 100%;
+    }
+    to {
+      mask-position: 0 0;
+    }
+  }
   @keyframes fade-out {
     to {
       opacity: 0;
     }
   }
-  /* `backwards` holds a staggered tab hidden through its animation-delay. */
-  @keyframes tab-in {
-    from {
+  /* Holds long enough to still show once a smooth scroll to the element has landed. */
+  @keyframes highlight {
+    0%,
+    100% {
       opacity: 0;
-      translate: -0.5rem 0;
+    }
+    20%,
+    60% {
+      opacity: 1;
     }
   }
-  /* The clip tracks the slide, so the row seems to come out from under the global
-     nav rather than over it. The negative bottom inset leaves room for its shadow. */
-  @keyframes tab-row-in {
+  /* Each turn speeds up and settles, so the spinner breathes instead of whirring.
+     `from` is pinned to 0 so a -rotate-* on the element can't add a jump per loop. */
+  @keyframes spin-ease {
     from {
-      opacity: 0;
-      translate: 0 -100%;
-      clip-path: inset(100% 0 -1rem 0);
+      rotate: 0deg;
     }
     to {
-      clip-path: inset(0 0 -1rem 0);
+      rotate: 360deg;
     }
   }
+
   @keyframes shimmer {
     to {
       translate: 100% 0;
@@ -233,6 +248,7 @@
   --neutral-secondary: #586472;
   --neutral-muted: #969da5;
   --accent-green: #00c597;
+  --amber: #f5a623;
   --amber-light: #ffe8cb;
   --amber-dark: #764c00;
   --lavender-light: #e9e8f3;

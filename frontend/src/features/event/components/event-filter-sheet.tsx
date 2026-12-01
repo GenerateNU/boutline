@@ -1,17 +1,21 @@
 "use client";
 
+import { format } from "date-fns";
 import { useState } from "react";
 
+import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { DateField } from "@/components/primitives/date-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { SelectField } from "@/components/primitives/select-field";
 import {
   AGE_OPTIONS,
+  eventFilterChips,
   GENDER_OPTIONS,
   STATUS_OPTIONS,
   TYPE_OPTIONS,
   WEAPON_OPTIONS,
+  type EventFilters,
 } from "@/features/event/lib/event-filters";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
@@ -33,6 +37,20 @@ function EventFilterSheet({ eventDays }: EventFilterSheetProps) {
   function load() {
     setValues(Object.fromEntries(FILTER_PARAMS.map((param) => [param, searchParams.get(param) ?? ""])));
     setDate(parseDateParam(searchParams.get("date")));
+  }
+
+  // The picks so far, as chips at the top of the sheet; removing one only clears it here until Show Events.
+  const chips = [
+    ...eventFilterChips(values as EventFilters),
+    { param: "date", name: "Date", value: date && format(date, "MMM d") },
+  ].filter((chip) => chip.value);
+
+  function removeChip(param: string) {
+    if (param === "date") {
+      setDate(undefined);
+    } else {
+      setValues({ ...values, [param]: "" });
+    }
   }
 
   function groupProps(param: string) {
@@ -63,6 +81,18 @@ function EventFilterSheet({ eventDays }: EventFilterSheetProps) {
         setOpen(false);
       }}
     >
+      {chips.length > 0 ? (
+        <ul aria-label="Selected filters" className="flex flex-wrap gap-2">
+          {chips.map(({ param, name, value }) => (
+            <li key={param}>
+              <Chip onDismiss={() => removeChip(param)} dismissLabel={`Remove ${name}: ${value}`}>
+                {name}: {value}
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <ChipGroup label="Weapon" {...groupProps("weapon")}>
         <ChipGroupOptions options={WEAPON_OPTIONS} />
       </ChipGroup>

@@ -5,17 +5,16 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Sheet } from "@/components/primitives/sheet";
-import { Text } from "@/components/primitives/text";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
+import { isValidPool } from "@/features/pool/lib/pool-limits";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
+import { EMD_FORM_FIELDS } from "../../constants";
 import { createPool } from "../_services/create-pool";
-import { PoolFencerChips, type PickedFencer } from "./pool-fencer-chips";
-import { PoolFencerPicker } from "./pool-fencer-picker";
-import { EMD_FORM_FIELDS } from "../../_components/emd-form-fields";
-
-const MIN_FENCERS = 4;
+import type { PickedFencer } from "../_types/picked-fencer";
+import { PoolFencerField } from "./pool-fencer-field";
 
 interface AddPoolSheetProps {
   tournamentId: string;
@@ -39,15 +38,14 @@ function AddPoolSheet({
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [number, setNumber] = useState(String(nextNumber));
   const [strip, setStrip] = useState("");
   const [fencers, setFencers] = useState<PickedFencer[]>([]);
   const [pending, startTransition] = useTransition();
+  const [timedOut, setTimedOut] = useState(false);
 
   const poolNumber = Number(number);
-  const valid =
-    fencers.length >= MIN_FENCERS && fencers.length <= maxFencers && Number.isInteger(poolNumber) && poolNumber >= 1;
+  const valid = isValidPool(poolNumber, fencers.length, maxFencers);
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -55,11 +53,13 @@ function AddPoolSheet({
       setNumber(String(nextNumber));
       setStrip("");
       setFencers([]);
+      setTimedOut(false);
     }
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setTimedOut(false);
     startTransition(async () => {
       try {
         await createPool({ eventId, poolStageId, number: poolNumber, strip, fencerIds: fencers.map(({ id }) => id) });
@@ -67,7 +67,11 @@ function AddPoolSheet({
         router.refresh();
         setOpen(false);
       } catch (err) {
-        toast({ description: errorMessage(err) });
+        if (err instanceof RequestTimeoutError) {
+          setTimedOut(true);
+        } else {
+          toast({ description: errorMessage(err) });
+        }
       }
     });
   }
@@ -75,7 +79,7 @@ function AddPoolSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={(next) => !pending && handleOpenChange(next)}
       title="Add Pools"
       description="Set the pool number, strip and fencers."
       trigger={
@@ -98,27 +102,22 @@ function AddPoolSheet({
           value={strip}
           onChange={(event) => setStrip(event.target.value)}
         />
-        <div className="flex flex-col gap-2">
-          <Text>Fencers</Text>
-          <PoolFencerChips
-            fencers={fencers}
-            onRemove={(id) => setFencers(fencers.filter((fencer) => fencer.id !== id))}
-            onAdd={() => setPickerOpen(true)}
-          />
-        </div>
+        <PoolFencerField
+          fencers={fencers}
+          onChange={setFencers}
+          tournamentId={tournamentId}
+          eventId={eventId}
+          excludedIds={excludedIds}
+        />
+        {timedOut && (
+          <p role="alert" className="text-sm text-red-dark">
+            {REQUEST_TIMEOUT_MESSAGE}
+          </p>
+        )}
         <Button type="submit" className="w-full" disabled={!valid || pending}>
-          Add Pool
+          {timedOut ? "Retry" : "Add Pool"}
         </Button>
       </form>
-      <PoolFencerPicker
-        open={pickerOpen}
-        onOpenChange={setPickerOpen}
-        tournamentId={tournamentId}
-        eventId={eventId}
-        excludedIds={excludedIds}
-        selected={fencers}
-        onConfirm={setFencers}
-      />
     </Sheet>
   );
 }

@@ -73,7 +73,7 @@ describe("FencerFilterSheet", () => {
   });
 
   it("shows the picked club as a tag and drops it after Clear All", async () => {
-    currentParams = new URLSearchParams("team=Salle+Nord&offset=20");
+    currentParams = new URLSearchParams("team=Salle+Nord");
     await openSheet();
     expect(screen.getByRole("button", { name: "Remove Club: Salle Nord" })).toBeInTheDocument();
 

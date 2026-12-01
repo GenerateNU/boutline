@@ -1,8 +1,7 @@
-import { Pagination } from "@/components/primitives/pagination";
 import { getSessionToken } from "@/features/auth/services/session";
 import { CreateTournamentCard } from "@/features/tournament/components/create-tournament-card";
 import { StatusTabs } from "@/features/tournament/components/status-tabs";
-import { TournamentCard } from "@/features/tournament/components/tournament-card";
+import { TournamentList } from "@/features/tournament/components/tournament-list";
 import {
   parseTournamentFilters,
   TOURNAMENT_PAGE_SIZE,
@@ -16,14 +15,10 @@ interface AdminTournamentBrowserProps {
 }
 
 async function AdminTournamentBrowser({ query }: AdminTournamentBrowserProps) {
-  const { offset, status } = parseTournamentFilters(query);
+  const { status } = parseTournamentFilters(query);
+  const filters = { status, mine: true };
   const token = await getSessionToken();
-  const { data, total, limit } = await getTournaments(
-    TOURNAMENT_PAGE_SIZE,
-    offset,
-    { status, mine: true },
-    token,
-  );
+  const { data, total, limit } = await getTournaments(TOURNAMENT_PAGE_SIZE, 0, filters, token);
 
   return (
     <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col gap-5 px-5 pt-5 pb-6 font-manrope">
@@ -40,21 +35,7 @@ async function AdminTournamentBrowser({ query }: AdminTournamentBrowserProps) {
         <p className="text-sm text-neutral-secondary">No tournaments found.</p>
       )}
 
-      <ul className="flex flex-col gap-5">
-        {data.map((tournament) => (
-          <li key={tournament.id}>
-            <TournamentCard tournament={tournament} admin />
-          </li>
-        ))}
-      </ul>
-
-      <Pagination
-        total={total}
-        limit={limit}
-        offset={offset}
-        basePath={BASE_PATH}
-        params={{ status }}
-      />
+      <TournamentList tournaments={data} total={total} pageSize={limit} filters={filters} admin />
     </main>
   );
 }

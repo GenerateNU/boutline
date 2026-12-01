@@ -6,7 +6,6 @@ describe("parseTournamentFilters", () => {
       name: "empty params",
       query: {},
       want: {
-        offset: 0,
         status: undefined,
         date: undefined,
         search: "",
@@ -21,14 +20,12 @@ describe("parseTournamentFilters", () => {
     {
       name: "valid params",
       query: {
-        offset: "40",
         status: "active",
         date: "2026-10-05",
         q: " open ",
         tz: "America/New_York",
       },
       want: {
-        offset: 40,
         status: "active",
         date: "2026-10-05",
         search: "open",
@@ -38,14 +35,12 @@ describe("parseTournamentFilters", () => {
     {
       name: "invalid params",
       query: {
-        offset: "-5",
         status: "bogus",
         date: "2026-02-31",
         q: ["a", "b"],
         tz: ["x", "y"],
       },
       want: {
-        offset: 0,
         status: undefined,
         date: undefined,
         search: "",

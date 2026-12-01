@@ -29,7 +29,7 @@ import type {
 } from "@/features/event/types/event";
 import { errorMessage } from "@/utils/error-message";
 
-import { EMD_FORM_FIELDS } from "../../_components/emd-form-fields";
+import { EMD_FORM_FIELDS } from "../../constants";
 import {
   type EventSettingsValues,
   updateFrom,

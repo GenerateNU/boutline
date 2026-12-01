@@ -5,6 +5,7 @@ import { WeekStrip } from "@/features/tournament/components/week-strip";
 
 const replace = jest.fn();
 let mockSearch = "date=2026-11-11";
+let laptop = false;
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
@@ -46,7 +47,11 @@ describe("WeekStrip", () => {
       }
     }
     window.PointerEvent = TestPointerEvent as typeof PointerEvent;
-    window.matchMedia = jest.fn().mockReturnValue({ matches: false });
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: laptop && query === "(min-width: 64rem)",
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia;
     Element.prototype.animate = jest.fn();
     Element.prototype.setPointerCapture = jest.fn();
   });
@@ -54,6 +59,7 @@ describe("WeekStrip", () => {
   beforeEach(() => {
     replace.mockClear();
     mockSearch = "date=2026-11-11";
+    laptop = false;
   });
 
   const current = ["Nov 11", "Nov 12", "Nov 13", "Nov 14", "Nov 15"];
@@ -216,5 +222,50 @@ describe("WeekStrip", () => {
       expect.stringMatching(/^\/tournaments\?date=2026-11-13&weapon=foil/),
       { scroll: false },
     );
+  });
+
+  // The calendar and the strip share ?date=, so a day the calendar picks lands in the
+  // URL. The strip turns whole pages of five to reach it, keeping its page boundaries.
+  it.each([
+    { name: "keeps the page for a visible day", paged: false, picked: "2026-11-13", want: current },
+    { name: "turns pages forward to a later day", paged: false, picked: "2026-11-22", want: ["Nov 21", "Nov 22", "Nov 23", "Nov 24", "Nov 25"] },
+    { name: "turns pages back to an earlier day", paged: false, picked: "2026-11-03", want: ["Nov 1", "Nov 2", "Nov 3", "Nov 4", "Nov 5"] },
+    { name: "keeps the page after paging", paged: true, picked: "2026-11-18", want: next },
+    { name: "turns pages from where it was paged to", paged: true, picked: "2026-12-03", want: ["Dec 1", "Dec 2", "Dec 3", "Dec 4", "Dec 5"] },
+  ])("for a day picked elsewhere, $name", ({ paged, picked, want }) => {
+    const { rerender } = render(<WeekStrip />);
+    if (paged) {
+      fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+      mockSearch = "date=2026-11-16";
+      rerender(<WeekStrip />);
+    }
+
+    mockSearch = `date=${picked}`;
+    rerender(<WeekStrip />);
+
+    expect(visibleDays()).toEqual(want);
+  });
+
+  it("doesn't snap back when its own earlier page lands after a later one", () => {
+    const { rerender } = render(<WeekStrip />);
+    fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+    fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+
+    mockSearch = "date=2026-11-16";
+    rerender(<WeekStrip />);
+
+    expect(visibleDays()).toEqual(["Nov 21", "Nov 22", "Nov 23", "Nov 24", "Nov 25"]);
+  });
+
+  it.each([
+    { name: "a wide strip shows and pages a week", wide: true, want: ["Nov 11", "Nov 12", "Nov 13", "Nov 14", "Nov 15", "Nov 16", "Nov 17"], wantPaged: "date=2026-11-18" },
+    { name: "a narrow strip keeps five days", wide: false, want: current, wantPaged: "date=2026-11-16" },
+  ])("on a laptop, $name", ({ wide, want, wantPaged }) => {
+    laptop = true;
+    render(<WeekStrip wide={wide} />);
+
+    expect(visibleDays()).toEqual(want);
+    fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+    expect(replace.mock.calls[0][0]).toContain(wantPaged);
   });
 });

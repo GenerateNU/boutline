@@ -5,8 +5,6 @@ import {
   type NavigationSurface,
 } from "@/components/primitives/navigation/navigation-item";
 
-const TAB_STAGGER_MS = 60;
-
 interface NavigationBarItem {
   label: string;
   href: string;
@@ -32,7 +30,7 @@ function NavigationBar({ items, surface = "dark", className, ...props }: Navigat
       )}
       {...props}
     >
-      {items.map(({ label, href, active, replace }, index) => (
+      {items.map(({ label, href, active, replace }) => (
         <NavigationItem
           key={label}
           label={label}
@@ -40,7 +38,6 @@ function NavigationBar({ items, surface = "dark", className, ...props }: Navigat
           active={active}
           replace={replace}
           surface={surface}
-          style={{ animationDelay: `${index * TAB_STAGGER_MS}ms` }}
         />
       ))}
       {/* One indicator anchored to the active tab, so it slides along when the anchor moves to another. */}
@@ -48,8 +45,7 @@ function NavigationBar({ items, surface = "dark", className, ...props }: Navigat
         <span
           aria-hidden
           data-slot="navigation-indicator"
-          className="absolute right-[anchor(right)] bottom-2 left-[anchor(left)] hidden h-0.75 rounded-t-sm bg-accent-green [position-anchor:--active-tab] supports-[anchor-name:--a]:block lg:motion-safe:animate-tab-in motion-safe:transition-[left,right] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.65,0,0.35,1)]"
-          style={{ animationDelay: `${activeIndex * TAB_STAGGER_MS}ms` }}
+          className="absolute right-[anchor(right)] bottom-2 left-[anchor(left)] hidden h-0.75 rounded-t-sm bg-accent-green [position-anchor:--active-tab] supports-[anchor-name:--a]:block motion-safe:transition-[left,right] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.65,0,0.35,1)]"
         />
       )}
     </nav>

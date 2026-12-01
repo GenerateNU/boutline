@@ -21,6 +21,12 @@ async function pickOctober9() {
 describe("CalendarButton", () => {
   beforeEach(() => replace.mockClear());
 
+  it("shows a framed toggle as pressed while a day is picked", () => {
+    render(<CalendarButton framed />);
+
+    expect(screen.getByRole("button", { name: "Calendar" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("applies the picked day on Show Tournaments", async () => {
     await pickOctober9();
     await act(async () => {

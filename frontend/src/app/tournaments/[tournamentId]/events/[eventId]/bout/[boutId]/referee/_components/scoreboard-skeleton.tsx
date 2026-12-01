@@ -5,7 +5,7 @@ import { Section } from "@/components/primitives/section";
 import { Skeleton } from "@/components/primitives/skeleton";
 
 const SIDES = [0, 1];
-const HISTORY_ROW_COUNT = 3;
+const HISTORY_ROWS = Array.from({ length: 3 }, (_, index) => index);
 
 export function ScoreboardSkeleton() {
   return (
@@ -38,7 +38,7 @@ export function ScoreboardSkeleton() {
       </Section>
       <Section title="Score history">
         <ul aria-hidden className="flex flex-col divide-y divide-border">
-          {Array.from({ length: HISTORY_ROW_COUNT }, (_, index) => (
+          {HISTORY_ROWS.map((index) => (
             <li key={index} className="py-2">
               <Skeleton className="h-5 w-full" />
             </li>
