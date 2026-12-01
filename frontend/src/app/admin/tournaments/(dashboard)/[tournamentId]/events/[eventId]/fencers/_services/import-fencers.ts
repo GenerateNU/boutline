@@ -19,7 +19,14 @@ export async function importFencers(file: File, eventId: string): Promise<Import
   const valid = rows
     .filter(({ status }) => status === "valid")
     .map(({ competitor }) => ({ ...competitor, gender: normalizeGender(competitor.gender) }))
-    .filter((competitor) => competitor.gender && competitor.birthdate && competitor.division.trim());
+    .filter(
+      (competitor) =>
+        competitor.firstName.trim() &&
+        competitor.lastName.trim() &&
+        competitor.gender &&
+        competitor.birthdate &&
+        competitor.division.trim(),
+    );
   let added = 0;
 
   for (const competitor of valid) {

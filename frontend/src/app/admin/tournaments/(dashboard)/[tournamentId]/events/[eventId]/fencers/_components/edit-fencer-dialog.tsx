@@ -94,7 +94,7 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
         label="Division"
         name="division"
         placeholder="ex. Div I"
-        options={DIVISION_CHOICES}
+        options={DIVISION_CHOICES.includes(competitor.division) ? DIVISION_CHOICES : [competitor.division, ...DIVISION_CHOICES]}
         value={division}
         onValueChange={setDivision}
       />

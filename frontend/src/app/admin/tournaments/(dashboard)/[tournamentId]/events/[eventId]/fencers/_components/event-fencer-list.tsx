@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
-import { Text } from "@/components/primitives/text";
+import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { useToast } from "@/components/primitives/toast";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
 import { deleteCompetitor } from "@/features/competitor/services/deleteCompetitor";
@@ -31,7 +31,7 @@ function EventFencerList({ competitors, total, pageSize, query, editing }: Event
   const [editingFencer, setEditingFencer] = useState<Competitor | null>(null);
   const [fencerToDelete, setFencerToDelete] = useState<Competitor | null>(null);
   const [pending, startTransition] = useTransition();
-  const { items, loading, hasMore, error, endRef } = useInfiniteList(competitors, total, async (offset) => {
+  const { items, ...end } = useInfiniteList(competitors, total, async (offset) => {
     const { data } = await listCompetitors(query, pageSize, offset);
     return data;
   });
@@ -75,17 +75,8 @@ function EventFencerList({ competitors, total, pageSize, query, editing }: Event
             />
           </li>
         ))}
-        {loading ? (
-          <li className="py-3 text-center text-xs text-muted-foreground">Loading…</li>
-        ) : hasMore ? (
-          <li ref={endRef} aria-hidden />
-        ) : null}
       </ul>
-      {error && (
-        <Text role="alert" className="text-destructive">
-          {error}
-        </Text>
-      )}
+      <InfiniteListEnd {...end} endLabel={`All ${items.length} fencers shown`} />
       <EditFencerDialog
         competitor={editingFencer}
         onOpenChange={(open) => {

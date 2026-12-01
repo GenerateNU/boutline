@@ -99,7 +99,7 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
   return (
     <Sheet
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => !pending && setOpen(next)}
       title="Add Fencers"
       description="Enter a fencer in this event."
       trigger={<Button size="sm">Add Fencers</Button>}
