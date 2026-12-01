@@ -31,7 +31,7 @@ async function fillRequired() {
   type("Last name", "Wang");
   await choose("gender", "F");
   type("Birth date", "2000-05-17");
-  type("Division", "Div 1");
+  await choose("division", "Division I-A");
 }
 
 async function openSheet() {
@@ -81,7 +81,7 @@ describe("AddFencerSheet", () => {
         primaryClub: "Boston Blade Club",
         gender: "F",
         birthdate: "2000-05-17",
-        division: "Div 1",
+        division: "Division I-A",
         rating: "U",
       }),
     });
@@ -100,5 +100,16 @@ describe("AddFencerSheet", () => {
 
     expect(await screen.findByText("division is invalid")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("marks a non-CSV upload as an invalid file", async () => {
+    await openSheet();
+
+    fireEvent.change(document.querySelector("input[type=file]")!, {
+      target: { files: [new File(["x"], "fencers.pdf", { type: "application/pdf" })] },
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid file");
+    expect(apiRequestMock).not.toHaveBeenCalled();
   });
 });

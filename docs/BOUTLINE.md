@@ -262,7 +262,7 @@ are not a table of their own; a club is the set of distinct `team` values.
   `U` = unrated, default U), `team` (free-text club, `''` when none), `user_id`
   (the account that created the row; `SET NULL` when that user is deleted).
 - `POST /competitors` (the tournament must exist; the caller becomes `user_id`).
-- `GET /competitors?q&tournament_id&eventId&rating&gender&checkedIn&team&weapon&ageCategory&ids`:
+- `GET /competitors?q&tournament_id&eventId&rating&gender&birthdate&division&checkedIn&team&weapon&ageCategory&ids`:
   fuzzy name search, alphabetical when there is no `q`, exact match on others,
   `weapon` and `age` come from a sub-query, and `checkedIn=true|false` keeps only
   fencers who are or aren't checked in.
@@ -622,12 +622,14 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     its touches from the scoring history. In edit mode admins can change an
     upcoming bout's two fencers, or delete a bout that isn't active, after a
     confirmation.
-  - **Fencers:** the event's fencers, searchable and filterable by name, check-in
-    status (present or absent), club and rating. Admins can add a fencer (first
+  - **Fencers:** the event's fencers, searchable by name and filterable by check-in
+    status (present or absent), club, rating, gender, birth date and division. Admins can add a fencer (first
     and last name, gender, birth date and division required, as the API needs
     them; club and rating optional, rating defaults to U), or upload a
-    registration CSV that adds each complete row to the event. They can edit a
-    fencer's name, check-in status (present or absent), club and rating.
+    registration CSV that adds each complete row to the event. In edit mode they can
+    edit a fencer's name, check-in status (present or absent), club, rating, gender,
+    birth date and division, or delete a fencer after a confirmation
+    (`DELETE /competitors/{id}`); one who has fenced a bout can't be deleted.
   - **Results** and **Settings** (Planned): placeholders until their tickets land.
 
 ---
@@ -743,7 +745,8 @@ every pin when it's opened without one.
 
 A pin toggle sits on fencer rows (the tournament and event Fencers tabs), club
 rows, pool cards and the pool page header, the tableau toolbar once the tableau is
-drawn, and each bout in the tableau bracket (§12.5). There is no separate pinned
+drawn, and each bout in the tableau bracket (§12.5). Staff views don't offer pins:
+the management dashboard's event Fencers tab (§4.6) has none. There is no separate pinned
 section: pinned fencers, clubs and pools move to the top of the page of the list
 they're on, alphabetically, and the rest keep the list's order (§11.6).
 

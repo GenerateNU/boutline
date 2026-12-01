@@ -1,14 +1,20 @@
 "use client";
 
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
+import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Text } from "@/components/primitives/text";
+import { useToast } from "@/components/primitives/toast";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
+import { deleteCompetitor } from "@/features/competitor/services/deleteCompetitor";
 import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
 import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
 import type { Competitor } from "@/types/competitor";
+import { errorMessage } from "@/utils/error-message";
 
+import { DeleteIconButton } from "../../_components/delete-icon-button";
 import { EditFencerDialog } from "./edit-fencer-dialog";
 
 interface EventFencerListProps {
@@ -20,11 +26,32 @@ interface EventFencerListProps {
 }
 
 function EventFencerList({ competitors, total, pageSize, query, editing }: EventFencerListProps) {
+  const router = useRouter();
+  const { toast } = useToast();
   const [editingFencer, setEditingFencer] = useState<Competitor | null>(null);
+  const [fencerToDelete, setFencerToDelete] = useState<Competitor | null>(null);
+  const [pending, startTransition] = useTransition();
   const { items, loading, hasMore, error, endRef } = useInfiniteList(competitors, total, async (offset) => {
     const { data } = await listCompetitors(query, pageSize, offset);
     return data;
   });
+
+  function confirmDelete() {
+    if (!fencerToDelete) {
+      return;
+    }
+    const { id } = fencerToDelete;
+    startTransition(async () => {
+      try {
+        await deleteCompetitor(id);
+        toast({ description: "Fencer deleted" });
+        router.refresh();
+        setFencerToDelete(null);
+      } catch (err) {
+        toast({ description: errorMessage(err) });
+      }
+    });
+  }
 
   return (
     <>
@@ -33,8 +60,18 @@ function EventFencerList({ competitors, total, pageSize, query, editing }: Event
           <li key={competitor.id}>
             <FencerCard
               competitor={competitor}
+              staff
               onSelect={editing ? () => setEditingFencer(competitor) : undefined}
               selectIcon={editing ? <EditOutlined aria-hidden /> : undefined}
+              actions={
+                editing && (
+                  <DeleteIconButton
+                    label={`Delete ${competitor.firstName} ${competitor.lastName}`}
+                    onClick={() => setFencerToDelete(competitor)}
+                    iconClassName="size-5"
+                  />
+                )
+              }
             />
           </li>
         ))}
@@ -56,6 +93,13 @@ function EventFencerList({ competitors, total, pageSize, query, editing }: Event
             setEditingFencer(null);
           }
         }}
+      />
+      <ConfirmDeleteModal
+        open={fencerToDelete !== null}
+        onOpenChange={(open) => !open && setFencerToDelete(null)}
+        title="Delete Fencer?"
+        pending={pending}
+        onConfirm={confirmDelete}
       />
     </>
   );

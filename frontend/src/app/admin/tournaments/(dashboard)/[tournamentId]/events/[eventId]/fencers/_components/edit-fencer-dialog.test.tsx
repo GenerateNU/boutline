@@ -24,6 +24,9 @@ const YAN: Competitor = {
   ratingYear: 26,
   team: "Boston Blade Club",
   checkedInAt: null,
+  gender: "M",
+  birthdate: "2004-10-31",
+  division: "New England",
 };
 
 function renderDialog(competitor: Competitor | null = YAN) {
@@ -78,6 +81,9 @@ describe("EditFencerDialog", () => {
         team: "Salle Pau",
         primaryClub: "Salle Pau",
         rating: "A",
+        gender: "M",
+        birthdate: "2004-10-31",
+        division: "New England",
       }),
     });
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -95,6 +101,28 @@ describe("EditFencerDialog", () => {
       firstName: "Yanni",
       lastName: "Wang",
       rating: "A",
+      gender: "M",
+      birthdate: "2004-10-31",
+      division: "New England",
+    });
+  });
+
+  it("sends the edited birth date and division", async () => {
+    apiRequestMock.mockResolvedValue({});
+    renderDialog();
+    fireEvent.change(screen.getByLabelText(/^Birth date/), { target: { value: "2005-01-02" } });
+    // Opening a Radix Select in jsdom is slow, so this picks through its native <select>.
+    fireEvent.change(document.querySelector('select[name="division"]')!, { target: { value: "E & under" } });
+
+    await confirm();
+
+    expect(JSON.parse(apiRequestMock.mock.calls[0][1]!.body as string)).toEqual({
+      firstName: "Yan",
+      lastName: "Wang",
+      rating: "A",
+      gender: "M",
+      birthdate: "2005-01-02",
+      division: "E & under",
     });
   });
 

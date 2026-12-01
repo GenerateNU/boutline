@@ -34,7 +34,7 @@ export default function AdminEventFencersLoading() {
         <Button size="sm" disabled>
           Add Fencers
         </Button>
-        <Button size="sm" disabled>
+        <Button size="sm" variant="outline" disabled>
           Edit Mode
         </Button>
       </div>

@@ -1,7 +1,8 @@
 import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
 import { normalizeGender } from "@/features/competitor/lib/normalize-gender";
 import { parseCompetitorImport } from "@/lib/competitor-import/parse-competitor-import";
-import { ApiError, apiRequest } from "@/services/api-request";
+import { createCompetitor } from "@/features/competitor/services/createCompetitor";
+import { ApiError } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
 
 interface ImportResult {
@@ -23,19 +24,15 @@ export async function importFencers(file: File, eventId: string): Promise<Import
 
   for (const competitor of valid) {
     try {
-      await apiRequest("/competitors", {
-        method: "POST",
-        body: JSON.stringify({
-          eventId,
-          ...fencerProfileBody(competitor),
-          gender: competitor.gender,
-          birthdate: competitor.birthdate,
-          division: competitor.division.trim(),
-          rating: competitor.rating || "U",
-          // The parser keeps four-digit years; the API takes the last two.
-          ratingYear: competitor.ratingYear === undefined ? undefined : competitor.ratingYear % 100,
-          memberNumber: competitor.memberNumber.trim(),
-        }),
+      await createCompetitor({
+        eventId,
+        ...fencerProfileBody(competitor),
+        gender: competitor.gender,
+        birthdate: competitor.birthdate,
+        division: competitor.division.trim(),
+        rating: competitor.rating || "U",
+        ratingYear: competitor.ratingYear === undefined ? undefined : competitor.ratingYear % 100,
+        memberNumber: competitor.memberNumber.trim(),
       });
       added++;
     } catch (err) {

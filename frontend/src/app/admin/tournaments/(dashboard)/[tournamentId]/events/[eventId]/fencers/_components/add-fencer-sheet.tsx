@@ -11,10 +11,11 @@ import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
 import { GENDER_OPTIONS } from "@/features/competitor/lib/fencer-filters";
 import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
-import { apiRequest } from "@/services/api-request";
+import { createCompetitor } from "@/features/competitor/services/createCompetitor";
 import { errorMessage } from "@/utils/error-message";
 
 import { EMD_FORM_FIELDS } from "../../_components/emd-form-fields";
+import { DIVISION_CHOICES } from "../_lib/division-choices";
 import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";
 import { importFencers } from "../_services/import-fencers";
 
@@ -39,10 +40,11 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [fileError, setFileError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
   const complete = Boolean(
-    form.firstName.trim() && form.lastName.trim() && form.gender && form.birthdate && form.division.trim(),
+    form.firstName.trim() && form.lastName.trim() && form.gender && form.birthdate && form.division,
   );
 
   function field(name: keyof typeof EMPTY_FORM) {
@@ -56,17 +58,13 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
     event.preventDefault();
     startTransition(async () => {
       try {
-        await apiRequest("/competitors", {
-          method: "POST",
-          body: JSON.stringify({
-            eventId,
-            ...fencerProfileBody(form),
-            gender: form.gender,
-            birthdate: form.birthdate,
-            division: form.division.trim(),
-            // No rating picked is sent as unrated.
-            rating: !form.rating || form.rating === NO_RATING ? "U" : form.rating,
-          }),
+        await createCompetitor({
+          eventId,
+          ...fencerProfileBody(form),
+          gender: form.gender,
+          birthdate: form.birthdate,
+          division: form.division,
+          rating: !form.rating || form.rating === NO_RATING ? "U" : form.rating,
         });
         toast({ description: "Fencer added" });
         router.refresh();
@@ -82,6 +80,7 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
     if (pending) {
       return;
     }
+    setFileError(undefined);
     startTransition(async () => {
       try {
         const { added, skipped } = await importFencers(file, eventId);
@@ -110,7 +109,8 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
           title="Already have fencer info?"
           hint={pending ? "Importing…" : ".csv files only"}
           onFile={handleFile}
-          onReject={(message) => toast({ description: message })}
+          error={fileError}
+          onReject={() => setFileError("Invalid file")}
           className="rounded-[20px] border-2 border-blue-light"
         />
         <div className="grid grid-cols-2 gap-3">
@@ -125,7 +125,6 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
           value={form.rating}
           onValueChange={(rating) => setForm({ ...form, rating })}
         />
-        {/* Not in the design, but the backend needs them to create a competitor. */}
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             label="Gender"
@@ -137,7 +136,15 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
           />
           <TextField label="Birth date" type="date" required {...field("birthdate")} />
         </div>
-        <TextField label="Division" placeholder="ex. Div I" required {...field("division")} />
+        <SelectField
+          label="Division"
+          name="division"
+          placeholder="ex. Div I"
+          required
+          options={DIVISION_CHOICES}
+          value={form.division}
+          onValueChange={(division) => setForm({ ...form, division })}
+        />
         <Button type="submit" className="w-full" disabled={!complete || pending}>
           Add Fencer
         </Button>

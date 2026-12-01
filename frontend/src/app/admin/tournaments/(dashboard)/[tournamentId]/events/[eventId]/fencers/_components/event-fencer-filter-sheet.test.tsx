@@ -40,24 +40,28 @@ describe("EventFencerFilterSheet", () => {
     expect(replace).toHaveBeenCalledWith(want, { scroll: false });
   });
 
-  it("searches by fencer name", async () => {
+  it("filters by birth date and division", async () => {
     await openSheet();
-    fireEvent.change(screen.getByLabelText("Fencer"), { target: { value: " Ada " } });
+    fireEvent.change(screen.getByLabelText("Birth date"), { target: { value: "2004-10-31" } });
+    // Opening a Radix Select in jsdom is slow, so this picks through its native <select>.
+    fireEvent.change(document.querySelector('select[name="division"]')!, { target: { value: "Division I-A" } });
     show();
 
-    expect(replace).toHaveBeenCalledWith("/fencers?q=Ada", { scroll: false });
+    expect(replace).toHaveBeenCalledWith("/fencers?birthdate=2004-10-31&division=Division+I-A", { scroll: false });
   });
 
-  it("starts from the URL and Clear All drops every filter", async () => {
-    currentParams = new URLSearchParams("checkedIn=true&rating=A&q=Ada");
+  it("starts from the URL and Clear All drops every filter but the search", async () => {
+    currentParams = new URLSearchParams("checkedIn=true&rating=A&gender=F&division=E+%26+under&q=Ada");
     await openSheet();
 
     expect(screen.getByRole("radio", { name: "Present" })).toBeChecked();
-    expect(screen.getByLabelText("Fencer")).toHaveValue("Ada");
+    expect(screen.queryByLabelText("Fencer")).not.toBeInTheDocument();
+    expect(screen.getByText("Gender: Female")).toBeInTheDocument();
+    expect(screen.getByText("Division: E & under")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
     show();
 
-    expect(replace).toHaveBeenCalledWith("/fencers", { scroll: false });
+    expect(replace).toHaveBeenCalledWith("/fencers?q=Ada", { scroll: false });
   });
 });
