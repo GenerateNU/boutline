@@ -15,16 +15,28 @@ interface ListCardProps {
   href?: string;
   // Opens something in place, such as a dialog, instead of linking away; ignored with an href.
   onSelect?: () => void;
-  // Replaces the chevron on a card that opens something in place.
   selectIcon?: React.ReactNode;
   pinned?: boolean;
   onTogglePin?: () => void;
+  actions?: React.ReactNode;
+  chevron?: boolean;
 }
 
 const STRETCHED_TARGET_CLASS =
   "min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-[12px] focus-visible:after:ring-2 focus-visible:after:ring-ring";
 
-function ListCard({ title, description, badge, href, onSelect, selectIcon, pinned, onTogglePin }: ListCardProps) {
+function ListCard({
+  title,
+  description,
+  badge,
+  href,
+  onSelect,
+  selectIcon,
+  pinned,
+  onTogglePin,
+  actions,
+  chevron = true,
+}: ListCardProps) {
   // Material marks a pin as set with its filled glyph rather than by filling the outline.
   const PinIcon = pinned ? PushPin : PushPinOutlined;
 
@@ -77,14 +89,14 @@ function ListCard({ title, description, badge, href, onSelect, selectIcon, pinne
           <PinIcon aria-hidden />
         </PinButton>
       )}
-      {(href || onSelect) &&
-        (onSelect && selectIcon ? (
-          <div className="flex size-6 shrink-0 items-center justify-center text-neutral-muted [&_svg]:size-6">
-            {selectIcon}
-          </div>
-        ) : (
-          <ChevronRightOutlined aria-hidden className="size-6 shrink-0 text-neutral-muted" />
-        ))}
+      {onSelect && selectIcon ? (
+        <div className="flex size-5 shrink-0 items-center justify-center text-neutral-muted [&_svg]:size-5">
+          {selectIcon}
+        </div>
+      ) : (
+        (href || onSelect) && chevron && <ChevronRightOutlined aria-hidden className="size-6 shrink-0 text-neutral-muted" />
+      )}
+      {actions && <div className="relative z-10 flex shrink-0 items-center">{actions}</div>}
     </Card>
   );
 }

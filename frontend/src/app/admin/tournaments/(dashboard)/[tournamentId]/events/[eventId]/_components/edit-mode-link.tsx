@@ -5,16 +5,24 @@ import { Button } from "@/components/primitives/button";
 interface EditModeLinkProps {
   editing: boolean;
   path: string;
-  variant?: "filled" | "outline";
+  searchParams?: Record<string, string | string[] | undefined>;
   className?: string;
 }
 
-export function EditModeLink({ editing, path, variant, className }: EditModeLinkProps) {
+export function EditModeLink({ editing, path, searchParams = {}, className }: EditModeLinkProps) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (key !== "edit" && typeof value === "string") {
+      params.set(key, value);
+    }
+  }
+  if (!editing) {
+    params.set("edit", "1");
+  }
+
   return (
-    <Button asChild size="sm" variant={variant} className={className}>
-      <Link href={editing ? path : `${path}?edit=1`}>
-        {editing ? "Exit Edit Mode" : "Edit Mode"}
-      </Link>
+    <Button asChild size="sm" variant="outline" className={className}>
+      <Link href={params.size > 0 ? `${path}?${params}` : path}>{editing ? "Exit Edit Mode" : "Edit Mode"}</Link>
     </Button>
   );
 }

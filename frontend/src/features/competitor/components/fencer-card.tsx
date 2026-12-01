@@ -14,12 +14,14 @@ interface FencerCardProps {
   onSelect?: () => void;
   // Shown instead of the chevron when `onSelect` is set.
   selectIcon?: React.ReactNode;
+  actions?: React.ReactNode;
+  staff?: boolean;
 }
 
-function FencerCard({ competitor, onSelect, selectIcon }: FencerCardProps) {
+function FencerCard({ competitor, onSelect, selectIcon, actions, staff = false }: FencerCardProps) {
   const { id, eventId, tournamentId, firstName, lastName, rating, ratingYear, team } = competitor;
   const { isPinned, togglePin } = usePinnedItems();
-  const pinned = isPinned("fencer", id);
+  const pinned = !staff && isPinned("fencer", id);
   // A fencer not entered in a tournament yet has no page to link to.
   const href =
     tournamentId &&
@@ -37,8 +39,10 @@ function FencerCard({ competitor, onSelect, selectIcon }: FencerCardProps) {
       href={onSelect ? undefined : href || undefined}
       onSelect={onSelect}
       selectIcon={selectIcon}
-      pinned={pinned}
+      pinned={staff ? undefined : pinned}
       onTogglePin={() => togglePin("fencer", id)}
+      actions={actions}
+      chevron={!staff}
     />
   );
 }
