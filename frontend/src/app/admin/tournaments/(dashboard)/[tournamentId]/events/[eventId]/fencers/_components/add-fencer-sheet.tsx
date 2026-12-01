@@ -15,8 +15,8 @@ import { createCompetitor } from "@/features/competitor/services/createCompetito
 import { errorMessage } from "@/utils/error-message";
 
 import { EMD_FORM_FIELDS } from "../../constants";
-import { DIVISION_CHOICES } from "../_lib/division-choices";
-import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";
+import { DIVISION_CHOICES, NO_RATING, RATING_CHOICES } from "../constants";
+import { apiRatingYear, isRatingYear } from "../_lib/rating-year";
 import { importFencers } from "../_services/import-fencers";
 import { BirthdateField } from "./birthdate-field";
 
@@ -30,6 +30,7 @@ const EMPTY_FORM = {
   division: "",
   club: "",
   rating: "",
+  ratingYear: "",
 };
 
 interface AddFencerSheetProps {
@@ -44,8 +45,16 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
   const [fileError, setFileError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
+  const rating = !form.rating || form.rating === NO_RATING ? "U" : form.rating;
+  // Any rating but U was earned in some year, and the API keeps it alongside the rating.
+  const hasRatingYear = rating !== "U";
   const complete = Boolean(
-    form.firstName.trim() && form.lastName.trim() && form.gender && form.birthdate && form.division,
+    form.firstName.trim() &&
+      form.lastName.trim() &&
+      form.gender &&
+      form.birthdate &&
+      form.division &&
+      (!hasRatingYear || isRatingYear(form.ratingYear)),
   );
 
   function field(name: keyof typeof EMPTY_FORM) {
@@ -65,7 +74,8 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
           gender: form.gender,
           birthdate: form.birthdate,
           division: form.division,
-          rating: !form.rating || form.rating === NO_RATING ? "U" : form.rating,
+          rating,
+          ...(hasRatingYear && { ratingYear: apiRatingYear(form.ratingYear) }),
         });
         toast({ description: "Fencer added" });
         router.refresh();
@@ -84,9 +94,10 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
     setFileError(undefined);
     startTransition(async () => {
       try {
-        const { added, skipped } = await importFencers(file, eventId);
+        const { added, skipped, rejected } = await importFencers(file, eventId);
         const skippedNote = skipped > 0 ? ` Skipped ${skipped} invalid or duplicate rows.` : "";
-        toast({ description: `Added ${added} fencers from ${file.name}.${skippedNote}` });
+        const rejectedNote = rejected.length > 0 ? ` Rejected: ${rejected.join("; ")}.` : "";
+        toast({ description: `Added ${added} fencers from ${file.name}.${skippedNote}${rejectedNote}` });
         setOpen(false);
       } catch (err) {
         toast({ description: errorMessage(err) });
@@ -119,13 +130,26 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
           <TextField label="Last name" placeholder="ex. DOE" required {...field("lastName")} />
         </div>
         <TextField label="Club" placeholder="ex. BOSTON BLADE CLUB" {...field("club")} />
-        <SelectField
-          label="Rating"
-          name="rating"
-          options={RATING_CHOICES}
-          value={form.rating}
-          onValueChange={(rating) => setForm({ ...form, rating })}
-        />
+        <div className="grid grid-cols-2 gap-3">
+          <SelectField
+            label="Rating"
+            name="rating"
+            options={RATING_CHOICES}
+            value={form.rating}
+            onValueChange={(rating) => setForm({ ...form, rating })}
+          />
+          <TextField
+            label="Rating year"
+            inputMode="numeric"
+            placeholder="ex. 2024"
+            maxLength={4}
+            required={hasRatingYear}
+            disabled={!hasRatingYear}
+            {...field("ratingYear")}
+            // An unrated fencer sends no year, so don't show one that was typed for an earlier rating.
+            value={hasRatingYear ? form.ratingYear : ""}
+          />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <SelectField
             label="Gender"

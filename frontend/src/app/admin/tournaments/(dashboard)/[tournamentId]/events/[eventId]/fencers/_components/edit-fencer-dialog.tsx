@@ -17,8 +17,8 @@ import { errorMessage } from "@/utils/error-message";
 
 import { EMD_FORM_FIELDS } from "../../constants";
 import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
-import { DIVISION_CHOICES } from "../_lib/division-choices";
-import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";
+import { apiRatingYear, fullRatingYear, isRatingYear } from "../_lib/rating-year";
+import { DIVISION_CHOICES, NO_RATING, RATING_CHOICES } from "../constants";
 import { BirthdateField } from "./birthdate-field";
 
 // A fencer always has a rating, so None isn't offered here.
@@ -40,6 +40,12 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
   const wasCheckedIn = String(competitor.checkedInAt !== null);
   const [checkedIn, setCheckedIn] = useState(wasCheckedIn);
   const [rating, setRating] = useState(competitor.rating);
+  const [ratingYear, setRatingYear] = useState(fullRatingYear(competitor.ratingYear));
+  // Unrated fencers have no rating year. A changed rating needs the year it was earned; an unchanged
+  // one may still lack it, as imports often do, and that shouldn't block other edits.
+  const hasRatingYear = rating !== "U";
+  const ratingYearRequired = hasRatingYear && rating !== competitor.rating;
+  const ratingYearInvalid = hasRatingYear && (ratingYearRequired || ratingYear !== "") && !isRatingYear(ratingYear);
   const [gender, setGender] = useState(competitor.gender);
   const [birthdate, setBirthdate] = useState(competitor.birthdate);
   const [division, setDivision] = useState(competitor.division);
@@ -53,6 +59,7 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
           ...name,
           ...(club !== competitor.team && { team, primaryClub }),
           rating,
+          ...(hasRatingYear && ratingYear !== "" && { ratingYear: apiRatingYear(ratingYear) }),
           gender,
           birthdate,
           division,
@@ -78,7 +85,32 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
         <ChipGroupOptions options={CHECK_IN_OPTIONS} />
       </ChipGroup>
       <TextField label="Club" value={club} onChange={(e) => setClub(e.target.value)} />
-      <SelectField label="Rating" name="rating" side="top" options={RATINGS} value={rating} onValueChange={setRating} />
+      <div className="grid grid-cols-2 gap-3">
+        <SelectField
+          label="Rating"
+          name="rating"
+          side="top"
+          options={RATINGS}
+          value={rating}
+          onValueChange={(value) => {
+            // A new rating was earned in a different year, so the old year can't carry over.
+            if (value !== rating) {
+              setRatingYear("");
+            }
+            setRating(value);
+          }}
+        />
+        <TextField
+          label="Rating year"
+          inputMode="numeric"
+          placeholder="ex. 2024"
+          maxLength={4}
+          value={hasRatingYear ? ratingYear : ""}
+          onChange={(e) => setRatingYear(e.target.value)}
+          required={ratingYearRequired}
+          disabled={!hasRatingYear}
+        />
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <SelectField
           label="Gender"
@@ -99,7 +131,7 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
         onValueChange={setDivision}
       />
       <ModalFooter>
-        <Button type="submit" disabled={pending || !firstName.trim() || !lastName.trim() || !birthdate}>
+        <Button type="submit" disabled={pending || !firstName.trim() || !lastName.trim() || !birthdate || ratingYearInvalid}>
           Confirm edits
         </Button>
         <Button type="button" variant="outline" onClick={onClose}>

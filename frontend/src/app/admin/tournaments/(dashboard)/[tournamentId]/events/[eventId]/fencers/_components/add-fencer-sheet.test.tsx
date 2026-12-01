@@ -94,6 +94,25 @@ describe("AddFencerSheet", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("requires the year a rating was earned and sends it as two digits", async () => {
+    apiRequestMock.mockResolvedValue({});
+    await openSheet();
+    await fillRequired();
+    expect(screen.getByLabelText(/^Rating year/)).toBeDisabled();
+
+    await choose("rating", "C");
+    const add = screen.getByRole("button", { name: "Add Fencer" });
+    expect(add).toBeDisabled();
+    type("Rating year", "2024");
+    expect(add).toBeEnabled();
+
+    await act(async () => {
+      fireEvent.click(add);
+    });
+
+    expect(JSON.parse(apiRequestMock.mock.calls[0][1]!.body as string)).toMatchObject({ rating: "C", ratingYear: 24 });
+  });
+
   it("shows the error and does not refresh when the request fails", async () => {
     apiRequestMock.mockRejectedValue(new Error("division is invalid"));
     await openSheet();

@@ -63,6 +63,35 @@ describe("EditFencerDialog", () => {
     expect(screen.getByLabelText(/^Last name/)).toHaveValue("Wang");
     expect(screen.getByLabelText("Club")).toHaveValue("Boston Blade Club");
     expect(screen.getByRole("radio", { name: "Absent" })).toBeChecked();
+    expect(screen.getByLabelText("Rating year")).toHaveValue("2026");
+  });
+
+  it.each([
+    { rating: "B", year: "2025", want: { rating: "B", ratingYear: 25 } },
+    { rating: "U", year: undefined, want: { rating: "U" } },
+  ])("sends rating $rating with year $year", async ({ rating, year, want }) => {
+    apiRequestMock.mockResolvedValue({});
+    renderDialog();
+    fireEvent.change(document.querySelector('select[name="rating"]')!, { target: { value: rating } });
+
+    if (year) {
+      // The old year belongs to the old rating, so it's cleared and a new one is required.
+      expect(screen.getByLabelText(/^Rating year/)).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Confirm edits" })).toBeDisabled();
+      fireEvent.change(screen.getByLabelText(/^Rating year/), { target: { value: year } });
+    } else {
+      expect(screen.getByLabelText(/^Rating year/)).toBeDisabled();
+    }
+    await confirm();
+
+    expect(JSON.parse(apiRequestMock.mock.calls[0][1]!.body as string)).toEqual({
+      firstName: "Yan",
+      lastName: "Wang",
+      gender: "M",
+      birthdate: "2004-10-31",
+      division: "New England",
+      ...want,
+    });
   });
 
   it("patches the edits, leaving check-in alone when unchanged, then refreshes and closes", async () => {
@@ -81,6 +110,7 @@ describe("EditFencerDialog", () => {
         team: "Salle Pau",
         primaryClub: "Salle Pau",
         rating: "A",
+        ratingYear: 26,
         gender: "M",
         birthdate: "2004-10-31",
         division: "New England",
@@ -101,6 +131,7 @@ describe("EditFencerDialog", () => {
       firstName: "Yanni",
       lastName: "Wang",
       rating: "A",
+      ratingYear: 26,
       gender: "M",
       birthdate: "2004-10-31",
       division: "New England",
@@ -123,6 +154,7 @@ describe("EditFencerDialog", () => {
       firstName: "Yan",
       lastName: "Wang",
       rating: "A",
+      ratingYear: 26,
       gender: "M",
       birthdate: "2004-10-09",
       division: "E & under",
