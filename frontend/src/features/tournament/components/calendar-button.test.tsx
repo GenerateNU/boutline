@@ -72,37 +72,27 @@ describe("CalendarButton", () => {
     expect(screen.getByRole("button", { name: "Show Events" })).toBeInTheDocument();
   });
 
-  it("inline, opens a card in place and picks a tapped day straight away", async () => {
-    render(<CalendarButton inline eventDays={["2026-10-09"]} />);
-    const toggle = screen.getByRole("button", { name: "Calendar" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-
+  it("with only event days, disables the rest and opens on the default day over an unlisted URL date", async () => {
+    render(<CalendarButton onlyEventDays defaultDay="2026-10-09" eventDays={["2026-10-09"]} />);
     await act(async () => {
-      fireEvent.click(toggle);
-    });
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /October 9/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
     });
 
-    expect(replace.mock.calls[0][0]).toContain("date=2026-10-09");
-    expect(screen.queryByRole("button", { name: /October 9/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /October 9/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /October 9/ })).toHaveAttribute("data-selected", "true");
+    expect(screen.getByRole("button", { name: /October 5/ })).toBeDisabled();
   });
 
-  it("inline, closes again when the calendar button is tapped twice", async () => {
-    render(<CalendarButton inline />);
-    const toggle = screen.getByRole("button", { name: "Calendar" });
-
+  it("with only event days, closes without applying when the fallback day isn't one", async () => {
+    render(<CalendarButton onlyEventDays submitLabel="Show Events" eventDays={["2000-01-01"]} />);
     await act(async () => {
-      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
     });
     await act(async () => {
-      fireEvent.click(toggle);
+      fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
     });
 
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

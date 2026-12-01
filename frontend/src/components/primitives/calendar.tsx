@@ -36,6 +36,8 @@ function Calendar({
         weekday: "w-10 text-xs font-medium text-neutral-secondary select-none",
         week: "mt-1 flex w-full justify-between",
         day: "size-10 p-0 text-center select-none",
+        // On the cell, since a disabled day's button takes no pointer events.
+        disabled: "cursor-not-allowed",
         hidden: "invisible",
         ...classNames,
       }}
