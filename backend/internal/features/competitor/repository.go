@@ -87,6 +87,8 @@ type CompetitorListFilter struct {
 	TournamentID *uuid.UUID              // nil means don't filter by tournament
 	Rating       *Rating                 // nil means don't filter by rating
 	Gender       *Gender                 // nil means don't filter by gender
+	Birthdate    *time.Time              // nil means don't filter by birthdate
+	Division     *string                 // nil means don't filter by division
 	CheckedIn    *bool                   // nil means don't filter by check-in
 	Team         *string                 // nil means don't filter by team
 	Weapon       *event.EventWeapon      // nil means don't filter by weapon
@@ -225,6 +227,12 @@ func (r *competitorRepository) ListCompetitors(
 	}
 	if filter.Gender != nil {
 		query = query.Where("gender = ?", string(*filter.Gender))
+	}
+	if filter.Birthdate != nil {
+		query = query.Where("birthdate = ?", filter.Birthdate.Format(birthdateLayout))
+	}
+	if filter.Division != nil {
+		query = query.Where("division = ?", *filter.Division)
 	}
 	if filter.CheckedIn != nil {
 		if *filter.CheckedIn {
