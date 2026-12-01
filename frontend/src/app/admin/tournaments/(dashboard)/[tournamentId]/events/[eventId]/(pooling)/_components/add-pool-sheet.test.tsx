@@ -25,6 +25,9 @@ const COMPETITORS: Competitor[] = NAMES.map((firstName, index) => ({
   ratingYear: 26,
   team: "Club",
   checkedInAt: "2026-01-01",
+  gender: "M",
+  birthdate: "2004-10-31",
+  division: "New England",
 }));
 
 async function addFencers(count: number) {
