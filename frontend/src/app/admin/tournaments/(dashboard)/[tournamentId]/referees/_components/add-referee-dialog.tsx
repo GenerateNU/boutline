@@ -29,7 +29,6 @@ function toSuggestion({ id, firstName, lastName, email }: AuthUser): UserSuggest
   return { value: id, label: `${name} · ${email}`, name };
 }
 
-// allowExisting: when a pool is being assigned, someone already on the staff is fine.
 async function addToStaff(tournamentId: string, userId: string, allowExisting: boolean) {
   try {
     await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
@@ -45,7 +44,6 @@ async function addToStaff(tournamentId: string, userId: string, allowExisting: b
 
 interface AddRefereeDialogProps {
   tournamentId: string;
-  // Every pool of the tournament; only upcoming ones can take a referee.
   pools: PoolOption[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -60,7 +58,6 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Search-as-you-type over users by name or email.
   const userSearch = useSearchSuggestions(async (term) => {
     const query = new URLSearchParams({ q: term, limit: String(SUGGESTION_LIMIT) });
     const result = await apiRequest<ListResponse<AuthUser>>(`/users?${query}`);
@@ -69,7 +66,6 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
 
   const upcomingPools = pools.filter(({ upcoming }) => upcoming);
 
-  // Opening or closing always starts from a blank form.
   function handleOpenChange(next: boolean) {
     setPickedUser(null);
     setPoolId("");
@@ -86,7 +82,6 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
     setError(null);
     const selectedPool = upcomingPools.find(({ id }) => id === poolId);
 
-    // Add them to the staff, then put them on the pool if one was picked.
     startTransition(async () => {
       try {
         await addToStaff(tournamentId, pickedUser.value, Boolean(selectedPool));
@@ -96,7 +91,6 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
             body: JSON.stringify({ referee_id: pickedUser.value }),
           });
         }
-        // Re-fetch the server-rendered roster so the new referee shows up.
         router.refresh();
         toast({
           description: selectedPool
@@ -113,11 +107,9 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
   return (
     <Modal
       open={open}
-      // Closing mid-save and reopening would reset the form, then the save would close it.
       onOpenChange={(next) => !pending && handleOpenChange(next)}
       title="Add Referees"
       description="Search by name or email."
-      // There's no Dialog.Trigger to return focus to, so Radix would drop it on <body>.
       onCloseAutoFocus={(event) => {
         event.preventDefault();
         returnFocusTo.current?.focus();
