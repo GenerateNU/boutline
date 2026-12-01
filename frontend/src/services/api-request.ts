@@ -36,7 +36,6 @@ export function onUnauthorized(handler: () => void) {
   };
 }
 
-// Form dialogs can't be closed mid-save, so a request that never settles would trap the user.
 const REQUEST_TIMEOUT_MS = 15_000;
 export const REQUEST_TIMEOUT_MESSAGE =
   "The request timed out. It may still have gone through, so check before retrying.";
