@@ -92,7 +92,8 @@ function CalendarButton({
           type="button"
           className="w-full rounded-lg"
           onClick={() => {
-            if (draft) {
+            // The fallback draft (today) may not be an event day, nor may one the filters just removed.
+            if (draft && isPickable(draft)) {
               setDate(draft);
             }
             setOpen(false);

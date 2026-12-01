@@ -82,4 +82,17 @@ describe("CalendarButton", () => {
     expect(screen.getByRole("button", { name: /October 9/ })).toHaveAttribute("data-selected", "true");
     expect(screen.getByRole("button", { name: /October 5/ })).toBeDisabled();
   });
+
+  it("with only event days, closes without applying when the fallback day isn't one", async () => {
+    render(<CalendarButton onlyEventDays submitLabel="Show Events" eventDays={["2000-01-01"]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
+    });
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });
