@@ -263,9 +263,10 @@ are not a table of their own; a club is the set of distinct `team` values.
   `U` = unrated, default U), `team` (free-text club, `''` when none), `user_id`
   (the account that created the row; `SET NULL` when that user is deleted).
 - `POST /competitors` (the tournament must exist; the caller becomes `user_id`).
-- `GET /competitors?q&tournament_id&eventId&rating&gender&team&weapon&ageCategory&ids`:
+- `GET /competitors?q&tournament_id&eventId&rating&gender&birthdate&division&checkedIn&team&weapon&ageCategory&ids`:
   fuzzy name search, alphabetical when there is no `q`, exact match on others,
-  `weapon` and `age` come from a sub-query.
+  `weapon` and `age` come from a sub-query, and `checkedIn=true|false` keeps only
+  fencers who are or aren't checked in.
 - `GET /competitors/{id}`, and `PATCH /competitors/{id}` (an empty `team` clears it).
   `PATCH` also takes `{"checkedIn": bool}`, admin only (403 otherwise): true sets
   `checked_in_at` to now, false clears it (§10.5). Responses include `checkedInAt`
@@ -468,7 +469,9 @@ from the venue floor.
 **Status:** Completed.
 
 - **Global nav** (every page): the BOUTLINE brand and a menu with Admin Login,
-  Search Tournaments, Find Private Tournament, and Settings.
+  Search Tournaments, Find Private Tournament, and Settings. The brand leads to
+  `/tournaments`, or to `/admin/tournaments` from an admin page; the landing page is
+  reached by its URL or the 404 link.
 - **`/settings`**: Profile, Accessibility and Language, Privacy Policy and Help.
   None has a page yet, so the rows are labels only.
 - **Tabs:** the tournament page, the event page and the admin tournament dashboard
@@ -533,7 +536,10 @@ back to `/tournaments`. An unknown ID is a 404.
   the clubs API only searches by name, so its other filters are placeholders.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
   with its competitor count. Searchable, and filterable by weapon, age category,
-  gender, status, date and type.
+  gender, status and type. The day comes only from the day strip and calendar,
+  which offer only days that have events after filtering; the calendar disables
+  every other day. A `?date=` without events opens on the first event day from
+  today on instead, or the last one once they're all past.
 - Fencer and club rows have a pin button that does nothing until pinning lands
   (§6.3).
 
@@ -637,12 +643,20 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     its touches from the scoring history. In edit mode admins can change an
     upcoming bout's two fencers, or delete a bout that isn't active, after a
     confirmation.
-  - **Fencers** and **Settings** (Planned): placeholders until their tickets land.
+  - **Fencers:** the event's fencers, searchable by name and filterable by check-in
+    status (present or absent), club, rating, gender, birth date and division. Admins can add a fencer (first
+    and last name, gender, birth date and division required, as the API needs
+    them; club and rating optional, rating defaults to U), or upload a
+    registration CSV that adds each complete row to the event. In edit mode they can
+    edit a fencer's name, check-in status (present or absent), club, rating, gender,
+    birth date and division, or delete a fencer after a confirmation
+    (`DELETE /competitors/{id}`); one who has fenced a bout can't be deleted.
   - **Results:** the event's final placings from `GET /events/{id}/results`
     (place, name, club, rating), shown once a stage has ended; each row opens the
     fencer's page. Placings are computed from the bouts and can't be changed by
     hand. Ratings show with their year
     (e.g. A26) once results include it (waiting on backend).
+  - **Settings** (Planned): a placeholder until its ticket lands.
 
 ---
 
@@ -757,7 +771,8 @@ every pin when it's opened without one.
 
 A pin toggle sits on fencer rows (the tournament and event Fencers tabs), club
 rows, pool cards and the pool page header, the tableau toolbar once the tableau is
-drawn, and each bout in the tableau bracket (§12.5). There is no separate pinned
+drawn, and each bout in the tableau bracket (§12.5). Staff views don't offer pins:
+the management dashboard's event Fencers tab (§4.6) has none. There is no separate pinned
 section: pinned fencers, clubs and pools move to the top of the page of the list
 they're on, alphabetically, and the rest keep the list's order (§11.6).
 

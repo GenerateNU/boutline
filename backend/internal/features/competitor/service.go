@@ -345,6 +345,20 @@ func (s *competitorService) ListCompetitors(
 		}
 		filter.Gender = &gender
 	}
+	if input.Birthdate != "" {
+		birthdate, err := parseBirthdate(input.Birthdate)
+		if err != nil {
+			return nil, errs.HumaError(err)
+		}
+		filter.Birthdate = &birthdate
+	}
+	if division := strings.TrimSpace(input.Division); division != "" {
+		filter.Division = &division
+	}
+	if input.CheckedIn != "" {
+		checkedIn := input.CheckedIn == "true"
+		filter.CheckedIn = &checkedIn
+	}
 	if team := strings.TrimSpace(input.Team); team != "" {
 		filter.Team = &team
 	}

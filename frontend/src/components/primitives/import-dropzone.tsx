@@ -12,6 +12,8 @@ interface ImportDropzoneProps {
   title?: string;
   // Under the Upload button, e.g. which files are accepted.
   hint?: React.ReactNode;
+  // Shown under the title, e.g. after a file was turned away.
+  error?: string;
   onFile?: (file: File) => void;
   // A file the dropzone turned away, e.g. the wrong type or too large.
   onReject?: (message: string) => void;
@@ -25,6 +27,7 @@ function ImportDropzone({
   accept,
   title = "Already have file?",
   hint,
+  error,
   onFile,
   onReject,
   children,
@@ -36,6 +39,11 @@ function ImportDropzone({
         <>
           <CloudUploadOutlined aria-hidden className="size-8 text-neutral-secondary" />
           <p className="text-base font-semibold text-obsidian">{title}</p>
+          {error ? (
+            <p role="alert" className="text-sm font-semibold text-red-dark uppercase">
+              {error}
+            </p>
+          ) : null}
           <Button type="button" className="w-full max-w-xs" onClick={open}>
             Upload
           </Button>

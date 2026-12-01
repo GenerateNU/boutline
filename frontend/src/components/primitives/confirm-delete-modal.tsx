@@ -1,6 +1,6 @@
 "use client";
 
-import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
+import DeleteIcon from "@mui/icons-material/Delete";
 import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/primitives/button";
@@ -38,7 +38,7 @@ function ConfirmDeleteModal({
           </div>
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex size-18 items-center justify-center rounded-[20px] bg-red-light">
-              <DeleteOutlined aria-hidden className="size-9 text-red-dark" />
+              <DeleteIcon aria-hidden className="size-9 text-red-dark" />
             </div>
             <Dialog.Title asChild>
               <Text as="h2" variant="title">

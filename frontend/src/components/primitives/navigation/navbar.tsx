@@ -6,12 +6,15 @@ import Link from "next/link";
 import { Button } from "@/components/primitives/button";
 
 interface NavbarProps extends React.ComponentProps<"header"> {
+  // Where the wordmark leads.
+  homeHref: string;
   onMenuClick?: () => void;
   menuRef?: React.Ref<HTMLButtonElement>;
   wrapMenuButton?: (button: React.ReactElement) => React.ReactNode;
 }
 
 function Navbar({
+  homeHref,
   onMenuClick,
   menuRef,
   wrapMenuButton = (button) => button,
@@ -52,7 +55,7 @@ function Navbar({
           <MenuOutlined aria-hidden />
         </Button>,
       )}
-      <Link href="/" className="relative ml-2.5 flex items-center gap-2.5">
+      <Link href={homeHref} className="relative ml-2.5 flex items-center gap-2.5">
         <Image src="/brand/logo-mark.svg" alt="" width={21} height={24} />
         <span className="font-wordmark text-[17px] tracking-[1.02px] text-white">BOUTLINE</span>
       </Link>

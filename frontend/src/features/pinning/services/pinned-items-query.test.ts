@@ -2,7 +2,7 @@ import { fetchPinnedFencers } from "@/features/pinning/services/pinned-items-que
 import { Competitor } from "@/types/competitor";
 
 function fencer(id: string, firstName: string, lastName: string): Competitor {
-  return { id, eventId: "e1", firstName, lastName, rating: "A", ratingYear: null, team: "", checkedInAt: null };
+  return { id, eventId: "e1", firstName, lastName, rating: "A", ratingYear: null, team: "", checkedInAt: null, gender: "M", birthdate: "2004-10-31", division: "New England" };
 }
 
 describe("fetchPinnedFencers", () => {

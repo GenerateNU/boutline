@@ -58,7 +58,7 @@ export default async function PoolingTab({
               />
             )}
             {pools.length > 0 && (
-              <EditModeLink editing={editing} path={eventPath} variant="outline" />
+              <EditModeLink editing={editing} path={eventPath} />
             )}
           </div>
         )}

@@ -10,7 +10,7 @@ jest.mock("../../../../../../../../../features/competitor/services/listEventComp
 }));
 
 function competitor(id: string, firstName: string, checkedInAt: string | null): Competitor {
-  return { id, eventId: "e1", firstName, lastName: "Smith", rating: "A", ratingYear: 26, team: "Club X", checkedInAt };
+  return { id, eventId: "e1", firstName, lastName: "Smith", rating: "A", ratingYear: 26, team: "Club X", checkedInAt, gender: "M", birthdate: "2004-10-31", division: "New England" };
 }
 
 const COMPETITORS = [
