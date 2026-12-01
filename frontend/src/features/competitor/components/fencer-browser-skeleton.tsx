@@ -6,7 +6,7 @@ import { ListCardSkeleton } from "@/components/primitives/list-card-skeleton";
 import { FencerFilterSheet } from "@/features/competitor/components/fencer-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
-const ROW_COUNT = 6;
+const ROWS = Array.from({ length: 6 }, (_, index) => index);
 
 // Shared by the tournament and event Fencers tabs, so the form posts to the
 // current path and reads the tournament id from the URL.
@@ -29,7 +29,7 @@ function FencerBrowserSkeleton() {
       </div>
 
       <ul aria-hidden className="flex flex-col gap-3">
-        {Array.from({ length: ROW_COUNT }, (_, index) => (
+        {ROWS.map((index) => (
           <li key={index}>
             <ListCardSkeleton badge />
           </li>

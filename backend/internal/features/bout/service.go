@@ -181,14 +181,6 @@ func parseOptionalUUID(raw *string, field string) (*uuid.UUID, error) {
 	return &id, nil
 }
 
-func parseOptionalQueryUUID(raw string, field string) (*uuid.UUID, error) {
-	if raw == "" {
-		return nil, nil
-	}
-
-	return parseOptionalUUID(&raw, field)
-}
-
 func (s *boutService) GetBoutByID(ctx context.Context, input *BoutIDInput) (*BoutOutput, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
@@ -209,11 +201,11 @@ func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*Bou
 			fmt.Sprintf("unknown status %q", input.Status), errs.ErrInvalidInput))
 	}
 
-	tournamentID, err := parseOptionalQueryUUID(input.TournamentID, "tournament_id")
+	tournamentID, err := utils.ParseOptionalUUID(input.TournamentID, "tournament_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	poolID, err := parseOptionalQueryUUID(input.PoolID, "pool_id")
+	poolID, err := utils.ParseOptionalUUID(input.PoolID, "pool_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}

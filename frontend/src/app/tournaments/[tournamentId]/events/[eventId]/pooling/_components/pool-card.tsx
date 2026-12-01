@@ -37,7 +37,7 @@ export function PoolCard({ pool, poolingPath, event }: PoolCardProps) {
   return (
     <article
       className={cn(
-        "flex flex-col gap-4 rounded-[12px] border p-4 shadow-sm",
+        "flex flex-col gap-4 rounded-[12px] border p-4 shadow-sm transition-colors duration-250 ease-in-out",
         pinned ? "border-blue-light bg-blue-lightest" : "border-outline bg-card",
       )}
     >

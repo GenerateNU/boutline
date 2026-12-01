@@ -15,7 +15,7 @@ import { updateCompetitor } from "@/features/competitor/services/updateCompetito
 import type { Competitor } from "@/types/competitor";
 import { errorMessage } from "@/utils/error-message";
 
-import { EMD_FORM_FIELDS } from "../../_components/emd-form-fields";
+import { EMD_FORM_FIELDS } from "../../constants";
 import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
 import { DIVISION_CHOICES } from "../_lib/division-choices";
 import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";

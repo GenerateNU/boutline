@@ -25,7 +25,6 @@ function setup(selected = [{ id: "c4", name: "Di Smith" }]) {
   const onConfirm = jest.fn();
   render(
     <PoolFencerPicker
-      open
       onOpenChange={jest.fn()}
       tournamentId="t1"
       eventId="e1"

@@ -15,6 +15,8 @@ interface BracketRoundProps {
   round: TableauRound;
   isFirst: boolean;
   isLast: boolean;
+  // Changes on each round button pick, replaying the column's highlight.
+  highlightKey?: number;
   query: string;
   boutBasePath: string;
   ref: Ref<HTMLDivElement>;
@@ -26,6 +28,7 @@ function BracketRound({
   round,
   isFirst,
   isLast,
+  highlightKey,
   query,
   boutBasePath,
   ref,
@@ -46,8 +49,15 @@ function BracketRound({
     <div
       ref={ref}
       aria-label={round.name}
-      className="flex w-63.5 shrink-0 snap-start flex-col"
+      className="relative isolate flex w-63.5 shrink-0 snap-start flex-col"
     >
+      {highlightKey !== undefined && (
+        <div
+          key={highlightKey}
+          aria-hidden
+          className="absolute -inset-3 -z-10 animate-highlight rounded-[12px] bg-blue-light/60 opacity-0"
+        />
+      )}
       {groups.map((group, groupIndex) => (
         <BracketGroup
           key={groupIndex}

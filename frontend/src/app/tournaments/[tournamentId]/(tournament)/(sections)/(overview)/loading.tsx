@@ -4,7 +4,24 @@ import { Text } from "@/components/primitives/text";
 
 const LABEL_WIDTHS = ["w-40", "w-52", "w-44"];
 const SECTION_TITLES = ["Ongoing Events", "Upcoming Events", "Completed Events"];
-const ROW_COUNT = 2;
+const ROWS = Array.from({ length: 2 }, (_, index) => index);
+
+function SectionRows() {
+  return (
+    <ul aria-hidden>
+      {ROWS.map((row) => (
+        <li key={row} className="flex items-center gap-3 border-b border-outline py-3 pr-2 pl-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+          <Skeleton className="h-5 w-10 shrink-0 rounded-sm" />
+          <Skeleton className="size-6 shrink-0 rounded-md" />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 // A route group, so this skeleton covers only the Overview. At the (sections) level it
 // would also stand in for the other tabs until their own skeleton arrived.
@@ -26,21 +43,7 @@ export default function OverviewTabLoading() {
           <Text as="h2" variant="title" className="px-3.5">
             {title}
           </Text>
-          <ul aria-hidden>
-            {Array.from({ length: ROW_COUNT }, (_, row) => (
-              <li
-                key={row}
-                className="flex items-center gap-3 border-b border-outline py-3 pr-2 pl-4"
-              >
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-3 w-16" />
-                  <Skeleton className="h-4 w-2/3" />
-                </div>
-                <Skeleton className="h-5 w-10 shrink-0 rounded-sm" />
-                <Skeleton className="size-6 shrink-0 rounded-md" />
-              </li>
-            ))}
-          </ul>
+          <SectionRows />
         </Card>
       ))}
     </div>

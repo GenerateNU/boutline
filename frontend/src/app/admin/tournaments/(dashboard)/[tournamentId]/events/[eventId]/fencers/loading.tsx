@@ -8,7 +8,7 @@ import { SearchForm } from "@/features/tournament/components/search-form";
 
 import { EventFencerFilterSheet } from "./_components/event-fencer-filter-sheet";
 
-const ROW_COUNT = 6;
+const FENCER_ROWS = Array.from({ length: 6 }, (_, index) => index);
 
 export default function AdminEventFencersLoading() {
   const pathname = usePathname();
@@ -39,7 +39,7 @@ export default function AdminEventFencersLoading() {
         </Button>
       </div>
       <ul aria-hidden className="flex flex-col gap-3">
-        {Array.from({ length: ROW_COUNT }, (_, index) => (
+        {FENCER_ROWS.map((index) => (
           <li key={index}>
             <ListCardSkeleton badge />
           </li>

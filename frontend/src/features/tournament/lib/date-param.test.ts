@@ -1,4 +1,4 @@
-import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
+import { formatDateLabel, formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
 
 describe("parseDateParam", () => {
   it.each([
@@ -10,5 +10,15 @@ describe("parseDateParam", () => {
   ])("returns $want for $name", ({ value, want }) => {
     const date = parseDateParam(value);
     expect(date && formatDateParam(date)).toBe(want);
+  });
+});
+
+describe("formatDateLabel", () => {
+  it.each([
+    { name: "a short label", value: "2026-12-05", pattern: "MMM d", want: "Dec 5" },
+    { name: "a long label", value: "2026-12-05", pattern: "EEEE, MMMM d", want: "Saturday, December 5" },
+    { name: "an invalid day", value: "2026-02-31", pattern: "MMM d", want: undefined },
+  ])("formats $name", ({ value, pattern, want }) => {
+    expect(formatDateLabel(value, pattern)).toBe(want);
   });
 });

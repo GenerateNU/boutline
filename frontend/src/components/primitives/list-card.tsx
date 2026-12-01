@@ -1,7 +1,5 @@
 import { cn } from "cn";
 import ChevronRightOutlined from "@mui/icons-material/ChevronRightOutlined";
-import PushPin from "@mui/icons-material/PushPin";
-import PushPinOutlined from "@mui/icons-material/PushPinOutlined";
 import Link from "next/link";
 
 import { Button } from "@/components/primitives/button";
@@ -37,9 +35,6 @@ function ListCard({
   actions,
   chevron = true,
 }: ListCardProps) {
-  // Material marks a pin as set with its filled glyph rather than by filling the outline.
-  const PinIcon = pinned ? PushPin : PushPinOutlined;
-
   const header = (
     <CardHeader className="gap-0.5">
       <CardTitle className="text-sm text-obsidian uppercase">{title}</CardTitle>
@@ -85,9 +80,7 @@ function ListCard({
           aria-label={`${pinned ? "Unpin" : "Pin"} ${title}`}
           onClick={onTogglePin}
           className="relative z-10 [&_svg]:size-5"
-        >
-          <PinIcon aria-hidden />
-        </PinButton>
+        />
       )}
       {onSelect && selectIcon ? (
         <div className="flex size-5 shrink-0 items-center justify-center text-neutral-muted [&_svg]:size-5">

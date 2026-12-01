@@ -14,7 +14,7 @@ import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { TeamListResult } from "@/types/competitor";
 
-import { EMD_FORM_FIELDS } from "../../_components/emd-form-fields";
+import { EMD_FORM_FIELDS } from "../../constants";
 import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
 import { DIVISION_CHOICES } from "../_lib/division-choices";
 import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";

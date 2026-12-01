@@ -1,4 +1,5 @@
 import { Text } from "@/components/primitives/text";
+import { TimeGroup } from "@/components/primitives/time-group";
 import { EventCard } from "@/features/event/components/event-card";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
@@ -8,6 +9,7 @@ import {
   parseEventFilters,
 } from "@/features/event/lib/event-filters";
 import { getEvents } from "@/features/event/services/getEvents";
+import { TournamentEvent } from "@/features/event/types/event";
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { SearchForm } from "@/features/tournament/components/search-form";
@@ -21,6 +23,19 @@ import {
   selectEventDay,
 } from "@/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
+
+interface EventItemsProps {
+  events: TournamentEvent[];
+  competitorCounts: Map<string, number>;
+}
+
+function EventItems({ events, competitorCounts }: EventItemsProps) {
+  return events.map((event) => (
+    <li key={event.id}>
+      <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
+    </li>
+  ));
+}
 
 // Only the total is needed, so ask for a single row.
 async function competitorCount(tournamentId: string, eventId: string) {
@@ -82,18 +97,9 @@ export default async function EventsTab({
 
       {groups.length === 0 && <Text variant="muted">{emptyMessage()}</Text>}
       {groups.map(({ startTime, events: grouped }) => (
-        <section key={startTime ?? "tbc"} className="flex flex-col gap-3">
-          <Text as="h2" variant="title">
-            {startTime ? formatTimeLabel(startTime) : "Time TBC"}
-          </Text>
-          <ul className="flex flex-col gap-3">
-            {grouped.map((event) => (
-              <li key={event.id}>
-                <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <TimeGroup key={startTime ?? "tbc"} title={startTime ? formatTimeLabel(startTime) : "Time TBC"}>
+          <EventItems events={grouped} competitorCounts={competitorCounts} />
+        </TimeGroup>
       ))}
     </div>
   );

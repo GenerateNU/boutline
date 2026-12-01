@@ -68,7 +68,7 @@ function EventFencerList({ competitors, total, pageSize, query, editing }: Event
                   <DeleteIconButton
                     label={`Delete ${competitor.firstName} ${competitor.lastName}`}
                     onClick={() => setFencerToDelete(competitor)}
-                    iconClassName="size-5"
+                    className="[&_svg]:size-5"
                   />
                 )
               }

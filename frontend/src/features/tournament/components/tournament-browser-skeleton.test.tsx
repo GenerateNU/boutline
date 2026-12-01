@@ -23,7 +23,8 @@ describe("TournamentBrowserSkeleton", () => {
 
     expect(screen.getByRole("heading", { name: "Tournaments" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Search tournaments" })).toHaveValue("summer");
-    expect(screen.getByRole("button", { name: "Calendar" })).toBeInTheDocument();
+    // One per breakpoint (heading on phones, search row from lg); jsdom applies no CSS, so both are found.
+    expect(screen.getAllByRole("button", { name: "Calendar" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("list", { name: "Active filters" })).toHaveTextContent("Status: In Progress");
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
