@@ -57,6 +57,21 @@ describe("EventFencerFilterSheet", () => {
     );
   });
 
+  it.each([
+    { birthdate: "2004-10-31", want: "Birth date: 2004-10-31" },
+    { birthdate: "2004-02-31", want: undefined },
+  ])("restores birth date $birthdate from the URL only when it's a real day", async ({ birthdate, want }) => {
+    currentParams = new URLSearchParams({ birthdate });
+    await openSheet();
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    if (want) {
+      expect(screen.getByText(want)).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText(/^Birth date:/)).not.toBeInTheDocument();
+    }
+  });
+
   it("starts from the URL and Clear All drops every filter but the search", async () => {
     currentParams = new URLSearchParams("checkedIn=true&rating=A&gender=F&division=E+%26+under&q=Ada");
     await openSheet();

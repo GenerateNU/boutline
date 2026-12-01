@@ -13,6 +13,7 @@ import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 
 import { EMD_FORM_FIELDS } from "../../constants";
+import { parseBirthdateFilter } from "../_lib/birthdate-filter";
 import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
 import { DIVISION_CHOICES, NO_RATING, RATING_CHOICES } from "../constants";
 import { BirthdateField } from "./birthdate-field";
@@ -67,7 +68,7 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
           clubField.reset(searchParams.get("team") ?? "");
           setRating(searchParams.get("rating") ?? "");
           setGender(searchParams.get("gender") ?? "");
-          setBirthdate(searchParams.get("birthdate") ?? "");
+          setBirthdate(parseBirthdateFilter(searchParams.get("birthdate") ?? "") ?? "");
           setDivision(searchParams.get("division") ?? "");
         }
         setOpen(next);
