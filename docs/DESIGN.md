@@ -220,6 +220,10 @@ data changes when it lands. Controls that would act on unloaded data are disable
   stays flat when reduced motion is on.
 - The `Loading` spinner is left for inline waits, such as `FilterSearchField`
   suggestions.
+- A form modal or sheet can't be closed while its save is pending: its submit and
+  Cancel are disabled and close requests are ignored. `apiRequest` gives up after
+  15 seconds, so a stalled save fails like any other, with an error saying it may
+  still have gone through, and the modal unlocks to retry or close.
 
 ## Open questions
 
