@@ -1,6 +1,5 @@
 "use client";
 
-import DeleteIcon from "@mui/icons-material/Delete";
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
 import Link from "next/link";
@@ -9,7 +8,7 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Card } from "@/components/primitives/card";
-import { Modal, ModalFooter } from "@/components/primitives/modal";
+import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
@@ -88,26 +87,13 @@ function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps
         </Button>
       )}
 
-      <Modal
+      <ConfirmDeleteModal
         open={confirming}
         onOpenChange={setConfirming}
         title="Delete Event?"
-        description="You cannot undo this change later."
-        icon={
-          <span className="flex size-18 items-center justify-center rounded-[20px] bg-red-light">
-            <DeleteIcon aria-hidden fontSize="large" className="text-red-dark" />
-          </span>
-        }
-      >
-        <ModalFooter>
-          <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
-            Cancel
-          </Button>
-          <Button type="button" variant="destructive" disabled={pending} onClick={confirmDelete}>
-            Confirm
-          </Button>
-        </ModalFooter>
-      </Modal>
+        pending={pending}
+        onConfirm={confirmDelete}
+      />
     </Card>
   );
 }
