@@ -1,8 +1,8 @@
 "use client";
 
+import DeleteIcon from "@mui/icons-material/Delete";
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -93,7 +93,11 @@ function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps
         onOpenChange={setConfirming}
         title="Delete Event?"
         description="You cannot undo this change later."
-        icon={<Image src="/icons/delete-alert.svg" alt="" width={72} height={72} />}
+        icon={
+          <span className="flex size-18 items-center justify-center rounded-[20px] bg-red-light">
+            <DeleteIcon aria-hidden fontSize="large" className="text-red-dark" />
+          </span>
+        }
       >
         <ModalFooter>
           <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
