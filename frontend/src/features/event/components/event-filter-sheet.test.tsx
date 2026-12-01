@@ -11,8 +11,8 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => currentParams,
 }));
 
-async function openSheet() {
-  render(<EventFilterSheet />);
+async function openSheet(eventDays?: string[]) {
+  render(<EventFilterSheet eventDays={eventDays} />);
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Filter events" }));
   });
@@ -67,10 +67,81 @@ describe("EventFilterSheet", () => {
     });
   });
 
+  it("shows the applied filters as chips at the top of the sheet", async () => {
+    currentParams = new URLSearchParams("weapon=foil&gender=female&date=2026-10-05");
+    await openSheet();
+
+    const chips = within(screen.getByRole("list", { name: "Selected filters" }));
+    expect(chips.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Weapon: Foil",
+      "Gender: Women's",
+    ]);
+  });
+
+  it("clears a filter when its chip is removed, once Show Events applies it", async () => {
+    currentParams = new URLSearchParams("weapon=foil&gender=female");
+    await openSheet();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Weapon: Foil" }));
+
+    expect(screen.getByRole("radio", { name: "Foil" })).not.toBeChecked();
+    expect(replace).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
+
+    expect(replace).toHaveBeenLastCalledWith("/tournaments/t1/events?gender=female", { scroll: false });
+  });
+
   it("starts from the filters already in the URL", async () => {
     currentParams = new URLSearchParams("weapon=epee");
     await openSheet();
 
     expect(screen.getByRole("radio", { name: "Epee" })).toBeChecked();
+  });
+
+  describe("with event days, on a page without a day strip", () => {
+    it("shows a Date picker after Event Status", async () => {
+      await openSheet(["2026-10-05"]);
+
+      const labels = screen
+        .getAllByText(/^(Event Status|Date|Event Type)$/)
+        .map((node) => node.textContent);
+      expect(labels).toEqual(["Event Status", "Date", "Event Type"]);
+    });
+
+    it("starts from the date in the URL and shows it as a chip", async () => {
+      currentParams = new URLSearchParams("weapon=foil&date=2026-10-05");
+      await openSheet(["2026-10-05"]);
+
+      expect(screen.getByRole("combobox", { name: "Date" })).toHaveTextContent("Oct 5, 2026");
+      const chips = within(screen.getByRole("list", { name: "Selected filters" }));
+      expect(chips.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        "Weapon: Foil",
+        "Date: Oct 5",
+      ]);
+    });
+
+    it("sets the picked date", async () => {
+      currentParams = new URLSearchParams("date=2026-10-05");
+      await openSheet(["2026-10-05"]);
+
+      fireEvent.click(screen.getByRole("combobox", { name: "Date" }));
+      fireEvent.click(screen.getByRole("button", { name: /October 9/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
+
+      expect(replace).toHaveBeenLastCalledWith("/tournaments/t1/events?date=2026-10-09", {
+        scroll: false,
+      });
+    });
+
+    it("clears the date with the other filters on Clear All", async () => {
+      currentParams = new URLSearchParams("q=open&weapon=foil&date=2026-10-05");
+      await openSheet(["2026-10-05"]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show Events" }));
+
+      expect(replace).toHaveBeenLastCalledWith("/tournaments/t1/events?q=open", { scroll: false });
+    });
   });
 });

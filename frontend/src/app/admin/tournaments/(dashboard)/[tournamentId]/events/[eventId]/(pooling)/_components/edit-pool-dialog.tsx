@@ -13,6 +13,7 @@ import { stripBody, stripNumber } from "@/features/pool/lib/pool-strip";
 import { isValidPool } from "@/features/pool/lib/pool-limits";
 import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
 import { EMD_FORM_FIELDS } from "../../constants";
@@ -41,6 +42,7 @@ function EditPoolDialog({ pool, onOpenChange, tournamentId, eventId, maxFencers,
   const [strip, setStrip] = useState(stripNumber(pool.strip));
   const [fencers, setFencers] = useState(() => poolFencers(pool));
   const [pending, startTransition] = useTransition();
+  const [timedOut, setTimedOut] = useState(false);
 
   const poolNumber = Number(number);
   const valid = isValidPool(poolNumber, fencers.length, maxFencers);
@@ -49,6 +51,7 @@ function EditPoolDialog({ pool, onOpenChange, tournamentId, eventId, maxFencers,
     event.preventDefault();
     const ids = fencers.map(({ id }) => id);
     const changed = ids.join() !== poolFencers(pool).map(({ id }) => id).join();
+    setTimedOut(false);
     startTransition(async () => {
       try {
         await updatePool(pool.id, { number: poolNumber, strip: stripBody(strip) ?? "", ...(changed && { fencers: ids }) });
@@ -56,13 +59,17 @@ function EditPoolDialog({ pool, onOpenChange, tournamentId, eventId, maxFencers,
         router.refresh();
         onOpenChange(false);
       } catch (err) {
-        toast({ description: errorMessage(err) });
+        if (err instanceof RequestTimeoutError) {
+          setTimedOut(true);
+        } else {
+          toast({ description: errorMessage(err) });
+        }
       }
     });
   }
 
   return (
-    <Modal open onOpenChange={onOpenChange} title="Edit Pool Info">
+    <Modal open onOpenChange={(next) => !pending && onOpenChange(next)} title="Edit Pool Info">
       <form onSubmit={handleSubmit} className={EMD_FORM_FIELDS}>
         <PoolFencerField
           fencers={fencers}
@@ -85,11 +92,16 @@ function EditPoolDialog({ pool, onOpenChange, tournamentId, eventId, maxFencers,
           onChange={(event) => setStrip(event.target.value)}
         />
         <TextField label="Status" readOnly value={poolStatusLabels[pool.status]} className="[&_input]:text-neutral-secondary" />
+        {timedOut && (
+          <p role="alert" className="text-sm text-red-dark">
+            {REQUEST_TIMEOUT_MESSAGE}
+          </p>
+        )}
         <ModalFooter>
           <Button type="submit" disabled={!valid || pending}>
-            Confirm edits
+            {timedOut ? "Retry" : "Confirm edits"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
         </ModalFooter>
