@@ -27,7 +27,7 @@ const FILLED_TOURNAMENT: TournamentDraft = {
   venue: "Cabot Center",
   date: "2026-11-20",
   time: "08:00",
-  authority: "USA Fencing",
+  authority: "USFA - United States Fencing Association",
 };
 
 interface ApiCall {
