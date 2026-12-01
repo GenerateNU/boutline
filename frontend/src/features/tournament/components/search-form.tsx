@@ -15,6 +15,7 @@ import {
   DropdownSection,
 } from "@/components/primitives/dropdown";
 import { IconSwap } from "@/components/primitives/icon-swap";
+import { Input } from "@/components/primitives/input";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
@@ -136,9 +137,9 @@ function SearchForm({
           fields, so the other current params (e.g. date) ride along as hidden
           inputs. This is the path taken before JS hydrates. */}
       {Array.from(searchParams)
-        .filter(([key]) => key !== "q" && key !== "offset")
+        .filter(([key]) => key !== "q")
         .map(([key, value]) => (
-          <input key={key} type="hidden" name={key} value={value} />
+          <Input key={key} type="hidden" name={key} value={value} />
         ))}
       <SearchBar
         aria-label={label}

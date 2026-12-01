@@ -114,7 +114,8 @@ manage it, and the Next dev server runs on the host.
 - `backend/seeds/seed.sql` is idempotent (fixed UUIDs, `ON CONFLICT DO NOTHING`).
   It holds 5 users (password `password123`), 25 tournaments (3 real, 22 for
   pagination), memberships, 4 events, 32 competitors, pool stages, pools,
-  17 bouts and DE rounds.
+  17 bouts and DE rounds. Spring Regional adds infinite-scroll fixtures: 24
+  referees and a 24-fencer event from 24 clubs, each past one page of 20.
 
 ### 1.4 Continuous integration
 
@@ -491,10 +492,14 @@ from the venue floor.
 **Status:** Partial.
 
 - A list of public tournaments with a status (Upcoming / Active / Ended), empty
-  states, and pagination, 20 per page.
+  states, and infinite scroll: 36 at first, then 36 more as the end scrolls into view.
 - **Search:** by name (`?q=`). It works without JavaScript.
 - **Dates:** a strip of days and a calendar pick one day (`?date=`), filtering by
-  `start_time`. With no day picked, the list shows tournaments on every date.
+  `start_time`. A picked day lists only tournaments starting that day, grouped by
+  start time in the viewer's time zone. With no day picked, the list shows
+  tournaments on every date, ungrouped. The caption under the heading names the
+  picked day, or says the list covers all dates, and a picked day shows as a
+  removable Date filter.
 - **Filters:** Status, Club and Country, each removable on its own once applied.
   Club suggests names from `GET /clubs` and sets `?club=`, or takes typed text;
   Country offers only countries that have tournaments, from `GET /countries`, and
@@ -523,7 +528,7 @@ back to `/tournaments`. An unknown ID is a 404.
   own, and loads the next page as its end scrolls into view.
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
-- **Clubs:** a searchable, paginated list of clubs from `GET /tournaments/{id}/teams`;
+- **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
   each opens the Fencers tab filtered to that club. Clubs store no location yet, and
   the clubs API only searches by name, so its other filters are placeholders.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
@@ -560,8 +565,8 @@ Where login and signup land by default, behind the login gate. A "Create a new
 tournament" card links to the creation form (§10.6), then the tournaments the
 caller created or is staff in (`GET /tournaments?mine=true`, which matches
 `created_by` or any `tournament_users` row, admin or referee; the `created_by`
-match keeps tournaments made before creators got an admin row), paginated and
-filterable by status (All / Completed / In Progress / Scheduled, `?status=`). Each
+match keeps tournaments made before creators got an admin row), loaded 20 more at
+a time as the list scrolls, and filterable by status (All / Completed / In Progress / Scheduled, `?status=`). Each
 card shows the created date and the caller's role, from the list's `role` field,
 and opens the tournament's dashboard (§4.6); public `/tournaments` cards still open
 the public page. Organizers see `pending` as "Scheduled"; public screens keep
@@ -582,7 +587,7 @@ Scheduled), date range (as on the Overview in §4.3) and location.
 
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 
-- **Referees:** a searchable, paginated roster of the tournament's referees, from
+- **Referees:** a searchable, infinitely scrolling roster of the tournament's referees, from
   `GET /tournaments/{id}/users?role=referee`. A filter sheet narrows it by referee
   and pool (a dropdown of every pool, "Pool 1 · Y14 Foil"); applied filters stay in
   the URL and show as chips. Out of scope: managing PII. Emails are personally
@@ -1318,8 +1323,8 @@ fencer in two pools, or re-seat a pool that has just started.
 
 ### 11.3 Pool results
 
-**Status:** Partial. The pool sheet is built; the stage results endpoint is
-planned.
+**Status:** Partial. The pool sheet and the stage results are built, with the
+pool sheet's to-dos below.
 
 Two reads share one standings function (`pool/standings.go`):
 
@@ -1335,9 +1340,14 @@ Two reads share one standings function (`pool/standings.go`):
     registration order, which can differ from the order create seats them in
     (§11.2). Until `bouts.winner_id` exists (§9.2), the higher score wins, so a
     priority win at a tied score shows no winner.
-- **Stage results** (planned): `GET /pool-stages/{id}/results` returns the
-  stage's overall ranking, computed from ended bouts, which seeds the DE. Each
-  pool's grid comes from the pool sheet.
+- **Stage results** (built): `GET /events/{id}/pool-stage-results` returns the
+  overall ranking of the event's latest pool stage, computed from ended bouts:
+  each fencer's place (shared when tied), standing, club, pool number and status.
+  The status is `pending` until the tableau is drawn, then `advanced` for fencers
+  with a DE entry and `eliminated` for the rest. It is paginated, returns an empty
+  list for an event with no pool stage, and not found for an unknown event. It
+  lives in the event result feature beside the final classification. Each pool's
+  grid comes from the pool sheet.
 
 | Column | Meaning |
 | --- | --- |
@@ -1381,7 +1391,8 @@ results, stored on the DE entry (§12.1).
 
 ### 11.6 Pooling tab and pool screen
 
-**Status:** Partial. Issue: #127. Both screens read the pool sheets API (§11.3).
+**Status:** Partial. Issue: #127. The pool list and pool page read the pool sheets
+API, and the pool results read the stage results (§11.3).
 
 - **Pool list:** the event's pools from `GET /pool-sheets?event_id=…`, each showing
   either its V/D grid or its standings (place, fencer, V, V/M, TS, TR, Ind), with a
@@ -1389,6 +1400,11 @@ results, stored on the DE entry (§12.1).
   empty search lists the first five of each, so it shows what can be searched),
   filtered by fencer, club, status and pool number, and sorted by pool number,
   start time or strip. A pool can be pinned (§6.3), and pinned pools always lead the list.
+- **Pool results:** the tab's second view (`?view=results`) lists every fencer in
+  the stage ranking with their place, club, status, V, V/M and TS. It can be
+  searched by fencer or club name and filtered by status and pool number. It shares
+  its search with the pool list while the Pools tab is open, so switching views
+  keeps what was typed and leaving the tab clears it; each view's filters are its own.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
   the grid shows that bout: its fencers, scores, winner, status and strip. For the

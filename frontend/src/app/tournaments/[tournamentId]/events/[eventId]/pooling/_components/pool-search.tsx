@@ -15,7 +15,6 @@ interface PoolSearchProps {
   value: string;
   onChange: (value: string) => void;
   options: PoolFilterOptions;
-  disabled?: boolean;
 }
 
 interface SuggestionGroupProps {
@@ -37,7 +36,7 @@ function SuggestionGroup({ title, icon, suggestions, onPick }: SuggestionGroupPr
   );
 }
 
-export function PoolSearch({ value, onChange, options, disabled }: PoolSearchProps) {
+export function PoolSearch({ value, onChange, options }: PoolSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dismissed, setDismissed] = useState(false);
   const { fencers, clubs } = poolSearchSuggestions(options, value);
@@ -66,7 +65,6 @@ export function PoolSearch({ value, onChange, options, disabled }: PoolSearchPro
       aria-label="Search fencers or clubs"
       placeholder="Search fencers or clubs"
       value={value}
-      disabled={disabled}
       expanded={dismissed ? false : undefined}
       onChange={(event) => {
         setDismissed(false);

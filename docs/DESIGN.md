@@ -35,6 +35,13 @@ still look like the earlier outlined set. Components use tokens, never raw color
   the bracket still snaps its columns to the margin (`scroll-px`). Picking a round
   scrolls the page only when that round's first bout is out of view, then
   highlights its column once; a search that jumps to a round highlights it too.
+- A list split by start time (a day's tournaments, a day's events) uses `TimeGroup`:
+  a `title` time heading over its cards, one column on phones and, from `lg`, a
+  grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is
+  the same grid without a heading. `/tournaments` leaves the mobile column from `lg`
+  for a `px-10` margin, keeping its search row at phone length, with the calendar
+  moved up from the heading to sit beside the filter button as a framed toggle, and
+  its date strip shows a week of days rather than five (`WeekStrip wide`).
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
   gutter) with no background as the page scrolls, with the tableau's round buttons
   under it.
@@ -77,6 +84,7 @@ Tokens live in `src/app/globals.css`.
 | `brand` | alias of the hi-fi navy `blue` (#21358b), kept for existing uses |
 | `charcoal` (#1e1e1e) | the `Text` `heading` variant |
 | `green` (#32944b) | the V tile on the pool bout card |
+| `amber` (#f5a623) | the Eliminated dot on pool results, beside `accent-green` for Advanced |
 
 No Tailwind palette colors. Status pills (tournament, pool and event status) go
 through the `StatusBadge` primitive, which maps a status to one of the status pairs.
@@ -149,9 +157,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   tag: `rounded-md border-blue-light bg-blue-lightest text-blue` with a close X when
   it is removable), chip group, text, label, button, segmented button, search bar,
   dropdown, text field, select, date field, time field, checkbox, radio, toggle,
-  slider, calendar, dropzone and upload dialog, modal, filter sheet, pagination,
-  toast, tooltip, progress indicators, a loading spinner, and a shimmering skeleton
-  block.
+  slider, calendar, dropzone and upload dialog, modal, filter sheet, toast, tooltip,
+  progress indicators, a loading spinner, an infinite list end, and a shimmering
+  skeleton block.
 - **Form fields** (text field, select, date field, time field) share one hi-fi
   frame: a `text-xs` label above a `rounded-md border-outline` box that turns
   `border-blue` with a `ring-blue-lighter` halo on focus or open, a 2px
@@ -201,6 +209,14 @@ the response shimmers as `Skeleton` blocks; fixed headings, labels, tabs, static
 cards and controls that need no fetched data render for real, so nothing but the
 data changes when it lands. Controls that would act on unloaded data are disabled.
 
+- A page's search and filter controls are the exception: its loading screen renders
+  them live, never as a shimmer or disabled. URL-driven ones carry over through the
+  URL. Client-side ones (the pools, tableau and admin pool pages) keep their state in
+  `useLoadingDraft`, so the loaded page starts from what was typed or applied. The
+  Pools tab's two views share one search instead, held in React state by
+  `PoolingSearchProvider` around the page, so switching views keeps it and leaving
+  the tab clears it.
+  Suggestions and filter options that come from the data fill in when it lands.
 - Each fetching route segment has its own `loading.tsx`, under its tab bar. A layout
   that fetches gets its boundary one level up, which draws its tabs too (the
   dashboard's `(dashboard)` group, the tournament's `(tournament)` group, the event
@@ -225,6 +241,16 @@ data changes when it lands. Controls that would act on unloaded data are disable
   15 seconds with a `RequestTimeoutError`; the modal then unlocks, shows the timeout
   message inline above its submit, and relabels the submit "Retry" until the next
   attempt.
+- Lists never page with buttons. The server renders the first page and
+  `useInfiniteList` appends the next as the list's end nears the viewport, with
+  `InfiniteListEnd` after the list. While more are left it is a spinner, which is
+  also the marker that triggers the next page, so it shows and spins before the
+  page hydrates. Its arc turns with `animate-spin-ease` (each turn eases in-out)
+  and fades in over 150ms via `starting:`; under reduced motion the arc stays
+  still. A failed page shows its error with a Try again button that asks for the
+  same rows again. A list that scrolled past its first page ends in a caption
+  ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
+  starts the list over from its first page.
 
 ## Open questions
 

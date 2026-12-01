@@ -13,3 +13,9 @@ export function parseDateParam(value: string | null | undefined): Date | undefin
 export function formatDateParam(date: Date): string {
   return format(date, DATE_PARAM_FORMAT);
 }
+
+// A date param as display text, e.g. "Dec 5" for "MMM d"; undefined when it isn't a valid day.
+export function formatDateLabel(value: string, pattern: string): string | undefined {
+  const date = parseDateParam(value);
+  return date && format(date, pattern);
+}

@@ -1,10 +1,12 @@
 "use client";
 
 import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
+import { cn } from "cn";
 import { useState } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Calendar } from "@/components/primitives/calendar";
+import { FilterButton } from "@/components/primitives/filter-button";
 import { Modal } from "@/components/primitives/modal";
 import { useToday } from "@/features/tournament/hooks/use-today";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
@@ -20,6 +22,11 @@ interface CalendarButtonProps {
   // Opens as a card below its row instead of a pop-up, and a tap picks the day
   // straight away. The parent row must be `flex-wrap` so the card takes a line.
   inline?: boolean;
+  // Drawn as an outlined FilterButton, pressed while a day is picked, to sit beside
+  // a filter button in a search row.
+  framed?: boolean;
+  // Goes on the toggle, e.g. to show it only at some breakpoints.
+  className?: string;
 }
 
 function CalendarButton({
@@ -27,6 +34,8 @@ function CalendarButton({
   defaultDay,
   eventDays = [],
   inline = false,
+  framed = false,
+  className,
 }: CalendarButtonProps) {
   const { searchParams, setDate } = useTournamentFilters();
   const today = useToday();
@@ -42,15 +51,22 @@ function CalendarButton({
   }
 
   const modifiers = { hasEvent: eventDays.flatMap((day) => parseDateParam(day) ?? []) };
-  const toggle = (
+  const toggleProps = {
+    "aria-label": "Calendar",
+    "aria-expanded": inline ? open : undefined,
+    onClick: open && inline ? () => setOpen(false) : openCalendar,
+  };
+  const toggle = framed ? (
+    <FilterButton {...toggleProps} active={searchParams.has("date")} className={className}>
+      <CalendarTodayOutlined aria-hidden />
+    </FilterButton>
+  ) : (
     <Button
       type="button"
       variant="text"
       size="icon"
-      aria-label="Calendar"
-      aria-expanded={inline ? open : undefined}
-      onClick={open && inline ? () => setOpen(false) : openCalendar}
-      className="-m-2 text-obsidian [&_svg]:size-6"
+      {...toggleProps}
+      className={cn("-m-2 text-obsidian [&_svg]:size-6", className)}
     >
       <CalendarTodayOutlined />
     </Button>

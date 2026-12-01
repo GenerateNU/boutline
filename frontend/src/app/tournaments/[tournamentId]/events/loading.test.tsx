@@ -9,14 +9,18 @@ import EventLoading from "./loading";
 
 const mockParams = jest.fn();
 const mockPathname = jest.fn();
+const mockSearchParams = jest.fn();
 jest.mock("next/navigation", () => ({
   useParams: () => mockParams(),
   usePathname: () => mockPathname(),
+  useSearchParams: () => mockSearchParams(),
 }));
 
 function renderAt(tournamentId: string, eventId: string, rest: string) {
+  const [path, query = ""] = rest.split("?");
   mockParams.mockReturnValue({ tournamentId, eventId });
-  mockPathname.mockReturnValue(`/tournaments/${tournamentId}/events/${eventId}${rest}`);
+  mockPathname.mockReturnValue(`/tournaments/${tournamentId}/events/${eventId}${path}`);
+  mockSearchParams.mockReturnValue(new URLSearchParams(query));
   render(<EventLoading />);
 }
 
@@ -40,6 +44,7 @@ describe("EventLoading", () => {
 
   it.each([
     { rest: "/pooling", skeleton: "Loading pools" },
+    { rest: "/pooling?view=results", skeleton: "Loading pool results" },
     { rest: "/pooling/p1", skeleton: "Loading pool" },
     { rest: "/fencers", skeleton: null },
   ])("draws the matching skeleton under $rest", ({ rest, skeleton }) => {
