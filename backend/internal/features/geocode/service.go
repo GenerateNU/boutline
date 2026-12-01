@@ -28,7 +28,7 @@ func NewLocationService(geocoder Geocoder) LocationService {
 	return &locationService{geocoder: geocoder}
 }
 
-// TODO: We may need to rate limit this per client, or else someone could use it maliciously to get 
+// TODO: We may need to rate limit this per client, or else someone could use it maliciously to get
 // Geoapify responses while billing us. May also be worth caching with Redis (with a short expiration)
 // in case someone repeats a search a few times so we don't get billed extra.
 func (s *locationService) ListLocations(

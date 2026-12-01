@@ -50,7 +50,6 @@ describe("tournamentRequest", () => {
 
     expect(tournamentRequest(draft)).toEqual({
       name: "Open",
-      city: "Boston, MA",
       venue: "Cabot",
       start_time: localStartTime("2026-11-20", "09:00"),
       sanctioning_authority: wire,

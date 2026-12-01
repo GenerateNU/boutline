@@ -130,31 +130,3 @@ func seededStartTime(t *testing.T, app *fiber.App, id string) time.Time {
 	require.NoError(t, err)
 	return parsed
 }
-
-func TestListTournamentCountriesAgainstRealDatabase(t *testing.T) {
-	app := testkit.GetDBTestApp(t)
-
-	body := testkit.New(t).
-		Request(testkit.Request{
-			App:     app,
-			Route:   "/api/v1/countries",
-			Method:  testkit.GET,
-			Headers: authHeaders(t, searchTestUserID),
-		}).
-		AssertStatus(http.StatusOK).
-		GetBody()
-
-	rows, ok := body["data"].([]any)
-	require.True(t, ok, "data field is not an array")
-
-	codes := make([]string, 0, len(rows))
-	for _, raw := range rows {
-		row, ok := raw.(map[string]any)
-		require.True(t, ok)
-		codes = append(codes, row["code"].(string))
-		assert.Greater(t, row["tournament_count"], float64(0))
-	}
-
-	assert.Subset(t, codes, []string{"CA", "FR", "US"})
-	assert.IsIncreasing(t, codes)
-}

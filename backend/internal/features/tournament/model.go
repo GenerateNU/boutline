@@ -54,15 +54,12 @@ type Tournament struct {
 	Code       string               `gorm:"type:text;not null;uniqueIndex:idx_tournaments_code"`
 	Status     TournamentStatus     `gorm:"type:text;not null;index;default:pending;check:chk_tournaments_status,status IN ('pending','active','ended')"`
 	CreatedBy  uuid.UUID            `gorm:"type:uuid;not null;index"`
-	City       *string              `gorm:"type:text"`
+	City       *string              `gorm:"type:text"` // From the location picker
 	Venue      *string              `gorm:"type:text"`
-	
-	// These four from the Geoapify picker, may disagree with user-supplied City/Venue (above)
+
 	Latitude             *float64                        `gorm:"type:double precision;index:idx_tournaments_latitude_longitude,priority:1;check:chk_tournaments_coordinates_paired,(latitude IS NULL) = (longitude IS NULL)"`
 	Longitude            *float64                        `gorm:"type:double precision;index:idx_tournaments_latitude_longitude,priority:2"`
-	Locality             *string                         `gorm:"type:text"`
 	StateCode            *string                         `gorm:"type:text;index"`
-	
 	SanctioningAuthority *TournamentSanctioningAuthority `gorm:"type:text;check:chk_tournaments_sanctioning_authority,sanctioning_authority IN ('askfred','usa_fencing','fie','other')"`
 	StartTime            *time.Time
 	StartedAt            *time.Time

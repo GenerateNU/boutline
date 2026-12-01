@@ -89,22 +89,13 @@ func (s *tournamentService) CreateTournament(
 		return nil, errs.HumaError(errs.Public("sign in to create a tournament", errs.ErrForbidden))
 	}
 
-	if err := requirePairedCoordinates(input.Body.Latitude, input.Body.Longitude); err != nil {
-		return nil, errs.HumaError(err)
-	}
-
 	tournament := &Tournament{
 		Name:                 name,
 		Visibility:           visibility,
 		Status:               TournamentStatusPending,
 		CreatedBy:            createdBy,
 		StartTime:            input.Body.StartTime,
-		City:                 optionalText(strings.TrimSpace(input.Body.City)),
 		Venue:                optionalText(strings.TrimSpace(input.Body.Venue)),
-		Latitude:             input.Body.Latitude,
-		Longitude:            input.Body.Longitude,
-		Locality:             optionalText(strings.TrimSpace(input.Body.Locality)),
-		StateCode:            optionalText(strings.TrimSpace(input.Body.StateCode)),
 		SanctioningAuthority: input.Body.SanctioningAuthority,
 		// tournament_users is the only record of who administers a tournament,
 		// so the creator's admin row goes in with the tournament. The transaction
@@ -113,6 +104,12 @@ func (s *tournamentService) CreateTournament(
 		Memberships: []tournamentuser.TournamentUser{
 			{UserID: createdBy, Role: tournamentuser.TournamentUserRoleAdmin},
 		},
+	}
+	if location := input.Body.Location; location != nil {
+		tournament.Latitude = &location.Latitude
+		tournament.Longitude = &location.Longitude
+		tournament.City = optionalText(strings.TrimSpace(location.City))
+		tournament.StateCode = optionalText(strings.TrimSpace(location.StateCode))
 	}
 	if err := s.createWithGeneratedCode(ctx, tournament); err != nil {
 		return nil, errs.HumaError(err)
@@ -341,27 +338,25 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 
 	update.StartTime = body.StartTime
 
-	if body.City != nil {
-		city := strings.TrimSpace(*body.City)
-		update.City = &city
-	}
-
 	if body.Venue != nil {
 		venue := strings.TrimSpace(*body.Venue)
 		update.Venue = &venue
 	}
 
-	if err := requirePairedCoordinates(body.Latitude, body.Longitude); err != nil {
-		return update, err
+	if body.Location.Present {
+		if body.Location.Value == nil {
+			update.ClearLocation = true
+		} else {
+			city := optionalText(strings.TrimSpace(body.Location.Value.City))
+			stateCode := optionalText(strings.TrimSpace(body.Location.Value.StateCode))
+			update.Location = &LocationUpdate{
+				Latitude:  body.Location.Value.Latitude,
+				Longitude: body.Location.Value.Longitude,
+				City:      city,
+				StateCode: stateCode,
+			}
+		}
 	}
-	update.Latitude = body.Latitude
-	update.Longitude = body.Longitude
-
-	if body.Locality != nil {
-		locality := strings.TrimSpace(*body.Locality)
-		update.Locality = &locality
-	}
-	update.StateCode = body.StateCode
 
 	if body.SanctioningAuthority != nil {
 		if !body.SanctioningAuthority.IsValid() {
@@ -372,8 +367,7 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 	}
 
 	if update.Name == nil && update.Visibility == nil && update.StartTime == nil &&
-		update.City == nil && update.Venue == nil && update.Latitude == nil &&
-		update.Locality == nil && update.StateCode == nil &&
+		update.Venue == nil && update.Location == nil && !update.ClearLocation &&
 		update.SanctioningAuthority == nil {
 		return update, errs.Public("provide at least one field to update", errs.ErrInvalidInput)
 	}
@@ -429,14 +423,6 @@ func parseLatLon(raw string) (float64, float64, error) {
 	}
 
 	return parsedLat, parsedLon, nil
-}
-
-func requirePairedCoordinates(latitude, longitude *float64) error {
-	if (latitude == nil) != (longitude == nil) {
-		return errs.Public("latitude and longitude must be given together", errs.ErrInvalidInput)
-	}
-
-	return nil
 }
 
 func (s *tournamentService) StartTournament(

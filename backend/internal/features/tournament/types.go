@@ -18,7 +18,6 @@ type TournamentResponse struct {
 	Venue                *string                            `json:"venue" doc:"Venue name, if set"`
 	Latitude             *float64                           `json:"latitude" doc:"Picked location's latitude; null when no location was picked"`
 	Longitude            *float64                           `json:"longitude" doc:"Picked location's longitude; null when no location was picked"`
-	Locality             *string                            `json:"locality" doc:"The geocoder's name for the picked location, which may differ from city"`
 	StateCode            *string                            `json:"state_code" doc:"USPS code where the geocoder had one; null outside the US"`
 	SanctioningAuthority *TournamentSanctioningAuthority    `json:"sanctioning_authority" enum:"askfred,usa_fencing,fie,other" doc:"Body that sanctions the tournament; null when unset"`
 	StartTime            *time.Time                         `json:"start_time" doc:"Scheduled start, if one was set"`
@@ -41,7 +40,6 @@ func NewTournamentResponse(tournament Tournament) TournamentResponse {
 		Venue:                tournament.Venue,
 		Latitude:             tournament.Latitude,
 		Longitude:            tournament.Longitude,
-		Locality:             tournament.Locality,
 		StateCode:            tournament.StateCode,
 		SanctioningAuthority: tournament.SanctioningAuthority,
 		StartTime:            tournament.StartTime,
@@ -56,12 +54,8 @@ type TournamentCreateBody struct {
 	Name                 string                          `json:"name" minLength:"1" maxLength:"120" doc:"Display name for the tournament"`
 	Visibility           TournamentVisibility            `json:"visibility,omitempty" enum:"private,public" doc:"Defaults to private"`
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"Scheduled start"`
-	City                 string                          `json:"city,omitempty" maxLength:"120"`
 	Venue                string                          `json:"venue,omitempty" maxLength:"120"`
-	Latitude             *float64                        `json:"latitude,omitempty" minimum:"-90" maximum:"90" doc:"Give latitude and longitude together or not at all"`
-	Longitude            *float64                        `json:"longitude,omitempty" minimum:"-180" maximum:"180"`
-	Locality             string                          `json:"locality,omitempty" maxLength:"120" doc:"The geocoder's name for the picked location"`
-	StateCode            string                          `json:"state_code,omitempty" pattern:"^[A-Z]{2}$" doc:"USPS code; omit outside the US"`
+	Location             *LocationBody                   `json:"location,omitempty" doc:"The picked place; omit for a tournament with no location"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other"`
 }
 
@@ -89,12 +83,8 @@ type TournamentUpdateBody struct {
 	Name                 *string                         `json:"name,omitempty" minLength:"1" maxLength:"120" doc:"New name"`
 	Visibility           *TournamentVisibility           `json:"visibility,omitempty" enum:"private,public" doc:"New visibility"`
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"New scheduled start"`
-	City                 *string                         `json:"city,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
 	Venue                *string                         `json:"venue,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
-	Latitude             *float64                        `json:"latitude,omitempty" minimum:"-90" maximum:"90" doc:"Give latitude and longitude together. There is no way to clear them: an omitted field and an explicit null are indistinguishable here, so a tournament keeps its last picked point until a new one replaces it"`
-	Longitude            *float64                        `json:"longitude,omitempty" minimum:"-180" maximum:"180"`
-	Locality             *string                         `json:"locality,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
-	StateCode            *string                         `json:"state_code,omitempty" pattern:"^([A-Z]{2})?$" doc:"send an empty string to clear it"`
+	Location             OptionalLocation                `json:"location,omitempty" doc:"Replaces the whole picked location; null clears it; omit to leave it alone"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other" doc:"New sanctioning authority"`
 }
 
@@ -115,7 +105,7 @@ type TournamentListInput struct {
 	Club       string               `query:"club" maxLength:"120" doc:"Only tournaments with a competitor whose primary or secondary club contains this text; omit to return every tournament"`
 	Mine       bool                 `query:"mine" doc:"Only tournaments the signed-in caller created or is staff in (admin or referee); requires a signed-in caller"`
 
-	State    string  `query:"state" pattern:"^([A-Za-z]{2})?$" doc:"Only tournaments whose picked location is in this USPS state; case-insensitive, since this travels in shareable links"`
+	State string `query:"state" pattern:"^([A-Za-z]{2})?$" doc:"Only tournaments whose picked location is in this USPS state; case-insensitive, since this travels in shareable links"`
 	// lat/lon are combined here so "not given" is a valid value, couldn't do that with two float fields
 	Near     string  `query:"near" maxLength:"50" doc:"A point as \"latitude,longitude\" to measure a radius from; a tournament with no location is never nearby"`
 	RadiusMi float64 `query:"radius_mi" minimum:"1" maximum:"3000" doc:"Great-circle radius in miles around near; defaults to 100"`

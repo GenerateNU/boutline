@@ -226,21 +226,20 @@ func (f *FakeTournamentRepository) UpdateTournamentByID(
 	if update.StartTime != nil {
 		stored.StartTime = update.StartTime
 	}
-	if update.City != nil {
-		stored.City = nilIfEmpty(*update.City)
-	}
 	if update.Venue != nil {
 		stored.Venue = nilIfEmpty(*update.Venue)
 	}
-	if update.Latitude != nil && update.Longitude != nil {
-		stored.Latitude = update.Latitude
-		stored.Longitude = update.Longitude
+	if update.Location != nil {
+		stored.Latitude = &update.Location.Latitude
+		stored.Longitude = &update.Location.Longitude
+		stored.City = nilIfEmptyFakePtr(update.Location.City)
+		stored.StateCode = nilIfEmptyFakePtr(update.Location.StateCode)
 	}
-	if update.Locality != nil {
-		stored.Locality = nilIfEmpty(*update.Locality)
-	}
-	if update.StateCode != nil {
-		stored.StateCode = nilIfEmpty(*update.StateCode)
+	if update.ClearLocation {
+		stored.Latitude = nil
+		stored.Longitude = nil
+		stored.City = nil
+		stored.StateCode = nil
 	}
 	if update.SanctioningAuthority != nil {
 		stored.SanctioningAuthority = update.SanctioningAuthority
@@ -257,6 +256,14 @@ func nilIfEmpty(value string) *string {
 	}
 
 	return &value
+}
+
+func nilIfEmptyFakePtr(value *string) *string {
+	if value == nil || *value == "" {
+		return nil
+	}
+
+	return value
 }
 
 func (f *FakeTournamentRepository) TransitionTournamentByID(

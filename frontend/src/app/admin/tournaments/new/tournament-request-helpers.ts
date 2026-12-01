@@ -44,7 +44,6 @@ export function localStartTime(date: string, time: string) {
 export function tournamentRequest(draft: TournamentDraft): TournamentRequest {
   return {
     name: draft.name.trim(),
-    city: draft.location.trim(),
     venue: draft.venue.trim(),
     start_time: localStartTime(draft.date, draft.time),
     sanctioning_authority: AUTHORITY_VALUES[draft.authority],

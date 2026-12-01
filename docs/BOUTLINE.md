@@ -197,21 +197,26 @@ for sharing it privately.
 
 - `tournaments`: `name` (1–120), `visibility` (`private` | `public`, default
   private), `code` (unique), `status` (`pending` | `active` | `ended`),
-  `created_by` (user), `start_time`, `started_at`, `completed_at`, `city`
-  (free text, optional), `venue` (free text, optional), `latitude`,
-  `longitude`, `locality`, `state_code` (where the tournament actually is; see
-  below), `sanctioning_authority` (`askfred` | `usa_fencing` | `fie` | `other`,
-  optional).
+  `created_by` (user), `start_time`, `started_at`, `completed_at`, `venue`
+  (free text, optional), `city`, `latitude`, `longitude`, `state_code` (where
+  the tournament actually is; see below), `sanctioning_authority` (`askfred` |
+  `usa_fencing` | `fie` | `other`, optional).
 - **Join code:** six characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, which
   leaves out the look-alikes 0/O and 1/I/L. Generated with `crypto/rand` and
   retried up to five times on collision. Lookup is case-insensitive and trims
   whitespace.
-- **Where a tournament is:** `city` and `venue` are admin-supplied display
-  strings (so e.g. an admin can pick an address in Roxbury Crossing
-  and still call the tournament "Boston"). `latitude`, `longitude`, `locality`
-  and `state_code` come from the location picker (§2.2a) and are what the
-  state and distance filters (§4.2) query against.
-  `latitude` and `longitude` are both null or both set.
+- **Where a tournament is:** `venue` is an admin-supplied display string (so
+  e.g. an admin can pick an address in Roxbury Crossing and still call the
+  tournament "Boston"). `city`, `state_code`, `latitude` and `longitude` form
+  one group that arrives together from the location picker (§2.2a) and are
+  what the state and distance filters (§4.2) query against: `latitude` and
+  `longitude` are both null or both set together, `state_code` can be null
+  outside the US, and `city` can be null for a rural address with no
+  locality. Create and PATCH bodies take this group as a single nested
+  `location` object (`{"latitude", "longitude", "city", "state_code"}`); the
+  API response stays flat, with these four as top-level fields. On PATCH,
+  omitting `location` leaves it unchanged and `"location": null` clears all
+  four fields at once.
 
 | Method | Path | Notes |
 | --- | --- | --- |
@@ -219,7 +224,7 @@ for sharing it privately.
 | GET | `/tournaments?q&status&visibility&start_from&start_to&club&state&near&radius_mi&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, a club (any competitor whose primary or secondary club matches exactly), an exact, case-insensitive USPS state code, and a great-circle radius in miles (`radius_mi`, default 100) around a `near=latitude,longitude` point. `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
 | GET | `/tournaments/{id}` | |
 | GET | `/tournaments/code/{code}` | open by code |
-| PATCH | `/tournaments/{id}` | name, visibility, start_time, city, venue, latitude, longitude, locality, state_code, sanctioning_authority (an empty string clears city, venue, locality or state_code; latitude/longitude have no clear currently); 409 once ended |
+| PATCH | `/tournaments/{id}` | name, visibility, start_time, venue, sanctioning_authority, location (an empty string clears venue; `location` as a nested object replaces city/state_code/latitude/longitude as a group, `null` clears the group); 409 once ended |
 | POST | `/tournaments/{id}/start` | `pending → active` |
 | POST | `/tournaments/{id}/complete` | `active → ended` |
 
@@ -234,10 +239,14 @@ the tournament filters (§4.2) and the creation form (§10.1).
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/locations?q&limit` | suggestions for `q`, 3 characters minimum; `limit` defaults to 5, capped at 10. Each result carries a display `label`, `locality`, `state_code` (empty outside the US), `state`, `country_code`, `latitude`/`longitude` and `result_type`. Nothing is stored server-side. |
+| GET | `/locations?q&limit` | suggestions for `q`, 3 characters minimum; `limit` defaults to 5, capped at 10. Each result carries a display `label`, `locality`, `state_code` (empty outside the US), `state`, `country_code`, `latitude`/`longitude` and `result_type` — the geocoding provider's own field names, not tournament concepts. Nothing is stored server-side. |
 
 With no `GEOAPIFY_API_KEY` set, prod panics, but dev/test fall back to
 an embedded fixture for reproducability without Geoapify calls.
+
+The tournament's own `city` field (§2.2) is filled in from a result's
+`locality` at the application boundary, when the picker writes a chosen
+result into the tournament; the proxy itself never touches a tournament.
 
 ### 2.3 Tournament staff
 
@@ -543,8 +552,8 @@ from the venue floor.
   the rest of the sheet usable.
 - A "Create tournament" card links to the creation form when the viewer is signed
   in.
-- Each card shows the tournament's city (admin-supplied), falling back to the 
-  geocoder's locality/state.
+- Each card shows the tournament's city and state, as picked from the
+  location search (§2.2a).
 
 ### 4.3 Tournament page (`/tournaments/[id]`)
 
@@ -1123,11 +1132,10 @@ Fencing, adding staff, and checking fencers in on the day.
 
 **Status:** Partial.
 
-- Built: venue and sanctioning authority (askFRED, USA Fencing, FIE, Other). The
-  form's Location field (§2.2a) sets `latitude`/`longitude`/`locality`/
-  `state_code`; a separate City field is pre-filled from the picked locality and
-  stays editable, (e.g. so an admin can call a Roxbury Crossing address
-  "Boston") (§4.2). Still missing: organizer contact, fees,
+- Built: venue and sanctioning authority (askFRED, USA Fencing, FIE, Other).
+  The creation form does not yet send a `location`, so new tournaments have
+  no city/state_code/latitude/longitude until a location-picker UI lands.
+  Still missing: the location picker itself, organizer contact, fees,
   description.
 - Starting a tournament requires at least one event. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.

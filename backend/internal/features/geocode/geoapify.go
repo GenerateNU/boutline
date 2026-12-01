@@ -54,8 +54,14 @@ func (g *geoapifyGeocoder) Suggest(ctx context.Context, query Query) ([]Suggesti
 
 	response, err := g.client.Do(request)
 	if err != nil {
-		// The URL carries the API key, so only the error's shape is logged.
-		slog.Error("geoapify request failed", "err", err.Error())
+		// client.Do wraps transport failures in *url.Error, whose Error() embeds
+		// the full request URL (and thus apiKey). Log only the underlying cause.
+		logErr := error(err)
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			logErr = urlErr.Err
+		}
+		slog.Error("geoapify request failed", "err", logErr)
 
 		if errors.Is(err, context.DeadlineExceeded) {
 			return nil, errs.NewAPIError(http.StatusGatewayTimeout, errors.New("location search timed out"))

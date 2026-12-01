@@ -735,7 +735,8 @@ func TestRemoveTournamentUserEndpoint(t *testing.T) {
 func TestLocationEndpoints(t *testing.T) {
 	t.Parallel()
 
-	located := withCity(seeded("located", tournament.TournamentStatusPending), "Boston")
+	located := withPoint(seeded("located", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	located.City = ptr("Boston")
 
 	tests := []struct {
 		name       string
@@ -746,42 +747,66 @@ func TestLocationEndpoints(t *testing.T) {
 		wantFields map[string]any
 	}{
 		{
-			name:       "create echoes a trimmed city",
-			method:     http.MethodPost,
-			path:       "/api/v1/tournaments",
-			body:       map[string]any{"name": "n", "city": " Boston "},
+			name:   "create with a full location object echoes it flat",
+			method: http.MethodPost,
+			path:   "/api/v1/tournaments",
+			body: map[string]any{
+				"name": "n",
+				"location": map[string]any{
+					"latitude": 42.3601, "longitude": -71.0589, "city": "Boston", "state_code": "MA",
+				},
+			},
 			wantStatus: http.StatusCreated,
-			wantFields: map[string]any{"city": "Boston"},
+			wantFields: map[string]any{
+				"city": "Boston", "state_code": "MA", "latitude": 42.3601, "longitude": -71.0589,
+			},
 		},
 		{
-			name:       "create without a city returns null",
+			name:       "create with no location key returns all four null",
 			method:     http.MethodPost,
 			path:       "/api/v1/tournaments",
 			body:       map[string]any{"name": "n"},
 			wantStatus: http.StatusCreated,
-			wantFields: map[string]any{"city": nil},
+			wantFields: map[string]any{"city": nil, "state_code": nil, "latitude": nil, "longitude": nil},
 		},
 		{
-			name:       "patch with an empty city clears it",
+			name:       "patch with an explicit null location clears it",
 			method:     http.MethodPatch,
 			path:       "/api/v1/tournaments/" + located.ID.String(),
-			body:       map[string]any{"city": ""},
+			body:       map[string]any{"location": nil},
 			wantStatus: http.StatusOK,
-			wantFields: map[string]any{"city": nil},
+			wantFields: map[string]any{"city": nil, "state_code": nil, "latitude": nil, "longitude": nil},
 		},
 		{
-			name:       "patch with only a city succeeds",
+			name:       "patch with a city but no coordinates is rejected",
 			method:     http.MethodPatch,
 			path:       "/api/v1/tournaments/" + located.ID.String(),
-			body:       map[string]any{"city": "Cambridge"},
+			body:       map[string]any{"location": map[string]any{"city": "Boston"}},
+			wantStatus: http.StatusUnprocessableEntity,
+		},
+		{
+			name:       "patch with coordinates but no city or state_code succeeds",
+			method:     http.MethodPatch,
+			path:       "/api/v1/tournaments/" + located.ID.String(),
+			body:       map[string]any{"location": map[string]any{"latitude": 42.3, "longitude": -71.0}},
 			wantStatus: http.StatusOK,
-			wantFields: map[string]any{"city": "Cambridge"},
+			wantFields: map[string]any{"city": nil, "state_code": nil, "latitude": 42.3, "longitude": -71.0},
 		},
 		{
-			name:       "patch rejects an overlong city",
+			name:       "patch with no location key leaves the picked location unchanged",
 			method:     http.MethodPatch,
 			path:       "/api/v1/tournaments/" + located.ID.String(),
-			body:       map[string]any{"city": strings.Repeat("x", 121)},
+			body:       map[string]any{"name": "x"},
+			wantStatus: http.StatusOK,
+			wantFields: map[string]any{
+				"city": "Boston", "state_code": "MA", "latitude": 42.3601, "longitude": -71.0589,
+			},
+		},
+		{
+			name:       "patch rejects an out-of-range latitude",
+			method:     http.MethodPatch,
+			path:       "/api/v1/tournaments/" + located.ID.String(),
+			body:       map[string]any{"location": map[string]any{"latitude": 91, "longitude": 0}},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 	}
@@ -794,6 +819,9 @@ func TestLocationEndpoints(t *testing.T) {
 
 			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
 
+			if tt.wantFields == nil {
+				return
+			}
 			body := decodeBody(t, resp.Body.Bytes())
 			for field, want := range tt.wantFields {
 				assert.Equal(t, want, body[field])
@@ -805,8 +833,8 @@ func TestLocationEndpoints(t *testing.T) {
 func TestListEndpointLocationFilters(t *testing.T) {
 	t.Parallel()
 
-	boston := withPoint(seeded("boston", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
-	providence := withPoint(seeded("providence", tournament.TournamentStatusPending), 41.8240, -71.4128, "Providence", "RI")
+	boston := withPoint(seeded("boston", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	providence := withPoint(seeded("providence", tournament.TournamentStatusPending), 41.8240, -71.4128, "RI")
 	unplaced := withCity(seeded("unplaced", tournament.TournamentStatusPending), "Toronto")
 
 	tests := []struct {

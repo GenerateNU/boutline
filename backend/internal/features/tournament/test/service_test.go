@@ -1556,31 +1556,35 @@ func TestRemoveTournamentUser(t *testing.T) {
 	})
 }
 
+func presentLocation(value *tournament.LocationBody) tournament.OptionalLocation {
+	return tournament.OptionalLocation{Present: true, Value: value}
+}
+
 func TestTournamentLocation(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name     string
 		stored   tournament.Tournament
-		body     tournament.TournamentUpdateBody
+		location tournament.OptionalLocation
 		wantCity *string
 	}{
 		{
-			name:     "sets the city and trims it",
+			name:     "sets a location and trims the city",
 			stored:   seeded("before", tournament.TournamentStatusPending),
-			body:     tournament.TournamentUpdateBody{City: ptr("  Boston ")},
+			location: presentLocation(&tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589, City: "  Boston "}),
 			wantCity: ptr("Boston"),
 		},
 		{
-			name:     "an empty city clears it",
-			stored:   withCity(seeded("before", tournament.TournamentStatusPending), "Boston"),
-			body:     tournament.TournamentUpdateBody{City: ptr("")},
+			name:     "an empty city in the location is stored as null",
+			stored:   withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA"),
+			location: presentLocation(&tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589}),
 			wantCity: nil,
 		},
 		{
-			name:     "a blank city clears it",
-			stored:   withCity(seeded("before", tournament.TournamentStatusPending), "Boston"),
-			body:     tournament.TournamentUpdateBody{City: ptr("   ")},
+			name:     "clearing the location clears the city",
+			stored:   withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA"),
+			location: presentLocation(nil),
 			wantCity: nil,
 		},
 	}
@@ -1591,8 +1595,10 @@ func TestTournamentLocation(t *testing.T) {
 
 			repo := NewFakeTournamentRepository(tt.stored)
 			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(tt.stored.ID)...)).
-				UpdateTournamentByID(CallerAdmin.Context(t.Context()),
-					&tournament.TournamentUpdateInput{ID: tt.stored.ID.String(), Body: tt.body})
+				UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
+					ID:   tt.stored.ID.String(),
+					Body: tournament.TournamentUpdateBody{Location: tt.location},
+				})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantCity, out.Body.City)
@@ -1605,7 +1611,7 @@ func TestCreateTournamentStoresBlankLocationAsNull(t *testing.T) {
 	t.Parallel()
 
 	input := createInput("located", "")
-	input.Body.City = "  "
+	input.Body.Location = &tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589, City: "  "}
 
 	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
 		CreateTournament(CallerAdmin.Context(t.Context()), input)
@@ -1620,10 +1626,9 @@ func withCity(row tournament.Tournament, city string) tournament.Tournament {
 	return row
 }
 
-func withPoint(row tournament.Tournament, latitude, longitude float64, locality, stateCode string) tournament.Tournament {
+func withPoint(row tournament.Tournament, latitude, longitude float64, stateCode string) tournament.Tournament {
 	row.Latitude = &latitude
 	row.Longitude = &longitude
-	row.Locality = &locality
 	row.StateCode = &stateCode
 
 	return row
@@ -1633,119 +1638,84 @@ func TestCreateTournamentStoresAPickedLocation(t *testing.T) {
 	t.Parallel()
 
 	input := createInput("located", tournament.TournamentVisibilityPublic)
-	input.Body.City = "Boston"
-	input.Body.Latitude = ptrFloat(42.3601)
-	input.Body.Longitude = ptrFloat(-71.0589)
-	input.Body.Locality = "  Roxbury Crossing "
-	input.Body.StateCode = "MA"
+	input.Body.Location = &tournament.LocationBody{
+		Latitude:  42.3601,
+		Longitude: -71.0589,
+		City:      "Boston",
+		StateCode: "MA",
+	}
 
 	repo := NewFakeTournamentRepository()
 	out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
 		CreateTournament(CallerAdmin.Context(t.Context()), input)
 
 	require.NoError(t, err)
-	// The admin's city label is kept as given and deliberately differs from the
-	// geocoder's locality.
 	assert.Equal(t, ptr("Boston"), out.Body.City)
-	assert.Equal(t, ptr("Roxbury Crossing"), out.Body.Locality)
 	assert.Equal(t, ptr("MA"), out.Body.StateCode)
 	assert.InDelta(t, 42.3601, *out.Body.Latitude, 0)
 	assert.InDelta(t, -71.0589, *out.Body.Longitude, 0)
 }
 
-func TestCoordinatesMustBeGivenTogether(t *testing.T) {
+func TestLocationCityAndStateCodeAreOptional(t *testing.T) {
 	t.Parallel()
 
-	stored := seeded("before", tournament.TournamentStatusPending)
+	input := createInput("minimal point", tournament.TournamentVisibilityPublic)
+	input.Body.Location = &tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589}
 
-	tests := []struct {
-		name      string
-		latitude  *float64
-		longitude *float64
-	}{
-		{name: "latitude without longitude", latitude: ptrFloat(42.3601)},
-		{name: "longitude without latitude", longitude: ptrFloat(-71.0589)},
-	}
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+		CreateTournament(CallerAdmin.Context(t.Context()), input)
 
-	for _, tt := range tests {
-		t.Run("create rejects "+tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			input := createInput("half", tournament.TournamentVisibilityPublic)
-			input.Body.Latitude, input.Body.Longitude = tt.latitude, tt.longitude
-
-			_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
-				CreateTournament(CallerAdmin.Context(t.Context()), input)
-
-			require.Error(t, err)
-			status, detail := apiError(t, err)
-			assert.Equal(t, http.StatusBadRequest, status)
-			assert.Equal(t, "latitude and longitude must be given together", detail)
-		})
-
-		t.Run("patch rejects "+tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			_, err := tournament.NewTournamentService(
-				NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...)).
-				UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
-					ID:   stored.ID.String(),
-					Body: tournament.TournamentUpdateBody{Latitude: tt.latitude, Longitude: tt.longitude},
-				})
-
-			require.Error(t, err)
-			status, detail := apiError(t, err)
-			assert.Equal(t, http.StatusBadRequest, status)
-			assert.Equal(t, "latitude and longitude must be given together", detail)
-		})
-	}
+	require.NoError(t, err)
+	assert.Nil(t, out.Body.City)
+	assert.Nil(t, out.Body.StateCode)
+	assert.InDelta(t, 42.3601, *out.Body.Latitude, 0)
+	assert.InDelta(t, -71.0589, *out.Body.Longitude, 0)
 }
 
 func TestPatchReplacesAPickedLocation(t *testing.T) {
 	t.Parallel()
 
-	stored := withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
+	stored := withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
 
 	out, err := tournament.NewTournamentService(
 		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...)).
 		UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
 			ID: stored.ID.String(),
 			Body: tournament.TournamentUpdateBody{
-				Latitude:  ptrFloat(41.8240),
-				Longitude: ptrFloat(-71.4128),
-				Locality:  ptr("Providence"),
-				StateCode: ptr("RI"),
+				Location: presentLocation(&tournament.LocationBody{
+					Latitude:  41.8240,
+					Longitude: -71.4128,
+					City:      "Providence",
+					StateCode: "RI",
+				}),
 			},
 		})
 
 	require.NoError(t, err)
 	assert.InDelta(t, 41.8240, *out.Body.Latitude, 0)
 	assert.InDelta(t, -71.4128, *out.Body.Longitude, 0)
-	assert.Equal(t, ptr("Providence"), out.Body.Locality)
+	assert.Equal(t, ptr("Providence"), out.Body.City)
 	assert.Equal(t, ptr("RI"), out.Body.StateCode)
 }
 
-func TestPatchClearsLocalityAndStateCode(t *testing.T) {
+func TestPatchClearsTheLocation(t *testing.T) {
 	t.Parallel()
 
-	stored := withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
+	stored := withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	stored.City = ptr("Boston")
 
 	out, err := tournament.NewTournamentService(
 		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...)).
 		UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
 			ID:   stored.ID.String(),
-			Body: tournament.TournamentUpdateBody{Locality: ptr(""), StateCode: ptr("")},
+			Body: tournament.TournamentUpdateBody{Location: presentLocation(nil)},
 		})
 
 	require.NoError(t, err)
-	assert.Nil(t, out.Body.Locality)
+	assert.Nil(t, out.Body.City)
 	assert.Nil(t, out.Body.StateCode)
-	// The point itself survives: there is no way to clear it.
-	assert.InDelta(t, 42.3601, *out.Body.Latitude, 0)
-}
-
-func ptrFloat(value float64) *float64 {
-	return &value
+	assert.Nil(t, out.Body.Latitude)
+	assert.Nil(t, out.Body.Longitude)
 }
 
 func TestListTournamentsByStateAndProximity(t *testing.T) {
@@ -1753,11 +1723,11 @@ func TestListTournamentsByStateAndProximity(t *testing.T) {
 
 	// Real coordinates, so the distances the radii assert are the real ones:
 	// Cambridge 2.8mi from Boston, Worcester 38.6, Providence 41.2, NYC 186.1.
-	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
-	cambridge := withPoint(seeded("Cambridge Cup", tournament.TournamentStatusPending), 42.3736, -71.1097, "Cambridge", "MA")
-	worcester := withPoint(seeded("Worcester Open", tournament.TournamentStatusPending), 42.2626, -71.8023, "Worcester", "MA")
-	providence := withPoint(seeded("Providence Classic", tournament.TournamentStatusPending), 41.8240, -71.4128, "Providence", "RI")
-	newYork := withPoint(seeded("New York Invitational", tournament.TournamentStatusPending), 40.7128, -74.0060, "New York", "NY")
+	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	cambridge := withPoint(seeded("Cambridge Cup", tournament.TournamentStatusPending), 42.3736, -71.1097, "MA")
+	worcester := withPoint(seeded("Worcester Open", tournament.TournamentStatusPending), 42.2626, -71.8023, "MA")
+	providence := withPoint(seeded("Providence Classic", tournament.TournamentStatusPending), 41.8240, -71.4128, "RI")
+	newYork := withPoint(seeded("New York Invitational", tournament.TournamentStatusPending), 40.7128, -74.0060, "NY")
 	unplaced := withCity(seeded("Unplaced Open", tournament.TournamentStatusPending), "Toronto")
 
 	const bostonPoint = "42.3601,-71.0589"
@@ -1876,8 +1846,8 @@ func TestListTournamentsRejectsAMalformedPoint(t *testing.T) {
 func TestListTournamentsAcceptsTheNullIsland(t *testing.T) {
 	t.Parallel()
 
-	atSea := withPoint(seeded("At Sea", tournament.TournamentStatusPending), 0, 0, "", "")
-	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "Boston", "MA")
+	atSea := withPoint(seeded("At Sea", tournament.TournamentStatusPending), 0, 0, "")
+	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
 
 	out, err := tournament.NewTournamentService(
 		NewFakeTournamentRepository(atSea, boston), NewFakeTournamentUserRepository()).

@@ -13,7 +13,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// Great-circle distance in miles between given lat/lon and the row's lat/lon. 
+// Great-circle distance in miles between given lat/lon and the row's lat/lon.
 // 7917.5117 is the Earth's mean diameter in miles
 const haversineMilesSQL = `(7917.5117 * asin(sqrt(
 	power(sin(radians(latitude - ?) / 2), 2) +
@@ -33,16 +33,20 @@ type TournamentRepository interface {
 	TransitionTournamentByID(ctx context.Context, id uuid.UUID, transition TournamentTransition) error
 }
 
+type LocationUpdate struct {
+	Latitude  float64
+	Longitude float64
+	City      *string // nil when the provider/request gave no locality
+	StateCode *string
+}
+
 type TournamentUpdate struct {
 	Name                 *string
 	Visibility           *TournamentVisibility
 	StartTime            *time.Time
-	City                 *string
 	Venue                *string
-	Latitude             *float64
-	Longitude            *float64
-	Locality             *string
-	StateCode            *string
+	Location             *LocationUpdate // nil leaves the four location columns alone
+	ClearLocation        bool            // true nulls all four location columns
 	SanctioningAuthority *TournamentSanctioningAuthority
 }
 
@@ -58,21 +62,20 @@ func (e TournamentUpdate) columns() map[string]any {
 	if e.StartTime != nil {
 		columns["start_time"] = *e.StartTime
 	}
-	if e.City != nil {
-		columns["city"] = nullIfEmpty(*e.City)
-	}
 	if e.Venue != nil {
 		columns["venue"] = nullIfEmpty(*e.Venue)
 	}
-	if e.Latitude != nil && e.Longitude != nil {
-		columns["latitude"] = *e.Latitude
-		columns["longitude"] = *e.Longitude
+	if e.Location != nil {
+		columns["latitude"] = e.Location.Latitude
+		columns["longitude"] = e.Location.Longitude
+		columns["city"] = nullIfEmptyPtr(e.Location.City)
+		columns["state_code"] = nullIfEmptyPtr(e.Location.StateCode)
 	}
-	if e.Locality != nil {
-		columns["locality"] = nullIfEmpty(*e.Locality)
-	}
-	if e.StateCode != nil {
-		columns["state_code"] = nullIfEmpty(*e.StateCode)
+	if e.ClearLocation {
+		columns["latitude"] = nil
+		columns["longitude"] = nil
+		columns["city"] = nil
+		columns["state_code"] = nil
 	}
 	if e.SanctioningAuthority != nil {
 		columns["sanctioning_authority"] = *e.SanctioningAuthority
@@ -130,6 +133,13 @@ func nullIfEmpty(value string) any {
 		return nil
 	}
 	return value
+}
+
+func nullIfEmptyPtr(value *string) any {
+	if value == nil || *value == "" {
+		return nil
+	}
+	return *value
 }
 
 type tournamentRepository struct {

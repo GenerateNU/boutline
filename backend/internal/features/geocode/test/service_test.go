@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"boutline/internal/errs"
 	"boutline/internal/features/geocode"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -147,15 +148,42 @@ func TestListLocationsTrimsTheQueryBeforeSearching(t *testing.T) {
 func TestListLocationsReportsAProviderFailure(t *testing.T) {
 	t.Parallel()
 
-	geocoder := NewFakeGeocoder()
-	geocoder.Err = errors.New("connection refused")
+	tests := []struct {
+		name       string
+		err        error
+		wantStatus int
+		wantDetail string
+	}{
+		{
+			name:       "a plain error is not leaked to the client",
+			err:        errors.New("connection refused"),
+			wantStatus: http.StatusInternalServerError,
+			wantDetail: "internal server error",
+		},
+		{
+			name:       "an API error from the provider carries its status and message through",
+			err:        errs.NewAPIError(http.StatusBadGateway, errors.New("location search is unavailable")),
+			wantStatus: http.StatusBadGateway,
+			wantDetail: "location search is unavailable",
+		},
+	}
 
-	_, err := geocode.NewLocationService(geocoder).
-		ListLocations(t.Context(), &geocode.LocationListInput{Query: "bos", Limit: 5})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.Error(t, err)
-	status, _ := apiError(t, err)
-	assert.Equal(t, http.StatusInternalServerError, status)
+			geocoder := NewFakeGeocoder()
+			geocoder.Err = tt.err
+
+			_, err := geocode.NewLocationService(geocoder).
+				ListLocations(t.Context(), &geocode.LocationListInput{Query: "bos", Limit: 5})
+
+			require.Error(t, err)
+			status, detail := apiError(t, err)
+			assert.Equal(t, tt.wantStatus, status)
+			assert.Equal(t, tt.wantDetail, detail)
+		})
+	}
 }
 
 func TestListLocationsReturnsAnEmptyListNotNull(t *testing.T) {
