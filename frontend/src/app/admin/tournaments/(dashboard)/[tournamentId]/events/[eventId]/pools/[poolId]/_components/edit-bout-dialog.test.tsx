@@ -90,6 +90,7 @@ describe("EditBoutDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm edits" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled());
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.pointerDown(document.querySelector(".fixed.inset-0")!);
 
     expect(onOpenChange).not.toHaveBeenCalled();
   });

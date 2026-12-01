@@ -107,6 +107,7 @@ describe("AddPoolSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add Pool" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Add Pool" })).toBeDisabled());
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.pointerDown(document.querySelector(".fixed.inset-0")!);
 
     expect(screen.getByRole("dialog", { name: "Add Pools" })).toBeInTheDocument();
   });

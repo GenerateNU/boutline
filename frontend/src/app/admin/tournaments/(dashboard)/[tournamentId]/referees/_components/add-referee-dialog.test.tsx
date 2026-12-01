@@ -194,6 +194,7 @@ describe("AddRefereeDialog", () => {
 
     await submit();
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.pointerDown(document.querySelector(".fixed.inset-0")!);
 
     expect(onOpenChange).not.toHaveBeenCalled();
   });
