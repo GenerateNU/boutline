@@ -50,9 +50,12 @@ function DateField({
     <button
       id={triggerId}
       type="button"
+      // The rule can't see the spread aria-controls below.
+      // eslint-disable-next-line jsx-a11y/role-has-required-aria-props
       role="combobox"
       aria-expanded={open}
-      aria-controls={open && presentation === "popover" ? calendarId : undefined}
+      // In modal mode Dialog.Trigger supplies aria-controls; an explicit undefined would override it.
+      {...(open && presentation === "popover" && { "aria-controls": calendarId })}
       disabled={disabled}
       aria-required={required}
       aria-invalid={ariaInvalid}

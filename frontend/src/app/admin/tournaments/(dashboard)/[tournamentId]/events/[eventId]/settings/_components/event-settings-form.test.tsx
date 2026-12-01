@@ -102,6 +102,45 @@ describe("EventSettingsForm", () => {
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 
+  it.each([
+    { name: "a cleared type as None", event: { type: null }, field: "Type of Event", text: "None" },
+    { name: "a cleared age category as None", event: { age_category: null }, field: "Age Category", text: "None" },
+    { name: "a retired age category", event: { age_category: "y8" }, field: "Age Category", text: "Y8" },
+    { name: "a retired rating limit", event: { rating_limit: "b_and_under" }, field: "Rating Level", text: "B & under" },
+  ] as const)("shows $name", ({ event, field, text }) => {
+    renderForm(event);
+
+    expect(screen.getByRole("combobox", { name: field })).toHaveTextContent(text);
+  });
+
+  it("shows a refreshed event when not editing", () => {
+    const { rerender } = render(
+      <Toaster>
+        <EventSettingsForm event={EVENT} canManage />
+      </Toaster>,
+    );
+    rerender(
+      <Toaster>
+        <EventSettingsForm event={{ ...EVENT, weapon: "epee" }} canManage />
+      </Toaster>,
+    );
+
+    expect(pressed("Epee")).toBe("true");
+  });
+
+  it("won't save a date without a time", () => {
+    renderForm({ start_time: null });
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Date" }));
+    fireEvent.click(screen.getAllByRole("gridcell")[10].querySelector("button")!);
+    fireEvent.click(screen.getByRole("button", { name: "Choose Date" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByText("Pick both a date and a time")).toBeInTheDocument();
+    expect(apiRequestMock).not.toHaveBeenCalled();
+  });
+
   it("no longer shows a Qualifier setting", () => {
     renderForm();
 
