@@ -18,6 +18,7 @@ import { EMD_FORM_FIELDS } from "../../constants";
 import { DIVISION_CHOICES } from "../_lib/division-choices";
 import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";
 import { importFencers } from "../_services/import-fencers";
+import { BirthdateField } from "./birthdate-field";
 
 const CSV_ACCEPT = { "text/csv": [".csv"] };
 
@@ -134,7 +135,11 @@ function AddFencerSheet({ eventId }: AddFencerSheetProps) {
             value={form.gender}
             onValueChange={(gender) => setForm({ ...form, gender })}
           />
-          <TextField label="Birth date" type="date" required {...field("birthdate")} />
+          <BirthdateField
+            value={form.birthdate}
+            onValueChange={(birthdate) => setForm({ ...form, birthdate })}
+            required
+          />
         </div>
         <SelectField
           label="Division"

@@ -110,7 +110,10 @@ describe("EditFencerDialog", () => {
   it("sends the edited birth date and division", async () => {
     apiRequestMock.mockResolvedValue({});
     renderDialog();
-    fireEvent.change(screen.getByLabelText(/^Birth date/), { target: { value: "2005-01-02" } });
+    // The calendar opens on the stored October 31, 2004.
+    fireEvent.click(screen.getByLabelText(/^Birth date/));
+    fireEvent.click(document.querySelector(`[data-day="${new Date(2004, 9, 9).toLocaleDateString()}"]`)!);
+    fireEvent.click(screen.getByRole("button", { name: "Choose Date" }));
     // Opening a Radix Select in jsdom is slow, so this picks through its native <select>.
     fireEvent.change(document.querySelector('select[name="division"]')!, { target: { value: "E & under" } });
 
@@ -121,7 +124,7 @@ describe("EditFencerDialog", () => {
       lastName: "Wang",
       rating: "A",
       gender: "M",
-      birthdate: "2005-01-02",
+      birthdate: "2004-10-09",
       division: "E & under",
     });
   });

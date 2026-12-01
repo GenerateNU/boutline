@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { format, startOfMonth } from "date-fns";
 
 import { EventFencerFilterSheet } from "./event-fencer-filter-sheet";
 
@@ -42,12 +43,18 @@ describe("EventFencerFilterSheet", () => {
 
   it("filters by birth date and division", async () => {
     await openSheet();
-    fireEvent.change(screen.getByLabelText("Birth date"), { target: { value: "2004-10-31" } });
+    const birthdate = startOfMonth(new Date());
+    fireEvent.click(screen.getByLabelText("Birth date"));
+    fireEvent.click(document.querySelector(`[data-day="${birthdate.toLocaleDateString()}"]`)!);
+    fireEvent.click(screen.getByRole("button", { name: "Choose Date" }));
     // Opening a Radix Select in jsdom is slow, so this picks through its native <select>.
     fireEvent.change(document.querySelector('select[name="division"]')!, { target: { value: "Division I-A" } });
     show();
 
-    expect(replace).toHaveBeenCalledWith("/fencers?birthdate=2004-10-31&division=Division+I-A", { scroll: false });
+    expect(replace).toHaveBeenCalledWith(
+      `/fencers?birthdate=${format(birthdate, "yyyy-MM-dd")}&division=Division+I-A`,
+      { scroll: false },
+    );
   });
 
   it("starts from the URL and Clear All drops every filter but the search", async () => {

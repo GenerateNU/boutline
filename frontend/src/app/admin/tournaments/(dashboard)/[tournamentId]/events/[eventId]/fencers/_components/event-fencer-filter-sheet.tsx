@@ -7,7 +7,6 @@ import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group"
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { SelectField } from "@/components/primitives/select-field";
-import { TextField } from "@/components/primitives/text-field";
 import { GENDER_OPTIONS, optionLabel } from "@/features/competitor/lib/fencer-filters";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
@@ -18,6 +17,7 @@ import { EMD_FORM_FIELDS } from "../../constants";
 import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
 import { DIVISION_CHOICES } from "../_lib/division-choices";
 import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";
+import { BirthdateField } from "./birthdate-field";
 
 const SUGGESTION_LIMIT = 10;
 
@@ -130,12 +130,7 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
             value={gender}
             onValueChange={setGender}
           />
-          <TextField
-            label="Birth date"
-            type="date"
-            value={birthdate}
-            onChange={(event) => setBirthdate(event.target.value)}
-          />
+          <BirthdateField value={birthdate} onValueChange={setBirthdate} />
         </div>
         <SelectField
           label="Division"

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { format, startOfMonth } from "date-fns";
 
 import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
@@ -11,6 +12,8 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
 const apiRequestMock = jest.mocked(apiRequest);
+// The 1st of this month: the calendar opens on it with no value, and it's never in the future.
+const BIRTHDATE = startOfMonth(new Date());
 
 // Opening a Radix Select in jsdom is slow, so this picks through its native <select>.
 async function choose(name: string, value: string) {
@@ -30,7 +33,9 @@ async function fillRequired() {
   type("First name", "  Yan ");
   type("Last name", "Wang");
   await choose("gender", "F");
-  type("Birth date", "2000-05-17");
+  fireEvent.click(screen.getByLabelText(/^Birth date/));
+  fireEvent.click(document.querySelector(`[data-day="${BIRTHDATE.toLocaleDateString()}"]`)!);
+  fireEvent.click(screen.getByRole("button", { name: "Choose Date" }));
   await choose("division", "Division I-A");
 }
 
@@ -80,7 +85,7 @@ describe("AddFencerSheet", () => {
         team: "Boston Blade Club",
         primaryClub: "Boston Blade Club",
         gender: "F",
-        birthdate: "2000-05-17",
+        birthdate: format(BIRTHDATE, "yyyy-MM-dd"),
         division: "Division I-A",
         rating: "U",
       }),

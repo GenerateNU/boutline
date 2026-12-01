@@ -19,6 +19,7 @@ import { EMD_FORM_FIELDS } from "../../constants";
 import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
 import { DIVISION_CHOICES } from "../_lib/division-choices";
 import { NO_RATING, RATING_CHOICES } from "../_lib/rating-choices";
+import { BirthdateField } from "./birthdate-field";
 
 // A fencer always has a rating, so None isn't offered here.
 const RATINGS = RATING_CHOICES.filter(({ value }) => value !== NO_RATING);
@@ -87,13 +88,7 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
           value={gender}
           onValueChange={setGender}
         />
-        <TextField
-          label="Birth date"
-          type="date"
-          value={birthdate}
-          onChange={(e) => setBirthdate(e.target.value)}
-          required
-        />
+        <BirthdateField value={birthdate} onValueChange={setBirthdate} required />
       </div>
       <SelectField
         label="Division"
