@@ -59,7 +59,7 @@ func (e TournamentUpdate) columns() map[string]any {
 		columns["venue"] = nullIfEmpty(*e.Venue)
 	}
 	if e.SanctioningAuthority != nil {
-		columns["sanctioning_authority"] = *e.SanctioningAuthority
+		columns["sanctioning_authority"] = nullIfEmpty(string(*e.SanctioningAuthority))
 	}
 
 	return columns
