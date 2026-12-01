@@ -105,18 +105,22 @@ export function isBlankEvent(event: EventDraft) {
   return untouched && !event.eventId && event.fencers.length === 0;
 }
 
-const REQUIRED_TOURNAMENT_FIELDS = ["name", "location", "venue", "date", "time", "authority"] as const;
+const REQUIRED_TOURNAMENT_TEXT_FIELDS = ["name", "venue", "date", "time", "authority"] as const;
 
-export type RequiredTournamentField = (typeof REQUIRED_TOURNAMENT_FIELDS)[number];
+export type RequiredTournamentTextField = (typeof REQUIRED_TOURNAMENT_TEXT_FIELDS)[number];
+
+// The picked location isn't a string field, so it's checked separately from the rest.
+export type RequiredTournamentField = RequiredTournamentTextField | "location";
 
 export function missingTournamentFields(draft: TournamentDraft): RequiredTournamentField[] {
-  return REQUIRED_TOURNAMENT_FIELDS.filter((field) => draft[field].trim() === "");
+  const missingText = REQUIRED_TOURNAMENT_TEXT_FIELDS.filter((field) => draft[field].trim() === "");
+  return draft.location === null ? [...missingText, "location"] : missingText;
 }
 
 // Events are added one at a time from the Add Events page.
 export const EMPTY_TOURNAMENT_DRAFT: TournamentDraft = {
   name: "",
-  location: "",
+  location: null,
   venue: "",
   date: "",
   time: "",

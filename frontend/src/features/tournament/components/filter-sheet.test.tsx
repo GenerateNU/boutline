@@ -386,6 +386,31 @@ describe("FilterSheet", () => {
       expect(screen.getByRole("button", { name: BOSTON.label })).toBeInTheDocument();
     });
 
+    it("keeps a picked place when a later location request is denied", async () => {
+      await openSheet();
+
+      await searchLocation("bos");
+      fireEvent.click(screen.getByRole("button", { name: BOSTON.label }));
+
+      geolocationOutcome = "denied";
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
+      });
+
+      expect(screen.getByText("Boston, MA")).toBeInTheDocument();
+      expect(screen.getByText(/Location access is off/)).toBeInTheDocument();
+      expect(screen.getByRole("slider", { name: "Distance" })).not.toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
+
+      const url = String(replace.mock.lastCall?.[0]);
+      expect(url).toContain("near=42.3601%2C-71.0589");
+      expect(url).toContain("near_label=Boston%2C+MA");
+    });
+
     it("adopts a point already in the URL without asking for permission again", async () => {
       currentParams = new URLSearchParams("near=41.8240,-71.4128&radius_mi=100&near_label=Providence,+RI");
       await openSheet();

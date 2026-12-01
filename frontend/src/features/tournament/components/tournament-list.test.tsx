@@ -23,7 +23,6 @@ function tournament(id: string, name: string, startTime: string | null = null): 
     venue: null,
     latitude: null,
     longitude: null,
-    locality: null,
     state_code: null,
     sanctioning_authority: null,
     started_at: null,

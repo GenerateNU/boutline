@@ -19,7 +19,7 @@ interface TournamentCardProps {
 }
 
 function TournamentCard({ tournament, admin }: TournamentCardProps) {
-  const location = tournamentLocation(tournament) || "TBA";
+  const location = tournamentLocation(tournament);
   const Icon = admin ? CalendarTodayOutlined : LocationOnOutlined;
   const meta = admin ? `Created ${formatShortDate(tournament.created_at)}` : location;
 

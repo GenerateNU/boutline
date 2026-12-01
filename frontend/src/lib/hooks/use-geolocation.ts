@@ -14,7 +14,9 @@ function useGeolocation() {
   const [status, setStatus] = useState<GeolocationStatus>("idle");
   const [point, setPoint] = useState<string | null>(null);
 
-  function request() {
+  // onReady fires only once a device position actually lands, so callers can
+  // defer clearing other state until the request has something to replace it with.
+  function request(onReady?: () => void) {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setStatus("unavailable");
       return;
@@ -25,6 +27,7 @@ function useGeolocation() {
       ({ coords }) => {
         setPoint(formatPoint(coords.latitude, coords.longitude));
         setStatus("ready");
+        onReady?.();
       },
       (error) => {
         setPoint(null);

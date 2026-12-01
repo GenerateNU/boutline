@@ -40,9 +40,12 @@ describe("LocationField", () => {
     expect(screen.getByRole("searchbox", { name: "Where is it?" })).toBeInTheDocument();
   });
 
-  // The provider's terms require this wherever its results are displayed.
+  // The provider's terms require this wherever its results are displayed, disclosed
+  // behind the "(i)" toggle rather than shown by default.
   it("credits the provider and OpenStreetMap", () => {
     renderField();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show data providers" }));
 
     expect(screen.getByRole("link", { name: "Geoapify" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute(

@@ -110,9 +110,12 @@ function FilterSheet({ visibility }: FilterSheetProps) {
   const anchor = searched ?? (geo.point ? { label: "my location", point: geo.point } : null);
 
   function requestMyLocation() {
-    setSearched(null);
-    location.reset();
-    geo.request();
+    // Clearing waits for a device position to actually land, so a denial or
+    // timeout leaves whatever place was already picked in place.
+    geo.request(() => {
+      setSearched(null);
+      location.reset();
+    });
   }
 
   function clearAnchor() {
@@ -138,7 +141,9 @@ function FilterSheet({ visibility }: FilterSheetProps) {
     });
   }
 
-  const message = anchor ? undefined : GEOLOCATION_MESSAGES[geo.status];
+  // Keyed on geo.status alone, not anchor: a surviving picked place must not
+  // swallow a denial or timeout explanation.
+  const message = GEOLOCATION_MESSAGES[geo.status];
 
   return (
     <FilterSheetDialog

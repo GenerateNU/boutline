@@ -11,10 +11,10 @@ function tournament(overrides: Partial<Tournament>): Tournament {
     created_by: "u1",
     start_time: null,
     city: null,
+    country: null,
     venue: null,
     latitude: null,
     longitude: null,
-    locality: null,
     state_code: null,
     sanctioning_authority: null,
     started_at: null,
@@ -29,24 +29,14 @@ function tournament(overrides: Partial<Tournament>): Tournament {
 describe("tournamentLocation", () => {
   it.each([
     {
-      name: "the organiser's label wins over the geocoder's",
-      row: { city: "Boston", locality: "Roxbury Crossing", state_code: "MA" },
+      name: "a city with a state combines them",
+      row: { city: "Boston", state_code: "MA" },
       want: "Boston, MA",
     },
     {
-      name: "the geocoder's locality is the fallback when there is no label",
-      row: { city: null, locality: "Roxbury Crossing", state_code: "MA" },
-      want: "Roxbury Crossing, MA",
-    },
-    {
-      name: "a label with no state stands alone",
-      row: { city: "Toronto", locality: null, state_code: null },
+      name: "a city with no state stands alone",
+      row: { city: "Toronto", state_code: null },
       want: "Toronto",
-    },
-    {
-      name: "a picked point outside the US has no state to add",
-      row: { city: null, locality: "Budapest", state_code: null },
-      want: "Budapest",
     },
     {
       name: "a tournament with no location at all renders nothing",
