@@ -43,8 +43,6 @@ export function EditBoutDialog({ bout, pool, onOpenChange }: EditBoutDialogProps
     });
   }
 
-  // Closing mid-save would unmount this dialog and lose `pending`, so a reopened one could
-  // resubmit while the first save is still in flight.
   return (
     <Modal open onOpenChange={(next) => !pending && onOpenChange(next)} title="Edit Bout Information">
       <form className="flex flex-col gap-5" onSubmit={save}>

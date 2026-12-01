@@ -71,7 +71,6 @@ function AddPoolSheet({
   return (
     <Sheet
       open={open}
-      // Closing mid-save and reopening would reset the form, then the save would close it.
       onOpenChange={(next) => !pending && handleOpenChange(next)}
       title="Add Pools"
       description="Set the pool number, strip and fencers."
