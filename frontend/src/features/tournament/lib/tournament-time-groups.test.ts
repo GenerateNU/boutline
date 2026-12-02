@@ -14,6 +14,7 @@ function tournament(id: string, name: string, startTime: string | null): Tournam
     created_by: "user-1",
     start_time: startTime,
     city: null,
+    country: null,
     venue: null,
     sanctioning_authority: null,
     started_at: null,

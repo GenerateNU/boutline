@@ -56,9 +56,13 @@ describe("getTournaments", () => {
   });
 
   it.each([
-    { name: "a club", filters: { club: "Allez Fencing" }, expected: { club: "Allez Fencing" } },
-    { name: "no club", filters: {}, expected: { club: null } },
-  ])("sends the right club param for $name", async ({ filters, expected }) => {
+    {
+      name: "club and country",
+      filters: { club: "Allez Fencing", country: "CA" },
+      expected: { club: "Allez Fencing", country: "CA" },
+    },
+    { name: "neither", filters: {}, expected: { club: null, country: null } },
+  ])("sends the right club and country params for $name", async ({ filters, expected }) => {
     const body = { data: [], total: 0, limit: 20, offset: 0 };
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => body });
 
@@ -66,6 +70,7 @@ describe("getTournaments", () => {
 
     const { searchParams } = new URL(fetchMock.mock.calls[0][0] as string);
     expect(searchParams.get("club")).toBe(expected.club);
+    expect(searchParams.get("country")).toBe(expected.country);
   });
 
   it.each([

@@ -15,6 +15,7 @@ type TournamentResponse struct {
 	Status               TournamentStatus                   `json:"status" enum:"pending,active,ended"`
 	CreatedBy            string                             `json:"created_by" format:"uuid"`
 	City                 *string                            `json:"city" doc:"Where the tournament is held, if set"`
+	Country              *string                            `json:"country" doc:"ISO 3166-1 alpha-2 code, uppercase; null when unset"`
 	Venue                *string                            `json:"venue" doc:"Venue name, if set"`
 	Latitude             *float64                           `json:"latitude" doc:"Picked location's latitude; null when no location was picked"`
 	Longitude            *float64                           `json:"longitude" doc:"Picked location's longitude; null when no location was picked"`
@@ -37,6 +38,7 @@ func NewTournamentResponse(tournament Tournament) TournamentResponse {
 		Status:               tournament.Status,
 		CreatedBy:            tournament.CreatedBy.String(),
 		City:                 tournament.City,
+		Country:              tournament.Country,
 		Venue:                tournament.Venue,
 		Latitude:             tournament.Latitude,
 		Longitude:            tournament.Longitude,
@@ -103,12 +105,35 @@ type TournamentListInput struct {
 	StartTo    time.Time            `query:"start_to" doc:"Exclusive upper bound on start_time (RFC3339); rows without a start_time are excluded when a bound is set"`
 	Visibility TournamentVisibility `query:"visibility" enum:"public,private" doc:"Filter by visibility; omit for all"`
 	Club       string               `query:"club" maxLength:"120" doc:"Only tournaments with a competitor whose primary or secondary club contains this text; omit to return every tournament"`
+	Country    string               `query:"country" pattern:"^[A-Z]{2}$" doc:"Only tournaments in this country (exact ISO 3166-1 alpha-2 code)"`
 	Mine       bool                 `query:"mine" doc:"Only tournaments the signed-in caller created or is staff in (admin or referee); requires a signed-in caller"`
 
 	State string `query:"state" pattern:"^([A-Za-z]{2})?$" doc:"Only tournaments whose picked location is in this USPS state; case-insensitive, since this travels in shareable links"`
 	// lat/lon are combined here so "not given" is a valid value, couldn't do that with two float fields
 	Near     string  `query:"near" maxLength:"50" doc:"A point as \"latitude,longitude\" to measure a radius from; a tournament with no location is never nearby"`
 	RadiusMi float64 `query:"radius_mi" minimum:"1" maximum:"3000" doc:"Great-circle radius in miles around near; defaults to 100"`
+}
+
+type TournamentCountryListInput struct {
+	Visibility TournamentVisibility `query:"visibility" enum:"public,private" doc:"Only count tournaments with this visibility; omit for all"`
+	Limit      int                  `query:"limit" default:"250" minimum:"1" maximum:"250"`
+	Offset     int                  `query:"offset" default:"0" minimum:"0"`
+}
+
+type TournamentCountryResponse struct {
+	Code            string `json:"code" doc:"ISO 3166-1 alpha-2 code"`
+	TournamentCount int64  `json:"tournament_count"`
+}
+
+type TournamentCountryListBody struct {
+	Data   []TournamentCountryResponse `json:"data"`
+	Total  int64                       `json:"total" doc:"Distinct countries, ignoring the page"`
+	Limit  int                         `json:"limit"`
+	Offset int                         `json:"offset"`
+}
+
+type TournamentCountryListOutput struct {
+	Body TournamentCountryListBody
 }
 
 type TournamentOutput struct {

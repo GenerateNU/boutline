@@ -8,10 +8,11 @@ import (
 )
 
 type LocationBody struct {
-	Latitude  float64 `json:"latitude" minimum:"-90" maximum:"90"`
-	Longitude float64 `json:"longitude" minimum:"-180" maximum:"180"`
-	City      string  `json:"city,omitempty" maxLength:"120"`
-	StateCode string  `json:"state_code,omitempty" pattern:"^[A-Z]{2}$"`
+	Latitude    float64 `json:"latitude" minimum:"-90" maximum:"90"`
+	Longitude   float64 `json:"longitude" minimum:"-180" maximum:"180"`
+	City        string  `json:"city,omitempty" maxLength:"120"`
+	StateCode   string  `json:"state_code,omitempty" pattern:"^[A-Z]{2}$"`
+	CountryCode string  `json:"country_code,omitempty" pattern:"^[A-Za-z]{2}$"`
 }
 
 // OptionalLocation separates an omitted location field (leave unchanged) from

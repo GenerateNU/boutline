@@ -19,6 +19,7 @@ function tournament(id: string, name: string, startTime: string | null = null): 
     created_by: "u1",
     start_time: startTime,
     city: null,
+    country: null,
     venue: null,
     sanctioning_authority: null,
     started_at: null,

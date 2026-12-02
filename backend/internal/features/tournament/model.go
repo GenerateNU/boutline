@@ -55,6 +55,7 @@ type Tournament struct {
 	Status     TournamentStatus     `gorm:"type:text;not null;index;default:pending;check:chk_tournaments_status,status IN ('pending','active','ended')"`
 	CreatedBy  uuid.UUID            `gorm:"type:uuid;not null;index"`
 	City       *string              `gorm:"type:text"` // From the location picker
+	Country    *string              `gorm:"type:text;index"`
 	Venue      *string              `gorm:"type:text"`
 
 	Latitude             *float64                        `gorm:"type:double precision;index:idx_tournaments_latitude_longitude,priority:1;check:chk_tournaments_coordinates_paired,(latitude IS NULL) = (longitude IS NULL)"`

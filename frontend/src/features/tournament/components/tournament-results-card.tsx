@@ -17,7 +17,7 @@ interface TournamentResultsCardProps {
 
 function TournamentResultsCard({ tournament, eventCount, resultsHref }: TournamentResultsCardProps) {
   const date = tournament.start_time && formatShortDate(tournament.start_time);
-  const location = tournament.city ?? "";
+  const location = [tournament.city, tournament.country].filter(Boolean).join(", ");
 
   return (
     <Card className="gap-3">

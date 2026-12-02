@@ -10,6 +10,7 @@ import { SearchForm } from "@/features/tournament/components/search-form";
 import { TournamentCardSkeleton } from "@/features/tournament/components/tournament-card-skeleton";
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
+import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 
@@ -19,13 +20,14 @@ const CARDS = Array.from({ length: 5 }, (_, index) => index);
 // The date strip isn't drawn here: the page renders the real one above this.
 function TournamentBrowserSkeleton() {
   const searchParams = useSearchParams();
-  const { status, date, search, club } = parseTournamentFilters(
+  const { status, date, search, club, country } = parseTournamentFilters(
     Object.fromEntries(searchParams),
   );
   const activeFilters = [
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
     { param: "club", name: "Club", value: club },
+    { param: "country", name: "Country", value: country && countryName(country) },
   ];
 
   return (
@@ -41,7 +43,7 @@ function TournamentBrowserSkeleton() {
             placeholder="Search tournaments and clubs"
             defaultValue={search}
           />
-          <FilterSheet />
+          <FilterSheet visibility="public" />
           <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
         </div>
 

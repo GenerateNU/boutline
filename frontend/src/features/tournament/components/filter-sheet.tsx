@@ -9,7 +9,12 @@ import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { Slider } from "@/components/primitives/slider";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import type { TournamentStatus } from "@/features/tournament/types/tournament";
+import { countryName } from "@/features/tournament/lib/country-name";
+import { COUNTRY_CODE_PATTERN } from "@/features/tournament/lib/tournament-filters";
+import type {
+  TournamentStatus,
+  TournamentVisibility,
+} from "@/features/tournament/types/tournament";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { TeamListResult } from "@/types/competitor";
@@ -19,15 +24,53 @@ const STATUS_ORDER: TournamentStatus[] = ["ended", "active", "pending"];
 
 const CLUB_RESULT_LIMIT = 10;
 
-function FilterSheet() {
+interface Country {
+  code: string;
+  tournament_count: number;
+}
+
+interface CountryListResult {
+  data: Country[];
+}
+
+interface FilterSheetProps {
+  visibility?: TournamentVisibility;
+}
+
+function FilterSheet({ visibility }: FilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [countries, setCountries] = useState<Country[] | null>(null);
+  const [countriesFailed, setCountriesFailed] = useState(false);
+  const [countryQuery, setCountryQuery] = useState("");
   const clubField = useFilterSearch(async (term) => {
     const query = new URLSearchParams({ limit: String(CLUB_RESULT_LIMIT), q: term });
     const result = await apiRequest<TeamListResult>(`/clubs?${query}`);
     return result.data.map(({ name }) => ({ value: name, label: name }));
   });
+
+  async function loadCountries() {
+    const query = visibility ? `?visibility=${visibility}` : "";
+    try {
+      const result = await apiRequest<CountryListResult>(`/countries${query}`);
+      // The column itself isn't constrained, and a malformed code would make
+      // Intl.DisplayNames throw mid-render.
+      setCountries(result.data.filter(({ code }) => COUNTRY_CODE_PATTERN.test(code)));
+      setCountriesFailed(false);
+    } catch {
+      setCountriesFailed(true);
+    }
+  }
+
+  const countryTerm = countryQuery.trim().toLowerCase();
+  const shownCountries =
+    countries && countryTerm
+      ? countries
+          .map(({ code }) => ({ value: code, label: countryName(code) }))
+          .filter(({ label }) => label.toLowerCase().includes(countryTerm))
+      : null;
 
   return (
     <FilterSheetDialog
@@ -36,6 +79,9 @@ function FilterSheet() {
         if (next) {
           setStatus(searchParams.get("status") ?? "");
           clubField.reset(searchParams.get("club") ?? "");
+          setSelectedCountry(searchParams.get("country") ?? "");
+          setCountryQuery("");
+          void loadCountries();
         }
         setOpen(next);
       }}
@@ -45,23 +91,51 @@ function FilterSheet() {
       onReset={() => {
         setStatus("");
         clubField.reset();
+        setSelectedCountry("");
+        setCountryQuery("");
       }}
       onSubmit={() => {
         setFilters({
           status,
           club: clubField.submitValue(),
+          country: selectedCountry || undefined,
         });
         setOpen(false);
       }}
     >
       {/* Picking a suggestion empties its search box, so the picks show here until submitted. */}
-      {clubField.value && (
+      {(selectedCountry || clubField.value) && (
         <div className="flex flex-wrap gap-2">
-          <Chip onDismiss={() => clubField.reset()} dismissLabel={`Remove ${clubField.value}`}>
-            {clubField.value}
-          </Chip>
+          {selectedCountry && (
+            <Chip
+              onDismiss={() => setSelectedCountry("")}
+              dismissLabel={`Remove ${countryName(selectedCountry)}`}
+            >
+              {countryName(selectedCountry)}
+            </Chip>
+          )}
+          {clubField.value && (
+            <Chip onDismiss={() => clubField.reset()} dismissLabel={`Remove ${clubField.value}`}>
+              {clubField.value}
+            </Chip>
+          )}
         </div>
       )}
+
+      <FilterSearchField
+        label="Country"
+        value={countryQuery}
+        onChange={(event) => setCountryQuery(event.target.value)}
+        suggestions={shownCountries}
+        failed={countriesFailed && countryTerm !== ""}
+        loading={countryTerm !== "" && countries === null && !countriesFailed}
+        selected={selectedCountry}
+        onPick={(code) => {
+          setSelectedCountry(code);
+          setCountryQuery("");
+        }}
+        noun="countries"
+      />
 
       <FilterSearchField
         label="Club"

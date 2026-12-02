@@ -5,6 +5,7 @@ import { SearchForm } from "@/features/tournament/components/search-form";
 import { TournamentList } from "@/features/tournament/components/tournament-list";
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
+import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 import { getTournaments } from "@/features/tournament/services/getTournaments";
@@ -25,8 +26,8 @@ async function TournamentBrowser({
   query,
   visibility,
 }: TournamentBrowserProps) {
-  const { status, date, search, tz, club } = parseTournamentFilters(query);
-  const filters = { query: search, status, visibility, date, timeZone: tz, club };
+  const { status, date, search, tz, club, country } = parseTournamentFilters(query);
+  const filters = { query: search, status, visibility, date, timeZone: tz, club, country };
 
   const { data, total, limit } = await getTournaments(PAGE_SIZE, 0, filters);
 
@@ -34,6 +35,7 @@ async function TournamentBrowser({
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
     { param: "club", name: "Club", value: club },
+    { param: "country", name: "Country", value: country && countryName(country) },
   ];
 
   return (
@@ -45,7 +47,7 @@ async function TournamentBrowser({
           placeholder="Search tournaments and clubs"
           defaultValue={search}
         />
-        <FilterSheet />
+        <FilterSheet visibility={visibility} />
         <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
       </div>
 

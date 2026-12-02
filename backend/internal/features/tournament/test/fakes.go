@@ -150,6 +150,9 @@ func (f *FakeTournamentRepository) ListTournaments(
 				continue
 			}
 		}
+		if filter.Country != "" && (candidate.Country == nil || *candidate.Country != filter.Country) {
+			continue
+		}
 		if filter.StateCode != "" &&
 			(candidate.StateCode == nil || *candidate.StateCode != filter.StateCode) {
 			continue
@@ -234,12 +237,14 @@ func (f *FakeTournamentRepository) UpdateTournamentByID(
 		stored.Longitude = &update.Location.Longitude
 		stored.City = nilIfEmptyFakePtr(update.Location.City)
 		stored.StateCode = nilIfEmptyFakePtr(update.Location.StateCode)
+		stored.Country = nilIfEmptyFakePtr(update.Location.Country)
 	}
 	if update.ClearLocation {
 		stored.Latitude = nil
 		stored.Longitude = nil
 		stored.City = nil
 		stored.StateCode = nil
+		stored.Country = nil
 	}
 	if update.SanctioningAuthority != nil {
 		stored.SanctioningAuthority = update.SanctioningAuthority
@@ -264,6 +269,46 @@ func nilIfEmptyFakePtr(value *string) *string {
 	}
 
 	return value
+}
+
+func (f *FakeTournamentRepository) ListTournamentCountries(
+	_ context.Context,
+	filter tournament.TournamentCountryFilter,
+) ([]tournament.TournamentCountryCount, int64, error) {
+	if f.Err != nil {
+		return nil, 0, f.Err
+	}
+
+	counts := map[string]int64{}
+	for _, candidate := range f.Tournaments {
+		if candidate.Country == nil || *candidate.Country == "" {
+			continue
+		}
+		if filter.Visibility != "" && candidate.Visibility != filter.Visibility {
+			continue
+		}
+		counts[*candidate.Country]++
+	}
+
+	grouped := make([]tournament.TournamentCountryCount, 0, len(counts))
+	for code, count := range counts {
+		grouped = append(grouped, tournament.TournamentCountryCount{Code: code, TournamentCount: count})
+	}
+	slices.SortFunc(grouped, func(a, b tournament.TournamentCountryCount) int {
+		return strings.Compare(a.Code, b.Code)
+	})
+
+	total := int64(len(grouped))
+	if filter.Offset >= len(grouped) {
+		return []tournament.TournamentCountryCount{}, total, nil
+	}
+
+	grouped = grouped[filter.Offset:]
+	if filter.Limit < len(grouped) {
+		grouped = grouped[:filter.Limit]
+	}
+
+	return grouped, total, nil
 }
 
 func (f *FakeTournamentRepository) TransitionTournamentByID(
