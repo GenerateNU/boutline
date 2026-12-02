@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { GlobalNav } from "@/components/primitives/global-nav";
 
@@ -25,6 +25,27 @@ describe("GlobalNav", () => {
     render(<GlobalNav />);
 
     expect(screen.getByRole("link", { name: "BOUTLINE" })).toHaveAttribute("href", href);
+  });
+
+  it.each([
+    {
+      pathname: "/tournaments",
+      items: ["Admin Login", "Search Tournaments", "Find Private Tournament", "Settings"],
+    },
+    {
+      pathname: "/admin/tournaments",
+      items: ["Create Tournament", "Manage Tournaments", "Admin Settings", "Logout"],
+    },
+  ])("lists the $pathname sidebar items", ({ pathname, items }) => {
+    mockPathname = pathname;
+
+    render(<GlobalNav />);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+
+    const drawer = screen.getByRole("dialog");
+    for (const item of items) {
+      expect(within(drawer).getByText(item)).toBeInTheDocument();
+    }
   });
 
   it("closes the drawer from its X button", () => {

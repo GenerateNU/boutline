@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { Button } from "@/components/primitives/button";
 import { LogoutDialog } from "@/features/auth/components/logout-dialog";
 import { logout } from "@/features/auth/services/auth-actions";
 
@@ -20,7 +21,11 @@ describe("LogoutDialog", () => {
   ])("$button logs out: $loggedOut", async ({ button, loggedOut }) => {
     sessionStorage.setItem("account:tournament-creation-draft", "{}");
     sessionStorage.setItem("pinned-fencers", "[]");
-    render(<LogoutDialog />);
+    render(
+      <LogoutDialog>
+        <Button>Log out</Button>
+      </LogoutDialog>,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     fireEvent.click(screen.getByRole("button", { name: button }));

@@ -51,8 +51,9 @@ still look like the earlier outlined set. Components use tokens, never raw color
 ## Navigation
 
 - **Global nav** (every page): an obsidian bar with the slanted blue plate and the
-  BOUTLINE wordmark. Its menu slides a light sidebar in from the left with the
-  current route's item highlighted, closed by an X at its top left.
+  BOUTLINE wordmark. Its menu slides a sidebar in from the left with the current
+  route's item highlighted by a green bar, closed by an X at its top left. It is
+  light on public pages and obsidian with white items on admin pages.
 - **Tabs:** a full-width obsidian row directly under the global nav. From `lg` the
   row moves up into the global nav, right of the plate, with each tab as wide as its
   label, and the active tab's green underline spans the whole tab. The underline
