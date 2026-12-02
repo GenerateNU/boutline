@@ -532,8 +532,13 @@ back to `/tournaments`. An unknown ID is a 404.
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
-  each opens the Fencers tab filtered to that club. Clubs store no location yet, and
-  the clubs API only searches by name, so its other filters are placeholders.
+  each opens its club page, as does picking a club from a search's suggestions.
+  Clubs store no location yet, and the clubs API only searches by name, so its other
+  filters are placeholders.
+- **Club page** (`/tournaments/{id}/clubs/{name}`): the club's name and fencer count
+  over its fencers from `GET /competitors?tournament_id=&team=`,
+  searchable and filterable like the Fencers tab except by Club. A name with no
+  fencers in the tournament is a 404.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
   with its competitor count. Searchable, and filterable by weapon, age category,
   gender, status and type. The day comes only from the day strip and calendar,
