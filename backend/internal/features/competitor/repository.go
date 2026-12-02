@@ -91,6 +91,7 @@ type CompetitorListFilter struct {
 	Division     *string                 // nil means don't filter by division
 	CheckedIn    *bool                   // nil means don't filter by check-in
 	Team         *string                 // nil means don't filter by team
+	ExactTeam    bool                    // match Team exactly rather than as a substring
 	Weapon       *event.EventWeapon      // nil means don't filter by weapon
 	AgeCategory  *event.EventAgeCategory // nil means don't filter by age category
 	Term         string                  // fuzzy match against name; empty means don't filter
@@ -253,7 +254,11 @@ func (r *competitorRepository) ListCompetitors(
 		query = query.Where("event_id IN (?)", events)
 	}
 	if filter.Team != nil {
-		query = utils.SubstringMatch(query, competitorTeamSearchColumns, *filter.Team)
+		if filter.ExactTeam {
+			query = query.Where(competitorTeamColumn+" = ?", *filter.Team)
+		} else {
+			query = utils.SubstringMatch(query, competitorTeamSearchColumns, *filter.Team)
+		}
 	}
 	if len(filter.IDs) > 0 {
 		query = query.Where("id IN ?", filter.IDs)

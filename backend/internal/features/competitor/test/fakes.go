@@ -175,7 +175,11 @@ func (f *FakeCompetitorRepository) ListCompetitors(
 		if filter.CheckedIn != nil && (candidate.CheckedInAt != nil) != *filter.CheckedIn {
 			continue
 		}
-		if filter.Team != nil && !strings.Contains(strings.ToLower(candidate.Team), strings.ToLower(*filter.Team)) {
+		if filter.Team != nil && filter.ExactTeam && candidate.Team != *filter.Team {
+			continue
+		}
+		if filter.Team != nil && !filter.ExactTeam &&
+			!strings.Contains(strings.ToLower(candidate.Team), strings.ToLower(*filter.Team)) {
 			continue
 		}
 		// The fake has no events table, so weapon/age category are read off the

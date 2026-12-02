@@ -361,6 +361,7 @@ func (s *competitorService) ListCompetitors(
 	}
 	if team := strings.TrimSpace(input.Team); team != "" {
 		filter.Team = &team
+		filter.ExactTeam = input.ExactTeam
 	}
 	if input.Weapon != "" {
 		weapon, err := parseWeapon(input.Weapon)
