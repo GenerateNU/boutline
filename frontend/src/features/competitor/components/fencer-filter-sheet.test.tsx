@@ -268,9 +268,15 @@ describe("FencerFilterSheet", () => {
     expect(replace).toHaveBeenLastCalledWith("/fencers?team=Salle+Nord", { scroll: false });
   });
 
-  it("renders no Club field when showClub is false", async () => {
+  it("without the Club field, shows no club tag and strips ?team= on submit", async () => {
+    currentParams = new URLSearchParams("team=Salle+Nord&rating=A");
     await openSheet("tournament", false);
 
     expect(screen.queryByRole("searchbox", { name: "Club" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Club: Salle Nord")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show Fencers" }));
+
+    expect(replace).toHaveBeenLastCalledWith("/fencers?rating=A", { scroll: false });
   });
 });

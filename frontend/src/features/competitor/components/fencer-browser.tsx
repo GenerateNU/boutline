@@ -61,6 +61,7 @@ async function FencerBrowser({
   const filters = parseFencerFilters(query);
   const { search, rating, gender } = filters;
   const team = club ?? filters.team;
+  const exactTeam = club ? "true" : undefined;
   // An event has one weapon and age category, so those filters only mean something tournament-wide.
   const weapon = eventId ? undefined : filters.weapon;
   const ageCategory = eventId ? undefined : filters.ageCategory;
@@ -70,6 +71,7 @@ async function FencerBrowser({
     eventId,
     query: search,
     team,
+    exactTeam,
     rating,
     gender,
     weapon,
@@ -133,7 +135,7 @@ async function FencerBrowser({
           competitors={data}
           checkedInTotal={checkedIn}
           editable={editing}
-          source={{ tournamentId, eventId, query: search, team, rating, gender, weapon, ageCategory }}
+          source={{ tournamentId, eventId, query: search, team, exactTeam, rating, gender, weapon, ageCategory }}
           total={total}
           pageSize={limit}
         />

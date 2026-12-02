@@ -12,7 +12,7 @@ export default async function ClubPage({
   const [{ tournamentId, clubName }, query] = await Promise.all([params, searchParams]);
   const name = decodeURIComponent(clubName);
 
-  const { total } = await getCompetitors(tournamentId, 1, 0, { team: name });
+  const { total } = await getCompetitors(tournamentId, 1, 0, { team: name, exactTeam: "true" });
   if (total === 0) {
     notFound();
   }

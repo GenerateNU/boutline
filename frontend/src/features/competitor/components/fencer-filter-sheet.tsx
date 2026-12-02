@@ -72,7 +72,7 @@ function FencerFilterSheet({ tournamentId, scope, showClub = true }: FencerFilte
         // Each open starts from the filters in the URL, so closing without
         // "Show Fencers" throws the unsaved picks away.
         if (next) {
-          clubField.reset(searchParams.get("team") ?? "");
+          clubField.reset(showClub ? (searchParams.get("team") ?? "") : "");
           // At event scope these stay empty, so submitting strips any stale params from the URL.
           setWeapon(scope === "tournament" ? (searchParams.get("weapon") ?? "") : "");
           setAgeCategory(scope === "tournament" ? (searchParams.get("ageCategory") ?? "") : "");
