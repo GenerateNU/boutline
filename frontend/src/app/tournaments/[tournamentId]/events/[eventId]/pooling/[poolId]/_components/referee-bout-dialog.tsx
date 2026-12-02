@@ -9,7 +9,7 @@ import type { RefereeMode } from "@/types/bout";
 import { errorMessage } from "@/utils/error-message";
 
 import { chooseRefereeMode } from "../_services/referee-mode";
-import type { PoolBoutDetail } from "../../_types/pool-bout-detail";
+import type { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
 
 import { FinalScoreForm } from "./final-score-form";
 import { RefereeModeOption } from "./referee-mode-option";

@@ -6,7 +6,7 @@ import { ModalFooter } from "@/components/primitives/modal";
 import { errorMessage } from "@/utils/error-message";
 
 import { recordBoutResult } from "../_services/record-bout-result";
-import type { PoolBoutDetail } from "../../_types/pool-bout-detail";
+import type { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
 
 interface FinalScoreFormProps {
   detail: PoolBoutDetail;

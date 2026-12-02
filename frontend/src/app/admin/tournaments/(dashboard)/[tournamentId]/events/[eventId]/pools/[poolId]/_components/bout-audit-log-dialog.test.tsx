@@ -20,7 +20,9 @@ const BOUT = { id: "b1" } as PoolBout;
 function entry(id: number, competitorId: string, scores: [number, number], revoked: boolean): ScoringHistoryEntry {
   return {
     id,
+    kind: "touch",
     competitor_id: competitorId,
+    carded_competitor_id: null,
     points: 1,
     created_at: "2026-01-01T10:00:00Z",
     revoked_at: revoked ? "2026-01-01T10:01:00Z" : null,
