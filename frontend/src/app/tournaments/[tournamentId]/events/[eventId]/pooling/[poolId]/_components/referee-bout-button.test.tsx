@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import type { RefereeMode } from "@/types/bout";
 
-import { buildPool } from "../../_fixtures/build-pool";
-import { poolBoutDetail } from "../../_services/pool-bout-detail";
+import { buildPool } from "@/features/pool/fixtures/build-pool";
+import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
 
 import { RefereeBoutButton } from "./referee-bout-button";
 

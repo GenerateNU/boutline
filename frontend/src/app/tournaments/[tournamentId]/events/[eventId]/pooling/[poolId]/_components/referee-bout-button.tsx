@@ -5,7 +5,7 @@ import { Button } from "@/components/primitives/button";
 import { errorMessage } from "@/utils/error-message";
 
 import { getBout } from "../_services/referee-mode";
-import type { PoolBoutDetail } from "../../_types/pool-bout-detail";
+import type { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
 
 import { DialogStep, RefereeBoutDialog } from "./referee-bout-dialog";
 
