@@ -9,7 +9,12 @@ import { ModalClose } from "@/components/primitives/modal";
 import { clearAccountStorage } from "@/features/auth/services/account-storage";
 import { logout } from "@/features/auth/services/auth-actions";
 
-function LogoutDialog({ children }: { children: React.ReactElement }) {
+interface LogoutDialogProps {
+  children: React.ReactElement;
+  onLoggedOut?: () => void;
+}
+
+function LogoutDialog({ children, onLoggedOut }: LogoutDialogProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -26,6 +31,7 @@ function LogoutDialog({ children }: { children: React.ReactElement }) {
       // Drafts can hold fencers' personal details, so the next account in this tab
       // mustn't see them.
       clearAccountStorage();
+      onLoggedOut?.();
       router.push("/login");
     });
   }

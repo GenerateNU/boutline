@@ -128,7 +128,7 @@ function GlobalNav() {
               </nav>
             </div>
             {onAdmin ? (
-              <LogoutDialog>
+              <LogoutDialog onLoggedOut={() => setMenuOpen(false)}>
                 <button
                   type="button"
                   className="flex h-11 cursor-pointer items-center gap-6 pl-9.5 text-sm font-medium text-white"

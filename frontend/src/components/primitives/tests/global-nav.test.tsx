@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { GlobalNav } from "@/components/primitives/global-nav";
 
@@ -8,6 +8,8 @@ jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
   useRouter: () => ({ push: jest.fn() }),
 }));
+// next/jest rewrites the @/ alias in imports but not in jest.mock paths.
+jest.mock("../../../features/auth/services/auth-actions", () => ({ logout: jest.fn() }));
 
 describe("GlobalNav", () => {
   beforeEach(() => {
@@ -46,6 +48,17 @@ describe("GlobalNav", () => {
     for (const item of items) {
       expect(within(drawer).getByText(item)).toBeInTheDocument();
     }
+  });
+
+  it("closes the admin drawer once logout succeeds", async () => {
+    mockPathname = "/admin/tournaments";
+
+    render(<GlobalNav />);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, log out" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("closes the drawer from its X button", () => {
