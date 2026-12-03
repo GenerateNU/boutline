@@ -13,7 +13,7 @@ func RegisterSeedRoutes(api huma.API, params *types.ServiceParams) {
 	huma.Register(api, huma.Operation{
 		OperationID: "seed-database",
 		Method:      http.MethodGet,
-		Path:        "/seed",
+		Path:        "/api/v1/seed",
 		Summary:     "Load the sample data, showing progress as it goes",
 		Tags:        []string{"System"},
 	}, handler.Run)

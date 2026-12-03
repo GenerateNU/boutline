@@ -96,7 +96,7 @@ gates on. CI additionally builds the Docker image and re-diffs the models agains
 ## Seed data
 
 ```sh
-make dev-seed    # or `make db-seed` from the repo root, or visit /seed on a running server
+make dev-seed    # or `make db-seed` from the repo root, or visit /api/v1/seed on the backend or the frontend
 ```
 
 loads `seeds/seed.sql` into the dev database: five users, three tournaments
