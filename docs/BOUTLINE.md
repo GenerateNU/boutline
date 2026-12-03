@@ -177,9 +177,9 @@ ending, how pools and brackets are generated.
 
 - Routes live under `/api/v1`. `GET /healthcheck` (outside it) returns the status,
   name, version and environment; the production deploy polls it.
-- `GET /seed` (outside it, public, production included) loads `seeds/seed.sql` in
-  one transaction and streams an HTML page with a line per statement and the rows
-  it added. The seed skips conflicts, so every visit is safe and only restores
+- `GET /api/v1/seed` (public, production included, and reachable through the
+  frontend's `/api` proxy) loads `seeds/seed.sql` in one transaction and streams
+  an HTML page with a line per statement and the rows it added. The seed skips conflicts, so every visit is safe and only restores
   missing rows; a failure rolls the whole run back.
 - The OpenAPI spec is at `/openapi.json` and Swagger UI at `/docs`.
 - Middleware, in order: recover, logger, CORS (origins from `APP_ALLOWED_ORIGINS`),
@@ -1783,7 +1783,7 @@ What each state allows:
 ## Appendix B. Cross-cutting
 
 ### B.1 API conventions
-- Routes live under `/api/v1`, except `/healthcheck` and `/seed`. The OpenAPI spec is at
+- Routes live under `/api/v1`, except `/healthcheck`. The OpenAPI spec is at
   `/openapi.json` and Swagger UI at `/docs`.
 - Errors are RFC 9457 problem details. `400` invalid input from the service, `422`
   schema validation from Huma, `404` not found, `409` conflict or duplicate, and
