@@ -177,8 +177,8 @@ ending, how pools and brackets are generated.
 
 - Routes live under `/api/v1`. `GET /healthcheck` (outside it) returns the status,
   name, version and environment; the production deploy polls it.
-- `GET /api/v1/seed` (public, production included, and reachable through the
-  frontend's `/api` proxy) loads `seeds/seed.sql` in one transaction and streams
+- `GET /api/v1/seed` (public, production included; the frontend serves it at
+  `/seed`) loads `seeds/seed.sql` in one transaction and streams
   an HTML page with a line per statement and the rows it added. The seed skips conflicts, so every visit is safe and only restores
   missing rows; a failure rolls the whole run back.
 - The OpenAPI spec is at `/openapi.json` and Swagger UI at `/docs`.
