@@ -127,6 +127,7 @@ type CompetitorListInput struct {
 	Division     string `query:"division" maxLength:"120" doc:"Only competitors in this division"`
 	CheckedIn    string `query:"checkedIn" enum:"true,false" doc:"true lists only checked-in competitors, false only the rest"`
 	Team         string `query:"team" maxLength:"120" doc:"Only competitors whose team contains this text; omit to return every competitor"`
+	ExactTeam    bool   `query:"exactTeam" doc:"Match team exactly instead of as contained text"`
 	Weapon       string `query:"weapon" enum:"foil,epee,sabre" doc:"Only competitors whose event uses this weapon"`
 	AgeCategory  string `query:"ageCategory" enum:"y8,y10,y12,y14,cadet,junior,senior,veteran,open" doc:"Only competitors whose event is in this age category"`
 }

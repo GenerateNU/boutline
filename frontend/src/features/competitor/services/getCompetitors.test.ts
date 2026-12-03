@@ -53,6 +53,16 @@ describe("getCompetitors", () => {
   });
 
   it.each([
+    { name: "a substring team match", exactTeam: undefined, wantExactTeam: null },
+    { name: "an exact team match", exactTeam: "true" as const, wantExactTeam: "true" },
+  ])("requests the page with $name", async ({ exactTeam, wantExactTeam }) => {
+    await getCompetitors("t-1", 20, 0, { team: "Tigers", exactTeam });
+
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(url.searchParams.get("exactTeam")).toBe(wantExactTeam);
+  });
+
+  it.each([
     { name: "no rating", rating: undefined, wantRating: null },
     { name: "a rating", rating: "A", wantRating: "A" },
   ])("requests the page with $name", async ({ rating, wantRating }) => {

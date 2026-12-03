@@ -24,9 +24,10 @@ interface FencerFilterSheetProps {
   tournamentId: string;
   // Used to decide if weapon and age category filters should be shown
   scope: "tournament" | "event";
+  showClub?: boolean;
 }
 
-function FencerFilterSheet({ tournamentId, scope }: FencerFilterSheetProps) {
+function FencerFilterSheet({ tournamentId, scope, showClub = true }: FencerFilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
   const [weapon, setWeapon] = useState("");
@@ -71,7 +72,7 @@ function FencerFilterSheet({ tournamentId, scope }: FencerFilterSheetProps) {
         // Each open starts from the filters in the URL, so closing without
         // "Show Fencers" throws the unsaved picks away.
         if (next) {
-          clubField.reset(searchParams.get("team") ?? "");
+          clubField.reset(showClub ? (searchParams.get("team") ?? "") : "");
           // At event scope these stay empty, so submitting strips any stale params from the URL.
           setWeapon(scope === "tournament" ? (searchParams.get("weapon") ?? "") : "");
           setAgeCategory(scope === "tournament" ? (searchParams.get("ageCategory") ?? "") : "");
@@ -105,19 +106,21 @@ function FencerFilterSheet({ tournamentId, scope }: FencerFilterSheetProps) {
         </div>
       )}
 
-      <FilterSearchField
-        label="Club"
-        value={clubField.query}
-        onChange={(event) => clubField.change(event.target.value)}
-        suggestions={clubField.suggestions}
-        failed={clubField.failed}
-        loading={clubField.loading}
-        selected={clubField.value}
-        onPick={clubField.pick}
-        onCommitText={clubField.commitText}
-        maxLength={120}
-        noun="clubs"
-      />
+      {showClub && (
+        <FilterSearchField
+          label="Club"
+          value={clubField.query}
+          onChange={(event) => clubField.change(event.target.value)}
+          suggestions={clubField.suggestions}
+          failed={clubField.failed}
+          loading={clubField.loading}
+          selected={clubField.value}
+          onPick={clubField.pick}
+          onCommitText={clubField.commitText}
+          maxLength={120}
+          noun="clubs"
+        />
+      )}
 
       {scope === "tournament" && (
         <>

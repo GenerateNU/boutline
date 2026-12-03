@@ -133,7 +133,7 @@ describe("SearchForm", () => {
 
     it.each([
       { name: "Eric Kitagawa", href: "/tournaments/t1/fencers?q=Eric%20Kitagawa" },
-      { name: "Salle Nord", href: "/tournaments/t1/clubs?q=Salle%20Nord" },
+      { name: "Salle Nord", href: "/tournaments/t1/clubs/Salle%20Nord" },
     ])("picking $name pushes $href and closes the dropdown", async ({ name, href }) => {
       await typeInto(SUGGEST);
 
@@ -141,6 +141,14 @@ describe("SearchForm", () => {
 
       expect(push).toHaveBeenCalledWith(href);
       expect(screen.queryByText("Fencers")).not.toBeInTheDocument();
+    });
+
+    it("opens the club's page when picking a club from the clubs list itself", async () => {
+      await typeInto({ tournamentId: "t1", sources: [{ kind: "clubs", href: "/tournaments" }] });
+
+      fireEvent.click(screen.getByRole("button", { name: "Salle Nord" }));
+
+      expect(push).toHaveBeenCalledWith("/tournaments/Salle%20Nord");
     });
 
     it("keeps the other filters when picking a suggestion for the current page", async () => {

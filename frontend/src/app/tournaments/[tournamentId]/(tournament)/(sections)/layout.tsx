@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
+import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { Text } from "@/components/primitives/text";
 import { getTournament } from "@/features/tournament/services/getTournament";
 
@@ -25,12 +26,17 @@ export default async function TournamentSectionsLayout({
       <RememberTournamentName tournamentId={tournament.id} name={tournament.name} />
       <TournamentTabNav />
       <div className="mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 pt-4 pb-20 font-manrope">
-        <BackButton href="/tournaments" className="self-start">
-          All tournaments
-        </BackButton>
-        <Text as="h1" variant="title" className="uppercase">
-          {tournament.name}
-        </Text>
+        <TabPageOnly
+          basePath={`/tournaments/${tournamentId}`}
+          fallback={<h1 className="sr-only">{tournament.name}</h1>}
+        >
+          <BackButton href="/tournaments" className="self-start">
+            All tournaments
+          </BackButton>
+          <Text as="h1" variant="title" className="uppercase">
+            {tournament.name}
+          </Text>
+        </TabPageOnly>
         {children}
       </div>
     </>

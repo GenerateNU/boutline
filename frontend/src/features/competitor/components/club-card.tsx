@@ -22,7 +22,7 @@ function ClubCard({ name, tournamentId }: ClubCardProps) {
           <MockCountry /> &middot; Location TBC
         </>
       }
-      href={`/tournaments/${encodeURIComponent(tournamentId)}/fencers?team=${encodeURIComponent(name)}`}
+      href={`/tournaments/${encodeURIComponent(tournamentId)}/clubs/${encodeURIComponent(name)}`}
       pinned={isPinned("club", club)}
       onTogglePin={() => togglePin("club", club)}
     />

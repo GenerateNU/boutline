@@ -24,6 +24,8 @@ interface FencerBrowserProps {
   query: SearchParams;
   // Set on an event's page, which lists only that event's fencers.
   eventId?: string;
+  // Set on a club's page, which lists only that club's fencers and so offers no Club filter.
+  club?: string;
   // Admins get an Edit Mode button (?edit=1) that turns check-in into checkboxes.
   canEdit?: boolean;
 }
@@ -48,9 +50,18 @@ function emptyMessage({ search, hasFilters, eventId }: EmptyMessageInput) {
 }
 
 // The searchable, filterable fencer list shared by the tournament and event Fencers tabs.
-async function FencerBrowser({ tournamentId, basePath, query, eventId, canEdit = false }: FencerBrowserProps) {
+async function FencerBrowser({
+  tournamentId,
+  basePath,
+  query,
+  eventId,
+  club,
+  canEdit = false,
+}: FencerBrowserProps) {
   const filters = parseFencerFilters(query);
-  const { search, team, rating, gender } = filters;
+  const { search, rating, gender } = filters;
+  const team = club ?? filters.team;
+  const exactTeam = club ? "true" : undefined;
   // An event has one weapon and age category, so those filters only mean something tournament-wide.
   const weapon = eventId ? undefined : filters.weapon;
   const ageCategory = eventId ? undefined : filters.ageCategory;
@@ -60,6 +71,7 @@ async function FencerBrowser({ tournamentId, basePath, query, eventId, canEdit =
     eventId,
     query: search,
     team,
+    exactTeam,
     rating,
     gender,
     weapon,
@@ -67,7 +79,7 @@ async function FencerBrowser({ tournamentId, basePath, query, eventId, canEdit =
   });
 
   const activeFilters = [
-    { param: "team", name: "Club", value: team },
+    { param: "team", name: "Club", value: club ? undefined : team },
     { param: "weapon", name: "Weapon", value: weapon && optionLabel(WEAPON_OPTIONS, weapon) },
     {
       param: "ageCategory",
@@ -89,7 +101,11 @@ async function FencerBrowser({ tournamentId, basePath, query, eventId, canEdit =
           defaultValue={search}
           suggest={{ tournamentId, sources: [{ kind: "fencers", href: basePath }] }}
         />
-        <FencerFilterSheet tournamentId={tournamentId} scope={eventId ? "event" : "tournament"} />
+        <FencerFilterSheet
+          tournamentId={tournamentId}
+          scope={eventId ? "event" : "tournament"}
+          showClub={!club}
+        />
       </div>
 
       <ActiveFilterChips filters={activeFilters} />
@@ -119,7 +135,7 @@ async function FencerBrowser({ tournamentId, basePath, query, eventId, canEdit =
           competitors={data}
           checkedInTotal={checkedIn}
           editable={editing}
-          source={{ tournamentId, eventId, query: search, team, rating, gender, weapon, ageCategory }}
+          source={{ tournamentId, eventId, query: search, team, exactTeam, rating, gender, weapon, ageCategory }}
           total={total}
           pageSize={limit}
         />

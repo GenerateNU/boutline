@@ -228,6 +228,8 @@ func TestListEndpoint(t *testing.T) {
 			{"exact full name", "NU%20Fencing", 1},
 			{"partial, case-insensitive term", "nu", 1},
 			{"term matching no team", "zzz", 0},
+			{"exact match on the full name", "NU%20Fencing&exactTeam=true", 1},
+			{"exact match skips teams that only contain the term", "Fencing&exactTeam=true", 0},
 		}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {

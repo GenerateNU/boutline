@@ -33,8 +33,8 @@ async function search(term: string, field = "Club") {
   });
 }
 
-async function openSheet(scope: "tournament" | "event" = "tournament") {
-  render(<FencerFilterSheet tournamentId="t 1" scope={scope} />);
+async function openSheet(scope: "tournament" | "event" = "tournament", showClub = true) {
+  render(<FencerFilterSheet tournamentId="t 1" scope={scope} showClub={showClub} />);
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Filter fencers" }));
   });
@@ -266,5 +266,17 @@ describe("FencerFilterSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show Fencers" }));
 
     expect(replace).toHaveBeenLastCalledWith("/fencers?team=Salle+Nord", { scroll: false });
+  });
+
+  it("without the Club field, shows no club tag and strips ?team= on submit", async () => {
+    currentParams = new URLSearchParams("team=Salle+Nord&rating=A");
+    await openSheet("tournament", false);
+
+    expect(screen.queryByRole("searchbox", { name: "Club" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Club: Salle Nord")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show Fencers" }));
+
+    expect(replace).toHaveBeenLastCalledWith("/fencers?rating=A", { scroll: false });
   });
 });

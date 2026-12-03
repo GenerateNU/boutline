@@ -221,7 +221,7 @@ describe("PinnedItemsView", () => {
 
     expect(await screen.findByRole("link", { name: /Alpha FC/ })).toHaveAttribute(
       "href",
-      "/tournaments/t1/fencers?team=Alpha%20FC",
+      "/tournaments/t1/clubs/Alpha%20FC",
     );
     expect(screen.getByRole("link", { name: /Mens Foil/ })).toHaveAttribute(
       "href",

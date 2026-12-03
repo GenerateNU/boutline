@@ -8,11 +8,15 @@ import { SearchForm } from "@/features/tournament/components/search-form";
 
 const ROWS = Array.from({ length: 6 }, (_, index) => index);
 
-// Shared by the tournament and event Fencers tabs, so the form posts to the
+// Shared by the tournament and event Fencers tabs and the club page, so the form posts to the
 // current path and reads the tournament id from the URL.
 function FencerBrowserSkeleton() {
   const pathname = usePathname();
-  const { tournamentId, eventId } = useParams<{ tournamentId: string; eventId?: string }>();
+  const { tournamentId, eventId, clubName } = useParams<{
+    tournamentId: string;
+    eventId?: string;
+    clubName?: string;
+  }>();
   const search = useSearchParams().get("q") ?? "";
 
   return (
@@ -25,7 +29,11 @@ function FencerBrowserSkeleton() {
           defaultValue={search}
           suggest={{ tournamentId, sources: [{ kind: "fencers", href: pathname }] }}
         />
-        <FencerFilterSheet tournamentId={tournamentId} scope={eventId ? "event" : "tournament"} />
+        <FencerFilterSheet
+          tournamentId={tournamentId}
+          scope={eventId ? "event" : "tournament"}
+          showClub={!clubName}
+        />
       </div>
 
       <ul aria-hidden className="flex flex-col gap-3">

@@ -58,7 +58,7 @@ function SearchBar({
       {open ? (
         <div
           data-slot="search-bar-results"
-          className="absolute inset-x-0 top-full z-10 mt-1"
+          className="absolute inset-x-0 top-full z-20 mt-1"
           onMouseDown={(event) => event.preventDefault()}
         >
           {children}

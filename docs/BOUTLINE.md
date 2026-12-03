@@ -263,10 +263,11 @@ are not a table of their own; a club is the set of distinct `team` values.
   `U` = unrated, default U), `team` (free-text club, `''` when none), `user_id`
   (the account that created the row; `SET NULL` when that user is deleted).
 - `POST /competitors` (the tournament must exist; the caller becomes `user_id`).
-- `GET /competitors?q&tournament_id&eventId&rating&gender&birthdate&division&checkedIn&team&weapon&ageCategory&ids`:
+- `GET /competitors?q&tournament_id&eventId&rating&gender&birthdate&division&checkedIn&team&exactTeam&weapon&ageCategory&ids`:
   fuzzy name search, alphabetical when there is no `q`, exact match on others,
   `weapon` and `age` come from a sub-query, and `checkedIn=true|false` keeps only
-  fencers who are or aren't checked in.
+  fencers who are or aren't checked in. `team` matches any team containing it,
+  case-insensitively; `exactTeam=true` makes it match the whole name exactly.
 - `GET /competitors/{id}`, and `PATCH /competitors/{id}` (an empty `team` clears it).
   `PATCH` also takes `{"checkedIn": bool}`, admin only (403 otherwise): true sets
   `checked_in_at` to now, false clears it (§10.5). Responses include `checkedInAt`
@@ -532,8 +533,13 @@ back to `/tournaments`. An unknown ID is a 404.
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
-  each opens the Fencers tab filtered to that club. Clubs store no location yet, and
-  the clubs API only searches by name, so its other filters are placeholders.
+  each opens its club page, as does picking a club from a search's suggestions.
+  Clubs store no location yet, and the clubs API only searches by name, so its other
+  filters are placeholders.
+- **Club page** (`/tournaments/{id}/clubs/{name}`): the club's name and fencer count
+  over its fencers from `GET /competitors?tournament_id=&team=&exactTeam=true`,
+  searchable and filterable like the Fencers tab except by Club. A name with no
+  fencers in the tournament is a 404.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
   with its competitor count. Searchable, and filterable by weapon, age category,
   gender, status and type. The day comes only from the day strip and calendar,
