@@ -37,14 +37,10 @@ import {
   updateFrom,
   valuesFrom,
 } from "../_lib/event-settings-values";
+import { FORMAT_LABELS } from "../_lib/event-format-labels";
 import { LabelledButtonGroup } from "./labelled-button-group";
 
-const FORMAT_OPTIONS = [
-  {
-    value: "pool_then_direct_elimination",
-    label: "Pools into Direct Elimination",
-  },
-];
+const FORMAT_OPTIONS = Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label }));
 
 const NONE = "none";
 const NONE_OPTION = { value: NONE, label: "None" };
@@ -66,15 +62,7 @@ function withCurrent<T extends string>(
     : options;
 }
 
-interface EventSettingsFormProps {
-  event: TournamentEvent;
-  canManage: boolean;
-}
-
-export function EventSettingsForm({
-  event,
-  canManage,
-}: EventSettingsFormProps) {
+export function EventSettingsForm({ event }: { event: TournamentEvent }) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
@@ -195,21 +183,17 @@ export function EventSettingsForm({
         />
       </fieldset>
 
-      {canManage && (
-        <>
-          <Button
-            className="w-full"
-            onClick={editing ? save : () => setEditing(true)}
-            disabled={editing ? pending : !editable}
-          >
-            {editing ? "Save" : "Edit"}
-          </Button>
-          {!editable && (
-            <Text variant="caption">
-              Events can only be edited before they start.
-            </Text>
-          )}
-        </>
+      <Button
+        className="w-full"
+        onClick={editing ? save : () => setEditing(true)}
+        disabled={editing ? pending : !editable}
+      >
+        {editing ? "Save" : "Edit"}
+      </Button>
+      {!editable && (
+        <Text variant="caption">
+          Events can only be edited before they start.
+        </Text>
       )}
     </Card>
   );

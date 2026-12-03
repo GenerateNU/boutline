@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getEvent } from "@/features/event/services/getEvent";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
+import { EventSettingsDetails } from "./_components/event-settings-details";
 import { EventSettingsForm } from "./_components/event-settings-form";
 
 export default async function SettingsTab({
@@ -14,6 +15,6 @@ export default async function SettingsTab({
     notFound();
   }
 
-  // Referees can look; only admins get the Edit button, and the backend guards the write anyway.
-  return <EventSettingsForm event={event} canManage={role === "admin"} />;
+  // Only admins get the form; the backend guards the write anyway.
+  return role === "admin" ? <EventSettingsForm event={event} /> : <EventSettingsDetails event={event} />;
 }
