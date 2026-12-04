@@ -29,8 +29,7 @@ type geoapifyResponse struct {
 	} `json:"features"`
 }
 
-// The product is US-only for now, so autocomplete results are restricted to
-// the US regardless of what the provider's index would otherwise return.
+// US-only for now
 const geoapifyCountryFilter = "countrycode:us"
 
 type geoapifyGeocoder struct {
