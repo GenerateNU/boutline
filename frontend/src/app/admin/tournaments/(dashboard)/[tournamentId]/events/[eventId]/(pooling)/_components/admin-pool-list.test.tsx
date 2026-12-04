@@ -24,7 +24,6 @@ function pool(status: PoolStatus): PoolBoard {
     start_time: null,
     started_at: null,
     completed_at: null,
-    referee: null,
     fencers: [],
     bouts: [],
   };

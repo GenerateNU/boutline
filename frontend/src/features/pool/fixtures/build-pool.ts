@@ -52,7 +52,6 @@ export function buildPool({ number, strip = `Strip ${number}`, status = "active"
       competitor_2_score: score2,
       winner_id: boutStatus === "ended" ? (score1 > score2 ? one : two).competitor_id : null,
       location: null,
-      referee: null,
       start_time: null,
     };
   });
@@ -66,7 +65,6 @@ export function buildPool({ number, strip = `Strip ${number}`, status = "active"
     start_time,
     started_at: null,
     completed_at: null,
-    referee: null,
     fencers: poolFencers,
     bouts: poolBouts,
   };

@@ -1,10 +1,22 @@
 import type { TournamentEvent } from "@/features/event/types/event";
-import type { PoolBoard, PoolReferee } from "@/features/pool/types/pool-board";
+import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
 import { serverRequest } from "@/services/server-request";
 import type { ListResponse } from "@/types/list-response";
 
 // The backend's maximum page size; no event has anywhere near this many pools.
 const POOL_LIMIT = 100;
+
+interface PoolReferee {
+  id: string;
+  first_name: string;
+  last_name: string;
+}
+
+// Pool sheets also send each pool's and bout's referee; only this page reads them.
+interface RefereedPool extends PoolBoard {
+  referee: PoolReferee | null;
+  bouts: (PoolBout & { referee: PoolReferee | null })[];
+}
 
 export interface HeldBy {
   id: string;
@@ -38,7 +50,7 @@ function heldBy(referee: PoolReferee | null): HeldBy | null {
 }
 
 async function getEventPools({ id, name }: TournamentEvent): Promise<EventPools> {
-  const { data } = await serverRequest<ListResponse<PoolBoard>>("/pool-sheets", {
+  const { data } = await serverRequest<ListResponse<RefereedPool>>("/pool-sheets", {
     params: { event_id: id, limit: POOL_LIMIT },
   });
   const pools = data.map((pool) => ({

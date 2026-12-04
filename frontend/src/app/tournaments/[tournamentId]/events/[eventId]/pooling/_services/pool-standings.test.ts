@@ -31,7 +31,6 @@ function poolOf(fencers: PoolFencer[]): PoolBoard {
     start_time: null,
     started_at: null,
     completed_at: null,
-    referee: null,
     fencers,
     bouts: [],
   };

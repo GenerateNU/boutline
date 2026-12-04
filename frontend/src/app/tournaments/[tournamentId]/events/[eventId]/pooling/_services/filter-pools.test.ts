@@ -12,7 +12,6 @@ function pool(number: number, strip: string, fencers: [string, string, string][]
     start_time: null,
     started_at: null,
     completed_at: null,
-    referee: null,
     fencers: fencers.map(([first_name, last_name, team], index) => ({
       competitor_id: `${first_name}-${last_name}`,
       position: index + 1,

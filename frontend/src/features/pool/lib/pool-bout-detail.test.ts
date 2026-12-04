@@ -24,7 +24,6 @@ function bout(id: string, slot: number, overrides: Partial<PoolBout>): PoolBout 
     competitor_2_score: 2,
     winner_id: "a",
     location: "Strip 3",
-    referee: null,
     start_time: null,
     ...overrides,
   };
@@ -39,7 +38,6 @@ const pool: PoolBoard = {
   start_time: null,
   started_at: null,
   completed_at: null,
-  referee: null,
   fencers: [fencer("a", "Ann", "Xu", 1), fencer("b", "Ben", "Yu", 2)],
   bouts: [
     bout("first-wins", 1, {}),

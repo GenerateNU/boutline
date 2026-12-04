@@ -35,7 +35,6 @@ function bout(id: string, slot: number, status: PoolBout["status"], one: string,
     competitor_2_score: 0,
     winner_id: null,
     location: null,
-    referee: null,
     start_time: null,
   };
 }
