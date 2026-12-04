@@ -30,10 +30,11 @@ interface AdminFencerFilterSheetProps {
 }
 
 // The dashboard's fencer filter: check-in, club, rating, gender, birth date and division, each kept in
-// the URL. Name search stays in the page's search bar.
+// the URL. Name search stays in the page's search bar; the sheet only shows it as a removable chip.
 function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [checkedIn, setCheckedIn] = useState("");
   const [rating, setRating] = useState("");
   const [gender, setGender] = useState("");
@@ -46,6 +47,7 @@ function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
   });
 
   const activeTags = [
+    { name: "Fencer", value: search, clear: () => setSearch("") },
     { name: "Check in", value: checkedIn && optionLabel(CHECK_IN_OPTIONS, checkedIn), clear: () => setCheckedIn("") },
     { name: "Club", value: clubField.value, clear: () => clubField.reset() },
     { name: "Rating", value: rating, clear: () => setRating("") },
@@ -54,6 +56,7 @@ function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
     { name: "Division", value: division, clear: () => setDivision("") },
   ].filter((tag) => tag.value);
 
+  // Keeps the search, which belongs to the page's search bar.
   function reset() {
     setCheckedIn("");
     clubField.reset();
@@ -69,6 +72,7 @@ function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
       onOpenChange={(next) => {
         // Each open starts from the URL, so closing without Show Fencers drops unsaved picks.
         if (next) {
+          setSearch(searchParams.get("q") ?? "");
           setCheckedIn(searchParams.get("checkedIn") ?? "");
           clubField.reset(searchParams.get("team") ?? "");
           setRating(searchParams.get("rating") ?? "");
@@ -83,7 +87,7 @@ function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
       submitLabel="Show Fencers"
       onReset={reset}
       onSubmit={() => {
-        setFilters({ checkedIn, team: clubField.submitValue(), rating, gender, birthdate, division });
+        setFilters({ q: search, checkedIn, team: clubField.submitValue(), rating, gender, birthdate, division });
         setOpen(false);
       }}
     >

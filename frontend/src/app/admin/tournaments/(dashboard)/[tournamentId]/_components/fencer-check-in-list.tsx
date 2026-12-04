@@ -51,10 +51,13 @@ function FencerRow({ competitor, tournamentId, editing, selected, onSelectedChan
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm text-obsidian uppercase">{name}</p>
+          <p className="truncate text-sm font-medium text-obsidian uppercase">{name}</p>
           <RatingBadge tone="subtle">{ratingLabel(rating, ratingYear)}</RatingBadge>
         </div>
-        <p className="truncate text-xs text-neutral-secondary uppercase">{team || "No club"}</p>
+        <div className="flex min-w-0 items-center gap-0.5 text-neutral-secondary">
+          <p className="truncate text-xs uppercase">{team || "No club"}</p>
+          <ChevronRightOutlined aria-hidden className="size-4 shrink-0" />
+        </div>
       </div>
       <StatusBadge status={checkedInAt === null ? "absent" : "present"} />
     </>
@@ -78,7 +81,6 @@ function FencerRow({ competitor, tournamentId, editing, selected, onSelectedChan
     <li>
       <Link href={href} className="flex items-center gap-3 py-3">
         {content}
-        <ChevronRightOutlined aria-hidden className="size-5 shrink-0 text-neutral-secondary" />
       </Link>
     </li>
   );
@@ -130,12 +132,12 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
     <>
       <Card>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">Check in:</h3>
+          <h3 className="text-lg font-medium">Check in:</h3>
           <p className="text-xs text-neutral-secondary">
             {checkedInTotal}/{total} checked in
           </p>
         </div>
-        <ul className="divide-y divide-outline">
+        <ul className="divide-y divide-outline border-t border-outline">
           {rows.map((competitor) => (
             <FencerRow
               key={competitor.id}

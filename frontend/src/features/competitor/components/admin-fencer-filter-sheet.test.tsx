@@ -86,4 +86,15 @@ describe("AdminFencerFilterSheet", () => {
 
     expect(replace).toHaveBeenCalledWith("/fencers?q=Ada", { scroll: false });
   });
+
+  it("shows the search as a Fencer chip that can be removed", async () => {
+    currentParams = new URLSearchParams("q=Bobby+Palazzi&rating=C");
+    await openSheet();
+
+    expect(screen.getByText("Fencer: Bobby Palazzi")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Fencer: Bobby Palazzi" }));
+    show();
+
+    expect(replace).toHaveBeenCalledWith("/fencers?rating=C", { scroll: false });
+  });
 });

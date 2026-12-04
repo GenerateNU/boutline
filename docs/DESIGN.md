@@ -197,11 +197,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `triggerActive` gives the trigger its pressed look while filters are applied.
 - **Applied filters** show as `Name: Value` removable `Chip` tags (e.g. "Status: In
   Progress") under the page's search bar.
-- **Selection bar:** while edit mode has rows checked, a light `rounded-xl` bar
-  (`bg-background`, `border-outline`, `shadow-md`) floats at the bottom of the screen
-  with "N selected", an X Clear, and the selection's actions as equal-width Buttons
-  passed in as children (`SelectionBar`, used by the creation form and the dashboard
-  Fencers tab).
+- **Selection bar:** while edit mode has rows checked, a light panel (`bg-background`,
+  `border-outline`, `shadow-md`, `rounded-t-xl`) docks to the bottom of the screen
+  with "N selected", an X that clears the selection, and the selection's actions
+  passed in as children, two to a row with an odd last one full width
+  (`SelectionBar`, used by the creation form and the dashboard Fencers tab).
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second
