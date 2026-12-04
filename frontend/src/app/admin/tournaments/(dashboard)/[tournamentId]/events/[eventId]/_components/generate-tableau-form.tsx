@@ -6,8 +6,9 @@ import { useTransition } from "react";
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
-import { apiRequest } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
+
+import { generateTableau } from "../_services/generate-tableau";
 
 interface GenerateTableauFormProps {
   directEliminationId: string;
@@ -25,10 +26,7 @@ function GenerateTableauForm({ directEliminationId, tableauHref }: GenerateTable
 
     startTransition(async () => {
       try {
-        await apiRequest(`/direct-eliminations/${encodeURIComponent(directEliminationId)}/generate`, {
-          method: "POST",
-          body: JSON.stringify({ advance_percent: advancePercent }),
-        });
+        await generateTableau(directEliminationId, advancePercent);
         toast({ description: "Tableau drawn" });
         router.push(tableauHref);
       } catch (err) {
