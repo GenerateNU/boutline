@@ -525,6 +525,7 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
+	// The target is always a pool or a pool bout; the Assign modal offers nothing else.
 	to, err := refereePlaceFrom(input.Body.To, "to")
 	if err != nil {
 		return nil, errs.HumaError(err)
@@ -532,6 +533,8 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 	if to.PoolID == uuid.Nil {
 		return nil, errs.HumaError(errs.Public("to.pool_id is required", errs.ErrInvalidInput))
 	}
+	// The pools named in the request, checked against the tournament below. A tableau
+	// bout source has no pool, so the repository scopes it by tournament instead.
 	places := []RefereePlace{to}
 	var from *RefereePlace
 	if input.Body.From != nil {
@@ -545,6 +548,7 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 		}
 	}
 
+	// Only an admin moves referees, and only someone on the staff as a referee can be moved.
 	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("move referee: %w", err))
 	}
@@ -555,6 +559,7 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get tournament user: %w", err))
 	}
+	// Stops an admin of this tournament from moving a referee into another tournament's pool.
 	for _, place := range places {
 		poolTournament, err := s.pools.GetPoolTournamentID(ctx, place.PoolID)
 		if err != nil {
@@ -565,6 +570,7 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 		}
 	}
 
+	// One transaction: if the assign fails, the clear rolls back with it.
 	err = s.repo.MoveReferee(ctx, tournamentID, refereeID, from, to)
 	if errors.Is(err, errs.ErrConflict) {
 		err = errs.Public("only an upcoming bout, or a pool that hasn't started, can lose its referee or take this one", err)
