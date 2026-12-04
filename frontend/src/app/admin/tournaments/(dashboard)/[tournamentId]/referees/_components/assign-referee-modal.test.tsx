@@ -140,6 +140,7 @@ describe("AssignRefereeModal", () => {
   it.each([
     { name: "moves off the old bout", previous: { poolId: "p-1", boutId: "b-4" }, from: { pool_id: "p-1", bout_id: "b-4" } },
     { name: "moves off the old pool", previous: { poolId: "p-1", boutId: "" }, from: { pool_id: "p-1" } },
+    { name: "moves off a tableau bout", previous: { poolId: "", boutId: "de-1" }, from: { bout_id: "de-1" } },
     { name: "only assigns when the target is unchanged", previous: { poolId: "p-1", boutId: "b-5" }, from: undefined },
   ])("Reassign $name in one request", async ({ previous, from }) => {
     renderModal({ eventId: "e-1", poolId: "p-1", boutId: "b-5" }, previous);

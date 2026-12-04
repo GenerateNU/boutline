@@ -529,6 +529,9 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
+	if to.PoolID == uuid.Nil {
+		return nil, errs.HumaError(errs.Public("to.pool_id is required", errs.ErrInvalidInput))
+	}
 	places := []RefereePlace{to}
 	var from *RefereePlace
 	if input.Body.From != nil {
@@ -537,7 +540,9 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 			return nil, errs.HumaError(err)
 		}
 		from = &place
-		places = append(places, place)
+		if place.PoolID != uuid.Nil {
+			places = append(places, place)
+		}
 	}
 
 	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
@@ -560,7 +565,7 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 		}
 	}
 
-	err = s.repo.MoveReferee(ctx, refereeID, from, to)
+	err = s.repo.MoveReferee(ctx, tournamentID, refereeID, from, to)
 	if errors.Is(err, errs.ErrConflict) {
 		err = errs.Public("only an upcoming bout, or a pool that hasn't started, can lose its referee or take this one", err)
 	}
@@ -572,7 +577,7 @@ func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) 
 }
 
 func refereePlaceFrom(body RefereePlaceBody, field string) (RefereePlace, error) {
-	poolID, err := utils.ParseUUID(body.PoolID, field+".pool_id")
+	poolID, err := parseOptionalUUID(body.PoolID, field+".pool_id")
 	if err != nil {
 		return RefereePlace{}, err
 	}
@@ -580,5 +585,12 @@ func refereePlaceFrom(body RefereePlaceBody, field string) (RefereePlace, error)
 	if err != nil {
 		return RefereePlace{}, err
 	}
-	return RefereePlace{PoolID: poolID, BoutID: boutID}, nil
+	if poolID == nil && boutID == nil {
+		return RefereePlace{}, errs.Public(field+".pool_id is required", errs.ErrInvalidInput)
+	}
+	place := RefereePlace{BoutID: boutID}
+	if poolID != nil {
+		place.PoolID = *poolID
+	}
+	return place, nil
 }

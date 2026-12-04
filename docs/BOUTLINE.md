@@ -1132,7 +1132,8 @@ adding, removing and assigning pools need (§7.2). The rest is planned.
   bout, removing them is refused (409) until that is reassigned.
 - Assign and Reassign on a card send one `PUT /tournaments/{id}/users/{user_id}/assignment`
   with `to` (a pool, or a bout of it) and, for a Reassign, `from` (what they
-  held). In one transaction it clears `from` if they still hold it, then assigns
+  held; a tableau bout goes by its `bout_id` alone, and only a bout of this
+  tournament is cleared). In one transaction it clears `from` if they still hold it, then assigns
   `to` like the pool and bout updates above, so a failed move changes nothing and
   a retry lands the same way. Only an upcoming bout or an unstarted pool can be
   cleared or take them (409), and the user must be a referee of the tournament (400).

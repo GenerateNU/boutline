@@ -165,7 +165,7 @@ func newCompetitorBoutResponse(row CompetitorBoutRow) CompetitorBoutResponse {
 }
 
 type RefereePlaceBody struct {
-	PoolID string  `json:"pool_id" format:"uuid"`
+	PoolID *string `json:"pool_id,omitempty" format:"uuid" doc:"Required, except for a from bout outside any pool (a tableau bout)"`
 	BoutID *string `json:"bout_id,omitempty" doc:"A bout of the pool; omit for the whole pool"`
 }
 

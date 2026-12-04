@@ -23,10 +23,11 @@ type BoutRepository interface {
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
-	MoveReferee(ctx context.Context, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
+	MoveReferee(ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
 }
 
-// RefereePlace is a pool, or one bout of it, that a referee is assigned to.
+// RefereePlace is a pool, or one bout of it, that a referee is assigned to. A tableau
+// bout has no pool, so its PoolID is uuid.Nil.
 type RefereePlace struct {
 	PoolID uuid.UUID
 	BoutID *uuid.UUID
@@ -383,10 +384,12 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 // MoveReferee clears the referee off from, if they still hold it, then assigns them
 // to, in one transaction: a failure changes nothing, and a retry lands the same way
 // because the clear only touches what is still theirs.
-func (r *boutRepository) MoveReferee(ctx context.Context, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error {
+func (r *boutRepository) MoveReferee(
+	ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace,
+) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if from != nil {
-			if err := clearHeldPlace(tx, refereeID, *from); err != nil {
+			if err := clearHeldPlace(tx, tournamentID, refereeID, *from); err != nil {
 				return err
 			}
 		}
@@ -394,10 +397,13 @@ func (r *boutRepository) MoveReferee(ctx context.Context, refereeID uuid.UUID, f
 	})
 }
 
-func clearHeldPlace(tx *gorm.DB, refereeID uuid.UUID, place RefereePlace) error {
+// A bout is scoped by its tournament rather than its pool, so a tableau bout can be cleared
+// and a bout of another tournament can't.
+func clearHeldPlace(tx *gorm.DB, tournamentID, refereeID uuid.UUID, place RefereePlace) error {
 	if place.BoutID != nil {
 		err := tx.Model(&Bout{}).
-			Where("id = ? AND referee_id = ? AND status IN ?", *place.BoutID, refereeID, BoutEditableStatuses()).
+			Where("id = ? AND tournament_id = ? AND referee_id = ? AND status IN ?",
+				*place.BoutID, tournamentID, refereeID, BoutEditableStatuses()).
 			Update("referee_id", nil).Error
 		if err != nil {
 			return fmt.Errorf("clear referee of bout %s: %w", *place.BoutID, err)

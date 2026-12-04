@@ -4,8 +4,9 @@ import type { AssignmentTarget } from "../_components/assignment-selects";
 
 type Place = Pick<AssignmentTarget, "poolId" | "boutId">;
 
+// A tableau bout has no pool, so it goes by its bout alone.
 function placeBody({ poolId, boutId }: Place) {
-  return boutId ? { pool_id: poolId, bout_id: boutId } : { pool_id: poolId };
+  return { ...(poolId && { pool_id: poolId }), ...(boutId && { bout_id: boutId }) };
 }
 
 // One transaction on the server: clears `from` if the referee still holds it, then assigns

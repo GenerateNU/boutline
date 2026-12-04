@@ -1007,6 +1007,8 @@ func TestMoveReferee(t *testing.T) {
 		caller       uuid.UUID // the zero id means TestAdminID
 		user         uuid.UUID // the zero id means TestRefereeID
 		fromPool     bool      // move off the whole pool rather than the held bout
+		fromTableau  bool      // the held bout is in no pool, so from has no pool_id
+		heldOutside  bool      // the held bout is in another tournament
 		toPool       uuid.UUID // the zero id means the target bout
 		targetStatus bout.BoutStatus
 		wantCode     int // 0 means moved
@@ -1015,6 +1017,7 @@ func TestMoveReferee(t *testing.T) {
 		{name: "from a bout to another bout"},
 		{name: "from a pool to a bout of it", fromPool: true},
 		{name: "from a bout to a whole pool", toPool: poolID},
+		{name: "from a tableau bout to a pool bout", fromTableau: true},
 		{
 			name: "a referee caller", caller: TestRefereeID,
 			wantCode: http.StatusForbidden, wantDetail: "this requires the admin role in the tournament",
@@ -1027,6 +1030,7 @@ func TestMoveReferee(t *testing.T) {
 			name: "a pool of another tournament", toPool: otherTournamentPool,
 			wantCode: http.StatusBadRequest, wantDetail: "pool_id is not a pool of this tournament",
 		},
+		{name: "a bout of another tournament isn't cleared", heldOutside: true},
 		{
 			name: "a target bout that started", targetStatus: bout.BoutStatusActive,
 			wantCode: http.StatusConflict, wantDetail: conflictDetail,
@@ -1041,7 +1045,11 @@ func TestMoveReferee(t *testing.T) {
 			if user == uuid.Nil {
 				user = TestRefereeID
 			}
-			held := seededBout(bout.BoutStatusUpcoming, activeTournament.ID)
+			heldTournament := activeTournament.ID
+			if tt.heldOutside {
+				heldTournament = uuid.New()
+			}
+			held := seededBout(bout.BoutStatusUpcoming, heldTournament)
 			held.RefereeID = &user
 			targetStatus := tt.targetStatus
 			if targetStatus == "" {
@@ -1054,13 +1062,16 @@ func TestMoveReferee(t *testing.T) {
 			pools := NewFakePoolLookup(map[uuid.UUID]uuid.UUID{poolID: activeTournament.ID, otherTournamentPool: uuid.New()})
 			service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), pools, staffOf(activeTournament.ID))
 
-			from := &bout.RefereePlaceBody{PoolID: poolID.String(), BoutID: ptr(held.ID.String())}
+			from := &bout.RefereePlaceBody{PoolID: ptr(poolID.String()), BoutID: ptr(held.ID.String())}
 			if tt.fromPool {
 				from.BoutID = nil
 			}
-			to := bout.RefereePlaceBody{PoolID: poolID.String(), BoutID: ptr(target.ID.String())}
+			if tt.fromTableau {
+				from.PoolID = nil
+			}
+			to := bout.RefereePlaceBody{PoolID: ptr(poolID.String()), BoutID: ptr(target.ID.String())}
 			if tt.toPool != uuid.Nil {
-				to = bout.RefereePlaceBody{PoolID: tt.toPool.String()}
+				to = bout.RefereePlaceBody{PoolID: ptr(tt.toPool.String())}
 			}
 
 			_, err := service.MoveReferee(callerCtx(t, false, tt.caller), &bout.RefereeMoveInput{
@@ -1086,6 +1097,10 @@ func TestMoveReferee(t *testing.T) {
 			assert.Equal(t, &user, repo.Bouts[target.ID].RefereeID)
 			if tt.fromPool {
 				assert.NotContains(t, repo.PoolReferees, poolID)
+				return
+			}
+			if tt.heldOutside {
+				assert.Equal(t, &user, repo.Bouts[held.ID].RefereeID)
 				return
 			}
 			assert.Nil(t, repo.Bouts[held.ID].RefereeID)

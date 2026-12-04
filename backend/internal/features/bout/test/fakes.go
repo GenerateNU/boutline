@@ -299,7 +299,9 @@ func (f *FakeBoutRepository) ListCompetitorBouts(_ context.Context, competitorID
 
 // MoveReferee moves the referee between bouts in Bouts, and records whole pools in
 // PoolReferees; like the real one, a failed assign changes nothing.
-func (f *FakeBoutRepository) MoveReferee(_ context.Context, refereeID uuid.UUID, from *bout.RefereePlace, to bout.RefereePlace) error {
+func (f *FakeBoutRepository) MoveReferee(
+	_ context.Context, tournamentID, refereeID uuid.UUID, from *bout.RefereePlace, to bout.RefereePlace,
+) error {
 	if f.Err != nil {
 		return f.Err
 	}
@@ -317,7 +319,8 @@ func (f *FakeBoutRepository) MoveReferee(_ context.Context, refereeID uuid.UUID,
 	}
 	if from != nil && from.BoutID != nil {
 		held, ok := f.Bouts[*from.BoutID]
-		if ok && held.Status == bout.BoutStatusUpcoming && held.RefereeID != nil && *held.RefereeID == refereeID {
+		if ok && held.TournamentID == tournamentID && held.Status == bout.BoutStatusUpcoming &&
+			held.RefereeID != nil && *held.RefereeID == refereeID {
 			held.RefereeID = nil
 			f.save(held.ID, held)
 		}
