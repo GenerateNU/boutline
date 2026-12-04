@@ -8,20 +8,23 @@ const EVENTS = [
   { id: "e-3", name: "Empty Sabre" },
 ] as TournamentEvent[];
 
+const YAN = { id: "y-1", first_name: "Yan", last_name: "Wang" };
+
 const POOLS_BY_EVENT: Record<string, unknown[]> = {
   "e-1": [
-    { id: "p-1", number: 1, status: "ended", bouts: [{ id: "b-1", slot: 1, status: "ended" }] },
+    { id: "p-1", number: 1, status: "ended", referee: null, bouts: [{ id: "b-1", slot: 1, status: "ended", referee: null }] },
     {
       id: "p-2",
       number: 2,
       status: "upcoming",
+      referee: YAN,
       bouts: [
-        { id: "b-2", slot: 1, status: "active" },
-        { id: "b-3", slot: 2, status: "upcoming" },
+        { id: "b-2", slot: 1, status: "active", referee: null },
+        { id: "b-3", slot: 2, status: "upcoming", referee: YAN },
       ],
     },
   ],
-  "e-2": [{ id: "p-3", number: 1, status: "active", bouts: [] }],
+  "e-2": [{ id: "p-3", number: 1, status: "active", referee: null, bouts: [] }],
   "e-3": [],
 };
 
@@ -40,25 +43,32 @@ describe("getTournamentPools", () => {
     fetchMock.mockReset();
   });
 
-  it("nests each event's pools and bouts, flagging open pools and upcoming bouts", async () => {
+  it("nests each event's pools and bouts, flagging open pools, upcoming bouts and who referees them", async () => {
     expect(await getTournamentPools(EVENTS)).toEqual([
       {
         id: "e-1",
         name: "Y14 Foil",
         pools: [
-          { id: "p-1", label: "Pool 1", open: false, bouts: [{ id: "b-1", label: "Bout 1", upcoming: false }] },
+          {
+            id: "p-1",
+            label: "Pool 1",
+            open: false,
+            referee: null,
+            bouts: [{ id: "b-1", label: "Bout 1", upcoming: false, referee: null }],
+          },
           {
             id: "p-2",
             label: "Pool 2",
             open: true,
+            referee: { id: "y-1", name: "Yan Wang" },
             bouts: [
-              { id: "b-2", label: "Bout 1", upcoming: false },
-              { id: "b-3", label: "Bout 2", upcoming: true },
+              { id: "b-2", label: "Bout 1", upcoming: false, referee: null },
+              { id: "b-3", label: "Bout 2", upcoming: true, referee: { id: "y-1", name: "Yan Wang" } },
             ],
           },
         ],
       },
-      { id: "e-2", name: "Cadet Epee", pools: [{ id: "p-3", label: "Pool 1", open: true, bouts: [] }] },
+      { id: "e-2", name: "Cadet Epee", pools: [{ id: "p-3", label: "Pool 1", open: true, referee: null, bouts: [] }] },
       { id: "e-3", name: "Empty Sabre", pools: [] },
     ]);
   });

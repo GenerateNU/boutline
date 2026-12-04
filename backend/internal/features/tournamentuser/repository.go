@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type TournamentUserRepository interface {
@@ -298,22 +299,51 @@ func (r *tournamentUserRepository) UpdateTournamentUserRole(
 	return nil
 }
 
+// Leaving the staff clears what the member was down to referee in this tournament:
+// upcoming bouts and pools that haven't started. ErrConflict while they're occupied,
+// running a pool or a bout; finished bouts keep them as their record. The status is
+// read under a row lock so an assignment can't land between the check and the clear.
 func (r *tournamentUserRepository) DeleteTournamentUser(
 	ctx context.Context,
 	tournamentID, userID uuid.UUID,
 ) error {
-	result := r.db.WithContext(ctx).
-		Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
-		Delete(&TournamentUser{})
-	if result.Error != nil {
-		return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, result.Error)
-	}
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var member struct{ Status MemberStatus }
+		err := tx.Table("tournament_users").
+			Select(memberStatusSQL+" AS status").
+			Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
+			Clauses(clause.Locking{Strength: "UPDATE"}).
+			Take(&member).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
+		}
+		if err != nil {
+			return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, err)
+		}
+		if member.Status == MemberStatusOccupied {
+			return fmt.Errorf("delete occupied tournament user %s/%s: %w", tournamentID, userID, errs.ErrConflict)
+		}
 
-	if result.RowsAffected == 0 {
-		return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
-	}
+		err = tx.Exec(`UPDATE bouts SET referee_id = NULL
+			WHERE referee_id = ? AND tournament_id = ? AND status = 'upcoming'`, userID, tournamentID).Error
+		if err != nil {
+			return fmt.Errorf("clear bouts of tournament user %s/%s: %w", tournamentID, userID, err)
+		}
+		err = tx.Exec(`UPDATE pools SET referee_id = NULL
+			FROM pool_stages, events
+			WHERE pool_stages.id = pools.pool_stage_id AND events.id = pool_stages.event_id
+				AND pools.referee_id = ? AND events.tournament_id = ? AND pools.started_at IS NULL`,
+			userID, tournamentID).Error
+		if err != nil {
+			return fmt.Errorf("clear pools of tournament user %s/%s: %w", tournamentID, userID, err)
+		}
 
-	return nil
+		err = tx.Where("tournament_id = ? AND user_id = ?", tournamentID, userID).Delete(&TournamentUser{}).Error
+		if err != nil {
+			return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, err)
+		}
+		return nil
+	})
 }
 
 func (r *tournamentUserRepository) GetTournamentUser(

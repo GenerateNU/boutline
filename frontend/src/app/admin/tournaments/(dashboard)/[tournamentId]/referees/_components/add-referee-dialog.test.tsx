@@ -34,22 +34,25 @@ const USERS = {
   offset: 0,
 };
 
-// p-1 has started, so only p-2 can take a referee, and only its upcoming bout.
+// p-1 has started, so only p-2 and p-3 can take a referee, and only p-2's upcoming bout; p-3 has one.
 const EVENTS: EventPools[] = [
   {
     id: "e-1",
     name: "Mixed Épée",
     pools: [
-      { id: "p-1", label: "Pool 1", open: false, bouts: [] },
+      { id: "p-1", label: "Pool 1", open: false, referee: null, bouts: [] },
       {
         id: "p-2",
         label: "Pool 2",
         open: true,
+        referee: null,
         bouts: [
-          { id: "b-1", label: "Bout 3", upcoming: false },
-          { id: "b-2", label: "Bout 4", upcoming: true },
+          { id: "b-1", label: "Bout 3", upcoming: false, referee: null },
+          { id: "b-2", label: "Bout 4", upcoming: true, referee: null },
         ],
       },
+      { id: "p-3", label: "Pool 3", open: true, referee: { id: "y-1", name: "Yan Wang" }, bouts: [] },
+      { id: "p-4", label: "Pool 4", open: true, referee: { id: "u-1", name: "Ana Diaz" }, bouts: [] },
     ],
   },
 ];
@@ -196,10 +199,10 @@ describe("AddRefereeDialog", () => {
   });
 
   it.each([
-    { name: "someone already on the staff is assigned a pool", picks: true, ok: true, error: DUPLICATE },
-    { name: "the user is already on the staff and no pool is chosen", picks: false, ok: false, error: DUPLICATE },
-    { name: "the request fails", picks: false, ok: false, error: new ApiError("Request failed with status 500", 500) },
-  ])("handles the staff error when $name", async ({ picks, ok, error }) => {
+    { name: "the user is already on the staff and a pool is chosen", picks: true, error: DUPLICATE },
+    { name: "the user is already on the staff and no pool is chosen", picks: false, error: DUPLICATE },
+    { name: "the request fails", picks: false, error: new ApiError("Request failed with status 500", 500) },
+  ])("shows the staff error and assigns nothing when $name", async ({ picks, error }) => {
     mockApi(error);
     renderDialog();
     await pickUser();
@@ -210,11 +213,41 @@ describe("AddRefereeDialog", () => {
 
     await submit();
 
-    if (ok) {
-      expect(await screen.findByText(/Added Ana Diaz as the referee/)).toBeInTheDocument();
-      return;
-    }
     expect(await screen.findByRole("alert")).toHaveTextContent(error.message);
+    expect(apiRequestMock.mock.calls.filter(([, init]) => init?.method === "PATCH")).toEqual([]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("adds without a warning when the pool is already theirs", async () => {
+    mockApi();
+    renderDialog();
+    await pickUser();
+    await choose(0, "e-1");
+    await choose(1, "p-4");
+
+    await submit();
+
+    expect(await screen.findByText("Added Ana Diaz as the referee for Mixed Épée · Pool 4")).toBeInTheDocument();
+    expect(screen.queryByText(/already referees/)).not.toBeInTheDocument();
+  });
+
+  it("warns before replacing the pool's referee, then replaces them", async () => {
+    mockApi();
+    renderDialog();
+    await pickUser();
+    await choose(0, "e-1");
+    await choose(1, "p-3");
+
+    await submit();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Yan Wang already referees this. Press Add Referee again to replace them with Ana Diaz.",
+    );
+    expect(apiRequestMock.mock.calls.filter(([path]) => !path.startsWith("/users"))).toEqual([]);
+
+    await submit();
+
+    expect(await screen.findByText("Added Ana Diaz as the referee for Mixed Épée · Pool 3")).toBeInTheDocument();
   });
 
   it("offers only open pools and upcoming bouts", async () => {

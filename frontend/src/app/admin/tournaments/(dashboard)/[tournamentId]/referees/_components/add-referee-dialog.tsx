@@ -10,12 +10,12 @@ import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { useToast } from "@/components/primitives/toast";
 import type { AuthUser } from "@/features/auth/types/auth";
 import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
-import { ApiError, apiRequest } from "@/services/api-request";
+import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
 import type { ListResponse } from "@/types/list-response";
 import { errorMessage } from "@/utils/error-message";
 
-import type { EventPools } from "../_services/get-tournament-pools";
+import type { EventPools, HeldBy } from "../_services/get-tournament-pools";
 import { assignReferee } from "../_services/assign-referee";
 import { AssignmentSelects, EMPTY_TARGET, findTarget } from "./assignment-selects";
 
@@ -29,19 +29,6 @@ interface UserSuggestion {
 function toSuggestion({ id, firstName, lastName, email }: AuthUser): UserSuggestion {
   const name = `${firstName} ${lastName}`;
   return { value: id, label: `${name} · ${email}`, name };
-}
-
-async function addToStaff(tournamentId: string, userId: string, allowExisting: boolean) {
-  try {
-    await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
-      method: "POST",
-      body: JSON.stringify({ user_id: userId, role: "referee" }),
-    });
-  } catch (err) {
-    if (!(allowExisting && err instanceof ApiError && err.status === 409)) {
-      throw err;
-    }
-  }
 }
 
 interface AddRefereeDialogProps {
@@ -58,6 +45,8 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
   const [pickedUser, setPickedUser] = useState<UserSuggestion | null>(null);
   const [target, setTarget] = useState(EMPTY_TARGET);
   const [missingPool, setMissingPool] = useState(false);
+  // Who the picked pool or bout is taken from, once the first submit has warned about them.
+  const [replacing, setReplacing] = useState<HeldBy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -73,6 +62,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
     setPickedUser(null);
     setTarget(EMPTY_TARGET);
     setMissingPool(false);
+    setReplacing(null);
     setError(null);
     userSearch.clear();
     onOpenChange(next);
@@ -88,11 +78,19 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
       return;
     }
     setError(null);
-    const { event: picked, pool, bout } = findTarget(events, target);
+    const { event: picked, pool, bout, referee } = findTarget(events, target);
+    if (referee && referee.id !== pickedUser.value && !replacing) {
+      setReplacing(referee);
+      return;
+    }
 
     startTransition(async () => {
       try {
-        await addToStaff(tournamentId, pickedUser.value, Boolean(pool));
+        // Someone already on the staff gets a 409 whose message names the role they hold.
+        await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
+          method: "POST",
+          body: JSON.stringify({ user_id: pickedUser.value, role: "referee" }),
+        });
         if (pool) {
           await assignReferee(pickedUser.value, target);
         }
@@ -150,11 +148,17 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
           onChange={(next) => {
             setTarget(next);
             setMissingPool(false);
+            setReplacing(null);
           }}
           assignable
           wording="sheet"
           invalidPool={missingPool}
         />
+        {replacing && pickedUser && (
+          <p role="alert" className="text-sm text-red-dark">
+            {replacing.name} already referees this. Press Add Referee again to replace them with {pickedUser.name}.
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-red-dark">
             {error}

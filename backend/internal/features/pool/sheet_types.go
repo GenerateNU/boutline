@@ -39,17 +39,24 @@ type PoolSheetFencer struct {
 	Standing     PoolStanding `json:"standing"`
 }
 
+type PoolSheetReferee struct {
+	ID        string `json:"id" format:"uuid"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+}
+
 type PoolSheetBout struct {
-	ID               string     `json:"id" format:"uuid"`
-	Slot             int        `json:"slot" doc:"Position in the pool's bout order, from 1"`
-	Status           string     `json:"status" enum:"upcoming,active,ended"`
-	Competitor1ID    string     `json:"competitor_1_id" format:"uuid"`
-	Competitor2ID    string     `json:"competitor_2_id" format:"uuid"`
-	Competitor1Score int        `json:"competitor_1_score" doc:"Sum of non-revoked touches"`
-	Competitor2Score int        `json:"competitor_2_score" doc:"Sum of non-revoked touches"`
-	WinnerID         *string    `json:"winner_id" format:"uuid" doc:"Null until the bout ends, and for a tied score"`
-	Location         *string    `json:"location"`
-	StartTime        *time.Time `json:"start_time"`
+	ID               string            `json:"id" format:"uuid"`
+	Slot             int               `json:"slot" doc:"Position in the pool's bout order, from 1"`
+	Status           string            `json:"status" enum:"upcoming,active,ended"`
+	Competitor1ID    string            `json:"competitor_1_id" format:"uuid"`
+	Competitor2ID    string            `json:"competitor_2_id" format:"uuid"`
+	Competitor1Score int               `json:"competitor_1_score" doc:"Sum of non-revoked touches"`
+	Competitor2Score int               `json:"competitor_2_score" doc:"Sum of non-revoked touches"`
+	WinnerID         *string           `json:"winner_id" format:"uuid" doc:"Null until the bout ends, and for a tied score"`
+	Location         *string           `json:"location"`
+	StartTime        *time.Time        `json:"start_time"`
+	Referee          *PoolSheetReferee `json:"referee" doc:"Null when no referee is assigned"`
 }
 
 type PoolSheetResponse struct {
@@ -61,6 +68,7 @@ type PoolSheetResponse struct {
 	StartTime   *time.Time        `json:"start_time" doc:"Scheduled start"`
 	StartedAt   *time.Time        `json:"started_at"`
 	CompletedAt *time.Time        `json:"completed_at"`
+	Referee     *PoolSheetReferee `json:"referee" doc:"Null when no referee is assigned"`
 	Fencers     []PoolSheetFencer `json:"fencers" doc:"Ordered by position"`
 	Bouts       []PoolSheetBout   `json:"bouts" doc:"Ordered by slot"`
 }
@@ -112,6 +120,7 @@ func newPoolSheetResponse(pool PoolSheetPoolRow, fencers []PoolSheetFencerRow, b
 			WinnerID:         utils.OptionalUUIDString(poolSheetWinnerID(bout)),
 			Location:         bout.Location,
 			StartTime:        bout.StartTime,
+			Referee:          newPoolSheetReferee(bout.RefereeID, bout.RefereeFirstName, bout.RefereeLastName),
 		})
 	}
 
@@ -124,7 +133,16 @@ func newPoolSheetResponse(pool PoolSheetPoolRow, fencers []PoolSheetFencerRow, b
 		StartTime:   pool.StartTime,
 		StartedAt:   pool.StartedAt,
 		CompletedAt: pool.CompletedAt,
+		Referee:     newPoolSheetReferee(pool.RefereeID, pool.RefereeFirstName, pool.RefereeLastName),
 		Fencers:     wireFencers,
 		Bouts:       wireBouts,
 	}
+}
+
+// The referee columns come from a LEFT JOIN, so they are all null together.
+func newPoolSheetReferee(id *uuid.UUID, firstName, lastName *string) *PoolSheetReferee {
+	if id == nil || firstName == nil || lastName == nil {
+		return nil
+	}
+	return &PoolSheetReferee{ID: id.String(), FirstName: *firstName, LastName: *lastName}
 }

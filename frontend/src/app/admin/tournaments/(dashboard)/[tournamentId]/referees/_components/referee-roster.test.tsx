@@ -45,12 +45,13 @@ const EVENTS: EventPools[] = [
         id: "p-1",
         label: "Pool 1",
         open: true,
+        referee: null,
         bouts: [
-          { id: "b-1", label: "Bout 1", upcoming: true },
-          { id: "b-2", label: "Bout 2", upcoming: false },
+          { id: "b-1", label: "Bout 1", upcoming: true, referee: null },
+          { id: "b-2", label: "Bout 2", upcoming: false, referee: null },
         ],
       },
-      { id: "p-2", label: "Pool 2", open: false, bouts: [{ id: "b-3", label: "Bout 3", upcoming: true }] },
+      { id: "p-2", label: "Pool 2", open: false, referee: null, bouts: [{ id: "b-3", label: "Bout 3", upcoming: true, referee: null }] },
     ],
   },
 ];

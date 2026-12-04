@@ -29,6 +29,7 @@ const POOL: PoolBoard = {
   start_time: null,
   started_at: null,
   completed_at: null,
+  referee: null,
   bouts: [],
   fencers: [3, 1, 2, 4].map((position) => ({
     competitor_id: `c${position}`,

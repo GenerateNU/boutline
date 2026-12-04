@@ -1,15 +1,21 @@
 import type { TournamentEvent } from "@/features/event/types/event";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import type { PoolBoard, PoolReferee } from "@/features/pool/types/pool-board";
 import { serverRequest } from "@/services/server-request";
 import type { ListResponse } from "@/types/list-response";
 
 // The backend's maximum page size; no event has anywhere near this many pools.
 const POOL_LIMIT = 100;
 
+export interface HeldBy {
+  id: string;
+  name: string;
+}
+
 export interface BoutOption {
   id: string;
   label: string;
   upcoming: boolean;
+  referee: HeldBy | null;
 }
 
 export interface PoolOption {
@@ -17,6 +23,7 @@ export interface PoolOption {
   label: string;
   // A finished pool can't take a referee.
   open: boolean;
+  referee: HeldBy | null;
   bouts: BoutOption[];
 }
 
@@ -24,6 +31,10 @@ export interface EventPools {
   id: string;
   name: string;
   pools: PoolOption[];
+}
+
+function heldBy(referee: PoolReferee | null): HeldBy | null {
+  return referee && { id: referee.id, name: `${referee.first_name} ${referee.last_name}` };
 }
 
 async function getEventPools({ id, name }: TournamentEvent): Promise<EventPools> {
@@ -34,10 +45,12 @@ async function getEventPools({ id, name }: TournamentEvent): Promise<EventPools>
     id: pool.id,
     label: `Pool ${pool.number}`,
     open: pool.status !== "ended",
+    referee: heldBy(pool.referee),
     bouts: pool.bouts.map((bout) => ({
       id: bout.id,
       label: `Bout ${bout.slot}`,
       upcoming: bout.status === "upcoming",
+      referee: heldBy(bout.referee),
     })),
   }));
   return { id, name, pools };

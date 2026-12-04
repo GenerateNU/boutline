@@ -10,7 +10,7 @@ import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
 import { assignReferee } from "../_services/assign-referee";
-import type { EventPools } from "../_services/get-tournament-pools";
+import type { EventPools, HeldBy } from "../_services/get-tournament-pools";
 import { AssignmentSelects, type AssignmentTarget, findTarget } from "./assignment-selects";
 
 interface AssignRefereeModalProps {
@@ -39,6 +39,8 @@ function AssignRefereeModal({
   const { toast } = useToast();
   const [target, setTarget] = useState(initial);
   const [missing, setMissing] = useState(false);
+  // Who the picked pool or bout is taken from, once the first submit has warned about them.
+  const [replacing, setReplacing] = useState<HeldBy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [wasOpen, setWasOpen] = useState(open);
@@ -56,6 +58,7 @@ function AssignRefereeModal({
   function handleOpenChange(next: boolean) {
     setTarget(initial);
     setMissing(false);
+    setReplacing(null);
     setError(null);
     onOpenChange(next);
   }
@@ -69,7 +72,11 @@ function AssignRefereeModal({
     setMissing(false);
     setError(null);
 
-    const { pool, bout } = findTarget(events, target);
+    const { pool, bout, referee } = findTarget(events, target);
+    if (referee && referee.id !== refereeId && !replacing) {
+      setReplacing(referee);
+      return;
+    }
     const destination = [pool?.label, bout?.label].filter(Boolean).join(" · ");
     // Clearing first, since clearing a pool also clears its bouts, including a newly picked one.
     const moving = previous !== null && (previous.poolId !== target.poolId || previous.boutId !== target.boutId);
@@ -105,7 +112,10 @@ function AssignRefereeModal({
         <AssignmentSelects
           events={events}
           value={target}
-          onChange={setTarget}
+          onChange={(next) => {
+            setTarget(next);
+            setReplacing(null);
+          }}
           assignable
           wording="modal"
           invalidPool={missing}
@@ -113,6 +123,11 @@ function AssignRefereeModal({
         {missing && (
           <p role="alert" className="text-sm text-red-dark">
             Pick an event and a pool.
+          </p>
+        )}
+        {replacing && (
+          <p role="alert" className="text-sm text-red-dark">
+            {replacing.name} already referees this. Press Confirm edits again to replace them with {refereeName}.
           </p>
         )}
         {error && (

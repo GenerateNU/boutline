@@ -1,6 +1,6 @@
 import { SelectField } from "@/components/primitives/select-field";
 
-import type { EventPools } from "../_services/get-tournament-pools";
+import type { EventPools, HeldBy } from "../_services/get-tournament-pools";
 
 export interface AssignmentTarget {
   eventId: string;
@@ -10,12 +10,18 @@ export interface AssignmentTarget {
 
 export const EMPTY_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
 
-// The event, pool and bout a target names, each only if it sits under the one above it.
+// The event, pool and bout a target names, each only if it sits under the one above it, and
+// who referees it now: the bout's referee, or the pool's when no bout is picked.
 export function findTarget(events: EventPools[], { eventId, poolId, boutId }: AssignmentTarget) {
   const event = events.find(({ id }) => id === eventId);
   const pool = event?.pools.find(({ id }) => id === poolId);
   const bout = pool?.bouts.find(({ id }) => id === boutId);
-  return { event, pool, bout };
+  const referee = (bout ? bout.referee : pool?.referee) ?? null;
+  return { event, pool, bout, referee };
+}
+
+function heldLabel({ label, referee }: { label: string; referee: HeldBy | null }) {
+  return referee ? `${label} · ${referee.name}` : label;
 }
 
 interface AssignmentSelectsProps {
@@ -66,7 +72,7 @@ export function AssignmentSelects({
       <SelectField
         label={labels.pool}
         placeholder={placeholders.pool}
-        options={pools.filter((pool) => !assignable || pool.open).map(({ id, label }) => ({ value: id, label }))}
+        options={pools.filter((pool) => !assignable || pool.open).map((pool) => ({ value: pool.id, label: heldLabel(pool) }))}
         value={value.poolId}
         onValueChange={(poolId) => onChange({ ...value, poolId, boutId: "" })}
         disabled={!value.eventId}
@@ -75,7 +81,7 @@ export function AssignmentSelects({
       <SelectField
         label={labels.bout}
         placeholder={placeholders.bout}
-        options={bouts.filter((bout) => !assignable || bout.upcoming).map(({ id, label }) => ({ value: id, label }))}
+        options={bouts.filter((bout) => !assignable || bout.upcoming).map((bout) => ({ value: bout.id, label: heldLabel(bout) }))}
         value={value.boutId}
         onValueChange={(boutId) => onChange({ ...value, boutId })}
         disabled={!value.poolId}

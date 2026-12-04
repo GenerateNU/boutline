@@ -32,6 +32,7 @@ function bout(c1: string, c2: string, s1: number, s2: number, winner: string | n
     competitor_2_score: s2,
     winner_id: winner,
     location: null,
+    referee: null,
     start_time: null,
   };
 }
@@ -45,6 +46,7 @@ const pool = (fencers: PoolFencer[], bouts: PoolBout[]): PoolBoard => ({
   start_time: null,
   started_at: null,
   completed_at: null,
+  referee: null,
   fencers,
   bouts,
 });

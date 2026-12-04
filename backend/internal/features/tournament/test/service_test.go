@@ -1495,6 +1495,26 @@ func TestRemoveTournamentUser(t *testing.T) {
 		assert.Equal(t, "not found", detail)
 	})
 
+	t.Run("refuses to remove a referee who is running a pool or bout", func(t *testing.T) {
+		t.Parallel()
+
+		repo := NewFakeTournamentUserRepository(append(Staff(tournamentID),
+			seededMembership(tournamentID, userID, tournamentuser.TournamentUserRoleReferee))...)
+		repo.Statuses = map[uuid.UUID]tournamentuser.MemberStatus{userID: tournamentuser.MemberStatusOccupied}
+		service := tournament.NewTournamentService(
+			NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo)
+
+		_, err := service.RemoveTournamentUser(CallerAdmin.Context(t.Context()), &tournament.TournamentUserRemoveInput{
+			TournamentID: tournamentID.String(),
+			UserID:       userID.String(),
+		})
+
+		status, detail := apiError(t, err)
+		assert.Equal(t, http.StatusConflict, status)
+		assert.Equal(t, "this referee is running a pool or bout; reassign it before removing them", detail)
+		assert.Contains(t, repo.Memberships, keyOf(tournamentID, userID))
+	})
+
 	for name, caller := range map[string]Caller{
 		"refuses a caller who is not signed in": CallerAnonymous,
 		"refuses a user who is not a member":    CallerStranger,

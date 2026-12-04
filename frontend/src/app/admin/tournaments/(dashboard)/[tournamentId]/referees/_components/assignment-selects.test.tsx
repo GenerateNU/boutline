@@ -8,14 +8,15 @@ const EVENTS: EventPools[] = [
     id: "e-1",
     name: "Y14 Foil",
     pools: [
-      { id: "p-1", label: "Pool 1", open: false, bouts: [{ id: "b-1", label: "Bout 1", upcoming: false }] },
+      { id: "p-1", label: "Pool 1", open: false, referee: null, bouts: [{ id: "b-1", label: "Bout 1", upcoming: false, referee: null }] },
       {
         id: "p-2",
         label: "Pool 2",
         open: true,
+        referee: { id: "y-1", name: "Yan Wang" },
         bouts: [
-          { id: "b-2", label: "Bout 1", upcoming: false },
-          { id: "b-3", label: "Bout 2", upcoming: true },
+          { id: "b-2", label: "Bout 1", upcoming: false, referee: null },
+          { id: "b-3", label: "Bout 2", upcoming: true, referee: null },
         ],
       },
     ],
@@ -92,8 +93,8 @@ describe("AssignmentSelects", () => {
   });
 
   it.each([
-    { assignable: false, select: "Pool", expected: ["Pool 1", "Pool 2"] },
-    { assignable: true, select: "Pool", expected: ["Pool 2"] },
+    { assignable: false, select: "Pool", expected: ["Pool 1", "Pool 2 · Yan Wang"] },
+    { assignable: true, select: "Pool", expected: ["Pool 2 · Yan Wang"] },
     { assignable: false, select: "Bout", expected: ["Bout 1", "Bout 2"] },
     { assignable: true, select: "Bout", expected: ["Bout 2"] },
   ])("lists $expected in $select when assignable is $assignable", ({ assignable, select, expected }) => {

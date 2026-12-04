@@ -21,6 +21,12 @@ export interface PoolFencer {
   standing: PoolStanding;
 }
 
+export interface PoolReferee {
+  id: string;
+  first_name: string;
+  last_name: string;
+}
+
 export interface PoolBout {
   id: string;
   slot: number;
@@ -32,6 +38,7 @@ export interface PoolBout {
   winner_id: string | null;
   location: string | null;
   start_time: string | null;
+  referee: PoolReferee | null;
 }
 
 // One pool as GET /api/v1/pool-sheets returns it.
@@ -44,6 +51,7 @@ export interface PoolBoard {
   start_time: string | null;
   started_at: string | null;
   completed_at: string | null;
+  referee: PoolReferee | null;
   fencers: PoolFencer[];
   bouts: PoolBout[];
 }

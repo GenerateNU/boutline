@@ -596,6 +596,9 @@ func (s *tournamentService) RemoveTournamentUser(
 	}
 
 	if err := s.membershipRepo.DeleteTournamentUser(ctx, tournamentID, userID); err != nil {
+		if errors.Is(err, errs.ErrConflict) {
+			err = errs.Public("this referee is running a pool or bout; reassign it before removing them", err)
+		}
 		return nil, errs.HumaError(fmt.Errorf("remove tournament user: %w", err))
 	}
 

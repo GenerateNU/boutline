@@ -19,6 +19,8 @@ jest.mock("../../../../../../../services/api-request", () => ({
 
 const apiRequestMock = jest.mocked(apiRequest);
 
+const YAN = { id: "y-1", name: "Yan Wang" };
+
 const EVENTS: EventPools[] = [
   {
     id: "e-1",
@@ -28,11 +30,20 @@ const EVENTS: EventPools[] = [
         id: "p-1",
         label: "Pool 1",
         open: true,
+        referee: null,
         bouts: [
-          { id: "b-4", label: "Bout 4", upcoming: true },
-          { id: "b-5", label: "Bout 5", upcoming: true },
+          { id: "b-4", label: "Bout 4", upcoming: true, referee: null },
+          { id: "b-5", label: "Bout 5", upcoming: true, referee: null },
         ],
       },
+      {
+        id: "p-2",
+        label: "Pool 2",
+        open: true,
+        referee: YAN,
+        bouts: [{ id: "b-6", label: "Bout 1", upcoming: true, referee: YAN }],
+      },
+      { id: "p-3", label: "Pool 3", open: true, referee: { id: "r-1", name: "Ana Diaz" }, bouts: [] },
     ],
   },
 ];
@@ -137,6 +148,34 @@ describe("AssignRefereeModal", () => {
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(apiRequestMock.mock.calls.map(([path, init]) => [path, JSON.parse(String(init?.body)).referee_id])).toEqual(calls);
+  });
+
+  it.each([
+    { name: "a pool", initial: { eventId: "e-1", poolId: "p-2", boutId: "" }, path: "/pools/p-2" },
+    { name: "a bout", initial: { eventId: "e-1", poolId: "p-2", boutId: "b-6" }, path: "/bouts/b-6" },
+  ])("warns before replacing the referee of $name", async ({ initial, path }) => {
+    renderModal(initial);
+
+    await submit();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Yan Wang already referees this. Press Confirm edits again to replace them with Ana Diaz.",
+    );
+    expect(apiRequestMock).not.toHaveBeenCalled();
+
+    await submit();
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(apiRequestMock).toHaveBeenCalledWith(path, expect.objectContaining({ method: "PATCH" }));
+  });
+
+  it("assigns without a warning when the referee already holds the pool", async () => {
+    renderModal({ eventId: "e-1", poolId: "p-3", boutId: "" });
+
+    await submit();
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(screen.queryByText(/already referees/)).not.toBeInTheDocument();
   });
 
   it.each([

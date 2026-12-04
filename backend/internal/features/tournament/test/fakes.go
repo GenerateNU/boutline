@@ -574,6 +574,9 @@ func (f *FakeTournamentUserRepository) DeleteTournamentUser(
 	if _, ok := f.Memberships[key]; !ok {
 		return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
 	}
+	if f.Statuses[userID] == tournamentuser.MemberStatusOccupied {
+		return fmt.Errorf("delete occupied tournament user %s/%s: %w", tournamentID, userID, errs.ErrConflict)
+	}
 
 	delete(f.Memberships, key)
 
