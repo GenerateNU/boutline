@@ -26,7 +26,6 @@ import { createCompetitor } from "@/features/competitor/services/createCompetito
 import { readFencerImport, type FencerImport } from "@/features/competitor/services/readFencerImport";
 import { errorMessage } from "@/utils/error-message";
 
-
 const CSV_ACCEPT = { "text/csv": [".csv"] };
 
 const EMPTY_FORM = {

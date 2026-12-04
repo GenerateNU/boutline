@@ -13,7 +13,11 @@ import { ratingLabel } from "@/features/competitor/lib/rating-label";
 
 // The parser accepts a row with only a member number, so the name can be blank.
 function fencerName({ firstName, lastName, memberNumber }: FencerDraft) {
-  return [lastName, firstName].filter(Boolean).join(", ") || (memberNumber ? `Member #${memberNumber}` : "New fencer");
+  const name = [lastName, firstName].filter(Boolean).join(", ");
+  if (name) {
+    return name;
+  }
+  return memberNumber ? `Member #${memberNumber}` : "New fencer";
 }
 
 interface FencerDraftCardProps {
@@ -31,7 +35,7 @@ function FencerDraftCard({ fencer, problems, events, disabled, onChange, onRemov
   const problemsId = useId();
   const name = fencerName(fencer);
   const details = [
-    fencer.club || "Unattached",
+    fencer.club || "No club",
     fencer.rating && ratingLabel(fencer.rating, fencer.ratingYear),
     fencer.memberNumber && `#${fencer.memberNumber}`,
   ].filter(Boolean);

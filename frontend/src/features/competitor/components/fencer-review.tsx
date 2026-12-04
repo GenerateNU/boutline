@@ -68,6 +68,10 @@ function FencerReview({ fencerImport, events, fixedEvent, onSavingChange, onBack
     setDrafts((current) => current.map((draft) => (draft.id === id ? { ...draft, ...patch, error: undefined } : draft)));
   }
 
+  // One POST per fencer, in order, rather than one transaction: each fencer stands alone, so a
+  // partial save is still valid and the failures stay listed to retry. A retry after a lost
+  // response can't double-add a fencer with a member number (the backend's per-event unique
+  // index answers 409), but one without a member number could be added twice. Left as is.
   async function handleAdd() {
     setSaving(true);
     onSavingChange(true);
