@@ -200,15 +200,10 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   at the bottom of the screen with "N selected", a Clear, and the selection's actions
   as equal-width outline buttons (`SelectionBar`, in the creation form for now).
 - **Location search:** results come from an external geocoder (Geoapify, over
-  OpenStreetMap data), so wherever its suggestions are shown — the filter sheet's
-  Location field and the tournament creation form alike — the field ships with an
-  "(i)" toggle below it (`IconSwap` between `InfoOutlined` and `Info`, labelled
-  "Show data providers") that reveals small secondary text crediting both by name
-  and linking out, hidden until tapped. This is a provider term, not a style
-  choice, so the disclosure ships with the field rather than being left to each
-  screen. A control gated on a browser permission the viewer hasn't granted yet
-  ("Use my location") explains a refusal or an unsupported browser in place as
-  text, never a toast, and leaves the rest of the control group usable.
+  OpenStreetMap data), so included in the component is attribution text toggled by an
+  "(i)" below it (`IconSwap` between `InfoOutlined` and `Info`, labelled
+  "Show data providers"). There is also a "Use my location" control with space for
+  text explaining lack of location permissions or browser support.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second
