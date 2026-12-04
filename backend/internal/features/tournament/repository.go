@@ -13,6 +13,13 @@ import (
 	"gorm.io/gorm"
 )
 
+// Great-circle distance in miles between given lat/lon and the row's lat/lon.
+// 7917.5117 is the Earth's mean diameter in miles
+const haversineMilesSQL = `(7917.5117 * asin(sqrt(
+	power(sin(radians(latitude - ?) / 2), 2) +
+	cos(radians(?)) * cos(radians(latitude)) * power(sin(radians(longitude - ?) / 2), 2)
+)))`
+
 // tournamentNameSearchColumns must match the expression indexed by
 // idx_tournaments_name_trgm exactly, or the search falls back to a sequential scan.
 var tournamentNameSearchColumns = []string{"name"}
@@ -27,18 +34,26 @@ type TournamentRepository interface {
 	TransitionTournamentByID(ctx context.Context, id uuid.UUID, transition TournamentTransition) error
 }
 
+type LocationUpdate struct {
+	Latitude  float64
+	Longitude float64
+	City      *string // nil when the provider/request gave no locality
+	StateCode *string
+	Country   *string
+}
+
 type TournamentUpdate struct {
 	Name                 *string
 	Visibility           *TournamentVisibility
 	StartTime            *time.Time
-	City                 *string
-	Country              *string
 	Venue                *string
+	Location             *LocationUpdate // nil leaves the four location columns alone
+	ClearLocation        bool            // true nulls all four location columns
 	SanctioningAuthority *TournamentSanctioningAuthority
 }
 
 func (e TournamentUpdate) columns() map[string]any {
-	columns := make(map[string]any, 7)
+	columns := make(map[string]any, 10)
 
 	if e.Name != nil {
 		columns["name"] = *e.Name
@@ -49,14 +64,22 @@ func (e TournamentUpdate) columns() map[string]any {
 	if e.StartTime != nil {
 		columns["start_time"] = *e.StartTime
 	}
-	if e.City != nil {
-		columns["city"] = nullIfEmpty(*e.City)
-	}
-	if e.Country != nil {
-		columns["country"] = nullIfEmpty(*e.Country)
-	}
 	if e.Venue != nil {
 		columns["venue"] = nullIfEmpty(*e.Venue)
+	}
+	if e.Location != nil {
+		columns["latitude"] = e.Location.Latitude
+		columns["longitude"] = e.Location.Longitude
+		columns["city"] = nullIfEmptyPtr(e.Location.City)
+		columns["state_code"] = nullIfEmptyPtr(e.Location.StateCode)
+		columns["country"] = nullIfEmptyPtr(e.Location.Country)
+	}
+	if e.ClearLocation {
+		columns["latitude"] = nil
+		columns["longitude"] = nil
+		columns["city"] = nil
+		columns["state_code"] = nil
+		columns["country"] = nil
 	}
 	if e.SanctioningAuthority != nil {
 		columns["sanctioning_authority"] = *e.SanctioningAuthority
@@ -92,6 +115,8 @@ type TournamentListFilter struct {
 	Visibility       TournamentVisibility
 	Club             string
 	Country          string
+	StateCode        string
+	Near             *NearFilter
 	AssociatedUserID uuid.UUID
 	Limit            int
 	Offset           int
@@ -108,11 +133,29 @@ type TournamentCountryCount struct {
 	TournamentCount int64
 }
 
+// min/max lat/lon are bounding box values computed by the service
+type NearFilter struct {
+	Latitude  float64
+	Longitude float64
+	RadiusMi  float64
+	MinLat    float64
+	MaxLat    float64
+	MinLon    float64
+	MaxLon    float64
+}
+
 func nullIfEmpty(value string) any {
 	if value == "" {
 		return nil
 	}
 	return value
+}
+
+func nullIfEmptyPtr(value *string) any {
+	if value == nil || *value == "" {
+		return nil
+	}
+	return *value
 }
 
 type tournamentRepository struct {
@@ -227,6 +270,17 @@ func (r *tournamentRepository) ListTournaments(ctx context.Context, filter Tourn
 	}
 	if filter.Country != "" {
 		query = query.Where("country = ?", filter.Country)
+	}
+	if filter.StateCode != "" {
+		query = query.Where("state_code = ?", filter.StateCode)
+	}
+	if near := filter.Near; near != nil {
+		// index on bounding box, filter with haversine
+		query = query.
+			Where("latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?",
+				near.MinLat, near.MaxLat, near.MinLon, near.MaxLon).
+			Where(haversineMilesSQL+" <= ?",
+				near.Latitude, near.Latitude, near.Longitude, near.RadiusMi)
 	}
 	if filter.AssociatedUserID != uuid.Nil {
 		// created_by as well as membership, because tournaments made before the

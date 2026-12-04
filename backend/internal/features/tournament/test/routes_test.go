@@ -88,6 +88,12 @@ func TestCreateEndpoint(t *testing.T) {
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
+			name:       "accepts the deprecated city field and ignores it",
+			body:       map[string]any{"name": "fine", "city": "Boston"},
+			wantStatus: http.StatusCreated,
+			wantFields: map[string]any{"name": "fine", "city": nil},
+		},
+		{
 			name:       "refuses a caller who is not signed in",
 			body:       map[string]any{"name": "fine"},
 			caller:     CallerAnonymous,
@@ -735,7 +741,8 @@ func TestRemoveTournamentUserEndpoint(t *testing.T) {
 func TestLocationEndpoints(t *testing.T) {
 	t.Parallel()
 
-	located := withLocation(seeded("located", tournament.TournamentStatusPending), "Boston", "US")
+	located := withPoint(seeded("located", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	located.City = ptr("Boston")
 
 	tests := []struct {
 		name       string
@@ -746,57 +753,66 @@ func TestLocationEndpoints(t *testing.T) {
 		wantFields map[string]any
 	}{
 		{
-			name:       "create echoes city and country",
-			method:     http.MethodPost,
-			path:       "/api/v1/tournaments",
-			body:       map[string]any{"name": "n", "city": " Boston ", "country": "US"},
+			name:   "create with a full location object echoes it flat",
+			method: http.MethodPost,
+			path:   "/api/v1/tournaments",
+			body: map[string]any{
+				"name": "n",
+				"location": map[string]any{
+					"latitude": 42.3601, "longitude": -71.0589, "city": "Boston", "state_code": "MA",
+				},
+			},
 			wantStatus: http.StatusCreated,
-			wantFields: map[string]any{"city": "Boston", "country": "US"},
+			wantFields: map[string]any{
+				"city": "Boston", "state_code": "MA", "latitude": 42.3601, "longitude": -71.0589,
+			},
 		},
 		{
-			name:       "create without a location returns nulls",
+			name:       "create with no location key returns all four null",
 			method:     http.MethodPost,
 			path:       "/api/v1/tournaments",
 			body:       map[string]any{"name": "n"},
 			wantStatus: http.StatusCreated,
-			wantFields: map[string]any{"city": nil, "country": nil},
+			wantFields: map[string]any{"city": nil, "state_code": nil, "latitude": nil, "longitude": nil},
 		},
 		{
-			name:       "create rejects a lowercase country",
-			method:     http.MethodPost,
-			path:       "/api/v1/tournaments",
-			body:       map[string]any{"name": "n", "country": "us"},
+			name:       "patch with an explicit null location clears it",
+			method:     http.MethodPatch,
+			path:       "/api/v1/tournaments/" + located.ID.String(),
+			body:       map[string]any{"location": nil},
+			wantStatus: http.StatusOK,
+			wantFields: map[string]any{"city": nil, "state_code": nil, "latitude": nil, "longitude": nil},
+		},
+		{
+			name:       "patch with a city but no coordinates is rejected",
+			method:     http.MethodPatch,
+			path:       "/api/v1/tournaments/" + located.ID.String(),
+			body:       map[string]any{"location": map[string]any{"city": "Boston"}},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
-			name:       "patch with an empty city clears it",
+			name:       "patch with coordinates but no city or state_code succeeds",
 			method:     http.MethodPatch,
 			path:       "/api/v1/tournaments/" + located.ID.String(),
-			body:       map[string]any{"city": ""},
+			body:       map[string]any{"location": map[string]any{"latitude": 42.3, "longitude": -71.0}},
 			wantStatus: http.StatusOK,
-			wantFields: map[string]any{"city": nil, "country": "US"},
+			wantFields: map[string]any{"city": nil, "state_code": nil, "latitude": 42.3, "longitude": -71.0},
 		},
 		{
-			name:       "patch with only a country succeeds",
+			name:       "patch with no location key leaves the picked location unchanged",
 			method:     http.MethodPatch,
 			path:       "/api/v1/tournaments/" + located.ID.String(),
-			body:       map[string]any{"country": "CA"},
+			body:       map[string]any{"name": "x"},
 			wantStatus: http.StatusOK,
-			wantFields: map[string]any{"city": "Boston", "country": "CA"},
+			wantFields: map[string]any{
+				"city": "Boston", "state_code": "MA", "latitude": 42.3601, "longitude": -71.0589,
+			},
 		},
 		{
-			name:       "patch with an empty country clears it",
+			name:       "patch rejects an out-of-range latitude",
 			method:     http.MethodPatch,
 			path:       "/api/v1/tournaments/" + located.ID.String(),
-			body:       map[string]any{"country": ""},
-			wantStatus: http.StatusOK,
-			wantFields: map[string]any{"country": nil},
-		},
-		{
-			name:       "patch rejects a malformed country",
-			method:     http.MethodPatch,
-			path:       "/api/v1/tournaments/" + located.ID.String(),
-			body:       map[string]any{"country": "USA"},
+			body:       map[string]any{"location": map[string]any{"latitude": 91, "longitude": 0}},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 	}
@@ -809,6 +825,9 @@ func TestLocationEndpoints(t *testing.T) {
 
 			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
 
+			if tt.wantFields == nil {
+				return
+			}
 			body := decodeBody(t, resp.Body.Bytes())
 			for field, want := range tt.wantFields {
 				assert.Equal(t, want, body[field])
@@ -820,8 +839,55 @@ func TestLocationEndpoints(t *testing.T) {
 func TestListEndpointLocationFilters(t *testing.T) {
 	t.Parallel()
 
-	us := withLocation(seeded("us", tournament.TournamentStatusPending), "Boston", "US")
-	ca := withLocation(seeded("ca", tournament.TournamentStatusPending), "Toronto", "CA")
+	boston := withPoint(seeded("boston", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	providence := withPoint(seeded("providence", tournament.TournamentStatusPending), 41.8240, -71.4128, "RI")
+	unplaced := withCity(seeded("unplaced", tournament.TournamentStatusPending), "Toronto")
+
+	tests := []struct {
+		name       string
+		query      string
+		wantStatus int
+		wantTotal  float64
+	}{
+		{name: "state filters to that state", query: "?state=MA", wantStatus: http.StatusOK, wantTotal: 1},
+		{name: "state is case-insensitive", query: "?state=ma", wantStatus: http.StatusOK, wantTotal: 1},
+		{name: "rejects a three-letter state", query: "?state=MASS", wantStatus: http.StatusUnprocessableEntity},
+		{
+			name:       "a radius excludes the far row and the unplaced one",
+			query:      "?near=42.3601,-71.0589&radius_mi=25",
+			wantStatus: http.StatusOK,
+			wantTotal:  1,
+		},
+		{
+			name:       "a wider radius reaches Providence",
+			query:      "?near=42.3601,-71.0589&radius_mi=50",
+			wantStatus: http.StatusOK,
+			wantTotal:  2,
+		},
+		{name: "rejects a malformed point", query: "?near=42.3601", wantStatus: http.StatusBadRequest},
+		{name: "rejects a radius above the maximum", query: "?radius_mi=3001", wantStatus: http.StatusUnprocessableEntity},
+		{name: "a radius with no point is ignored", query: "?radius_mi=5", wantStatus: http.StatusOK, wantTotal: 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := newTestAPI(t, boston, providence, unplaced).Get("/api/v1/tournaments" + tt.query)
+
+			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
+			if tt.wantStatus == http.StatusOK {
+				assert.InDelta(t, tt.wantTotal, decodeBody(t, resp.Body.Bytes())["total"], 0)
+			}
+		})
+	}
+}
+
+func TestListEndpointClubFilter(t *testing.T) {
+	t.Parallel()
+
+	us := withCity(seeded("us", tournament.TournamentStatusPending), "Boston")
+	ca := withCity(seeded("ca", tournament.TournamentStatusPending), "Toronto")
 	unplaced := seeded("unplaced", tournament.TournamentStatusPending)
 
 	tests := []struct {
@@ -830,10 +896,7 @@ func TestListEndpointLocationFilters(t *testing.T) {
 		wantStatus int
 		wantTotal  float64
 	}{
-		{name: "country filters to an exact code", query: "?country=US", wantStatus: http.StatusOK, wantTotal: 1},
-		{name: "omitting country applies no filter", query: "", wantStatus: http.StatusOK, wantTotal: 3},
-		{name: "rejects a lowercase country", query: "?country=us", wantStatus: http.StatusUnprocessableEntity},
-		{name: "rejects a three-letter country", query: "?country=USA", wantStatus: http.StatusUnprocessableEntity},
+		{name: "no filter returns everything", query: "", wantStatus: http.StatusOK, wantTotal: 3},
 		{name: "club is accepted and matches nothing here", query: "?club=Nowhere", wantStatus: http.StatusOK, wantTotal: 0},
 		{name: "rejects an overlong club", query: "?club=" + strings.Repeat("x", 121), wantStatus: http.StatusUnprocessableEntity},
 	}
@@ -848,69 +911,6 @@ func TestListEndpointLocationFilters(t *testing.T) {
 			if tt.wantStatus == http.StatusOK {
 				assert.InDelta(t, tt.wantTotal, decodeBody(t, resp.Body.Bytes())["total"], 0)
 			}
-		})
-	}
-}
-
-func TestCountriesEndpoint(t *testing.T) {
-	t.Parallel()
-
-	row := func(name, country string, visibility tournament.TournamentVisibility) tournament.Tournament {
-		located := withLocation(seeded(name, tournament.TournamentStatusPending), "Anywhere", country)
-		located.Visibility = visibility
-
-		return located
-	}
-	seed := []tournament.Tournament{
-		row("a", "US", tournament.TournamentVisibilityPublic),
-		row("b", "US", tournament.TournamentVisibilityPrivate),
-		row("c", "CA", tournament.TournamentVisibilityPrivate),
-		seeded("unset", tournament.TournamentStatusPending),
-	}
-
-	tests := []struct {
-		name       string
-		query      string
-		wantStatus int
-		wantData   []any
-		wantTotal  float64
-	}{
-		{
-			name:       "groups counts sorted by code",
-			query:      "",
-			wantStatus: http.StatusOK,
-			wantData: []any{
-				map[string]any{"code": "CA", "tournament_count": float64(1)},
-				map[string]any{"code": "US", "tournament_count": float64(2)},
-			},
-			wantTotal: 2,
-		},
-		{
-			name:       "respects visibility",
-			query:      "?visibility=public",
-			wantStatus: http.StatusOK,
-			wantData:   []any{map[string]any{"code": "US", "tournament_count": float64(1)}},
-			wantTotal:  1,
-		},
-		{name: "rejects a zero limit", query: "?limit=0", wantStatus: http.StatusUnprocessableEntity},
-		{name: "rejects a limit above the maximum", query: "?limit=251", wantStatus: http.StatusUnprocessableEntity},
-		{name: "rejects a visibility outside the enum", query: "?visibility=secret", wantStatus: http.StatusUnprocessableEntity},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			resp := newTestAPI(t, seed...).Get("/api/v1/countries" + tt.query)
-
-			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
-			if tt.wantStatus != http.StatusOK {
-				return
-			}
-
-			body := decodeBody(t, resp.Body.Bytes())
-			assert.Equal(t, tt.wantData, body["data"])
-			assert.InDelta(t, tt.wantTotal, body["total"], 0)
 		})
 	}
 }

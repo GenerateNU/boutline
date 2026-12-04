@@ -5,7 +5,9 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +23,8 @@ const (
 	TournamentMinPageSize     = 1
 	TournamentDefaultPageSize = 20
 	TournamentMaxPageSize     = 100
+
+	TournamentDefaultRadiusMi = 100.0
 
 	TournamentMaxCountryPageSize = 250
 
@@ -95,8 +99,6 @@ func (s *tournamentService) CreateTournament(
 		Status:               TournamentStatusPending,
 		CreatedBy:            createdBy,
 		StartTime:            input.Body.StartTime,
-		City:                 optionalText(strings.TrimSpace(input.Body.City)),
-		Country:              optionalText(input.Body.Country),
 		Venue:                optionalText(strings.TrimSpace(input.Body.Venue)),
 		SanctioningAuthority: input.Body.SanctioningAuthority,
 		// tournament_users is the only record of who administers a tournament,
@@ -106,6 +108,13 @@ func (s *tournamentService) CreateTournament(
 		Memberships: []tournamentuser.TournamentUser{
 			{UserID: createdBy, Role: tournamentuser.TournamentUserRoleAdmin},
 		},
+	}
+	if location := input.Body.Location; location != nil {
+		tournament.Latitude = &location.Latitude
+		tournament.Longitude = &location.Longitude
+		tournament.City = optionalText(strings.TrimSpace(location.City))
+		tournament.StateCode = optionalText(strings.TrimSpace(location.StateCode))
+		tournament.Country = optionalText(strings.ToUpper(strings.TrimSpace(location.CountryCode)))
 	}
 	if err := s.createWithGeneratedCode(ctx, tournament); err != nil {
 		return nil, errs.HumaError(err)
@@ -232,6 +241,11 @@ func (s *tournamentService) ListTournaments(
 		associatedUserID = caller
 	}
 
+	near, err := nearFilterFrom(input)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
 	tournaments, total, err := s.repo.ListTournaments(ctx, TournamentListFilter{
 		Status:           input.Status,
 		Term:             term,
@@ -240,6 +254,8 @@ func (s *tournamentService) ListTournaments(
 		Visibility:       input.Visibility,
 		Club:             strings.TrimSpace(input.Club),
 		Country:          input.Country,
+		StateCode:        strings.ToUpper(strings.TrimSpace(input.State)),
+		Near:             near,
 		AssociatedUserID: associatedUserID,
 		Limit:            limit,
 		Offset:           offset,
@@ -357,15 +373,26 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 
 	update.StartTime = body.StartTime
 
-	if body.City != nil {
-		city := strings.TrimSpace(*body.City)
-		update.City = &city
-	}
-	update.Country = body.Country
-
 	if body.Venue != nil {
 		venue := strings.TrimSpace(*body.Venue)
 		update.Venue = &venue
+	}
+
+	if body.Location.Present {
+		if body.Location.Value == nil {
+			update.ClearLocation = true
+		} else {
+			city := optionalText(strings.TrimSpace(body.Location.Value.City))
+			stateCode := optionalText(strings.TrimSpace(body.Location.Value.StateCode))
+			countryCode := optionalText(strings.ToUpper(strings.TrimSpace(body.Location.Value.CountryCode)))
+			update.Location = &LocationUpdate{
+				Latitude:  body.Location.Value.Latitude,
+				Longitude: body.Location.Value.Longitude,
+				City:      city,
+				StateCode: stateCode,
+				Country:   countryCode,
+			}
+		}
 	}
 
 	if body.SanctioningAuthority != nil {
@@ -377,12 +404,67 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 	}
 
 	if update.Name == nil && update.Visibility == nil && update.StartTime == nil &&
-		update.City == nil && update.Country == nil && update.Venue == nil &&
+		update.Venue == nil && update.Location == nil && !update.ClearLocation &&
 		update.SanctioningAuthority == nil {
 		return update, errs.Public("provide at least one field to update", errs.ErrInvalidInput)
 	}
 
 	return update, nil
+}
+
+func nearFilterFrom(input *TournamentListInput) (*NearFilter, error) {
+	raw := strings.TrimSpace(input.Near)
+	if raw == "" {
+		return nil, nil
+	}
+
+	latitude, longitude, err := parseLatLon(raw)
+	if err != nil {
+		return nil, err
+	}
+
+	radius := input.RadiusMi
+	if math.IsNaN(radius) || math.IsInf(radius, 0) {
+		return nil, errs.Public("radius_mi must be a finite number", errs.ErrInvalidInput)
+	}
+	if radius <= 0 {
+		radius = TournamentDefaultRadiusMi
+	}
+
+	minLat, maxLat, minLon, maxLon := BoundingBox(latitude, longitude, radius)
+
+	return &NearFilter{
+		Latitude:  latitude,
+		Longitude: longitude,
+		RadiusMi:  radius,
+		MinLat:    minLat,
+		MaxLat:    maxLat,
+		MinLon:    minLon,
+		MaxLon:    maxLon,
+	}, nil
+}
+
+func parseLatLon(raw string) (float64, float64, error) {
+	malformed := errs.Public(`near must be "latitude,longitude"`, errs.ErrInvalidInput)
+
+	latitude, longitude, found := strings.Cut(raw, ",")
+	if !found {
+		return 0, 0, malformed
+	}
+
+	// strconv.ParseFloat accepts "NaN"/"Inf", and every ordinary comparison against
+	// NaN is false, so the range checks alone would let those through.
+	parsedLat, err := strconv.ParseFloat(strings.TrimSpace(latitude), 64)
+	if err != nil || math.IsNaN(parsedLat) || parsedLat < -90 || parsedLat > 90 {
+		return 0, 0, errs.Public("near latitude must be between -90 and 90", errs.ErrInvalidInput)
+	}
+
+	parsedLon, err := strconv.ParseFloat(strings.TrimSpace(longitude), 64)
+	if err != nil || math.IsNaN(parsedLon) || parsedLon < -180 || parsedLon > 180 {
+		return 0, 0, errs.Public("near longitude must be between -180 and 180", errs.ErrInvalidInput)
+	}
+
+	return parsedLat, parsedLon, nil
 }
 
 func (s *tournamentService) StartTournament(
