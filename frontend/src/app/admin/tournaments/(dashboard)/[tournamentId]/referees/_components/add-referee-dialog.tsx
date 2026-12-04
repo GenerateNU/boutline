@@ -7,16 +7,17 @@ import { Button } from "@/components/primitives/button";
 import { Chip } from "@/components/primitives/chip";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
-import { SelectField } from "@/components/primitives/select-field";
 import { useToast } from "@/components/primitives/toast";
 import type { AuthUser } from "@/features/auth/types/auth";
 import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
-import { ApiError, apiRequest } from "@/services/api-request";
+import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
 import type { ListResponse } from "@/types/list-response";
 import { errorMessage } from "@/utils/error-message";
 
-import type { PoolOption } from "../_services/get-tournament-pools";
+import type { EventPools } from "../_services/get-tournament-pools";
+import { assignReferee } from "../_services/assign-referee";
+import { AssignmentSelects, EMPTY_TARGET, findTarget, holderOf, replaceMessage } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;
 interface UserSuggestion {
@@ -30,32 +31,24 @@ function toSuggestion({ id, firstName, lastName, email }: AuthUser): UserSuggest
   return { value: id, label: `${name} · ${email}`, name };
 }
 
-async function addToStaff(tournamentId: string, userId: string, allowExisting: boolean) {
-  try {
-    await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
-      method: "POST",
-      body: JSON.stringify({ user_id: userId, role: "referee" }),
-    });
-  } catch (err) {
-    if (!(allowExisting && err instanceof ApiError && err.status === 409)) {
-      throw err;
-    }
-  }
-}
-
 interface AddRefereeDialogProps {
   tournamentId: string;
-  pools: PoolOption[];
+  events: EventPools[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   returnFocusTo: React.RefObject<HTMLElement | null>;
 }
 
-function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocusTo }: AddRefereeDialogProps) {
+function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocusTo }: AddRefereeDialogProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [pickedUser, setPickedUser] = useState<UserSuggestion | null>(null);
-  const [poolId, setPoolId] = useState("");
+  const [target, setTarget] = useState(EMPTY_TARGET);
+  const [missingPool, setMissingPool] = useState(false);
+  // Who the first submit warned about; if the holder changes, the next submit warns again.
+  const [warned, setWarned] = useState<string | null>(null);
+  // Who this dialog already put on the staff, so a retry after a failed assign only assigns.
+  const [added, setAdded] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -65,12 +58,16 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
     return result.data.map(toSuggestion);
   });
 
-  const upcomingPools = pools.filter(({ upcoming }) => upcoming);
   const timedOut = error === REQUEST_TIMEOUT_MESSAGE;
+  const holder = holderOf(events, target, pickedUser?.value ?? "");
+  const warning = holder !== null && warned === holder.id;
 
   function handleOpenChange(next: boolean) {
     setPickedUser(null);
-    setPoolId("");
+    setTarget(EMPTY_TARGET);
+    setMissingPool(false);
+    setWarned(null);
+    setAdded(null);
     setError(null);
     userSearch.clear();
     onOpenChange(next);
@@ -81,26 +78,42 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
     if (!pickedUser) {
       return;
     }
+    if (target.eventId && !target.poolId) {
+      setMissingPool(true);
+      return;
+    }
     setError(null);
-    const selectedPool = upcomingPools.find(({ id }) => id === poolId);
+    if (holder && !warning) {
+      setWarned(holder.id);
+      return;
+    }
+    const { event: picked, pool, bout } = findTarget(events, target);
 
     startTransition(async () => {
       try {
-        await addToStaff(tournamentId, pickedUser.value, Boolean(selectedPool));
-        if (selectedPool) {
-          await apiRequest(`/pools/${encodeURIComponent(selectedPool.id)}`, {
-            method: "PATCH",
-            body: JSON.stringify({ referee_id: pickedUser.value }),
+        // Someone already on the staff gets a 409 whose message names the role they hold.
+        if (added !== pickedUser.value) {
+          await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
+            method: "POST",
+            body: JSON.stringify({ user_id: pickedUser.value, role: "referee" }),
           });
+          setAdded(pickedUser.value);
+        }
+        if (pool) {
+          await assignReferee(pickedUser.value, target);
         }
         router.refresh();
+        const place = [picked?.name, pool?.label, bout?.label].filter(Boolean).join(" · ");
         toast({
-          description: selectedPool
-            ? `Added ${pickedUser.name} as the referee for ${selectedPool.label}`
+          description: pool
+            ? `Added ${pickedUser.name} as the referee for ${place}`
             : `Added ${pickedUser.name} as a referee`,
         });
         handleOpenChange(false);
       } catch (err) {
+        // Not atomic, left as is: the add may have gone through before the assign failed. That
+        // leaves a valid staff member with no assignment, and Retry only assigns.
+        router.refresh();
         setError(errorMessage(err));
       }
     });
@@ -126,7 +139,7 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
           </div>
         )}
         <FilterSearchField
-          label="Referee"
+          label="Name"
           placeholder="Search by name or email"
           value={userSearch.query}
           onChange={(event) => userSearch.change(event.target.value)}
@@ -140,15 +153,22 @@ function AddRefereeDialog({ tournamentId, pools, open, onOpenChange, returnFocus
           }}
           noun="users"
         />
-        <SelectField
-          label="Pool"
-          name="pool"
-          placeholder={upcomingPools.length === 0 ? "No pools yet" : "eg. 1,2,3,4..."}
-          options={upcomingPools.map(({ id, label }) => ({ value: id, label }))}
-          value={poolId}
-          onValueChange={setPoolId}
-          disabled={upcomingPools.length === 0}
+        <AssignmentSelects
+          events={events}
+          value={target}
+          onChange={(next) => {
+            setTarget(next);
+            setMissingPool(false);
+          }}
+          assignable
+          wording="sheet"
+          invalidPool={missingPool}
         />
+        {warning && pickedUser && (
+          <p role="alert" className="text-sm text-red-dark">
+            {replaceMessage(holder, "Add Referee", pickedUser.name)}
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-red-dark">
             {error}

@@ -78,27 +78,65 @@ func TestListTournamentUsersAgainstRealDatabase(t *testing.T) {
 // active bout. Other tests add pools for Sam Rivera, so only Lee's row is stable.
 func TestListTournamentUsersShowsWhatARefereeIsRunning(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
+	const (
+		mixedEpee  = "c0000000-0000-4000-8000-000000000001"
+		poolOne    = "f1000000-0000-4000-8000-000000000001"
+		activeBout = "e0000000-0000-4000-8000-000000000005"
+	)
 
-	body := testkit.New(t).
-		Request(testkit.Request{
-			App:     app,
-			Route:   "/api/v1/tournaments/" + fallOpen2026 + "/users",
-			Method:  testkit.GET,
-			Query:   map[string]string{"role": "referee", "q": "Jordan Lee"},
-			Headers: authHeaders(t, searchTestUserID),
-		}).
-		AssertStatus(http.StatusOK).
-		GetBody()
+	tests := []struct {
+		name  string
+		query map[string]string
+	}{
+		{name: "by name", query: map[string]string{"role": "referee", "q": "Jordan Lee"}},
+		{name: "by status", query: map[string]string{"role": "referee", "status": "occupied"}},
+		{name: "by event", query: map[string]string{"role": "referee", "event": mixedEpee}},
+		{name: "by pool", query: map[string]string{"role": "referee", "pool": poolOne}},
+		{name: "by bout", query: map[string]string{"role": "referee", "bout": activeBout}},
+	}
 
-	rows, ok := body["data"].([]any)
-	require.True(t, ok, "data field is not an array")
-	require.NotEmpty(t, rows)
-	lee, ok := rows[0].(map[string]any)
-	require.True(t, ok)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := testkit.New(t).
+				Request(testkit.Request{
+					App:     app,
+					Route:   "/api/v1/tournaments/" + fallOpen2026 + "/users",
+					Method:  testkit.GET,
+					Query:   tt.query,
+					Headers: authHeaders(t, searchTestUserID),
+				}).
+				AssertStatus(http.StatusOK).
+				GetBody()
 
-	assert.Equal(t, "Lee", lee["last_name"])
-	assert.Equal(t, true, lee["occupied"])
-	assert.Equal(t, float64(1), lee["pool_number"])
+			rows, ok := body["data"].([]any)
+			require.True(t, ok, "data field is not an array")
+
+			var lee map[string]any
+			for _, raw := range rows {
+				row, ok := raw.(map[string]any)
+				require.True(t, ok)
+				if row["last_name"] == "Lee" {
+					lee = row
+				}
+			}
+			require.NotNil(t, lee, "Lee is missing from %v", rows)
+
+			assert.Equal(t, "occupied", lee["status"])
+			assert.NotContains(t, lee, "occupied")
+			assignment, ok := lee["assignment"].(map[string]any)
+			require.True(t, ok, "assignment is not an object")
+			assert.Equal(t, "active", assignment["bout_status"])
+			assert.Equal(t, activeBout, assignment["bout_id"])
+			assert.Equal(t, float64(1), assignment["pool_number"])
+			assert.Equal(t, float64(5), assignment["bout_number"])
+			assert.Equal(t, float64(6), assignment["bout_count"])
+			assert.Equal(t, "Strip 1", assignment["strip"])
+			assert.Nil(t, assignment["round_size"])
+			fencers, ok := assignment["fencers"].([]any)
+			require.True(t, ok)
+			assert.Len(t, fencers, 2)
+		})
+	}
 }
 
 func TestGetCallerTournamentRoleAgainstRealDatabase(t *testing.T) {

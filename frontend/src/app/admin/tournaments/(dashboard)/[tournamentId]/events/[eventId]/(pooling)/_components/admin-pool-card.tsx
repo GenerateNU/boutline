@@ -9,7 +9,7 @@ import { fencersByPosition } from "@/features/pool/lib/fencers-by-position";
 import { poolStripTitle } from "@/features/pool/lib/pool-strip";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 
-import { DeleteIconButton } from "../../_components/delete-icon-button";
+import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 
 interface AdminPoolCardProps {
   pool: PoolBoard;

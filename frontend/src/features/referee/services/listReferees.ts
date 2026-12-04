@@ -8,8 +8,8 @@ export function listReferees(
   tournamentId: string,
   limit: number,
   offset: number,
-  { query, email, pool }: RefereeFilters = {},
+  { query, email, status, event, pool, bout }: RefereeFilters = {},
 ): Promise<ListResponse<RefereeResponse>> {
-  const params = toSearchParams({ role: "referee", limit, offset, q: query, email, pool });
+  const params = toSearchParams({ role: "referee", limit, offset, q: query, email, status, event, pool, bout });
   return apiRequest<ListResponse<RefereeResponse>>(`/tournaments/${encodeURIComponent(tournamentId)}/users?${params}`);
 }

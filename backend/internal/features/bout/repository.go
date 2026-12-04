@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/pool"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -22,6 +23,14 @@ type BoutRepository interface {
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
+	MoveReferee(ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
+}
+
+// RefereePlace is a pool, or one bout of it, that a referee is assigned to. A tableau
+// bout has no pool, so its PoolID is uuid.Nil.
+type RefereePlace struct {
+	PoolID uuid.UUID
+	BoutID *uuid.UUID
 }
 
 // boutScoreRow is one fencer's unrevoked touches in one bout.
@@ -68,7 +77,7 @@ func (e BoutUpdate) columns() map[string]any {
 		columns["start_time"] = *e.StartTime
 	}
 	if e.RefereeID != nil {
-		columns["referee_id"] = *e.RefereeID
+		columns["referee_id"] = utils.NullableUUID(*e.RefereeID)
 	}
 	if e.TimeLimitSeconds != nil {
 		columns["time_limit_seconds"] = *e.TimeLimitSeconds
@@ -370,4 +379,67 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 	}
 
 	return rows, nil
+}
+
+// MoveReferee clears the referee off from, if they still hold it, then assigns them
+// to, in one transaction: a failure changes nothing, and a retry lands the same way
+// because the clear only touches what is still theirs.
+func (r *boutRepository) MoveReferee(
+	ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if from != nil {
+			if err := clearHeldPlace(tx, tournamentID, refereeID, *from); err != nil {
+				return err
+			}
+		}
+		return assignPlace(tx, refereeID, to)
+	})
+}
+
+// A bout is scoped by its tournament rather than its pool, so a tableau bout can be cleared
+// and a bout of another tournament can't.
+func clearHeldPlace(tx *gorm.DB, tournamentID, refereeID uuid.UUID, place RefereePlace) error {
+	if place.BoutID != nil {
+		err := tx.Model(&Bout{}).
+			Where("id = ? AND tournament_id = ? AND referee_id = ? AND status IN ?",
+				*place.BoutID, tournamentID, refereeID, BoutEditableStatuses()).
+			Update("referee_id", nil).Error
+		if err != nil {
+			return fmt.Errorf("clear referee of bout %s: %w", *place.BoutID, err)
+		}
+		return nil
+	}
+
+	// Locked in the pool update's order (stage, then pool) so a concurrent pool edit
+	// waits rather than deadlocks, and can't reassign the pool between check and clear.
+	if err := pool.LockPoolStage(tx, place.PoolID); err != nil {
+		return err
+	}
+	var held int64
+	err := tx.Model(&pool.Pool{}).Where("id = ? AND referee_id = ?", place.PoolID, refereeID).Count(&held).Error
+	if err != nil {
+		return fmt.Errorf("select referee of pool %s: %w", place.PoolID, err)
+	}
+	if held == 0 {
+		return nil
+	}
+	return pool.UpdatePoolTx(tx, place.PoolID, pool.PoolUpdate{RefereeID: &uuid.Nil})
+}
+
+func assignPlace(tx *gorm.DB, refereeID uuid.UUID, place RefereePlace) error {
+	if place.BoutID == nil {
+		return pool.UpdatePoolTx(tx, place.PoolID, pool.PoolUpdate{RefereeID: &refereeID})
+	}
+
+	result := tx.Model(&Bout{}).
+		Where("id = ? AND pool_id = ? AND status IN ?", *place.BoutID, place.PoolID, BoutEditableStatuses()).
+		Update("referee_id", refereeID)
+	if result.Error != nil {
+		return translateBoutWriteError(fmt.Sprintf("assign referee to bout %s", *place.BoutID), result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("assign referee to bout %s: %w", *place.BoutID, errs.ErrConflict)
+	}
+	return nil
 }

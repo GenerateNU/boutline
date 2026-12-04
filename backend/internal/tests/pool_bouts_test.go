@@ -68,6 +68,68 @@ func TestPoolEditReachesItsUpcomingBouts(t *testing.T) {
 	}
 }
 
+// A bout given its own referee isn't swept up when the pool's referee changes.
+func TestPoolRefereeChangeKeepsBoutsWithTheirOwnReferee(t *testing.T) {
+	app := testkit.GetDBTestApp(t)
+	poolID := createPool(t, app, 92)
+	poolRoute := "/api/v1/pools/" + poolID
+	following := createPoolBout(t, app, poolID)
+	ownReferee := createPoolBout(t, app, poolID)
+	send(t, app, testkit.PATCH, ownReferee, map[string]any{"referee_id": samRivera}, http.StatusOK)
+
+	send(t, app, testkit.PATCH, poolRoute, map[string]any{"referee_id": ""}, http.StatusOK)
+
+	assert.Nil(t, send(t, app, testkit.GET, following, nil, http.StatusOK)["referee_id"])
+	assert.Equal(t, samRivera, send(t, app, testkit.GET, ownReferee, nil, http.StatusOK)["referee_id"])
+
+	send(t, app, testkit.PATCH, poolRoute, map[string]any{"referee_id": jordanLee}, http.StatusOK)
+
+	assert.Equal(t, jordanLee, send(t, app, testkit.GET, following, nil, http.StatusOK)["referee_id"])
+	assert.Equal(t, samRivera, send(t, app, testkit.GET, ownReferee, nil, http.StatusOK)["referee_id"])
+}
+
+// A move clears and assigns in one transaction: a retry lands the same way, a failed
+// assign leaves the referee where they were, and the clear skips what someone else holds.
+func TestMoveRefereeIsAtomicAndIdempotent(t *testing.T) {
+	app := testkit.GetDBTestApp(t)
+	poolID := createPool(t, app, 93)
+	poolRoute := "/api/v1/pools/" + poolID
+	moveRoute := "/api/v1/tournaments/" + fallOpen2026 + "/users/" + jordanLee + "/assignment"
+	picked := createPoolBout(t, app, poolID)
+	other := createPoolBout(t, app, poolID)
+	started := createPoolBout(t, app, poolID)
+	sendAs(t, app, jordanLee, testkit.POST, started+"/start", nil, http.StatusOK)
+	t.Cleanup(func() { sendAs(t, app, jordanLee, testkit.POST, started+"/end", nil, http.StatusOK) })
+	place := func(boutRoute string) map[string]any {
+		if boutRoute == "" {
+			return map[string]any{"pool_id": poolID}
+		}
+		return map[string]any{"pool_id": poolID, "bout_id": boutRoute[len("/api/v1/bouts/"):]}
+	}
+	refereeOf := func(route string) any {
+		return send(t, app, testkit.GET, route, nil, http.StatusOK)["referee_id"]
+	}
+
+	poolToBout := map[string]any{"from": place(""), "to": place(picked)}
+	for range 2 {
+		send(t, app, testkit.PUT, moveRoute, poolToBout, http.StatusNoContent)
+		assert.Nil(t, refereeOf(poolRoute))
+		assert.Equal(t, jordanLee, refereeOf(picked))
+		assert.Nil(t, refereeOf(other))
+	}
+
+	send(t, app, testkit.PUT, moveRoute, map[string]any{"from": place(picked), "to": place(started)}, http.StatusConflict)
+	assert.Equal(t, jordanLee, refereeOf(picked), "a failed assign leaves them where they were")
+
+	send(t, app, testkit.PATCH, picked, map[string]any{"referee_id": samRivera}, http.StatusOK)
+	send(t, app, testkit.PUT, moveRoute, map[string]any{"from": place(picked), "to": place("")}, http.StatusNoContent)
+	assert.Equal(t, jordanLee, refereeOf(poolRoute))
+	assert.Equal(t, samRivera, refereeOf(picked), "the clear skips a bout someone else now holds")
+
+	adminMove := "/api/v1/tournaments/" + fallOpen2026 + "/users/" + alexMorgan + "/assignment"
+	send(t, app, testkit.PUT, adminMove, map[string]any{"to": place("")}, http.StatusBadRequest)
+}
+
 func TestConcurrentPoolBoutsTakeDistinctSlots(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
 	poolID := createPool(t, app, 92)

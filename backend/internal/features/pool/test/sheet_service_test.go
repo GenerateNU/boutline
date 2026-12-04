@@ -21,6 +21,7 @@ var (
 	sheetPool1ID = uuid.MustParse("f1000000-0000-4000-8000-000000000001")
 	sheetPool2ID = uuid.MustParse("f1000000-0000-4000-8000-000000000002")
 	sheetPool3ID = uuid.MustParse("f1000000-0000-4000-8000-000000000003")
+	sheetRefID   = uuid.MustParse("a1000000-0000-4000-8000-000000000001")
 )
 
 func competitorID(n int) uuid.UUID {
@@ -70,11 +71,16 @@ func seededSheetRepository() *FakePoolSheetRepository {
 
 	fencers := fencersOf(sheetPool1ID, 1, "Maya", "Liam", "Priya", "Diego")
 	fencers = append(fencers, fencersOf(sheetPool2ID, 5, "Hana", "Noah", "Amara", "Ethan")...)
+	refereed := boutOf(6, 6, sheetPool1ID, "upcoming", 2, 0, 3, 0)
+	refereed.RefereeID, refereed.RefereeFirstName, refereed.RefereeLastName = &sheetRefID, ptr("Yan"), ptr("Wang")
 
 	return &FakePoolSheetRepository{
 		Events: map[uuid.UUID][]pool.PoolSheetPoolRow{
 			sheetEventID: {
-				{ID: sheetPool1ID, PoolStageID: sheetStageID, Number: 1, Strip: ptr("Strip 1"), StartedAt: &started},
+				{
+					ID: sheetPool1ID, PoolStageID: sheetStageID, Number: 1, Strip: ptr("Strip 1"), StartedAt: &started,
+					RefereeID: &sheetRefID, RefereeFirstName: ptr("Yan"), RefereeLastName: ptr("Wang"),
+				},
 				{ID: sheetPool2ID, PoolStageID: sheetStageID, Number: 2, StartedAt: &started, CompletedAt: &completed},
 				{ID: sheetPool3ID, PoolStageID: sheetStageID, Number: 3, StartTime: &completed},
 			},
@@ -86,7 +92,7 @@ func seededSheetRepository() *FakePoolSheetRepository {
 			boutOf(3, 3, sheetPool1ID, "ended", 1, 5, 3, 4),
 			boutOf(4, 4, sheetPool1ID, "ended", 2, 2, 4, 5),
 			boutOf(5, 5, sheetPool1ID, "active", 1, 2, 4, 2),
-			boutOf(6, 6, sheetPool1ID, "upcoming", 2, 0, 3, 0),
+			refereed,
 			boutOf(7, 1, sheetPool2ID, "ended", 5, 5, 6, 1),
 			boutOf(8, 2, sheetPool2ID, "ended", 7, 4, 8, 5),
 		},
@@ -297,6 +303,16 @@ func TestListPoolSheetsContent(t *testing.T) {
 		require.Len(t, pool2.Bouts, 2)
 		assert.Equal(t, 1, pool1.Bouts[0].Slot)
 		assert.Equal(t, 2, pool2.Bouts[1].Slot)
+	})
+
+	t.Run("pools and bouts carry their referee, null when unassigned", func(t *testing.T) {
+		t.Parallel()
+
+		yan := &pool.PoolSheetReferee{ID: sheetRefID.String(), FirstName: "Yan", LastName: "Wang"}
+		assert.Equal(t, yan, pool1.Referee)
+		assert.Nil(t, pool2.Referee)
+		assert.Equal(t, yan, pool1.Bouts[5].Referee)
+		assert.Nil(t, pool1.Bouts[0].Referee)
 	})
 
 	t.Run("a pool without fencers or bouts serialises empty lists", func(t *testing.T) {

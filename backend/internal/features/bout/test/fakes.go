@@ -22,6 +22,8 @@ type FakeBoutRepository struct {
 	// Keyed by competitor; a competitor missing from the map doesn't exist.
 	CompetitorBouts map[uuid.UUID][]bout.CompetitorBoutRow
 	Err             error // when set, every method fails with it
+	// The referee of each pool a move touched.
+	PoolReferees map[uuid.UUID]uuid.UUID
 }
 
 func NewFakeBoutRepository(seed ...bout.Bout) *FakeBoutRepository {
@@ -293,4 +295,43 @@ func (f *FakeBoutRepository) ListCompetitorBouts(_ context.Context, competitorID
 	}
 
 	return rows, nil
+}
+
+// MoveReferee moves the referee between bouts in Bouts, and records whole pools in
+// PoolReferees; like the real one, a failed assign changes nothing.
+func (f *FakeBoutRepository) MoveReferee(
+	_ context.Context, tournamentID, refereeID uuid.UUID, from *bout.RefereePlace, to bout.RefereePlace,
+) error {
+	if f.Err != nil {
+		return f.Err
+	}
+	if to.BoutID != nil {
+		if _, err := f.guard(*to.BoutID, bout.BoutEditableStatuses()); err != nil {
+			return err
+		}
+	}
+	if f.PoolReferees == nil {
+		f.PoolReferees = map[uuid.UUID]uuid.UUID{}
+	}
+
+	if from != nil && from.BoutID == nil && f.PoolReferees[from.PoolID] == refereeID {
+		delete(f.PoolReferees, from.PoolID)
+	}
+	if from != nil && from.BoutID != nil {
+		held, ok := f.Bouts[*from.BoutID]
+		if ok && held.TournamentID == tournamentID && held.Status == bout.BoutStatusUpcoming &&
+			held.RefereeID != nil && *held.RefereeID == refereeID {
+			held.RefereeID = nil
+			f.save(held.ID, held)
+		}
+	}
+
+	if to.BoutID == nil {
+		f.PoolReferees[to.PoolID] = refereeID
+		return nil
+	}
+	target := f.Bouts[*to.BoutID]
+	target.RefereeID = &refereeID
+	f.save(target.ID, target)
+	return nil
 }

@@ -8,11 +8,11 @@ export function getReferees(
   tournamentId: string,
   limit: number,
   offset: number,
-  { query, email, pool }: RefereeFilters = {},
+  { query, email, status, event, pool, bout }: RefereeFilters = {},
   token?: string,
 ): Promise<ListResponse<RefereeResponse>> {
   return serverRequest<ListResponse<RefereeResponse>>(`/tournaments/${tournamentId}/users`, {
-    params: { role: "referee", limit, offset, q: query, email, pool },
+    params: { role: "referee", limit, offset, q: query, email, status, event, pool, bout },
     token,
   });
 }
