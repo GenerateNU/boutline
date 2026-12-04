@@ -193,7 +193,7 @@ func (s *poolService) UpdatePoolByID(ctx context.Context, input *PoolUpdateInput
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	refereeID, err := parseOptionalUUID(input.Body.RefereeID, "referee_id")
+	refereeID, err := utils.ParseClearableUUID(input.Body.RefereeID, "referee_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
@@ -213,6 +213,9 @@ func (s *poolService) UpdatePoolByID(ctx context.Context, input *PoolUpdateInput
 	if err := s.requirePoolAdmin(ctx, id); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("update pool: %w", err))
 	}
+	if err := s.requireUnstartedToUnassign(ctx, id, refereeID); err != nil {
+		return nil, errs.HumaError(err)
+	}
 
 	if err := s.repo.UpdatePoolByID(ctx, id, update); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("update pool: %w", err))
@@ -224,6 +227,23 @@ func (s *poolService) UpdatePoolByID(ctx context.Context, input *PoolUpdateInput
 	}
 
 	return &PoolOutput{Body: newPoolResponse(*pool)}, nil
+}
+
+// A started pool is being run, so it can change referees but never be left without one.
+func (s *poolService) requireUnstartedToUnassign(ctx context.Context, id uuid.UUID, refereeID *uuid.UUID) error {
+	if refereeID == nil || *refereeID != uuid.Nil {
+		return nil
+	}
+
+	pool, err := s.repo.GetPoolByID(ctx, id)
+	if err != nil {
+		return fmt.Errorf("get pool: %w", err)
+	}
+	if pool.StartedAt != nil {
+		return errs.Public("a pool that has started keeps a referee; assign another instead", errs.ErrConflict)
+	}
+
+	return nil
 }
 
 func (s *poolService) DeletePoolByID(ctx context.Context, input *PoolIDInput) (*struct{}, error) {

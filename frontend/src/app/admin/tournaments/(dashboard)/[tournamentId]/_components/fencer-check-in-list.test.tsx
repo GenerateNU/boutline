@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
+import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
 import type { Competitor } from "@/types/competitor";
 
@@ -39,14 +40,16 @@ const ADA: Competitor = {
 
 function renderList(editing: boolean) {
   render(
-    <FencerCheckInList
-      competitors={[YAN, ADA]}
-      total={2}
-      checkedInTotal={1}
-      pageSize={25}
-      query={{ tournamentId: "t1" }}
-      editing={editing}
-    />,
+    <Toaster>
+      <FencerCheckInList
+        competitors={[YAN, ADA]}
+        total={2}
+        checkedInTotal={1}
+        pageSize={25}
+        query={{ tournamentId: "t1" }}
+        editing={editing}
+      />
+    </Toaster>,
   );
 }
 
@@ -108,7 +111,7 @@ describe("FencerCheckInList", () => {
   it.each([
     { action: "Present", checkedIn: true },
     { action: "Absent", checkedIn: false },
-  ])("marks every selected fencer $action", async ({ action, checkedIn }) => {
+  ])("marks every selected fencer $action and confirms it", async ({ action, checkedIn }) => {
     apiRequestMock.mockResolvedValue({});
     renderList(true);
     selectBoth();
@@ -121,6 +124,7 @@ describe("FencerCheckInList", () => {
       ["/competitors/c-2", "PATCH", JSON.stringify({ checkedIn })],
     ]);
     expect(screen.queryByRole("region", { name: "Selection" })).not.toBeInTheDocument();
+    expect(await screen.findByText(`Marked ${action.toLowerCase()} 2 fencers.`)).toBeInTheDocument();
   });
 
   it("asks before removing, then names the fencer whose removal failed", async () => {
@@ -134,7 +138,7 @@ describe("FencerCheckInList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Yan Wang: Fencer has already fenced a bout");
+    expect(await screen.findByText("Couldn't update Yan Wang: Fencer has already fenced a bout")).toBeInTheDocument();
     expect(apiRequestMock).toHaveBeenCalledWith("/competitors/c-1", { method: "DELETE" });
   });
 

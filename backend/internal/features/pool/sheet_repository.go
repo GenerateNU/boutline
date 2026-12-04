@@ -13,7 +13,10 @@ import (
 )
 
 const poolSheetPoolColumns = "pools.id, pools.pool_stage_id, pools.number, pools.strip, " +
-	"pools.start_time, pools.started_at, pools.completed_at"
+	"pools.start_time, pools.started_at, pools.completed_at, " +
+	"pools.referee_id, referees.first_name AS referee_first_name, referees.last_name AS referee_last_name"
+
+const poolSheetRefereeJoin = "LEFT JOIN users referees ON referees.id = pools.referee_id"
 
 // A pool's fencers are the competitors in its bouts, positioned by registration order.
 const poolSheetFencersQuery = `
@@ -31,12 +34,14 @@ ORDER BY m.pool_id, position`
 // SUM(bigint) is numeric in Postgres, hence the casts back to bigint.
 const poolSheetBoutsQuery = `
 SELECT b.id, b.pool_id, b.slot, b.status, b.competitor_1_id, b.competitor_2_id, b.location, b.start_time,
+       b.referee_id, u.first_name AS referee_first_name, u.last_name AS referee_last_name,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_1_id), 0)::bigint AS competitor_1_score,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_2_id), 0)::bigint AS competitor_2_score
 FROM bouts b
+LEFT JOIN users u ON u.id = b.referee_id
 LEFT JOIN scorings s ON s.bout_id = b.id AND s.revoked_at IS NULL
 WHERE b.pool_id IN ?
-GROUP BY b.id
+GROUP BY b.id, u.id
 ORDER BY b.pool_id, b.slot`
 
 type PoolSheetListFilter struct {
@@ -92,6 +97,7 @@ func (r *poolSheetRepository) ListPoolSheets(ctx context.Context, filter PoolShe
 
 	rows := make([]PoolSheetPoolRow, 0, filter.Limit)
 	err := base().
+		Joins(poolSheetRefereeJoin).
 		Select(poolSheetPoolColumns).
 		Order("pool_stages.created_at, pool_stages.id, pools.number").
 		Limit(filter.Limit).
@@ -109,6 +115,7 @@ func (r *poolSheetRepository) GetPoolSheetByID(ctx context.Context, id uuid.UUID
 
 	err := r.db.WithContext(ctx).
 		Table("pools").
+		Joins(poolSheetRefereeJoin).
 		Select(poolSheetPoolColumns).
 		Where("pools.id = ?", id).
 		Take(&row).Error

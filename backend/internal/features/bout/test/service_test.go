@@ -996,6 +996,118 @@ func TestDeleteBoutByID(t *testing.T) {
 	}
 }
 
+func TestMoveReferee(t *testing.T) {
+	t.Parallel()
+
+	const conflictDetail = "only an upcoming bout, or a pool that hasn't started, can lose its referee or take this one"
+	activeTournament := seededTournament(tournament.TournamentStatusActive)
+	poolID, otherTournamentPool := uuid.New(), uuid.New()
+	tests := []struct {
+		name         string
+		caller       uuid.UUID // the zero id means TestAdminID
+		user         uuid.UUID // the zero id means TestRefereeID
+		fromPool     bool      // move off the whole pool rather than the held bout
+		fromTableau  bool      // the held bout is in no pool, so from has no pool_id
+		heldOutside  bool      // the held bout is in another tournament
+		toPool       uuid.UUID // the zero id means the target bout
+		targetStatus bout.BoutStatus
+		wantCode     int // 0 means moved
+		wantDetail   string
+	}{
+		{name: "from a bout to another bout"},
+		{name: "from a pool to a bout of it", fromPool: true},
+		{name: "from a bout to a whole pool", toPool: poolID},
+		{name: "from a tableau bout to a pool bout", fromTableau: true},
+		{
+			name: "a referee caller", caller: TestRefereeID,
+			wantCode: http.StatusForbidden, wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name: "an admin, not a referee, as the user", user: TestAdminID,
+			wantCode: http.StatusBadRequest, wantDetail: "user_id is not a referee of this tournament",
+		},
+		{
+			name: "a pool of another tournament", toPool: otherTournamentPool,
+			wantCode: http.StatusBadRequest, wantDetail: "pool_id is not a pool of this tournament",
+		},
+		{name: "a bout of another tournament isn't cleared", heldOutside: true},
+		{
+			name: "a target bout that started", targetStatus: bout.BoutStatusActive,
+			wantCode: http.StatusConflict, wantDetail: conflictDetail,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			user := tt.user
+			if user == uuid.Nil {
+				user = TestRefereeID
+			}
+			heldTournament := activeTournament.ID
+			if tt.heldOutside {
+				heldTournament = uuid.New()
+			}
+			held := seededBout(bout.BoutStatusUpcoming, heldTournament)
+			held.RefereeID = &user
+			targetStatus := tt.targetStatus
+			if targetStatus == "" {
+				targetStatus = bout.BoutStatusUpcoming
+			}
+			target := seededBout(targetStatus, activeTournament.ID)
+			target.RefereeID = nil
+			repo := NewFakeBoutRepository(held, target)
+			repo.PoolReferees = map[uuid.UUID]uuid.UUID{poolID: user}
+			pools := NewFakePoolLookup(map[uuid.UUID]uuid.UUID{poolID: activeTournament.ID, otherTournamentPool: uuid.New()})
+			service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), pools, staffOf(activeTournament.ID))
+
+			from := &bout.RefereePlaceBody{PoolID: ptr(poolID.String()), BoutID: ptr(held.ID.String())}
+			if tt.fromPool {
+				from.BoutID = nil
+			}
+			if tt.fromTableau {
+				from.PoolID = nil
+			}
+			to := bout.RefereePlaceBody{PoolID: ptr(poolID.String()), BoutID: ptr(target.ID.String())}
+			if tt.toPool != uuid.Nil {
+				to = bout.RefereePlaceBody{PoolID: ptr(tt.toPool.String())}
+			}
+
+			_, err := service.MoveReferee(callerCtx(t, false, tt.caller), &bout.RefereeMoveInput{
+				TournamentID: activeTournament.ID.String(),
+				UserID:       user.String(),
+				Body:         bout.RefereeMoveBody{From: from, To: to},
+			})
+
+			if tt.wantCode != 0 {
+				code, detail := apiError(t, err)
+				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantDetail, detail)
+				assert.Equal(t, &user, repo.Bouts[held.ID].RefereeID, "what they held is unchanged")
+				assert.Nil(t, repo.Bouts[target.ID].RefereeID, "the target is unchanged")
+				return
+			}
+			require.NoError(t, err)
+			if tt.toPool != uuid.Nil {
+				assert.Equal(t, user, repo.PoolReferees[tt.toPool])
+				assert.Nil(t, repo.Bouts[held.ID].RefereeID)
+				return
+			}
+			assert.Equal(t, &user, repo.Bouts[target.ID].RefereeID)
+			if tt.fromPool {
+				assert.NotContains(t, repo.PoolReferees, poolID)
+				return
+			}
+			if tt.heldOutside {
+				assert.Equal(t, &user, repo.Bouts[held.ID].RefereeID)
+				return
+			}
+			assert.Nil(t, repo.Bouts[held.ID].RefereeID)
+		})
+	}
+}
+
 func TestBoutRepositoryFailureIsNotAClientError(t *testing.T) {
 	t.Parallel()
 

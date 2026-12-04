@@ -596,6 +596,9 @@ func (s *tournamentService) RemoveTournamentUser(
 	}
 
 	if err := s.membershipRepo.DeleteTournamentUser(ctx, tournamentID, userID); err != nil {
+		if errors.Is(err, errs.ErrConflict) {
+			err = errs.Public("this referee is running a pool or bout; reassign it before removing them", err)
+		}
 		return nil, errs.HumaError(fmt.Errorf("remove tournament user: %w", err))
 	}
 
@@ -632,14 +635,25 @@ func memberFilter(
 	if err != nil {
 		return tournamentuser.TournamentUserFilter{}, err
 	}
+	eventID, err := utils.ParseOptionalUUID(input.Event, "event")
+	if err != nil {
+		return tournamentuser.TournamentUserFilter{}, err
+	}
+	boutID, err := utils.ParseOptionalUUID(input.Bout, "bout")
+	if err != nil {
+		return tournamentuser.TournamentUserFilter{}, err
+	}
 
 	return tournamentuser.TournamentUserFilter{
-		Role:   input.Role,
-		Term:   strings.TrimSpace(input.Query),
-		Email:  email,
-		PoolID: poolID,
-		Limit:  limit,
-		Offset: offset,
+		Role:    input.Role,
+		Term:    strings.TrimSpace(input.Query),
+		Email:   email,
+		PoolID:  poolID,
+		EventID: eventID,
+		BoutID:  boutID,
+		Status:  input.Status,
+		Limit:   limit,
+		Offset:  offset,
 	}, nil
 }
 

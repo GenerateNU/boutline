@@ -1,6 +1,10 @@
 package pool
 
-import "time"
+import (
+	"time"
+
+	"boutline/internal/utils"
+)
 
 type PoolResponse struct {
 	ID          string     `json:"id" format:"uuid"`
@@ -16,16 +20,10 @@ type PoolResponse struct {
 }
 
 func newPoolResponse(pool Pool) PoolResponse {
-	var refereeID *string
-	if pool.RefereeID != nil {
-		id := pool.RefereeID.String()
-		refereeID = &id
-	}
-
 	return PoolResponse{
 		ID:          pool.ID.String(),
 		PoolStageID: pool.PoolStageID.String(),
-		RefereeID:   refereeID,
+		RefereeID:   utils.OptionalUUIDString(pool.RefereeID),
 		Number:      pool.Number,
 		Strip:       pool.Strip,
 		StartTime:   pool.StartTime,
@@ -105,7 +103,7 @@ type PoolIDInput struct {
 }
 
 type PoolUpdateBody struct {
-	RefereeID *string    `json:"referee_id,omitempty" format:"uuid" doc:"Referee to assign to the pool"`
+	RefereeID *string    `json:"referee_id,omitempty" doc:"Referee to assign to the pool and its upcoming bouts; an empty string unassigns them, except from a pool that has started"`
 	Number    *int       `json:"number,omitempty" minimum:"1"`
 	Strip     *string    `json:"strip,omitempty" maxLength:"200"`
 	StartTime *time.Time `json:"start_time,omitempty" doc:"New scheduled start"`

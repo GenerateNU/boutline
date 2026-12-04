@@ -13,11 +13,13 @@ import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { RatingBadge } from "@/components/primitives/rating-badge";
 import { SelectionBar } from "@/components/primitives/selection-bar";
 import { StatusBadge } from "@/components/primitives/status-badge";
+import { useToast } from "@/components/primitives/toast";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
 import { deleteCompetitor } from "@/features/competitor/services/deleteCompetitor";
 import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
 import { setCheckedIn } from "@/features/competitor/services/setCheckedIn";
 import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { pluralize } from "@/lib/pluralize";
 import type { Competitor } from "@/types/competitor";
 import { errorMessage } from "@/utils/error-message";
 
@@ -88,8 +90,8 @@ function FencerRow({ competitor, tournamentId, editing, selected, onSelectedChan
 
 function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query, editing }: FencerCheckInListProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [failures, setFailures] = useState<string[]>([]);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [pending, startTransition] = useTransition();
   const { items: rows, ...end } = useInfiniteList(competitors, total, async (offset) => {
@@ -111,7 +113,8 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
   }
 
   // One request per fencer, in order, so a failure (e.g. a 409 once they have fenced) names only that fencer.
-  function run(action: (competitor: Competitor) => Promise<unknown>) {
+  // The outcome is a toast rather than text under the card, which can be scrolled far out of view.
+  function run(done: string, action: (competitor: Competitor) => Promise<unknown>) {
     startTransition(async () => {
       const errors: string[] = [];
       for (const competitor of chosen) {
@@ -121,7 +124,12 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
           errors.push(`${fullName(competitor)}: ${errorMessage(err)}`);
         }
       }
-      setFailures(errors);
+      const succeeded = chosen.length - errors.length;
+      const outcome = succeeded > 0 ? [`${done} ${succeeded} ${pluralize(succeeded, "fencer")}.`] : [];
+      if (errors.length > 0) {
+        outcome.push(`Couldn't update ${errors.join("; ")}`);
+      }
+      toast({ description: outcome.join(" ") });
       setSelected(new Set());
       setConfirmingRemove(false);
       router.refresh();
@@ -152,20 +160,12 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
         <InfiniteListEnd {...end} endLabel={`All ${rows.length} fencers shown`} />
       </Card>
 
-      {failures.length > 0 && (
-        <ul role="alert" className="flex flex-col gap-1 text-sm text-red-dark">
-          {failures.map((failure) => (
-            <li key={failure}>{failure}</li>
-          ))}
-        </ul>
-      )}
-
       {editing && chosen.length > 0 && (
         <SelectionBar count={chosen.length} onClear={() => setSelected(new Set())}>
-          <Button type="button" disabled={pending} onClick={() => run(({ id }) => setCheckedIn(id, true))}>
+          <Button type="button" disabled={pending} onClick={() => run("Marked present", ({ id }) => setCheckedIn(id, true))}>
             Present
           </Button>
-          <Button type="button" disabled={pending} onClick={() => run(({ id }) => setCheckedIn(id, false))}>
+          <Button type="button" disabled={pending} onClick={() => run("Marked absent", ({ id }) => setCheckedIn(id, false))}>
             Absent
           </Button>
           <Button type="button" variant="tonal" disabled={pending} onClick={() => setConfirmingRemove(true)}>
@@ -179,7 +179,7 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
         onOpenChange={setConfirmingRemove}
         title={chosen.length === 1 ? "Delete Fencer?" : `Delete ${chosen.length} Fencers?`}
         pending={pending}
-        onConfirm={() => run(({ id }) => deleteCompetitor(id))}
+        onConfirm={() => run("Removed", ({ id }) => deleteCompetitor(id))}
       />
     </>
   );
