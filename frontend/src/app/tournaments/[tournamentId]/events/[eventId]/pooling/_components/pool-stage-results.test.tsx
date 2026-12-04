@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
+import { Button } from "@/components/primitives/button";
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 
 import { buildPoolStageResult } from "../_fixtures/build-pool-stage-result";
@@ -40,6 +41,13 @@ describe("PoolStageResults", () => {
       ["1", "Advanced", "3", "1.00", "15"],
       ["2", "Eliminated", "1", "0.33", "8"],
     ]);
+  });
+
+  it("draws the actions it is given above the table", () => {
+    render(<PoolStageResults results={RESULTS} eventId="e1" actions={<Button>Confirm Pool Results</Button>} />);
+
+    const confirm = screen.getByRole("button", { name: "Confirm Pool Results" });
+    expect(confirm.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows only the statuses present in the legend", () => {
