@@ -243,8 +243,14 @@ func (r *poolRepository) UpdatePoolByID(ctx context.Context, id uuid.UUID, updat
 			return err
 		}
 
-		// Update the pool.
-		result := tx.Model(&Pool{}).Where("id = ?", id).Updates(update.columns())
+		// Clearing the referee is guarded in the same statement, so a pool starting
+		// concurrently can't be left running without one.
+		clearsReferee := update.RefereeID != nil && *update.RefereeID == uuid.Nil
+		query := tx.Model(&Pool{}).Where("id = ?", id)
+		if clearsReferee {
+			query = query.Where("started_at IS NULL")
+		}
+		result := query.Updates(update.columns())
 		if result.Error != nil {
 			return translatePoolWriteError(fmt.Sprintf("update pool %s", id), result.Error)
 		}
@@ -252,6 +258,9 @@ func (r *poolRepository) UpdatePoolByID(ctx context.Context, id uuid.UUID, updat
 		if result.RowsAffected == 0 {
 			if _, err := r.GetPoolByID(ctx, id); err != nil {
 				return err
+			}
+			if clearsReferee {
+				return fmt.Errorf("clear referee of started pool %s: %w", id, errs.ErrConflict)
 			}
 			return fmt.Errorf("update pool %s: no row updated", id)
 		}
@@ -371,7 +380,8 @@ func LockPoolStage(tx *gorm.DB, poolID uuid.UUID) error {
 }
 
 func (r *poolRepository) StartPoolByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error {
-	return r.stampByID(ctx, id, "started_at IS NULL", map[string]any{"started_at": startedAt})
+	// The referee check is repeated here so an unassign racing the start can't win.
+	return r.stampByID(ctx, id, "started_at IS NULL AND referee_id IS NOT NULL", map[string]any{"started_at": startedAt})
 }
 
 func (r *poolRepository) EndPoolByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error {

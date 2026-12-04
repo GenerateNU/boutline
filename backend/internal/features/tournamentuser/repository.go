@@ -108,7 +108,7 @@ JOIN competitors c1 ON c1.id = b.competitor_1_id
 JOIN competitors c2 ON c2.id = b.competitor_2_id
 WHERE b.tournament_id = ? AND b.referee_id IN ? AND b.status IN ('upcoming', 'active')
 ORDER BY b.referee_id, b.status = 'active' DESC, p.started_at IS NULL,
-	COALESCE(b.start_time, p.start_time) NULLS LAST, p.number, b.round_size DESC, b.slot`
+	COALESCE(b.start_time, p.start_time) NULLS LAST, p.number, b.round_size DESC, b.slot, b.id`
 
 type assignmentRow struct {
 	UserID           uuid.UUID
@@ -289,7 +289,8 @@ func (r *tournamentUserRepository) UpdateTournamentUserRole(
 
 // Leaving the staff clears what the member was down to referee in this tournament:
 // upcoming bouts and pools that haven't started. ErrConflict while they're occupied,
-// running a pool or a bout; finished bouts keep them as their record.
+// running a pool or a bout; finished bouts keep them as their record. Known gap, left
+// as is: a bout started or claimed between the status check and the clear keeps them.
 func (r *tournamentUserRepository) DeleteTournamentUser(
 	ctx context.Context,
 	tournamentID, userID uuid.UUID,
