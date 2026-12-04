@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { apiRequest } from "@/services/api-request";
+import { apiPost } from "@/services/api-request";
 
 import { ConfirmPoolResultsButton } from "./confirm-pool-results-button";
 
@@ -10,9 +10,9 @@ const refresh = jest.fn();
 const AT = "2026-12-04T10:00:00Z";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
-jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("../../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
 
-const apiRequestMock = jest.mocked(apiRequest);
+const apiPostMock = jest.mocked(apiPost);
 
 function renderButton(directEliminationId: string | null) {
   render(
@@ -35,8 +35,8 @@ describe("ConfirmPoolResultsButton", () => {
   beforeEach(() => {
     push.mockClear();
     refresh.mockClear();
-    apiRequestMock.mockReset();
-    apiRequestMock.mockResolvedValue({ id: "new-de" });
+    apiPostMock.mockReset();
+    apiPostMock.mockResolvedValue({ id: "new-de" });
   });
 
   const cases = [
@@ -57,7 +57,7 @@ describe("ConfirmPoolResultsButton", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Generate Tableau" }));
 
     expect(await screen.findByText("Tableau drawn")).toBeInTheDocument();
-    expect(apiRequestMock.mock.calls.map(([path]) => path)).toEqual(paths);
+    expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual(paths);
     expect(push.mock.calls).toEqual([["/tournaments/t1/events/e1/tableau"]]);
   });
 
@@ -86,7 +86,7 @@ describe("ConfirmPoolResultsButton", () => {
   });
 
   it("shows the backend error and opens no confirmation when confirming fails", async () => {
-    apiRequestMock.mockRejectedValue(new Error("every pool must end before the pool stage can end"));
+    apiPostMock.mockRejectedValue(new Error("every pool must end before the pool stage can end"));
 
     renderButton("de1");
 

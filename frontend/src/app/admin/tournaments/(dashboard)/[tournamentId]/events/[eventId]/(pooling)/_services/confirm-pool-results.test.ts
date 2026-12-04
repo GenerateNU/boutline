@@ -1,16 +1,16 @@
-import { apiRequest } from "@/services/api-request";
+import { apiPost } from "@/services/api-request";
 
 import { confirmPoolResults } from "./confirm-pool-results";
 
-jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("../../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
 
-const apiRequestMock = jest.mocked(apiRequest);
+const apiPostMock = jest.mocked(apiPost);
 const AT = "2026-12-04T10:00:00Z";
 
 describe("confirmPoolResults", () => {
   beforeEach(() => {
-    apiRequestMock.mockReset();
-    apiRequestMock.mockResolvedValue({});
+    apiPostMock.mockReset();
+    apiPostMock.mockResolvedValue({});
   });
 
   const cases = [
@@ -40,15 +40,15 @@ describe("confirmPoolResults", () => {
   it.each(cases)("$name", async ({ status, pools, paths }) => {
     await confirmPoolResults({ id: "s1", status }, pools);
 
-    expect(apiRequestMock.mock.calls.map(([path]) => path)).toEqual(paths);
+    expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual(paths);
   });
 
   it("leaves the stage open when a pool fails to end", async () => {
-    apiRequestMock.mockRejectedValueOnce(new Error("every bout in the pool must end before the pool can end"));
+    apiPostMock.mockRejectedValueOnce(new Error("every bout in the pool must end before the pool can end"));
 
     await expect(
       confirmPoolResults({ id: "s1", status: "active" }, [{ id: "p1", started_at: AT, completed_at: null }]),
     ).rejects.toThrow("every bout in the pool must end");
-    expect(apiRequestMock.mock.calls.map(([path]) => path)).toEqual(["/pools/p1/end"]);
+    expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual(["/pools/p1/end"]);
   });
 });

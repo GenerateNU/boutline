@@ -6,12 +6,11 @@ import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
-import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import type { DirectElimination } from "@/types/direct-elimination";
 import { errorMessage } from "@/utils/error-message";
 
 import { advancingCount } from "../_lib/advancing-count";
+import { createDirectElimination } from "../_services/create-direct-elimination";
 import { generateTableau } from "../_services/generate-tableau";
 
 interface GenerateTableauFormProps {
@@ -37,6 +36,8 @@ function GenerateTableauForm({
   const [pending, startTransition] = useTransition();
   const [timedOut, setTimedOut] = useState(false);
   const [percent, setPercent] = useState("100");
+  // Kept so a retry after a failed draw reuses the direct elimination instead of creating another.
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const advancePercent = Number(percent);
   const validPercent = Number.isInteger(advancePercent) && advancePercent >= 1 && advancePercent <= 100;
 
@@ -49,14 +50,11 @@ function GenerateTableauForm({
     setTimedOut(false);
     startTransition(async () => {
       try {
-        const id =
-          directEliminationId ??
-          (
-            await apiRequest<DirectElimination>("/direct-eliminations", {
-              method: "POST",
-              body: JSON.stringify({ event_id: eventId }),
-            })
-          ).id;
+        let id = directEliminationId ?? createdId;
+        if (id === null) {
+          id = (await createDirectElimination(eventId)).id;
+          setCreatedId(id);
+        }
         await generateTableau(id, advancePercent);
         toast({ description: "Tableau drawn" });
         router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);

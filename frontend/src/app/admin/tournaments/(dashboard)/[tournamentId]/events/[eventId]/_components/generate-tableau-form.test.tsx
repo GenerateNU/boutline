@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { apiRequest } from "@/services/api-request";
+import { apiPost } from "@/services/api-request";
 
 import { GenerateTableauForm } from "./generate-tableau-form";
 
@@ -9,9 +9,9 @@ const push = jest.fn();
 const TABLEAU_HREF = "/tournaments/t-1/events/e-1/tableau";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-jest.mock("../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
 
-const apiRequestMock = jest.mocked(apiRequest);
+const apiPostMock = jest.mocked(apiPost);
 
 function renderForm(directEliminationId: string | null = "de 1") {
   render(
@@ -36,7 +36,7 @@ function submit(percent?: string) {
 describe("GenerateTableauForm", () => {
   beforeEach(() => {
     push.mockClear();
-    apiRequestMock.mockReset();
+    apiPostMock.mockReset();
   });
 
   const outcomes = [
@@ -55,7 +55,7 @@ describe("GenerateTableauForm", () => {
   ];
 
   it.each(outcomes)("$name", async ({ result, message, pushes }) => {
-    apiRequestMock.mockImplementation(result);
+    apiPostMock.mockImplementation(result);
 
     renderForm();
     submit();
@@ -89,13 +89,32 @@ describe("GenerateTableauForm", () => {
   ];
 
   it.each(requests)("$name", async ({ directEliminationId, percent, calls }) => {
-    apiRequestMock.mockResolvedValue({ id: "new-de" });
+    apiPostMock.mockResolvedValue({ id: "new-de" });
 
     renderForm(directEliminationId);
     submit(percent);
 
     await screen.findByText("Tableau drawn");
-    expect(apiRequestMock.mock.calls.map(([path, init]) => [path, JSON.parse(String(init?.body))])).toEqual(calls);
+    expect(apiPostMock.mock.calls).toEqual(calls);
+  });
+
+  it("reuses the direct elimination it created when the draw is retried", async () => {
+    apiPostMock
+      .mockResolvedValueOnce({ id: "new-de" })
+      .mockRejectedValueOnce(new Error("at least 2 fencers must advance to draw a tableau"))
+      .mockResolvedValueOnce({});
+
+    renderForm(null);
+    submit("10");
+    await screen.findByText("at least 2 fencers must advance to draw a tableau");
+    submit("100");
+
+    await screen.findByText("Tableau drawn");
+    expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual([
+      "/direct-eliminations",
+      "/direct-eliminations/new-de/generate",
+      "/direct-eliminations/new-de/generate",
+    ]);
   });
 
   it.each([
