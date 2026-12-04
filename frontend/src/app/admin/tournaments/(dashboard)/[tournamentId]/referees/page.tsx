@@ -2,23 +2,17 @@ import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { getSessionToken } from "@/features/auth/services/session";
 import { getEvents } from "@/features/event/services/getEvents";
 import { getReferees } from "@/features/referee/services/getReferees";
-import type { RefereeStatus } from "@/features/referee/types/referee";
+import { REFEREE_STATUS_OPTIONS } from "@/features/referee/types/referee";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 import { readStringParam } from "@/lib/search-params";
 
+import { findTarget } from "./_components/assignment-selects";
 import { RefereeFilterSheet } from "./_components/referee-filter-sheet";
 import { RefereeRoster } from "./_components/referee-roster";
 import { getTournamentPools } from "./_services/get-tournament-pools";
 
 const PAGE_SIZE = 20;
-
-const STATUS_LABELS: Record<RefereeStatus, string> = {
-  available: "Available",
-  scheduled: "Scheduled",
-  occupied: "Occupied",
-};
-const STATUSES = Object.keys(STATUS_LABELS) as RefereeStatus[];
 
 // Emails are personally identifiable information, and managing PII is out of scope
 // for #350, so searching and autofilling by email stays off until it's handled.
@@ -46,12 +40,14 @@ export default async function RefereesTab({
   const isAdmin = role === "admin";
   const canSearchEmails = isAdmin && PII_EMAIL_SEARCH_ENABLED;
   const email = canSearchEmails ? readStringParam(query, "email") : "";
-  const status = STATUSES.find((value) => value === readStringParam(query, "status"));
-  const event = events.find(({ id }) => id === readStringParam(query, "event"));
-  const pool = event?.pools.find(({ id }) => id === readStringParam(query, "pool"));
-  const bout = pool?.bouts.find(({ id }) => id === readStringParam(query, "bout"));
+  const status = REFEREE_STATUS_OPTIONS.find(({ value }) => value === readStringParam(query, "status"));
+  const { event, pool, bout } = findTarget(events, {
+    eventId: readStringParam(query, "event"),
+    poolId: readStringParam(query, "pool"),
+    boutId: readStringParam(query, "bout"),
+  });
 
-  const filters = { query: search, email, status, event: event?.id, pool: pool?.id, bout: bout?.id };
+  const filters = { query: search, email, status: status?.value, event: event?.id, pool: pool?.id, bout: bout?.id };
   const { data, total, limit } = await getReferees(tournamentId, PAGE_SIZE, 0, filters, token);
   const filtered = Boolean(search || email || status || event);
 
@@ -64,7 +60,7 @@ export default async function RefereesTab({
       <ActiveFilterChips
         filters={[
           { param: "email", name: "Email", value: email },
-          { param: "status", name: "Status", value: status && STATUS_LABELS[status] },
+          { param: "status", name: "Status", value: status?.label },
           { param: "event", name: "Event", value: event?.name },
           { param: "pool", name: "Pool", value: pool?.label },
           { param: "bout", name: "Bout", value: bout?.label },

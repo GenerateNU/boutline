@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/utils"
 )
 
 type TournamentResponse struct {
@@ -203,6 +204,7 @@ func newMemberAssignmentResponse(assignment *tournamentuser.MemberAssignment) *M
 		BoutStatus:  assignment.BoutStatus,
 		EventID:     assignment.EventID.String(),
 		EventName:   assignment.EventName,
+		PoolID:      utils.OptionalUUIDString(assignment.PoolID),
 		PoolNumber:  assignment.PoolNumber,
 		PoolReferee: assignment.PoolReferee,
 		RoundSize:   assignment.RoundSize,
@@ -210,10 +212,6 @@ func newMemberAssignmentResponse(assignment *tournamentuser.MemberAssignment) *M
 		BoutCount:   assignment.BoutCount,
 		Strip:       assignment.Strip,
 		StartTime:   assignment.StartTime,
-	}
-	if assignment.PoolID != nil {
-		poolID := assignment.PoolID.String()
-		resp.PoolID = &poolID
 	}
 	for i, fencer := range assignment.Fencers {
 		resp.Fencers[i] = AssignmentFencerResponse{

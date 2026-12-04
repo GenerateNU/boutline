@@ -17,12 +17,9 @@ import { errorMessage } from "@/utils/error-message";
 
 import type { EventPools } from "../_services/get-tournament-pools";
 import { assignReferee } from "../_services/assign-referee";
-import { AssignmentSelects, type AssignmentTarget } from "./assignment-selects";
+import { AssignmentSelects, EMPTY_TARGET, findTarget } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;
-const NO_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
-const LABELS = { event: "Event Name", pool: "Pool Number", bout: "Bout Number" };
-const PLACEHOLDERS = { event: "Select an option", pool: "Select a pool", bout: "Select a bout" };
 interface UserSuggestion {
   value: string;
   label: string;
@@ -59,7 +56,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
   const router = useRouter();
   const { toast } = useToast();
   const [pickedUser, setPickedUser] = useState<UserSuggestion | null>(null);
-  const [target, setTarget] = useState(NO_TARGET);
+  const [target, setTarget] = useState(EMPTY_TARGET);
   const [missingPool, setMissingPool] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -74,7 +71,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
 
   function handleOpenChange(next: boolean) {
     setPickedUser(null);
-    setTarget(NO_TARGET);
+    setTarget(EMPTY_TARGET);
     setMissingPool(false);
     setError(null);
     userSearch.clear();
@@ -91,9 +88,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
       return;
     }
     setError(null);
-    const picked = events.find(({ id }) => id === target.eventId);
-    const pool = picked?.pools.find(({ id }) => id === target.poolId);
-    const bout = pool?.bouts.find(({ id }) => id === target.boutId);
+    const { event: picked, pool, bout } = findTarget(events, target);
 
     startTransition(async () => {
       try {
@@ -157,8 +152,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
             setMissingPool(false);
           }}
           assignable
-          labels={LABELS}
-          placeholders={PLACEHOLDERS}
+          wording="sheet"
           invalidPool={missingPool}
         />
         {error && (

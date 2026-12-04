@@ -6,23 +6,16 @@ import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import type { RefereeResponse, RefereeStatus } from "@/features/referee/types/referee";
+import { REFEREE_STATUS_OPTIONS, type RefereeResponse } from "@/features/referee/types/referee";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { ListResponse } from "@/types/list-response";
 
 import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, type AssignmentTarget } from "./assignment-selects";
+import { AssignmentSelects, EMPTY_TARGET, findTarget } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;
-const NO_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
-const STATUS_OPTIONS: { value: RefereeStatus; label: string }[] = [
-  { value: "available", label: "Available" },
-  { value: "scheduled", label: "Scheduled" },
-  { value: "occupied", label: "Occupied" },
-];
-
 interface RefereeFilterSheetProps {
   tournamentId: string;
   // Shows the Email filter: admins only, and only while the page's PII flag is on.
@@ -34,10 +27,8 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFi
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
-  const [target, setTarget] = useState(NO_TARGET);
-  const event = events.find(({ id }) => id === target.eventId);
-  const pool = event?.pools.find(({ id }) => id === target.poolId);
-  const bout = pool?.bouts.find(({ id }) => id === target.boutId);
+  const [target, setTarget] = useState(EMPTY_TARGET);
+  const { event, pool, bout } = findTarget(events, target);
 
   async function searchReferees(params: Record<string, string>) {
     const query = new URLSearchParams({ role: "referee", limit: String(SUGGESTION_LIMIT), ...params });
@@ -62,10 +53,10 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFi
     { name: "Email", value: emailField.value, clear: () => emailField.reset() },
     {
       name: "Status",
-      value: STATUS_OPTIONS.find((option) => option.value === status)?.label,
+      value: REFEREE_STATUS_OPTIONS.find((option) => option.value === status)?.label,
       clear: () => setStatus(""),
     },
-    { name: "Event", value: event?.name, clear: () => setTarget(NO_TARGET) },
+    { name: "Event", value: event?.name, clear: () => setTarget(EMPTY_TARGET) },
     { name: "Pool", value: pool?.label, clear: () => setTarget({ ...target, poolId: "", boutId: "" }) },
     { name: "Bout", value: bout?.label, clear: () => setTarget({ ...target, boutId: "" }) },
   ].filter((tag) => tag.value);
@@ -95,7 +86,7 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFi
         refereeField.reset();
         emailField.reset();
         setStatus("");
-        setTarget(NO_TARGET);
+        setTarget(EMPTY_TARGET);
       }}
       onSubmit={() => {
         setFilters({
@@ -134,7 +125,7 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFi
         noun="referees"
       />
       <ChipGroup label="Available Status" value={status} onValueChange={setStatus}>
-        <ChipGroupOptions options={STATUS_OPTIONS} />
+        <ChipGroupOptions options={REFEREE_STATUS_OPTIONS} />
       </ChipGroup>
       {canSearchEmails && (
         <FilterSearchField
@@ -157,8 +148,7 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFi
         value={target}
         onChange={setTarget}
         assignable={false}
-        labels={{ event: "Event Name", pool: "Pool Number", bout: "Bout Number" }}
-        placeholders={{ event: "Select an option", pool: "Select a pool", bout: "Select a bout" }}
+        wording="sheet"
       />
     </FilterSheetDialog>
   );

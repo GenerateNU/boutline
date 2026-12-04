@@ -2,6 +2,13 @@ import type { TournamentRole } from "@/features/tournament/types/tournament";
 
 export type RefereeStatus = "available" | "scheduled" | "occupied";
 
+// In filter order, with the labels the filter and its chips show.
+export const REFEREE_STATUS_OPTIONS: { value: RefereeStatus; label: string }[] = [
+  { value: "available", label: "Available" },
+  { value: "scheduled", label: "Scheduled" },
+  { value: "occupied", label: "Occupied" },
+];
+
 export interface RefereeAssignmentFencer {
   competitor_id: string;
   first_name: string;

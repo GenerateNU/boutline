@@ -1,6 +1,10 @@
 package pool
 
-import "time"
+import (
+	"time"
+
+	"boutline/internal/utils"
+)
 
 type PoolResponse struct {
 	ID          string     `json:"id" format:"uuid"`
@@ -16,16 +20,10 @@ type PoolResponse struct {
 }
 
 func newPoolResponse(pool Pool) PoolResponse {
-	var refereeID *string
-	if pool.RefereeID != nil {
-		id := pool.RefereeID.String()
-		refereeID = &id
-	}
-
 	return PoolResponse{
 		ID:          pool.ID.String(),
 		PoolStageID: pool.PoolStageID.String(),
-		RefereeID:   refereeID,
+		RefereeID:   utils.OptionalUUIDString(pool.RefereeID),
 		Number:      pool.Number,
 		Strip:       pool.Strip,
 		StartTime:   pool.StartTime,

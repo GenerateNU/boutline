@@ -3,7 +3,7 @@ package bout
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"boutline/internal/utils"
 )
 
 type BoutResponse struct {
@@ -30,8 +30,8 @@ func newBoutResponse(bout Bout) BoutResponse {
 	return BoutResponse{
 		ID:               bout.ID.String(),
 		TournamentID:     bout.TournamentID.String(),
-		RefereeID:        optionalUUIDString(bout.RefereeID),
-		PoolID:           optionalUUIDString(bout.PoolID),
+		RefereeID:        utils.OptionalUUIDString(bout.RefereeID),
+		PoolID:           utils.OptionalUUIDString(bout.PoolID),
 		Slot:             bout.Slot,
 		Competitor1ID:    bout.Competitor1ID.String(),
 		Competitor2ID:    bout.Competitor2ID.String(),
@@ -46,15 +46,6 @@ func newBoutResponse(bout Bout) BoutResponse {
 		CreatedAt:        bout.CreatedAt,
 		UpdatedAt:        bout.UpdatedAt,
 	}
-}
-
-func optionalUUIDString(id *uuid.UUID) *string {
-	if id == nil {
-		return nil
-	}
-
-	formatted := id.String()
-	return &formatted
 }
 
 type BoutCreateBody struct {
@@ -157,7 +148,7 @@ func newCompetitorBoutResponse(row CompetitorBoutRow) CompetitorBoutResponse {
 	resp := CompetitorBoutResponse{
 		ID:         row.ID.String(),
 		Status:     row.Status,
-		PoolID:     optionalUUIDString(row.PoolID),
+		PoolID:     utils.OptionalUUIDString(row.PoolID),
 		PoolNumber: row.PoolNumber,
 		RoundSize:  row.RoundSize,
 		Slot:       row.Slot,

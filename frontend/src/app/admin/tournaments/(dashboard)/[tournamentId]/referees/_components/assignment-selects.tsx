@@ -1,5 +1,3 @@
-"use client";
-
 import { SelectField } from "@/components/primitives/select-field";
 
 import type { EventPools } from "../_services/get-tournament-pools";
@@ -10,6 +8,16 @@ export interface AssignmentTarget {
   boutId: string;
 }
 
+export const EMPTY_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
+
+// The event, pool and bout a target names, each only if it sits under the one above it.
+export function findTarget(events: EventPools[], { eventId, poolId, boutId }: AssignmentTarget) {
+  const event = events.find(({ id }) => id === eventId);
+  const pool = event?.pools.find(({ id }) => id === poolId);
+  const bout = pool?.bouts.find(({ id }) => id === boutId);
+  return { event, pool, bout };
+}
+
 interface AssignmentSelectsProps {
   events: EventPools[];
   // An empty id is unset.
@@ -17,24 +25,34 @@ interface AssignmentSelectsProps {
   onChange: (next: AssignmentTarget) => void;
   // Offer only what can still take a referee: open pools and upcoming bouts.
   assignable: boolean;
-  labels: { event: string; pool: string; bout: string };
-  placeholders?: { event: string; pool: string; bout: string };
+  // The Assign modal's short labels, or the Figma's longer ones in the sheets.
+  wording: keyof typeof WORDINGS;
   invalidPool?: boolean;
 }
 
-const DEFAULT_PLACEHOLDERS = { event: "Select an event", pool: "Select a pool", bout: "Select a bout" };
+const WORDINGS = {
+  modal: {
+    labels: { event: "Event", pool: "Pool", bout: "Bout" },
+    placeholders: { event: "Select an event", pool: "Select a pool", bout: "Select a bout" },
+  },
+  sheet: {
+    labels: { event: "Event Name", pool: "Pool Number", bout: "Bout Number" },
+    placeholders: { event: "Select an option", pool: "Select a pool", bout: "Select a bout" },
+  },
+};
 
 export function AssignmentSelects({
   events,
   value,
   onChange,
   assignable,
-  labels,
-  placeholders = DEFAULT_PLACEHOLDERS,
+  wording,
   invalidPool,
 }: AssignmentSelectsProps) {
-  const pools = events.find((event) => event.id === value.eventId)?.pools ?? [];
-  const bouts = pools.find((pool) => pool.id === value.poolId)?.bouts ?? [];
+  const { labels, placeholders } = WORDINGS[wording];
+  const { event, pool } = findTarget(events, value);
+  const pools = event?.pools ?? [];
+  const bouts = pool?.bouts ?? [];
 
   return (
     <>

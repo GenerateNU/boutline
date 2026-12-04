@@ -23,7 +23,6 @@ const EVENTS: EventPools[] = [
   { id: "e-2", name: "Cadet Epee", pools: [] },
 ];
 
-const LABELS = { event: "Event", pool: "Pool", bout: "Bout" };
 const EMPTY: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
 
 beforeAll(() => {
@@ -36,7 +35,7 @@ beforeAll(() => {
 function renderSelects(props: Partial<React.ComponentProps<typeof AssignmentSelects>> = {}) {
   const onChange = jest.fn();
   render(
-    <AssignmentSelects events={EVENTS} value={EMPTY} onChange={onChange} assignable={false} labels={LABELS} {...props} />,
+    <AssignmentSelects events={EVENTS} value={EMPTY} onChange={onChange} assignable={false} wording="modal" {...props} />,
   );
   return onChange;
 }
@@ -104,12 +103,12 @@ describe("AssignmentSelects", () => {
   });
 
   it.each([
-    { name: "the defaults", props: {}, text: "Select a pool" },
-    { name: "custom ones", props: { placeholders: { event: "Any event", pool: "Any pool", bout: "Any bout" } }, text: "Any pool" },
-  ])("shows $name as placeholders", ({ props, text }) => {
-    renderSelects({ value: { ...EMPTY, eventId: "e-1" }, ...props });
+    { wording: "modal" as const, label: "Event", placeholder: "Select an event" },
+    { wording: "sheet" as const, label: "Event Name", placeholder: "Select an option" },
+  ])("words the $wording selects", ({ wording, label, placeholder }) => {
+    renderSelects({ wording });
 
-    expect(screen.getByRole("combobox", { name: "Pool" })).toHaveTextContent(text);
+    expect(screen.getByRole("combobox", { name: label })).toHaveTextContent(placeholder);
   });
 
   it("marks only the Pool select invalid", () => {

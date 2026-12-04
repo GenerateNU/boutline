@@ -3,6 +3,8 @@ package pool
 import (
 	"time"
 
+	"boutline/internal/utils"
+
 	"github.com/google/uuid"
 )
 
@@ -107,7 +109,7 @@ func newPoolSheetResponse(pool PoolSheetPoolRow, fencers []PoolSheetFencerRow, b
 			Competitor2ID:    bout.Competitor2ID.String(),
 			Competitor1Score: bout.Competitor1Score,
 			Competitor2Score: bout.Competitor2Score,
-			WinnerID:         optionalUUIDString(poolSheetWinnerID(bout)),
+			WinnerID:         utils.OptionalUUIDString(poolSheetWinnerID(bout)),
 			Location:         bout.Location,
 			StartTime:        bout.StartTime,
 		})
@@ -125,14 +127,4 @@ func newPoolSheetResponse(pool PoolSheetPoolRow, fencers []PoolSheetFencerRow, b
 		Fencers:     wireFencers,
 		Bouts:       wireBouts,
 	}
-}
-
-func optionalUUIDString(id *uuid.UUID) *string {
-	if id == nil {
-		return nil
-	}
-
-	s := id.String()
-
-	return &s
 }

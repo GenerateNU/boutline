@@ -37,6 +37,16 @@ func ParseClearableUUID(raw *string, field string) (*uuid.UUID, error) {
 	return &id, nil
 }
 
+// OptionalUUIDString formats an optional id for a response; nil stays nil.
+func OptionalUUIDString(id *uuid.UUID) *string {
+	if id == nil {
+		return nil
+	}
+
+	formatted := id.String()
+	return &formatted
+}
+
 // NullableUUID is an update column value that stores uuid.Nil as NULL.
 func NullableUUID(id uuid.UUID) any {
 	if id == uuid.Nil {

@@ -11,9 +11,7 @@ import { errorMessage } from "@/utils/error-message";
 
 import { assignReferee } from "../_services/assign-referee";
 import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, type AssignmentTarget } from "./assignment-selects";
-
-const LABELS = { event: "Event", pool: "Pool", bout: "Bout" };
+import { AssignmentSelects, type AssignmentTarget, findTarget } from "./assignment-selects";
 
 interface AssignRefereeModalProps {
   refereeId: string;
@@ -71,8 +69,7 @@ function AssignRefereeModal({
     setMissing(false);
     setError(null);
 
-    const pool = events.find(({ id }) => id === target.eventId)?.pools.find(({ id }) => id === target.poolId);
-    const bout = pool?.bouts.find(({ id }) => id === target.boutId);
+    const { pool, bout } = findTarget(events, target);
     const destination = [pool?.label, bout?.label].filter(Boolean).join(" · ");
     // Clearing first, since clearing a pool also clears its bouts, including a newly picked one.
     const moving = previous !== null && (previous.poolId !== target.poolId || previous.boutId !== target.boutId);
@@ -110,7 +107,7 @@ function AssignRefereeModal({
           value={target}
           onChange={setTarget}
           assignable
-          labels={LABELS}
+          wording="modal"
           invalidPool={missing}
         />
         {missing && (

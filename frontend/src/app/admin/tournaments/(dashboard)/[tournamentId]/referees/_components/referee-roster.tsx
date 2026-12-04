@@ -20,7 +20,7 @@ import { assignReferee } from "../_services/assign-referee";
 import type { EventPools } from "../_services/get-tournament-pools";
 import { AddRefereeDialog } from "./add-referee-dialog";
 import { AssignRefereeModal } from "./assign-referee-modal";
-import type { AssignmentTarget } from "./assignment-selects";
+import { type AssignmentTarget, EMPTY_TARGET, findTarget } from "./assignment-selects";
 
 type ConfirmAction = "remove" | "unassign";
 
@@ -35,23 +35,25 @@ function confirmTitle({ first_name, last_name, assignment }: RefereeResponse, ac
 // Each action's past tense, for the toast once it's done.
 const CONFIRM_LABELS: Record<ConfirmAction, string> = { remove: "Removed", unassign: "Unassigned" };
 
-const EMPTY_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
 
 // Keeps only the parts of the current assignment that can still be picked.
 function reassignTarget({ assignment }: RefereeResponse, events: EventPools[]): AssignmentTarget {
   if (!assignment) {
     return EMPTY_TARGET;
   }
-  const event = events.find(({ id }) => id === assignment.event_id);
+  const { event, pool, bout } = findTarget(events, {
+    eventId: assignment.event_id,
+    poolId: assignment.pool_id ?? "",
+    boutId: assignment.bout_id,
+  });
   if (!event) {
     return EMPTY_TARGET;
   }
-  const pool = event.pools.find(({ id }) => id === assignment.pool_id);
   if (!pool?.open) {
     return { ...EMPTY_TARGET, eventId: event.id };
   }
-  const bout = pool.bouts.find(({ id, upcoming }) => id === assignment.bout_id && upcoming);
-  return { eventId: event.id, poolId: pool.id, boutId: assignment.pool_referee ? "" : (bout?.id ?? "") };
+  const keepBout = bout?.upcoming && !assignment.pool_referee;
+  return { eventId: event.id, poolId: pool.id, boutId: keepBout ? bout.id : "" };
 }
 
 // What unassigning clears: the whole pool when they referee it, else just their bout.
