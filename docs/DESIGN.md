@@ -199,6 +199,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - **Selection bar:** while edit mode has rows checked, a navy `rounded-xl` bar floats
   at the bottom of the screen with "N selected", a Clear, and the selection's actions
   as equal-width outline buttons (`SelectionBar`, in the creation form for now).
+- **Location search:** results come from an external geocoder (Geoapify, over
+  OpenStreetMap data), so included in the component is attribution text toggled by an
+  "(i)" below it (`IconSwap` between `InfoOutlined` and `Info`, labelled
+  "Show data providers"). There is also a "Use my location" control with space for
+  text explaining lack of location permissions or browser support.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second

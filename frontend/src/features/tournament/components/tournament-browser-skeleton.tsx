@@ -9,6 +9,7 @@ import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { TournamentCardSkeleton } from "@/features/tournament/components/tournament-card-skeleton";
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
+import { stateName } from "@/features/location/lib/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
@@ -20,12 +21,19 @@ const CARDS = Array.from({ length: 5 }, (_, index) => index);
 // The date strip isn't drawn here: the page renders the real one above this.
 function TournamentBrowserSkeleton() {
   const searchParams = useSearchParams();
-  const { status, date, search, club, country } = parseTournamentFilters(
-    Object.fromEntries(searchParams),
-  );
+  const { status, date, search, club, country, state, near, radiusMi, nearLabel } =
+    parseTournamentFilters(Object.fromEntries(searchParams));
+  // Must match TournamentBrowser's chips exactly, or the row changes shape when
+  // the real results arrive.
   const activeFilters = [
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
+    { param: "state", name: "State", value: state && stateName(state) },
+    {
+      param: ["near", "radius_mi", "near_label"],
+      name: "Within",
+      value: near ? `${radiusMi} mi of ${nearLabel ?? "me"}` : undefined,
+    },
     { param: "club", name: "Club", value: club },
     { param: "country", name: "Country", value: country && countryName(country) },
   ];

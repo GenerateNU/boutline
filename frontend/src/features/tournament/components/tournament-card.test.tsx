@@ -14,6 +14,9 @@ const TOURNAMENT: Tournament = {
   city: "Oakland",
   country: "US",
   venue: null,
+  latitude: null,
+  longitude: null,
+  state_code: null,
   sanctioning_authority: null,
   started_at: null,
   completed_at: null,
@@ -28,7 +31,7 @@ describe("TournamentCard", () => {
       name: "public",
       admin: false,
       href: "/tournaments/t1",
-      want: "Oakland, US",
+      want: "Oakland",
       notWant: "Created Oct 6, 2026",
     },
     {
@@ -36,7 +39,7 @@ describe("TournamentCard", () => {
       admin: true,
       href: "/admin/tournaments/t1",
       want: "Created Oct 6, 2026",
-      notWant: "Oakland, US",
+      notWant: "Oakland",
     },
   ])("renders the $name link and meta line", ({ admin, href, want, notWant }) => {
     render(<TournamentCard tournament={TOURNAMENT} admin={admin} />);
@@ -48,14 +51,10 @@ describe("TournamentCard", () => {
     expect(screen.getByText("In Progress")).toBeInTheDocument();
   });
 
-  it.each([
-    { name: "a city and country", city: "Oakland", country: "US", want: "Oakland, US" },
-    { name: "only a country", city: null, country: "FR", want: "FR" },
-    { name: "no location", city: null, country: null, want: "TBA" },
-  ])("shows the location for $name", ({ city, country, want }) => {
-    render(<TournamentCard tournament={{ ...TOURNAMENT, city, country }} />);
+  it("shows no location text when the tournament has none", () => {
+    render(<TournamentCard tournament={{ ...TOURNAMENT, city: null }} />);
 
-    expect(screen.getByText(want)).toBeInTheDocument();
+    expect(screen.queryByText("Oakland")).not.toBeInTheDocument();
   });
 
   it.each([

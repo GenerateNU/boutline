@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
 import { formatShortDate } from "@/features/tournament/lib/format-short-date";
 import type { Tournament, TournamentRole } from "@/features/tournament/types/tournament";
+import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
 const ROLE_LABELS: Record<TournamentRole, string> = {
   admin: "Admin",
@@ -18,7 +19,7 @@ interface TournamentCardProps {
 }
 
 function TournamentCard({ tournament, admin }: TournamentCardProps) {
-  const location = [tournament.city, tournament.country].filter(Boolean).join(", ") || "TBA";
+  const location = tournamentLocation(tournament);
   const Icon = admin ? CalendarTodayOutlined : LocationOnOutlined;
   const meta = admin ? `Created ${formatShortDate(tournament.created_at)}` : location;
 
