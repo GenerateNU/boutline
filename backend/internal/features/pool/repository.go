@@ -64,12 +64,10 @@ func (p PoolUpdate) columns() map[string]any {
 }
 
 // boutColumns maps a pool update onto the bout columns copied from the pool (§11.1).
+// The referee is synced separately, since only some bouts follow it.
 func (p PoolUpdate) boutColumns() map[string]any {
-	columns := make(map[string]any, 3)
+	columns := make(map[string]any, 2)
 
-	if p.RefereeID != nil {
-		columns["referee_id"] = utils.NullableUUID(*p.RefereeID)
-	}
 	if p.Number != nil {
 		columns["group_number"] = *p.Number
 	}
@@ -243,6 +241,14 @@ func (r *poolRepository) UpdatePoolByID(ctx context.Context, id uuid.UUID, updat
 			return err
 		}
 
+		var previous struct{ RefereeID *uuid.UUID }
+		if update.RefereeID != nil {
+			if err := tx.Table("pools").Select("referee_id").Where("id = ?", id).Take(&previous).Error; err != nil &&
+				!errors.Is(err, gorm.ErrRecordNotFound) {
+				return fmt.Errorf("select referee of pool %s: %w", id, err)
+			}
+		}
+
 		// Clearing the referee is guarded in the same statement, so a pool starting
 		// concurrently can't be left running without one.
 		clearsReferee := update.RefereeID != nil && *update.RefereeID == uuid.Nil
@@ -265,7 +271,19 @@ func (r *poolRepository) UpdatePoolByID(ctx context.Context, id uuid.UUID, updat
 			return fmt.Errorf("update pool %s: no row updated", id)
 		}
 
-		// Nothing to sync unless a copied field changed.
+		// Only the upcoming bouts following the pool take its new referee: those with none
+		// or the previous pool referee. A bout given its own referee keeps them.
+		if update.RefereeID != nil {
+			err := tx.Table("bouts").
+				Where("pool_id = ? AND status = ?", id, upcomingBoutStatus).
+				Where("(referee_id IS NULL OR referee_id = ?)", previous.RefereeID).
+				Updates(map[string]any{"referee_id": utils.NullableUUID(*update.RefereeID), "updated_at": time.Now()}).Error
+			if err != nil {
+				return fmt.Errorf("update referee of upcoming bouts of pool %s: %w", id, err)
+			}
+		}
+
+		// Nothing else to sync unless a copied field changed.
 		boutColumns := update.boutColumns()
 		if len(boutColumns) == 0 {
 			return nil

@@ -17,7 +17,7 @@ import { errorMessage } from "@/utils/error-message";
 
 import type { EventPools } from "../_services/get-tournament-pools";
 import { assignReferee } from "../_services/assign-referee";
-import { AssignmentSelects, EMPTY_TARGET, findTarget, holdersOf, replaceMessage } from "./assignment-selects";
+import { AssignmentSelects, EMPTY_TARGET, findTarget, holderOf, replaceMessage } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;
 interface UserSuggestion {
@@ -45,7 +45,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
   const [pickedUser, setPickedUser] = useState<UserSuggestion | null>(null);
   const [target, setTarget] = useState(EMPTY_TARGET);
   const [missingPool, setMissingPool] = useState(false);
-  // The holders the first submit warned about; if they change, the next submit warns again.
+  // Who the first submit warned about; if the holder changes, the next submit warns again.
   const [warned, setWarned] = useState<string | null>(null);
   // Who this dialog already put on the staff, so a retry after a failed assign only assigns.
   const [added, setAdded] = useState<string | null>(null);
@@ -59,9 +59,8 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
   });
 
   const timedOut = error === REQUEST_TIMEOUT_MESSAGE;
-  const holders = holdersOf(events, target, pickedUser?.value ?? "");
-  const holderKey = holders.map(({ id }) => id).join();
-  const warning = holders.length > 0 && warned === holderKey;
+  const holder = holderOf(events, target, pickedUser?.value ?? "");
+  const warning = holder !== null && warned === holder.id;
 
   function handleOpenChange(next: boolean) {
     setPickedUser(null);
@@ -84,8 +83,8 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
       return;
     }
     setError(null);
-    if (holders.length > 0 && !warning) {
-      setWarned(holderKey);
+    if (holder && !warning) {
+      setWarned(holder.id);
       return;
     }
     const { event: picked, pool, bout } = findTarget(events, target);
@@ -166,7 +165,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
         />
         {warning && pickedUser && (
           <p role="alert" className="text-sm text-red-dark">
-            {replaceMessage(holders, "Add Referee", pickedUser.name)}
+            {replaceMessage(holder, "Add Referee", pickedUser.name)}
           </p>
         )}
         {error && (

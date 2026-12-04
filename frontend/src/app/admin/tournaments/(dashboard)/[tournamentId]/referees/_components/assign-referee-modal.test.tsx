@@ -160,12 +160,6 @@ describe("AssignRefereeModal", () => {
   it.each([
     { name: "a pool", initial: { eventId: "e-1", poolId: "p-2", boutId: "" }, holder: "Yan Wang", path: "/pools/p-2" },
     { name: "a bout", initial: { eventId: "e-1", poolId: "p-2", boutId: "b-6" }, holder: "Yan Wang", path: "/bouts/b-6" },
-    {
-      name: "a pool whose upcoming bout someone else holds",
-      initial: { eventId: "e-1", poolId: "p-4", boutId: "" },
-      holder: "Jordan Lee",
-      path: "/pools/p-4",
-    },
   ])("warns before replacing the referee of $name", async ({ initial, holder, path }) => {
     renderModal(initial);
 
@@ -182,13 +176,36 @@ describe("AssignRefereeModal", () => {
     expect(apiRequestMock).toHaveBeenCalledWith(path, expect.objectContaining({ method: "PATCH" }));
   });
 
-  it("assigns without a warning when the referee already holds the pool", async () => {
-    renderModal({ eventId: "e-1", poolId: "p-3", boutId: "" });
+  it.each([
+    { name: "the referee already holds the pool", poolId: "p-3" },
+    { name: "only a bout of the pool has someone else, who keeps it", poolId: "p-4" },
+  ])("assigns without a warning when $name", async ({ poolId }) => {
+    renderModal({ eventId: "e-1", poolId, boutId: "" });
 
     await submit();
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(screen.queryByText(/already referees/)).not.toBeInTheDocument();
+  });
+
+  it("puts the referee back when the move's assign fails", async () => {
+    apiRequestMock.mockImplementation(async (path, init) => {
+      if (path === "/bouts/b-5" && JSON.parse(String(init?.body)).referee_id === "r-1") {
+        throw new ApiError("Bout already started", 409);
+      }
+      return undefined;
+    });
+    renderModal({ eventId: "e-1", poolId: "p-1", boutId: "b-5" }, { poolId: "p-1", boutId: "b-4" });
+
+    await submit();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Bout already started");
+    expect(apiRequestMock.mock.calls.map(([path, init]) => [path, JSON.parse(String(init?.body)).referee_id])).toEqual([
+      ["/bouts/b-4", ""],
+      ["/bouts/b-5", "r-1"],
+      ["/bouts/b-4", "r-1"],
+    ]);
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it.each([

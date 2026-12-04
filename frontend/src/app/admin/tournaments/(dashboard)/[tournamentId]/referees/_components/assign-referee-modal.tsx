@@ -11,7 +11,7 @@ import { errorMessage } from "@/utils/error-message";
 
 import { assignReferee } from "../_services/assign-referee";
 import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, type AssignmentTarget, findTarget, holdersOf, replaceMessage } from "./assignment-selects";
+import { AssignmentSelects, type AssignmentTarget, findTarget, holderOf, replaceMessage } from "./assignment-selects";
 
 interface AssignRefereeModalProps {
   refereeId: string;
@@ -39,7 +39,7 @@ function AssignRefereeModal({
   const { toast } = useToast();
   const [target, setTarget] = useState(initial);
   const [missing, setMissing] = useState(false);
-  // The holders the first submit warned about; if they change, the next submit warns again.
+  // Who the first submit warned about; if the holder changes, the next submit warns again.
   const [warned, setWarned] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -54,9 +54,8 @@ function AssignRefereeModal({
   }
 
   const timedOut = error === REQUEST_TIMEOUT_MESSAGE;
-  const holders = holdersOf(events, target, refereeId);
-  const holderKey = holders.map(({ id }) => id).join();
-  const warning = holders.length > 0 && warned === holderKey;
+  const holder = holderOf(events, target, refereeId);
+  const warning = holder !== null && warned === holder.id;
 
   function handleOpenChange(next: boolean) {
     setTarget(initial);
@@ -75,8 +74,8 @@ function AssignRefereeModal({
     setMissing(false);
     setError(null);
 
-    if (holders.length > 0 && !warning) {
-      setWarned(holderKey);
+    if (holder && !warning) {
+      setWarned(holder.id);
       return;
     }
     const { pool, bout } = findTarget(events, target);
@@ -85,16 +84,22 @@ function AssignRefereeModal({
     const moving = previous !== null && (previous.poolId !== target.poolId || previous.boutId !== target.boutId);
 
     startTransition(async () => {
+      let cleared = false;
       try {
         if (moving) {
           await assignReferee("", previous);
+          cleared = true;
         }
         await assignReferee(refereeId, target);
         router.refresh();
         toast({ description: `Assigned ${refereeName} to ${destination}` });
         handleOpenChange(false);
       } catch (err) {
-        // A failed assign after the clear has still changed the roster.
+        // Put them back, so a failed move leaves them where they were. Good enough rather than
+        // atomic: if this fails too, the refresh shows where they ended up.
+        if (cleared && previous) {
+          await assignReferee(refereeId, previous).catch(() => undefined);
+        }
         router.refresh();
         setError(errorMessage(err));
       }
@@ -127,7 +132,7 @@ function AssignRefereeModal({
         )}
         {warning && (
           <p role="alert" className="text-sm text-red-dark">
-            {replaceMessage(holders, "Confirm edits", refereeName)}
+            {replaceMessage(holder, "Confirm edits", refereeName)}
           </p>
         )}
         {error && (

@@ -1117,22 +1117,23 @@ adding, removing and assigning pools need (§7.2). The rest is planned.
   `/pool-sheets?event_id=` request per event; bouts offered are only the
   `upcoming` ones. With a bout picked the referee is set with `PATCH /bouts/{id}`
   (§11.2); with only a pool, with `PATCH /pools/{id}`, which covers the pool's
-  upcoming bouts. Add Referees applies the same after its `POST`; someone already
+  upcoming bouts that follow it (§11.1). Add Referees applies the same after its `POST`; someone already
   on the staff gets that `POST`'s 409, whose message names their role, and is not
   assigned, since Reassign on their card moves them instead.
 - A pool or bout that already has a referee lists them beside it ("Pool 2 · Yan
-  Wang"). Picking one held by someone else warns that they will be replaced, naming
-  for a pool its referee and those of its upcoming bouts, which a pool assignment
-  also covers; a second submit replaces them, and if the holders changed in between
-  it warns again. Nothing the referee already holds needs a warning.
+  Wang"). Picking one held by someone else warns that they will be replaced, and a
+  second submit replaces them; if the holder changed in between, it warns again.
+  For a pool that's the pool's referee only, since its bouts with their own referee
+  keep them. Nothing the referee already holds needs a warning.
 - Removing a referee in Edit Mode clears them from their upcoming bouts and the
   pools that haven't started, in the same transaction; ended bouts keep them as
   their record. While they're occupied (§4.6), running a started pool or an active
   bout, removing them is refused (409) until that is reassigned.
 - Reassign moves the referee: it clears what they held, then assigns the new
-  target the same way (clearing first, since clearing a pool also clears its
-  upcoming bouts). If the assign then fails, they are left unassigned and the
-  error shows in the modal.
+  target the same way (clearing first, since clearing a pool also clears the
+  upcoming bouts that follow it). If the assign then fails, it puts them back on
+  what they held and the error shows in the modal. That's a best effort, not a
+  transaction: if putting them back fails too, the roster shows where they are.
 - Unassign, on an assigned card after a confirmation, sends `referee_id: ""`: to
   `PATCH /pools/{id}` when they referee the whole pool (`assignment.pool_referee`),
   else to `PATCH /bouts/{id}` for their bout. A started pool keeps a referee (409),
@@ -1278,7 +1279,9 @@ from the pool under the pool stage lock.
   table.
 - A pool's bouts copy its strip (`location`), referee and number (`group_number`).
   Editing any of those on the pool updates its upcoming bouts in the same
-  transaction, so they never go stale.
+  transaction, so they never go stale. The referee reaches only the bouts that
+  follow the pool: those with none or the pool's previous referee. A bout given its
+  own referee keeps them through any change to the pool's.
 
 ### 11.2 Pool generation
 
@@ -1353,7 +1356,7 @@ pools are generated after the tournament starts.
    lands, and re-seating such a pool is refused with a 409 rather than
    discarding them.
 4. **Referee** (Built): `PATCH /pools/{id}` with `referee_id` sets the pool's
-   referee and copies it onto its upcoming bouts. `referee_id: ""` unassigns
+   referee and copies it onto the upcoming bouts that follow it (§11.1). `referee_id: ""` unassigns
    them the same way, except from a pool that has started, which keeps a referee
    (409) and can only be given another.
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, type AssignmentTarget, holdersOf, replaceMessage } from "./assignment-selects";
+import { AssignmentSelects, type AssignmentTarget, holderOf, replaceMessage } from "./assignment-selects";
 
 const EVENTS: EventPools[] = [
   {
@@ -120,7 +120,7 @@ describe("AssignmentSelects", () => {
   });
 });
 
-describe("holdersOf", () => {
+describe("holderOf", () => {
   const YAN = { id: "y-1", name: "Yan Wang" };
   const JORDAN = { id: "j-1", name: "Jordan Lee" };
   const HELD: EventPools[] = [
@@ -133,43 +133,29 @@ describe("holdersOf", () => {
           label: "Pool 1",
           open: true,
           referee: YAN,
-          bouts: [
-            { id: "b-1", label: "Bout 1", upcoming: true, referee: JORDAN },
-            { id: "b-2", label: "Bout 2", upcoming: true, referee: YAN },
-            { id: "b-3", label: "Bout 3", upcoming: false, referee: { id: "s-1", name: "Sam Rivera" } },
-          ],
+          bouts: [{ id: "b-1", label: "Bout 1", upcoming: true, referee: JORDAN }],
         },
       ],
     },
   ];
 
   it.each([
-    { name: "nothing picked", target: EMPTY, assignee: "a-1", expected: [] },
-    { name: "a bout", target: { eventId: "e-1", poolId: "p-1", boutId: "b-1" }, assignee: "a-1", expected: [JORDAN] },
+    { name: "nothing picked", target: EMPTY, assignee: "a-1", expected: null },
+    { name: "a bout", target: { eventId: "e-1", poolId: "p-1", boutId: "b-1" }, assignee: "a-1", expected: JORDAN },
     {
-      name: "a pool, with its upcoming bouts' referees and not its ended ones",
+      name: "a pool, not the bout with its own referee",
       target: { eventId: "e-1", poolId: "p-1", boutId: "" },
       assignee: "a-1",
-      expected: [YAN, JORDAN],
+      expected: YAN,
     },
-    {
-      name: "a pool, leaving out the assignee",
-      target: { eventId: "e-1", poolId: "p-1", boutId: "" },
-      assignee: "y-1",
-      expected: [JORDAN],
-    },
-    { name: "the assignee's own bout", target: { eventId: "e-1", poolId: "p-1", boutId: "b-2" }, assignee: "y-1", expected: [] },
-  ])("lists who would be replaced for $name", ({ target, assignee, expected }) => {
-    expect(holdersOf(HELD, target, assignee)).toEqual(expected);
+    { name: "the assignee's own pool", target: { eventId: "e-1", poolId: "p-1", boutId: "" }, assignee: "y-1", expected: null },
+  ])("finds who would be replaced for $name", ({ target, assignee, expected }) => {
+    expect(holderOf(HELD, target, assignee)).toEqual(expected);
   });
 
-  it.each([
-    { holders: [YAN], expected: "Yan Wang already referees this. Press Go again to replace them with Ana Diaz." },
-    {
-      holders: [YAN, JORDAN],
-      expected: "Yan Wang and Jordan Lee already referee this. Press Go again to replace them with Ana Diaz.",
-    },
-  ])("words the warning for $holders.length holder(s)", ({ holders, expected }) => {
-    expect(replaceMessage(holders, "Go", "Ana Diaz")).toBe(expected);
+  it("words the warning", () => {
+    expect(replaceMessage(YAN, "Go", "Ana Diaz")).toBe(
+      "Yan Wang already referees this. Press Go again to replace them with Ana Diaz.",
+    );
   });
 });

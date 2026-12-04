@@ -68,6 +68,26 @@ func TestPoolEditReachesItsUpcomingBouts(t *testing.T) {
 	}
 }
 
+// A bout given its own referee isn't swept up when the pool's referee changes.
+func TestPoolRefereeChangeKeepsBoutsWithTheirOwnReferee(t *testing.T) {
+	app := testkit.GetDBTestApp(t)
+	poolID := createPool(t, app, 92)
+	poolRoute := "/api/v1/pools/" + poolID
+	following := createPoolBout(t, app, poolID)
+	ownReferee := createPoolBout(t, app, poolID)
+	send(t, app, testkit.PATCH, ownReferee, map[string]any{"referee_id": samRivera}, http.StatusOK)
+
+	send(t, app, testkit.PATCH, poolRoute, map[string]any{"referee_id": ""}, http.StatusOK)
+
+	assert.Nil(t, send(t, app, testkit.GET, following, nil, http.StatusOK)["referee_id"])
+	assert.Equal(t, samRivera, send(t, app, testkit.GET, ownReferee, nil, http.StatusOK)["referee_id"])
+
+	send(t, app, testkit.PATCH, poolRoute, map[string]any{"referee_id": jordanLee}, http.StatusOK)
+
+	assert.Equal(t, jordanLee, send(t, app, testkit.GET, following, nil, http.StatusOK)["referee_id"])
+	assert.Equal(t, samRivera, send(t, app, testkit.GET, ownReferee, nil, http.StatusOK)["referee_id"])
+}
+
 func TestConcurrentPoolBoutsTakeDistinctSlots(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
 	poolID := createPool(t, app, 92)
