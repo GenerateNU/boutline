@@ -9,6 +9,7 @@ import { readStringParam } from "@/lib/search-params";
 import { AdminPoolResults } from "./_components/admin-pool-results";
 import { AdminPools } from "./_components/admin-pools";
 import { AdminPoolsSkeleton } from "./_components/admin-pools-skeleton";
+import { ViewErrorBoundary } from "./_components/view-error-boundary";
 
 export default async function PoolingTab({
   params,
@@ -21,19 +22,23 @@ export default async function PoolingTab({
     <div className="flex flex-col gap-6">
       <Background version={6} className="opacity-50" />
       <PoolingViewTabs />
-      {/* Keyed by view, since a search-param change alone doesn't show loading.tsx again. */}
+      {/* Keyed by view: a search-param change alone neither shows loading.tsx again nor clears an error. */}
       {view === "results" ? (
-        <Suspense key={view} fallback={<PoolStageResultsSkeleton />}>
-          <AdminPoolResults tournamentId={tournamentId} eventId={eventId} />
-        </Suspense>
+        <ViewErrorBoundary key={view} label="Pool results">
+          <Suspense fallback={<PoolStageResultsSkeleton />}>
+            <AdminPoolResults tournamentId={tournamentId} eventId={eventId} />
+          </Suspense>
+        </ViewErrorBoundary>
       ) : (
-        <Suspense key={view} fallback={<AdminPoolsSkeleton />}>
-          <AdminPools
-            tournamentId={tournamentId}
-            eventId={eventId}
-            editRequested={readStringParam(query, "edit") === "1"}
-          />
-        </Suspense>
+        <ViewErrorBoundary key={view} label="Pools">
+          <Suspense fallback={<AdminPoolsSkeleton />}>
+            <AdminPools
+              tournamentId={tournamentId}
+              eventId={eventId}
+              editRequested={readStringParam(query, "edit") === "1"}
+            />
+          </Suspense>
+        </ViewErrorBoundary>
       )}
     </div>
   );
