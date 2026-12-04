@@ -18,6 +18,7 @@ interface ConfirmPoolResultsButtonProps {
   poolStage: Pick<PoolStage, "id" | "status">;
   pools: Pick<PoolBoard, "id" | "started_at" | "completed_at">[];
   directEliminationId: string | null;
+  places: number[];
   disabled: boolean;
 }
 
@@ -27,6 +28,7 @@ export function ConfirmPoolResultsButton({
   poolStage,
   pools,
   directEliminationId,
+  places,
   disabled,
 }: ConfirmPoolResultsButtonProps) {
   const router = useRouter();
@@ -63,6 +65,7 @@ export function ConfirmPoolResultsButton({
           tournamentId={tournamentId}
           eventId={eventId}
           directEliminationId={directEliminationId}
+          places={places}
           onClose={closeModal}
         />
       )}

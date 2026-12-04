@@ -1,36 +1,71 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
+import { apiRequest } from "@/services/api-request";
+import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
+import type { DirectElimination } from "@/types/direct-elimination";
 import { errorMessage } from "@/utils/error-message";
 
+import { advancingCount } from "../_lib/advancing-count";
 import { generateTableau } from "../_services/generate-tableau";
 
 interface GenerateTableauFormProps {
-  directEliminationId: string;
-  tableauHref: string;
+  tournamentId: string;
+  eventId: string;
+  // Null creates the event's direct elimination before drawing.
+  directEliminationId: string | null;
+  // The pool stage ranking's places, best first, to preview how many fencers the cut keeps.
+  places: number[];
+  // Lets a modal around the form refuse to close mid-request.
+  onPendingChange?: (pending: boolean) => void;
 }
 
-function GenerateTableauForm({ directEliminationId, tableauHref }: GenerateTableauFormProps) {
+function GenerateTableauForm({
+  tournamentId,
+  eventId,
+  directEliminationId,
+  places,
+  onPendingChange,
+}: GenerateTableauFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
+  const [timedOut, setTimedOut] = useState(false);
+  const [percent, setPercent] = useState("100");
+  const advancePercent = Number(percent);
+  const validPercent = Number.isInteger(advancePercent) && advancePercent >= 1 && advancePercent <= 100;
+
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const advancePercent = Number(new FormData(event.currentTarget).get("advance_percent"));
-
+    setTimedOut(false);
     startTransition(async () => {
       try {
-        await generateTableau(directEliminationId, advancePercent);
+        const id =
+          directEliminationId ??
+          (
+            await apiRequest<DirectElimination>("/direct-eliminations", {
+              method: "POST",
+              body: JSON.stringify({ event_id: eventId }),
+            })
+          ).id;
+        await generateTableau(id, advancePercent);
         toast({ description: "Tableau drawn" });
-        router.push(tableauHref);
+        router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
       } catch (err) {
-        toast({ description: errorMessage(err) });
+        if (err instanceof RequestTimeoutError) {
+          setTimedOut(true);
+        } else {
+          toast({ description: errorMessage(err) });
+        }
       }
     });
   }
@@ -41,13 +76,20 @@ function GenerateTableauForm({ directEliminationId, tableauHref }: GenerateTable
         label="Advance %"
         name="advance_percent"
         type="number"
-        defaultValue={100}
+        value={percent}
+        onChange={(event) => setPercent(event.target.value)}
         min={1}
         max={100}
         required
+        supportingText={validPercent && `${advancingCount(places, advancePercent)} of ${places.length} fencers advance`}
       />
+      {timedOut && (
+        <p role="alert" className="text-sm text-red-dark">
+          {REQUEST_TIMEOUT_MESSAGE}
+        </p>
+      )}
       <Button type="submit" disabled={pending}>
-        Generate tableau
+        {timedOut ? "Retry" : "Generate Tableau"}
       </Button>
     </form>
   );

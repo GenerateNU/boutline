@@ -23,6 +23,7 @@ function renderButton(directEliminationId: string | null) {
         poolStage={{ id: "s1", status: "active" }}
         pools={[{ id: "p1", started_at: AT, completed_at: AT }]}
         directEliminationId={directEliminationId}
+        places={[1, 2, 2, 4]}
         disabled={false}
       />
     </Toaster>,
@@ -60,9 +61,25 @@ describe("ConfirmPoolResultsButton", () => {
     expect(push.mock.calls).toEqual([["/tournaments/t1/events/e1/tableau"]]);
   });
 
-  it("refreshes the page when the confirmation is closed for later", async () => {
+  it("previews how many fencers the advance percentage keeps", async () => {
     renderButton("de1");
-    fireEvent.click(await screen.findByRole("button", { name: "Later" }));
+    const field = await screen.findByLabelText(/Advance %/);
+    expect(screen.getByText("4 of 4 fencers advance")).toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: "25" } });
+    expect(screen.getByText("1 of 4 fencers advance")).toBeInTheDocument();
+
+    // A cut through a tie keeps everyone tied at that place.
+    fireEvent.change(field, { target: { value: "50" } });
+    expect(screen.getByText("3 of 4 fencers advance")).toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: "" } });
+    expect(screen.queryByText(/fencers advance/)).not.toBeInTheDocument();
+  });
+
+  it("refreshes the page when the confirmation is closed", async () => {
+    renderButton("de1");
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();

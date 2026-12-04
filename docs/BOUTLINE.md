@@ -652,10 +652,13 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     get Confirm Pool Results, enabled once every bout in every pool has ended. It
     starts and ends whatever pools (and the stage) haven't been, then ends the pool
     stage. A confirmation then offers to draw the tableau with an Advance %, creating
-    the event's direct elimination first if it has none, and goes to the tableau;
-    closing it leaves that for the Pools view. Once ended, the view says the results
-    are confirmed. There is no edit mode
-    here: results are corrected bout by bout on the pool page.
+    the event's direct elimination first if it has none, and goes to the tableau.
+    Until the tableau is drawn, the same Advance % and Generate Tableau also sit
+    under the search, above a note that the results are confirmed. Every Advance %
+    field (here and in the Pools view's direct elimination) previews how many
+    fencers advance, using the draw's cut (§12.2): the quota rounds up and fencers
+    tied at the cut line all advance. There is no edit mode here: results are
+    corrected bout by bout on the pool page.
   - **Pool page** (`/admin/tournaments/[id]/events/[eventId]/pools/[poolId]`):
     nested under Pools, it keeps the event's tabs and has a back button in place
     of the header. It lists the pool's bouts (bout n of total, fencers, scores,

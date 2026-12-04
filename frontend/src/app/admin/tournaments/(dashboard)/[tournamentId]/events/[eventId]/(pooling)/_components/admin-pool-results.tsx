@@ -5,7 +5,9 @@ import { getEventPools } from "@/features/pool/services/get-event-pools";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
+import { GenerateTableauForm } from "../../_components/generate-tableau-form";
 import { getEventDirectElimination } from "../../_services/get-event-direct-elimination";
+import { getTableauDrawn } from "../../_services/get-tableau-drawn";
 import { ConfirmPoolResultsButton } from "./confirm-pool-results-button";
 
 interface AdminPoolResultsProps {
@@ -13,8 +15,8 @@ interface AdminPoolResultsProps {
   eventId: string;
 }
 
-// The public Pool Results view, plus Confirm Pool Results for admins. Results are corrected
-// bout by bout on the pool pages, so there is no edit mode here.
+// The public Pool Results view, plus Confirm Pool Results and the tableau draw for admins.
+// Results are corrected bout by bout on the pool pages, so there is no edit mode here.
 export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResultsProps) {
   const [results, poolStage, role, pools, directElimination] = await Promise.all([
     getPoolStageResults(eventId),
@@ -23,27 +25,45 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
     getEventPools(eventId),
     getEventDirectElimination(eventId),
   ]);
+  const drawn = directElimination ? await getTableauDrawn(eventId) : false;
+  const places = results.map((result) => result.place);
+  const directEliminationId = directElimination?.id ?? null;
   const boutsDone =
     pools.length > 0 && pools.every((pool) => pool.bouts.length > 0 && pool.bouts.every((bout) => bout.status === "ended"));
+  const canManage = role === "admin" && poolStage !== null;
+  const confirmed = poolStage?.status === "ended";
+  const canDraw = canManage && confirmed && !drawn && (!directElimination || directElimination.status === "upcoming");
 
   let actions: React.ReactNode = null;
-  if (role === "admin" && poolStage) {
-    actions =
-      poolStage.status === "ended" ? (
-        <Text variant="muted">Pool results confirmed.</Text>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <ConfirmPoolResultsButton
+  if (canManage && confirmed) {
+    actions = (
+      <div className="flex flex-col gap-4">
+        {canDraw && (
+          <GenerateTableauForm
             tournamentId={tournamentId}
             eventId={eventId}
-            poolStage={{ id: poolStage.id, status: poolStage.status }}
-            pools={pools.map(({ id, started_at, completed_at }) => ({ id, started_at, completed_at }))}
-            directEliminationId={directElimination?.id ?? null}
-            disabled={!boutsDone}
+            directEliminationId={directEliminationId}
+            places={places}
           />
-          {!boutsDone && <Text variant="muted">Pool results can be confirmed once every bout has ended.</Text>}
-        </div>
-      );
+        )}
+        <Text variant="muted">Pool results confirmed.</Text>
+      </div>
+    );
+  } else if (canManage) {
+    actions = (
+      <div className="flex flex-col gap-2">
+        <ConfirmPoolResultsButton
+          tournamentId={tournamentId}
+          eventId={eventId}
+          poolStage={{ id: poolStage.id, status: poolStage.status }}
+          pools={pools.map(({ id, started_at, completed_at }) => ({ id, started_at, completed_at }))}
+          directEliminationId={directEliminationId}
+          places={places}
+          disabled={!boutsDone}
+        />
+        {!boutsDone && <Text variant="muted">Pool results can be confirmed once every bout has ended.</Text>}
+      </div>
+    );
   }
 
   return <PoolStageResults results={results} eventId={eventId} actions={actions} />;

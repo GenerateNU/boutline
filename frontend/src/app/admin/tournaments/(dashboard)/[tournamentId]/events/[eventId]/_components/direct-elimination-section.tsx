@@ -1,3 +1,4 @@
+import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
 import { Section } from "@/components/primitives/section";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 
@@ -17,7 +18,10 @@ async function DirectEliminationSection({
   eventId,
   canManage,
 }: DirectEliminationSectionProps) {
-  const directElimination = await getEventDirectElimination(eventId);
+  const [directElimination, results] = await Promise.all([
+    getEventDirectElimination(eventId),
+    getPoolStageResults(eventId),
+  ]);
   const drawn = directElimination ? await getTableauDrawn(eventId) : false;
 
   if (!directElimination) {
@@ -43,8 +47,10 @@ async function DirectEliminationSection({
       )}
       {canDraw && (
         <GenerateTableauForm
+          tournamentId={tournamentId}
+          eventId={eventId}
           directEliminationId={directElimination.id}
-          tableauHref={`/tournaments/${tournamentId}/events/${eventId}/tableau`}
+          places={results.map((result) => result.place)}
         />
       )}
     </Section>
