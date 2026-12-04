@@ -323,7 +323,7 @@ func (s *boutService) boutUpdateFrom(ctx context.Context, id uuid.UUID, body Bou
 	var update BoutUpdate
 	var err error
 
-	if update.RefereeID, err = parseOptionalUUID(body.RefereeID, "referee_id"); err != nil {
+	if update.RefereeID, err = utils.ParseClearableUUID(body.RefereeID, "referee_id"); err != nil {
 		return update, err
 	}
 	if update.Competitor1ID, err = parseOptionalUUID(body.Competitor1ID, "competitor_1_id"); err != nil {

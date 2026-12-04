@@ -350,7 +350,13 @@ type FakeTournamentUserRepository struct {
 	// Emails per user id, and the pools each one referees in the tournament.
 	Emails map[uuid.UUID]string
 	Pools  map[uuid.UUID][]uuid.UUID
-	Err    error
+	// Events and Bouts are the ones each user referees; Statuses and Assignments
+	// are what the real query would compute for them.
+	Events      map[uuid.UUID][]uuid.UUID
+	Bouts       map[uuid.UUID][]uuid.UUID
+	Statuses    map[uuid.UUID]tournamentuser.MemberStatus
+	Assignments map[uuid.UUID]*tournamentuser.MemberAssignment
+	Err         error
 }
 
 func NewFakeTournamentUserRepository(seed ...tournamentuser.TournamentUser) *FakeTournamentUserRepository {
@@ -455,12 +461,27 @@ func (f *FakeTournamentUserRepository) ListMembersByTournament(
 		if filter.PoolID != nil && !slices.Contains(f.Pools[candidate.UserID], *filter.PoolID) {
 			continue
 		}
+		if filter.EventID != nil && !slices.Contains(f.Events[candidate.UserID], *filter.EventID) {
+			continue
+		}
+		if filter.BoutID != nil && !slices.Contains(f.Bouts[candidate.UserID], *filter.BoutID) {
+			continue
+		}
+		status := f.Statuses[candidate.UserID]
+		if status == "" {
+			status = tournamentuser.MemberStatusAvailable
+		}
+		if filter.Status != "" && status != filter.Status {
+			continue
+		}
 
 		matched = append(matched, tournamentuser.TournamentMember{
 			TournamentUser: candidate,
 			FirstName:      name[0],
 			LastName:       name[1],
 			Email:          email,
+			Status:         status,
+			Assignment:     f.Assignments[candidate.UserID],
 		})
 	}
 

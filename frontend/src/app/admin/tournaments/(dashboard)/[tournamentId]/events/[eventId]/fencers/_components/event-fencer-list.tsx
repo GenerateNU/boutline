@@ -14,7 +14,7 @@ import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
 import type { Competitor } from "@/types/competitor";
 import { errorMessage } from "@/utils/error-message";
 
-import { DeleteIconButton } from "../../_components/delete-icon-button";
+import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 import { EditFencerDialog } from "./edit-fencer-dialog";
 
 interface EventFencerListProps {

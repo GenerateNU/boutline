@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/utils"
 	"boutline/internal/features/pool"
 
 	"github.com/google/uuid"
@@ -68,7 +69,7 @@ func (e BoutUpdate) columns() map[string]any {
 		columns["start_time"] = *e.StartTime
 	}
 	if e.RefereeID != nil {
-		columns["referee_id"] = *e.RefereeID
+		columns["referee_id"] = utils.NullableUUID(*e.RefereeID)
 	}
 	if e.TimeLimitSeconds != nil {
 		columns["time_limit_seconds"] = *e.TimeLimitSeconds

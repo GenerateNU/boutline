@@ -3,30 +3,41 @@
 import { useState } from "react";
 
 import { Chip } from "@/components/primitives/chip";
+import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { SelectField } from "@/components/primitives/select-field";
-import type { RefereeResponse } from "@/features/referee/types/referee";
+import type { RefereeResponse, RefereeStatus } from "@/features/referee/types/referee";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { ListResponse } from "@/types/list-response";
 
-import type { PoolOption } from "../_services/get-tournament-pools";
+import type { EventPools } from "../_services/get-tournament-pools";
+import { AssignmentSelects, type AssignmentTarget } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;
+const NO_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
+const STATUS_OPTIONS: { value: RefereeStatus; label: string }[] = [
+  { value: "available", label: "Available" },
+  { value: "scheduled", label: "Scheduled" },
+  { value: "occupied", label: "Occupied" },
+];
 
 interface RefereeFilterSheetProps {
   tournamentId: string;
   // Shows the Email filter: admins only, and only while the page's PII flag is on.
   canSearchEmails: boolean;
-  pools: PoolOption[];
+  events: EventPools[];
 }
 
-function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFilterSheetProps) {
+function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
-  const [poolId, setPoolId] = useState("");
+  const [status, setStatus] = useState("");
+  const [target, setTarget] = useState(NO_TARGET);
+  const event = events.find(({ id }) => id === target.eventId);
+  const pool = event?.pools.find(({ id }) => id === target.poolId);
+  const bout = pool?.bouts.find(({ id }) => id === target.boutId);
 
   async function searchReferees(params: Record<string, string>) {
     const query = new URLSearchParams({ role: "referee", limit: String(SUGGESTION_LIMIT), ...params });
@@ -49,7 +60,14 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFil
   const activeTags = [
     { name: "Referee", value: refereeField.value, clear: () => refereeField.reset() },
     { name: "Email", value: emailField.value, clear: () => emailField.reset() },
-    { name: "Pool", value: pools.find(({ id }) => id === poolId)?.label, clear: () => setPoolId("") },
+    {
+      name: "Status",
+      value: STATUS_OPTIONS.find((option) => option.value === status)?.label,
+      clear: () => setStatus(""),
+    },
+    { name: "Event", value: event?.name, clear: () => setTarget(NO_TARGET) },
+    { name: "Pool", value: pool?.label, clear: () => setTarget({ ...target, poolId: "", boutId: "" }) },
+    { name: "Bout", value: bout?.label, clear: () => setTarget({ ...target, boutId: "" }) },
   ].filter((tag) => tag.value);
 
   return (
@@ -61,7 +79,12 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFil
         if (next) {
           refereeField.reset(searchParams.get("q") ?? "");
           emailField.reset(searchParams.get("email") ?? "");
-          setPoolId(searchParams.get("pool") ?? "");
+          setStatus(searchParams.get("status") ?? "");
+          setTarget({
+            eventId: searchParams.get("event") ?? "",
+            poolId: searchParams.get("pool") ?? "",
+            boutId: searchParams.get("bout") ?? "",
+          });
         }
         setOpen(next);
       }}
@@ -71,13 +94,17 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFil
       onReset={() => {
         refereeField.reset();
         emailField.reset();
-        setPoolId("");
+        setStatus("");
+        setTarget(NO_TARGET);
       }}
       onSubmit={() => {
         setFilters({
           q: refereeField.submitValue(),
           email: canSearchEmails ? emailField.submitValue() : (searchParams.get("email") ?? undefined),
-          pool: poolId || undefined,
+          status,
+          event: target.eventId,
+          pool: target.poolId,
+          bout: target.boutId,
         });
         setOpen(false);
       }}
@@ -106,6 +133,9 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFil
         maxLength={120}
         noun="referees"
       />
+      <ChipGroup label="Available Status" value={status} onValueChange={setStatus}>
+        <ChipGroupOptions options={STATUS_OPTIONS} />
+      </ChipGroup>
       {canSearchEmails && (
         <FilterSearchField
           label="Email"
@@ -122,14 +152,13 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, pools }: RefereeFil
           noun="emails"
         />
       )}
-      <SelectField
-        label="Pool"
-        name="pool"
-        placeholder={pools.length === 0 ? "No pools yet" : "Select a pool"}
-        options={pools.map(({ id, label }) => ({ value: id, label }))}
-        value={poolId}
-        onValueChange={setPoolId}
-        disabled={pools.length === 0}
+      <AssignmentSelects
+        events={events}
+        value={target}
+        onChange={setTarget}
+        assignable={false}
+        labels={{ event: "Event Name", pool: "Pool Number", bout: "Bout Number" }}
+        placeholders={{ event: "Select an option", pool: "Select a pool", bout: "Select a bout" }}
       />
     </FilterSheetDialog>
   );

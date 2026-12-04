@@ -1264,6 +1264,115 @@ func TestListUsersByTournamentStaffFilters(t *testing.T) {
 	}
 }
 
+func TestListUsersByTournamentRefereeStatusFilters(t *testing.T) {
+	t.Parallel()
+
+	tournamentID := uuid.New()
+	sam := uuid.New()
+	eventID, otherEventID, boutID := uuid.New(), uuid.New(), uuid.New()
+	poolID, poolNumber, club := uuid.New(), 1, "Salle Boston"
+	score := 3
+	assignment := &tournamentuser.MemberAssignment{
+		BoutID: boutID, BoutStatus: "active", EventID: eventID, EventName: "Mixed Foil",
+		PoolID: &poolID, PoolNumber: &poolNumber, BoutNumber: 4, BoutCount: 6,
+		Fencers: [2]tournamentuser.AssignmentFencer{
+			{CompetitorID: uuid.New(), FirstName: "Ana", LastName: "Diaz", Club: &club, Score: &score},
+			{CompetitorID: uuid.New(), FirstName: "Bo", LastName: "Chen"},
+		},
+	}
+	seed := append(Staff(tournamentID),
+		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: sam, Role: tournamentuser.TournamentUserRoleReferee})
+
+	tests := []struct {
+		name       string
+		input      tournament.TournamentUserListInput
+		wantStatus int
+		wantLast   []string
+	}{
+		{name: "no filter lists everyone", wantLast: []string{"Admin", "Referee", "Rivera"}},
+		{
+			name:     "occupied",
+			input:    tournament.TournamentUserListInput{Status: tournamentuser.MemberStatusOccupied},
+			wantLast: []string{"Referee"},
+		},
+		{
+			name:     "scheduled",
+			input:    tournament.TournamentUserListInput{Status: tournamentuser.MemberStatusScheduled},
+			wantLast: []string{"Rivera"},
+		},
+		{
+			name:     "available",
+			input:    tournament.TournamentUserListInput{Status: tournamentuser.MemberStatusAvailable},
+			wantLast: []string{"Admin"},
+		},
+		{
+			name:     "an event",
+			input:    tournament.TournamentUserListInput{Event: eventID.String()},
+			wantLast: []string{"Referee"},
+		},
+		{
+			name:     "an event nobody referees",
+			input:    tournament.TournamentUserListInput{Event: otherEventID.String()},
+			wantLast: []string{},
+		},
+		{
+			name:     "a bout",
+			input:    tournament.TournamentUserListInput{Bout: boutID.String()},
+			wantLast: []string{"Referee"},
+		},
+		{name: "rejects an event that isn't an id", input: tournament.TournamentUserListInput{Event: "x"}, wantStatus: http.StatusBadRequest},
+		{name: "rejects a bout that isn't an id", input: tournament.TournamentUserListInput{Bout: "x"}, wantStatus: http.StatusBadRequest},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := NewFakeTournamentUserRepository(seed...)
+			repo.Names = map[uuid.UUID][2]string{
+				TestAdminID:   {"Ada", "Admin"},
+				TestRefereeID: {"Rex", "Referee"},
+				sam:           {"Sam", "Rivera"},
+			}
+			repo.Statuses = map[uuid.UUID]tournamentuser.MemberStatus{
+				TestRefereeID: tournamentuser.MemberStatusOccupied,
+				sam:           tournamentuser.MemberStatusScheduled,
+			}
+			repo.Events = map[uuid.UUID][]uuid.UUID{TestRefereeID: {eventID}}
+			repo.Bouts = map[uuid.UUID][]uuid.UUID{TestRefereeID: {boutID}}
+			repo.Assignments = map[uuid.UUID]*tournamentuser.MemberAssignment{TestRefereeID: assignment}
+			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo)
+
+			tt.input.TournamentID = tournamentID.String()
+			output, err := service.ListUsersByTournament(CallerAnonymous.Context(context.Background()), &tt.input)
+
+			if tt.wantStatus != 0 {
+				code, _ := apiError(t, err)
+				assert.Equal(t, tt.wantStatus, code)
+				return
+			}
+			require.NoError(t, err)
+			lastNames := make([]string, 0, len(output.Body.Data))
+			for _, row := range output.Body.Data {
+				lastNames = append(lastNames, row.LastName)
+				if row.LastName != "Referee" {
+					assert.Nil(t, row.Assignment, "assignment for %s", row.LastName)
+					continue
+				}
+				require.NotNil(t, row.Assignment)
+				assert.Equal(t, boutID.String(), row.Assignment.BoutID)
+				assert.Equal(t, poolID.String(), *row.Assignment.PoolID)
+				assert.Equal(t, 4, row.Assignment.BoutNumber)
+				assert.Equal(t, 6, row.Assignment.BoutCount)
+				assert.Equal(t, "Diaz", row.Assignment.Fencers[0].LastName)
+				assert.Equal(t, &score, row.Assignment.Fencers[0].Score)
+				assert.Nil(t, row.Assignment.Fencers[1].Score)
+			}
+			assert.ElementsMatch(t, tt.wantLast, lastNames)
+		})
+	}
+}
+
 func TestUpdateTournamentUserRole(t *testing.T) {
 	t.Parallel()
 

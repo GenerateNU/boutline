@@ -9,7 +9,7 @@ import { Text } from "@/components/primitives/text";
 import { PoolStatusBadge } from "@/features/pool/components/pool-status-badge";
 import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bout-detail";
 
-import { DeleteIconButton } from "../../../_components/delete-icon-button";
+import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 
 interface AdminBoutCardProps {
   detail: PoolBoutDetail;

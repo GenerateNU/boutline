@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -47,7 +48,7 @@ func (p PoolUpdate) columns() map[string]any {
 	columns := make(map[string]any, 4)
 
 	if p.RefereeID != nil {
-		columns["referee_id"] = *p.RefereeID
+		columns["referee_id"] = utils.NullableUUID(*p.RefereeID)
 	}
 	if p.Number != nil {
 		columns["number"] = *p.Number
@@ -67,7 +68,7 @@ func (p PoolUpdate) boutColumns() map[string]any {
 	columns := make(map[string]any, 3)
 
 	if p.RefereeID != nil {
-		columns["referee_id"] = *p.RefereeID
+		columns["referee_id"] = utils.NullableUUID(*p.RefereeID)
 	}
 	if p.Number != nil {
 		columns["group_number"] = *p.Number

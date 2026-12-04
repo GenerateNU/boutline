@@ -632,14 +632,25 @@ func memberFilter(
 	if err != nil {
 		return tournamentuser.TournamentUserFilter{}, err
 	}
+	eventID, err := utils.ParseOptionalUUID(input.Event, "event")
+	if err != nil {
+		return tournamentuser.TournamentUserFilter{}, err
+	}
+	boutID, err := utils.ParseOptionalUUID(input.Bout, "bout")
+	if err != nil {
+		return tournamentuser.TournamentUserFilter{}, err
+	}
 
 	return tournamentuser.TournamentUserFilter{
-		Role:   input.Role,
-		Term:   strings.TrimSpace(input.Query),
-		Email:  email,
-		PoolID: poolID,
-		Limit:  limit,
-		Offset: offset,
+		Role:    input.Role,
+		Term:    strings.TrimSpace(input.Query),
+		Email:   email,
+		PoolID:  poolID,
+		EventID: eventID,
+		BoutID:  boutID,
+		Status:  input.Status,
+		Limit:   limit,
+		Offset:  offset,
 	}, nil
 }
 

@@ -126,6 +126,9 @@ func loadReseatablePool(ctx context.Context, repo PoolRepository, id uuid.UUID) 
 func applyPoolUpdate(pool Pool, update PoolUpdate) Pool {
 	if update.RefereeID != nil {
 		pool.RefereeID = update.RefereeID
+		if *update.RefereeID == uuid.Nil {
+			pool.RefereeID = nil
+		}
 	}
 	if update.Number != nil {
 		pool.Number = *update.Number

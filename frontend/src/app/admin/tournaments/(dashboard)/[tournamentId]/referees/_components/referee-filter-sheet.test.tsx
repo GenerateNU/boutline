@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { apiRequest } from "@/services/api-request";
 
-import type { PoolOption } from "../_services/get-tournament-pools";
+import type { EventPools } from "../_services/get-tournament-pools";
 import { RefereeFilterSheet } from "./referee-filter-sheet";
 
 const replace = jest.fn();
@@ -19,14 +19,40 @@ const apiRequestMock = jest.mocked(apiRequest);
 
 const SAM = { first_name: "Sam", last_name: "Rivera", email: "sam.rivera@boutline.dev" };
 
-// The filter offers every pool, started or not.
-const POOLS: PoolOption[] = [
-  { id: "p-1", label: "Pool 1 · Y14 Foil", upcoming: false },
-  { id: "p-2", label: "Pool 1 · Cadet Epee", upcoming: true },
+// The filter offers every pool and bout, started or not.
+const EVENTS: EventPools[] = [
+  {
+    id: "e-1",
+    name: "Y14 Foil",
+    pools: [
+      {
+        id: "p-1",
+        label: "Pool 1",
+        open: false,
+        bouts: [
+          { id: "b-1", label: "Bout 1", upcoming: false },
+          { id: "b-2", label: "Bout 2", upcoming: true },
+        ],
+      },
+    ],
+  },
+  { id: "e-2", name: "Cadet Epee", pools: [] },
 ];
 
+beforeAll(() => {
+  // jsdom lacks these; Radix calls them when opening and picking items.
+  Element.prototype.scrollIntoView = jest.fn();
+  Element.prototype.hasPointerCapture = jest.fn();
+  Element.prototype.releasePointerCapture = jest.fn();
+});
+
+function pick(field: string, option: string) {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: field }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
 async function openSheet(canSearchEmails = true) {
-  render(<RefereeFilterSheet tournamentId="t 1" canSearchEmails={canSearchEmails} pools={POOLS} />);
+  render(<RefereeFilterSheet tournamentId="t 1" canSearchEmails={canSearchEmails} events={EVENTS} />);
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Filter referees" }));
   });
@@ -93,34 +119,55 @@ describe("RefereeFilterSheet", () => {
     expect(replace).toHaveBeenLastCalledWith(url, { scroll: false });
   });
 
-  it("filters by a pool picked from the tournament's pools, started ones included", async () => {
+  it("filters by a status, event, pool and bout picked in the sheet", async () => {
     await openSheet();
-    expect(
-      [...document.querySelectorAll('select[name="pool"] option')].map((option) => option.textContent).filter(Boolean),
-    ).toEqual(["Pool 1 · Y14 Foil", "Pool 1 · Cadet Epee"]);
 
-    // Radix keeps a native <select> in sync for forms; picking through it is far faster in jsdom.
-    fireEvent.change(document.querySelector('select[name="pool"]')!, { target: { value: "p-2" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Scheduled" }));
+    pick("Event Name", "Y14 Foil");
+    pick("Pool Number", "Pool 1");
+    pick("Bout Number", "Bout 1");
     showReferees();
 
-    expect(replace).toHaveBeenLastCalledWith("/referees?pool=p-2", { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith("/referees?status=scheduled&event=e-1&pool=p-1&bout=b-1", {
+      scroll: false,
+    });
   });
 
   it("keeps an email filter it doesn't show when applying other filters", async () => {
     currentParams = new URLSearchParams("email=sam%40");
     await openSheet(false);
 
-    fireEvent.change(document.querySelector('select[name="pool"]')!, { target: { value: "p-1" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Occupied" }));
     showReferees();
 
-    expect(replace).toHaveBeenLastCalledWith("/referees?email=sam%40&pool=p-1", { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith("/referees?email=sam%40&status=occupied", { scroll: false });
   });
 
-  it("reopens with the applied filters as tags, and Clear All drops them", async () => {
-    currentParams = new URLSearchParams("email=sam%40&pool=p-1");
+  it("opens seeded from the URL, with a tag for each filter", async () => {
+    currentParams = new URLSearchParams("email=sam%40&status=available&event=e-1&pool=p-1&bout=b-2");
     await openSheet();
-    expect(screen.getByRole("button", { name: "Remove Email: sam@" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Remove Pool: Pool 1 · Y14 Foil" })).toBeInTheDocument();
+
+    for (const tag of ["Email: sam@", "Status: Available", "Event: Y14 Foil", "Pool: Pool 1", "Bout: Bout 2"]) {
+      expect(screen.getByRole("button", { name: `Remove ${tag}` })).toBeInTheDocument();
+    }
+  });
+
+  it.each([
+    { removed: "Pool: Pool 1", url: "/referees?status=available&event=e-1" },
+    { removed: "Event: Y14 Foil", url: "/referees?status=available" },
+  ])("removing the $removed tag removes the tags under it", async ({ removed, url }) => {
+    currentParams = new URLSearchParams("status=available&event=e-1&pool=p-1&bout=b-2");
+    await openSheet();
+
+    fireEvent.click(screen.getByRole("button", { name: `Remove ${removed}` }));
+    showReferees();
+
+    expect(replace).toHaveBeenLastCalledWith(url, { scroll: false });
+  });
+
+  it("Clear All drops every filter", async () => {
+    currentParams = new URLSearchParams("email=sam%40&status=available&event=e-1&pool=p-1&bout=b-2");
+    await openSheet();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
     showReferees();

@@ -79,7 +79,7 @@ type BoutIDInput struct {
 }
 
 type BoutUpdateBody struct {
-	RefereeID        *string    `json:"referee_id,omitempty" format:"uuid"`
+	RefereeID        *string    `json:"referee_id,omitempty" doc:"Referee to assign; an empty string unassigns them"`
 	Competitor1ID    *string    `json:"competitor_1_id,omitempty" format:"uuid"`
 	Competitor2ID    *string    `json:"competitor_2_id,omitempty" format:"uuid"`
 	PointsToWin      *int       `json:"points_to_win,omitempty" minimum:"1"`

@@ -1,0 +1,121 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+
+import type { EventPools } from "../_services/get-tournament-pools";
+import { AssignmentSelects, type AssignmentTarget } from "./assignment-selects";
+
+const EVENTS: EventPools[] = [
+  {
+    id: "e-1",
+    name: "Y14 Foil",
+    pools: [
+      { id: "p-1", label: "Pool 1", open: false, bouts: [{ id: "b-1", label: "Bout 1", upcoming: false }] },
+      {
+        id: "p-2",
+        label: "Pool 2",
+        open: true,
+        bouts: [
+          { id: "b-2", label: "Bout 1", upcoming: false },
+          { id: "b-3", label: "Bout 2", upcoming: true },
+        ],
+      },
+    ],
+  },
+  { id: "e-2", name: "Cadet Epee", pools: [] },
+];
+
+const LABELS = { event: "Event", pool: "Pool", bout: "Bout" };
+const EMPTY: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
+
+beforeAll(() => {
+  // jsdom lacks these; Radix calls them when opening and picking items.
+  Element.prototype.scrollIntoView = jest.fn();
+  Element.prototype.hasPointerCapture = jest.fn();
+  Element.prototype.releasePointerCapture = jest.fn();
+});
+
+function renderSelects(props: Partial<React.ComponentProps<typeof AssignmentSelects>> = {}) {
+  const onChange = jest.fn();
+  render(
+    <AssignmentSelects events={EVENTS} value={EMPTY} onChange={onChange} assignable={false} labels={LABELS} {...props} />,
+  );
+  return onChange;
+}
+
+function openOptions(label: string) {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: label }), { key: "Enter" });
+  return screen.getAllByRole("option").map((option) => option.textContent);
+}
+
+describe("AssignmentSelects", () => {
+  it.each([
+    { name: "no event", value: EMPTY, poolDisabled: true, boutDisabled: true },
+    { name: "an event", value: { ...EMPTY, eventId: "e-1" }, poolDisabled: false, boutDisabled: true },
+    {
+      name: "an event and a pool",
+      value: { eventId: "e-1", poolId: "p-2", boutId: "" },
+      poolDisabled: false,
+      boutDisabled: false,
+    },
+  ])("enables the dependent selects given $name", ({ value, poolDisabled, boutDisabled }) => {
+    renderSelects({ value });
+
+    expect(screen.getByRole("combobox", { name: "Event" })).toBeEnabled();
+    expect(screen.getByRole("combobox", { name: "Pool" }).hasAttribute("disabled")).toBe(poolDisabled);
+    expect(screen.getByRole("combobox", { name: "Bout" }).hasAttribute("disabled")).toBe(boutDisabled);
+  });
+
+  it.each([
+    {
+      name: "an event clears the pool and bout",
+      select: "Event",
+      option: "Cadet Epee",
+      expected: { eventId: "e-2", poolId: "", boutId: "" },
+    },
+    {
+      name: "a pool clears the bout",
+      select: "Pool",
+      option: "Pool 1",
+      expected: { eventId: "e-1", poolId: "p-1", boutId: "" },
+    },
+    {
+      name: "a bout keeps the rest",
+      select: "Bout",
+      option: "Bout 2",
+      expected: { eventId: "e-1", poolId: "p-2", boutId: "b-3" },
+    },
+  ])("changing $name", ({ select, option, expected }) => {
+    const onChange = renderSelects({ value: { eventId: "e-1", poolId: "p-2", boutId: "b-2" } });
+
+    fireEvent.keyDown(screen.getByRole("combobox", { name: select }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("option", { name: option }));
+
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
+
+  it.each([
+    { assignable: false, select: "Pool", expected: ["Pool 1", "Pool 2"] },
+    { assignable: true, select: "Pool", expected: ["Pool 2"] },
+    { assignable: false, select: "Bout", expected: ["Bout 1", "Bout 2"] },
+    { assignable: true, select: "Bout", expected: ["Bout 2"] },
+  ])("lists $expected in $select when assignable is $assignable", ({ assignable, select, expected }) => {
+    renderSelects({ assignable, value: { eventId: "e-1", poolId: "p-2", boutId: "" } });
+
+    expect(openOptions(select)).toEqual(expected);
+  });
+
+  it.each([
+    { name: "the defaults", props: {}, text: "Select a pool" },
+    { name: "custom ones", props: { placeholders: { event: "Any event", pool: "Any pool", bout: "Any bout" } }, text: "Any pool" },
+  ])("shows $name as placeholders", ({ props, text }) => {
+    renderSelects({ value: { ...EMPTY, eventId: "e-1" }, ...props });
+
+    expect(screen.getByRole("combobox", { name: "Pool" })).toHaveTextContent(text);
+  });
+
+  it("marks only the Pool select invalid", () => {
+    renderSelects({ invalidPool: true });
+
+    expect(screen.getByRole("combobox", { name: "Pool" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("combobox", { name: "Bout" })).not.toHaveAttribute("aria-invalid", "true");
+  });
+});

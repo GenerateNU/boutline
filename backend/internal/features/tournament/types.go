@@ -162,11 +162,70 @@ func newTournamentUserResponse(membership tournamentuser.TournamentUser) Tournam
 // The list's row: the membership plus what the list query joins in.
 type TournamentMemberResponse struct {
 	TournamentUserResponse
-	FirstName  string  `json:"first_name"`
-	LastName   string  `json:"last_name"`
-	Email      *string `json:"email,omitempty" doc:"Only for the tournament's admins"`
-	Occupied   bool    `json:"occupied" doc:"Running a pool or refereeing an active bout in this tournament"`
-	PoolNumber *int    `json:"pool_number" doc:"The unfinished pool they're running, else the next one they're assigned; null when none"`
+	FirstName  string                      `json:"first_name"`
+	LastName   string                      `json:"last_name"`
+	Email      *string                     `json:"email,omitempty" doc:"Only for the tournament's admins"`
+	Status     tournamentuser.MemberStatus `json:"status" enum:"available,scheduled,occupied" doc:"occupied: running a pool or refereeing an active bout; scheduled: down for an upcoming bout or unfinished pool; else available"`
+	Assignment *MemberAssignmentResponse   `json:"assignment" doc:"The bout they're refereeing now, else the next one they're down for; null when none"`
+}
+
+type AssignmentFencerResponse struct {
+	CompetitorID string  `json:"competitor_id" format:"uuid"`
+	FirstName    string  `json:"first_name"`
+	LastName     string  `json:"last_name"`
+	Club         *string `json:"club"`
+	Score        *int    `json:"score" doc:"Non-revoked touches; null while the bout is upcoming"`
+}
+
+type MemberAssignmentResponse struct {
+	BoutID      string                      `json:"bout_id" format:"uuid"`
+	BoutStatus  string                      `json:"bout_status" enum:"upcoming,active"`
+	EventID     string                      `json:"event_id" format:"uuid"`
+	EventName   string                      `json:"event_name"`
+	PoolID      *string                     `json:"pool_id" format:"uuid" doc:"Null for a tableau bout"`
+	PoolNumber  *int                        `json:"pool_number" doc:"Null for a tableau bout"`
+	PoolReferee bool                        `json:"pool_referee" doc:"The member referees the whole pool, so unassigning them clears the pool rather than this bout"`
+	RoundSize   *int                        `json:"round_size" doc:"Fencers in the tableau round; null for a pool bout"`
+	BoutNumber  int                         `json:"bout_number" doc:"The bout's slot in its pool or tableau round"`
+	BoutCount   int                         `json:"bout_count" doc:"Bouts in that pool or tableau round"`
+	Strip       *string                     `json:"strip"`
+	StartTime   *time.Time                  `json:"start_time"`
+	Fencers     [2]AssignmentFencerResponse `json:"fencers" doc:"Competitor 1 first"`
+}
+
+func newMemberAssignmentResponse(assignment *tournamentuser.MemberAssignment) *MemberAssignmentResponse {
+	if assignment == nil {
+		return nil
+	}
+
+	resp := &MemberAssignmentResponse{
+		BoutID:      assignment.BoutID.String(),
+		BoutStatus:  assignment.BoutStatus,
+		EventID:     assignment.EventID.String(),
+		EventName:   assignment.EventName,
+		PoolNumber:  assignment.PoolNumber,
+		PoolReferee: assignment.PoolReferee,
+		RoundSize:   assignment.RoundSize,
+		BoutNumber:  assignment.BoutNumber,
+		BoutCount:   assignment.BoutCount,
+		Strip:       assignment.Strip,
+		StartTime:   assignment.StartTime,
+	}
+	if assignment.PoolID != nil {
+		poolID := assignment.PoolID.String()
+		resp.PoolID = &poolID
+	}
+	for i, fencer := range assignment.Fencers {
+		resp.Fencers[i] = AssignmentFencerResponse{
+			CompetitorID: fencer.CompetitorID.String(),
+			FirstName:    fencer.FirstName,
+			LastName:     fencer.LastName,
+			Club:         fencer.Club,
+			Score:        fencer.Score,
+		}
+	}
+
+	return resp
 }
 
 func newTournamentMemberResponse(member tournamentuser.TournamentMember, showEmail bool) TournamentMemberResponse {
@@ -174,8 +233,8 @@ func newTournamentMemberResponse(member tournamentuser.TournamentMember, showEma
 		TournamentUserResponse: newTournamentUserResponse(member.TournamentUser),
 		FirstName:              member.FirstName,
 		LastName:               member.LastName,
-		Occupied:               member.Occupied,
-		PoolNumber:             member.PoolNumber,
+		Status:                 member.Status,
+		Assignment:             newMemberAssignmentResponse(member.Assignment),
 	}
 	if showEmail {
 		resp.Email = &member.Email
@@ -194,14 +253,17 @@ type TournamentUserAddInput struct {
 	Body         TournamentUserAddBody
 }
 
-// Pool has no format:"uuid", since Huma rejects an empty optional query string against
-// that format; the service parses it only when it's set.
+// Pool, Event and Bout have no format:"uuid", since Huma rejects an empty optional
+// query string against that format; the service parses them only when set.
 type TournamentUserListInput struct {
 	TournamentID string                            `path:"id" format:"uuid" doc:"Tournament ID"`
 	Role         tournamentuser.TournamentUserRole `query:"role" enum:"referee,admin" doc:"Filter by role; omit for all"`
 	Query        string                            `query:"q" maxLength:"120" doc:"Fuzzy match against the member's full name; omit to return every member"`
 	Email        string                            `query:"email" maxLength:"254" doc:"Substring of the member's email, ignoring case; tournament admins only"`
-	Pool         string                            `query:"pool" doc:"Pool ID: only members refereeing that pool of the tournament; omit for any"`
+	Pool         string                            `query:"pool" doc:"Pool ID: only members refereeing that pool or one of its bouts; omit for any"`
+	Event        string                            `query:"event" doc:"Event ID: only members refereeing a pool or bout of that event; omit for any"`
+	Bout         string                            `query:"bout" doc:"Bout ID: only the member refereeing that bout; omit for any"`
+	Status       tournamentuser.MemberStatus       `query:"status" enum:"available,scheduled,occupied" doc:"Filter by status; omit for all"`
 	Limit        int                               `query:"limit" default:"20" minimum:"1" maximum:"100"`
 	Offset       int                               `query:"offset" default:"0" minimum:"0"`
 }

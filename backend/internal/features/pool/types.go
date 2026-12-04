@@ -105,7 +105,7 @@ type PoolIDInput struct {
 }
 
 type PoolUpdateBody struct {
-	RefereeID *string    `json:"referee_id,omitempty" format:"uuid" doc:"Referee to assign to the pool"`
+	RefereeID *string    `json:"referee_id,omitempty" doc:"Referee to assign to the pool and its upcoming bouts; an empty string unassigns them, except from a pool that has started"`
 	Number    *int       `json:"number,omitempty" minimum:"1"`
 	Strip     *string    `json:"strip,omitempty" maxLength:"200"`
 	StartTime *time.Time `json:"start_time,omitempty" doc:"New scheduled start"`

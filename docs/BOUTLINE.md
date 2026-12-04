@@ -228,7 +228,7 @@ is deleted.
 | Method | Path | |
 | --- | --- | --- |
 | POST | `/tournaments/{id}/users` | add `{user_id, role}`; 409 if already a member, naming the role they hold (a person has one role per tournament; an admin can still referee a pool they're assigned to) |
-| GET | `/tournaments/{id}/users?role&q&email&pool&limit&offset` | list; each member carries first and last name, `occupied` (running a started pool or an active bout here) and `pool_number` (that pool, else their next unfinished one; null if none). `q` is a fuzzy name search; `pool` (a pool id) keeps members refereeing that pool of the tournament, finished or not (400 for a malformed id). Only the tournament's admins get each member's `email` and may filter by part of it (`email`, ignoring case; 403 for anyone else). Emails are PII, and the app keeps email search switched off (§4.6) |
+| GET | `/tournaments/{id}/users?role&q&email&status&event&pool&bout&limit&offset` | list; each member carries first and last name, `status` (`occupied`: running a started pool or an active bout here; `scheduled`: down for an upcoming bout or an unfinished pool; else `available`) and `assignment` (the bout they referee now, else the next one, active first, then by pool start and time; null if none): `bout_id`, `bout_status`, `event_id`, `event_name`, `pool_id` and `pool_number` (null for a tableau bout), `pool_referee` (they referee the whole pool, not only this bout), `round_size` (null for a pool bout), `bout_number` and `bout_count` (its slot and the bouts in its pool or tableau round), `strip`, `start_time`, and both `fencers` (`competitor_id`, names, `club`, `score`, null while the bout is upcoming). `q` is a fuzzy name search; `status` is one of the three values; `event` keeps members refereeing a pool or bout of that event; `pool` keeps members refereeing that pool or one of its bouts, finished or not; `bout` keeps the member refereeing that bout (400 for a malformed id). Only the tournament's admins get each member's `email` and may filter by part of it (`email`, ignoring case; 403 for anyone else). Emails are PII, and the app keeps email search switched off (§4.6) |
 | PATCH | `/tournaments/{id}/users/{user_id}` | change role |
 | DELETE | `/tournaments/{id}/users/{user_id}` | remove |
 | GET | `/tournaments/{id}/role` | the caller's role, `{"role": "admin" \| "referee" \| null}`; null when they're signed out, aren't on the staff, or the tournament is unknown. A public read: the token is used when sent |
@@ -341,7 +341,7 @@ timed, on a strip.
 | GET | `/bouts?tournament_id&pool_id&status&ids` | newest first |
 | GET | `/bouts/{id}` | |
 | GET | `/competitors/{id}/bouts` | public; one fencer's pool and tableau bouts from their side: pool id and number, or round size, opponent, and their score then the opponent's (null until the bout starts). Pool bouts first by pool and slot, then tableau bouts from the first round to the final; unpaginated; 404 for an unknown competitor |
-| PATCH | `/bouts/{id}` | admin only; only while `upcoming`; `pool_id` can't change |
+| PATCH | `/bouts/{id}` | admin only; only while `upcoming`; `pool_id` can't change; `referee_id: ""` unassigns the referee |
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
 | POST | `/bouts/{id}/end` | `active → ended` |
@@ -594,17 +594,18 @@ Scheduled), date range (as on the Overview in §4.3) and location.
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 
 - **Referees:** a searchable, infinitely scrolling roster of the tournament's referees, from
-  `GET /tournaments/{id}/users?role=referee`. A filter sheet narrows it by referee
-  and pool (a dropdown of every pool, "Pool 1 · Y14 Foil"); applied filters stay in
-  the URL and show as chips. Out of scope: managing PII. Emails are personally
+  `GET /tournaments/{id}/users?role=referee`, one card per referee showing their
+  status (Available, Scheduled or Occupied) and their current or next bout: event,
+  pool or round, strip, time and both fencers with the live score. A filter sheet
+  narrows it by Status, Event, Pool and Bout; applied filters stay in the URL and
+  show as chips. Out of scope: managing PII. Emails are personally
   identifiable, so the admin-only Email filter and its autofill stay behind
   `PII_EMAIL_SEARCH_ENABLED` in the Referees page, off until PII handling is
   decided. The page loads the pools once
-  (one `/pool-sheets?event_id=` request per event) for the filter and for Add
-  Referees, which offers only the upcoming ones. Admins can add a referee, found by
-  name or email and optionally placed on one of the tournament's pools, and remove
-  one after a confirmation. Each row shows Occupied or Available and the referee's
-  pool (§10.3).
+  (one `/pool-sheets?event_id=` request per event) for the filters and for Add
+  Referees. Admins can add a referee, found by name or email and optionally
+  placed on a pool or bout, assign, reassign or unassign a referee (§10.3), and,
+  in Edit Mode, remove one after a confirmation.
 - **Fencers:** the public Fencers tab's list (§4.3), plus Edit Mode for admins.
   Its "Add fencers" button is disabled until a ticket defines that flow.
 - **Events:** every event in the tournament in schedule order, searchable by name
@@ -1111,11 +1112,22 @@ Fencing, adding staff, and checking fencers in on the day.
 dashboard (§4.6) and shown only to the tournament's admins, who hold the role that
 adding, removing and assigning pools need (§7.2). The rest is planned.
 
-- Add Referees can also pick a pool, from every event's pools labelled "Pool 1 ·
-  {event}" (one `/pool-sheets?event_id=` request per event); the referee is then
-  set on that pool with `PATCH /pools/{id}` (§11.2), even if they were already on
-  the staff.
-- Each row shows Occupied or Available and the referee's current pool (§2.3).
+- Add Referees and Assign pick an event and a pool (both required) and optionally
+  a bout of it. Pools offered are those not `ended`, from one
+  `/pool-sheets?event_id=` request per event; bouts offered are only the
+  `upcoming` ones. With a bout picked the referee is set with `PATCH /bouts/{id}`
+  (§11.2); with only a pool, with `PATCH /pools/{id}`, which covers the pool's
+  upcoming bouts. Add Referees applies the same after its `POST`, even if they
+  were already on the staff.
+- Reassign moves the referee: it clears what they held, then assigns the new
+  target the same way (clearing first, since clearing a pool also clears its
+  upcoming bouts). If the assign then fails, they are left unassigned and the
+  error shows in the modal.
+- Unassign, on an assigned card after a confirmation, sends `referee_id: ""`: to
+  `PATCH /pools/{id}` when they referee the whole pool (`assignment.pool_referee`),
+  else to `PATCH /bouts/{id}` for their bout. A started pool keeps a referee (409),
+  so it can only be reassigned.
+- Each card shows the referee's status and current or next bout (§4.6).
 - Not built: the creation-flow step.
 - The creation form's free-text "Admins" field (comma-separated emails) resolves
   emails to users and adds them as admins.
@@ -1330,6 +1342,10 @@ pools are generated after the tournament starts.
    other. Still to do: an upcoming bout can still hold touches until §9.1
    lands, and re-seating such a pool is refused with a 409 rather than
    discarding them.
+4. **Referee** (Built): `PATCH /pools/{id}` with `referee_id` sets the pool's
+   referee and copies it onto its upcoming bouts. `referee_id: ""` unassigns
+   them the same way, except from a pool that has started, which keeps a referee
+   (409) and can only be given another.
 
 Create and re-seat lock the pool stage row (`SELECT … FOR UPDATE`) and run every
 check inside that transaction. Without the lock, two requests can seat the same
