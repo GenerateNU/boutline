@@ -29,22 +29,7 @@ func NewFixtureGeocoder() (Geocoder, error) {
 		return nil, fmt.Errorf("decode geocoding fixture: %w", err)
 	}
 
-	suggestions := make([]Suggestion, 0, len(decoded.Features))
-	for _, feature := range decoded.Features {
-		properties := feature.Properties
-		suggestions = append(suggestions, Suggestion{
-			Label:       properties.Formatted,
-			Locality:    properties.City,
-			StateCode:   properties.StateCode,
-			State:       properties.State,
-			CountryCode: properties.CountryCode,
-			Latitude:    properties.Latitude,
-			Longitude:   properties.Longitude,
-			ResultType:  properties.ResultType,
-		})
-	}
-
-	return &fixtureGeocoder{suggestions: suggestions}, nil
+	return &fixtureGeocoder{suggestions: mapGeoapifySuggestions(decoded)}, nil
 }
 
 // Only filters results, doesn't mimic ranking

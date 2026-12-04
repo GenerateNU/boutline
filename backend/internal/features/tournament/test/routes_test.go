@@ -88,6 +88,12 @@ func TestCreateEndpoint(t *testing.T) {
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
+			name:       "accepts the deprecated city field and ignores it",
+			body:       map[string]any{"name": "fine", "city": "Boston"},
+			wantStatus: http.StatusCreated,
+			wantFields: map[string]any{"name": "fine", "city": nil},
+		},
+		{
 			name:       "refuses a caller who is not signed in",
 			body:       map[string]any{"name": "fine"},
 			caller:     CallerAnonymous,

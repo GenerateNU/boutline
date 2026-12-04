@@ -4,7 +4,7 @@ type LocationResponse struct {
 	ID          string  `json:"id" doc:"Key for this suggestion, stable only within a response. Not a provider id and not storable"`
 	Label       string  `json:"label" doc:"Single-line display form, e.g. \"Roxbury Crossing, Boston, MA 02120, United States of America\""`
 	Locality    string  `json:"locality" doc:"The provider's city name, which an organiser may override with their own label"`
-	StateCode   string  `json:"state_code" doc:"USPS code where the provider had one; empty outside the US"`
+	StateCode   string  `json:"state_code" doc:"The provider's state shortcode, when it returned one"`
 	State       string  `json:"state"`
 	CountryCode string  `json:"country_code" doc:"ISO 3166-1 alpha-2, lowercase as the provider returns it"`
 	Latitude    float64 `json:"latitude"`

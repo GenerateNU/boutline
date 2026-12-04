@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"boutline/internal/errs"
 	"boutline/internal/utils"
@@ -12,7 +13,6 @@ import (
 const (
 	// Keep this reasonably long to reduce billed API requests
 	LocationMinQueryLength = 3
-	LocationDefaultLimit   = 5
 	LocationMaxLimit       = 10
 )
 
@@ -36,7 +36,7 @@ func (s *locationService) ListLocations(
 	input *LocationListInput,
 ) (*LocationListOutput, error) {
 	term := strings.TrimSpace(input.Query)
-	if len(term) < LocationMinQueryLength {
+	if utf8.RuneCountInString(term) < LocationMinQueryLength {
 		return nil, errs.HumaError(errs.Public(
 			fmt.Sprintf("q must be at least %d characters", LocationMinQueryLength), errs.ErrInvalidInput))
 	}

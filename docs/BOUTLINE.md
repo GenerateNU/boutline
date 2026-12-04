@@ -198,33 +198,37 @@ for sharing it privately.
 - `tournaments`: `name` (1–120), `visibility` (`private` | `public`, default
   private), `code` (unique), `status` (`pending` | `active` | `ended`),
   `created_by` (user), `start_time`, `started_at`, `completed_at`, `venue`
-  (free text, optional), `city`, `latitude`, `longitude`, `state_code` (where
-  the tournament actually is; see below), `sanctioning_authority` (`askfred` |
-  `usa_fencing` | `fie` | `other`, optional).
+  (free text, optional), `city`, `country`, `latitude`, `longitude`,
+  `state_code` (where the tournament actually is; see below),
+  `sanctioning_authority` (`askfred` | `usa_fencing` | `fie` | `other`,
+  optional).
 - **Join code:** six characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, which
   leaves out the look-alikes 0/O and 1/I/L. Generated with `crypto/rand` and
   retried up to five times on collision. Lookup is case-insensitive and trims
   whitespace.
 - **Where a tournament is:** `venue` is an admin-supplied display string (so
   e.g. an admin can pick an address in Roxbury Crossing and still call the
-  tournament "Boston"). `city`, `state_code`, `latitude` and `longitude` form
-  one group that arrives together from the location picker (§2.2a) and are
-  what the state and distance filters (§4.2) query against: `latitude` and
-  `longitude` are both null or both set together, `state_code` can be null
-  outside the US, and `city` can be null for a rural address with no
-  locality. Create and PATCH bodies take this group as a single nested
-  `location` object (`{"latitude", "longitude", "city", "state_code"}`); the
-  API response stays flat, with these four as top-level fields. On PATCH,
+  tournament "Boston"). `city`, `country`, `state_code`, `latitude` and
+  `longitude` form one group that arrives together from the location picker
+  (§2.2a) and are what the state, country and distance filters (§4.2) query
+  against: `latitude` and `longitude` are both null or both set together,
+  `state_code` can be null outside the US, `country` is an ISO 3166-1
+  alpha-2 code and null when unset, and `city` can be null for a rural
+  address with no locality. Create and PATCH bodies take this group as a
+  single nested `location` object (`{"latitude", "longitude", "city",
+  "state_code", "country_code"}`); the API response stays flat, with these
+  five as top-level fields (`country_code` becomes `country`). On PATCH,
   omitting `location` leaves it unchanged and `"location": null` clears all
-  four fields at once.
+  five fields at once.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| POST | `/tournaments` | create; the code is server-generated |
-| GET | `/tournaments?q&status&visibility&start_from&start_to&club&state&near&radius_mi&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, a club (any competitor whose primary or secondary club matches exactly), an exact, case-insensitive USPS state code, and a great-circle radius in miles (`radius_mi`, default 100) around a `near=latitude,longitude` point. `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
+| POST | `/tournaments` | create; the code is server-generated. Also accepts a top-level `city`, deprecated and ignored — kept only so the frontend still on main doesn't 422; removed once that caller moves to `location.city` |
+| GET | `/tournaments?q&status&visibility&start_from&start_to&club&country&state&near&radius_mi&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, a club (any competitor whose primary or secondary club matches exactly), an exact ISO 3166-1 alpha-2 country code, an exact, case-insensitive USPS state code, and a great-circle radius in miles (`radius_mi`, default 100) around a `near=latitude,longitude` point. `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
+| GET | `/countries?visibility&limit&offset` | distinct countries with at least one tournament, each with its tournament count; `visibility` optionally restricts the count to that visibility; `limit` defaults to 250, capped at 250 |
 | GET | `/tournaments/{id}` | |
 | GET | `/tournaments/code/{code}` | open by code |
-| PATCH | `/tournaments/{id}` | name, visibility, start_time, venue, sanctioning_authority, location (an empty string clears venue; `location` as a nested object replaces city/state_code/latitude/longitude as a group, `null` clears the group); 409 once ended |
+| PATCH | `/tournaments/{id}` | name, visibility, start_time, venue, sanctioning_authority, location (an empty string clears venue; `location` as a nested object replaces city/country/state_code/latitude/longitude as a group, `null` clears the group); also accepts the same deprecated, ignored top-level `city` as POST; 409 once ended |
 | POST | `/tournaments/{id}/start` | `pending → active` |
 | POST | `/tournaments/{id}/complete` | `active → ended` |
 

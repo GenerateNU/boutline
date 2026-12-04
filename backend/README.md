@@ -154,7 +154,6 @@ these variables:
 | `GEOAPIFY_API_KEY`   | (empty)                                              | Geoapify free-tier API key — sign up at Geoapify to get one. Required unless `APP_ENVIRONMENT` is `dev` or `test`, where an embedded test fixture is used instead |
 | `GEOAPIFY_BASE_URL`  | `https://api.geoapify.com/v1/geocode/autocomplete`   | Geocoding autocomplete endpoint                                                                    |
 | `GEOCODING_TIMEOUT`  | `3s`                                                 | Request timeout, any Go duration                                                                   |
-| `GEOCODING_LIMIT`    | `5`                                                   | Max autocomplete results, 1-20                                                                     |
 
 Unless `APP_ENVIRONMENT` is explicitly `dev`, the server refuses to start
 without its own `JWT_SECRET` (unset does not count as dev, and the built-in

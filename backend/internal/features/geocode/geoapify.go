@@ -29,6 +29,10 @@ type geoapifyResponse struct {
 	} `json:"features"`
 }
 
+// The product is US-only for now, so autocomplete results are restricted to
+// the US regardless of what the provider's index would otherwise return.
+const geoapifyCountryFilter = "countrycode:us"
+
 type geoapifyGeocoder struct {
 	client  *http.Client
 	baseURL string
@@ -45,6 +49,7 @@ func (g *geoapifyGeocoder) Suggest(ctx context.Context, query Query) ([]Suggesti
 		"limit":  {strconv.Itoa(query.Limit)},
 		"format": {"geojson"},
 		"apiKey": {g.apiKey},
+		"filter": {geoapifyCountryFilter},
 	}
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, g.baseURL+"?"+params.Encode(), nil)
@@ -88,7 +93,15 @@ func (g *geoapifyGeocoder) Suggest(ctx context.Context, query Query) ([]Suggesti
 		return nil, errs.NewAPIError(http.StatusBadGateway, errors.New("location search returned something unreadable"))
 	}
 
-	// Note: decode allows missing fields
+	suggestions := mapGeoapifySuggestions(decoded)
+
+	slog.Debug("geoapify suggestions", "query_length", len(query.Text), "results", len(suggestions))
+
+	return suggestions, nil
+}
+
+// Note: decode allows missing fields
+func mapGeoapifySuggestions(decoded geoapifyResponse) []Suggestion {
 	suggestions := make([]Suggestion, 0, len(decoded.Features))
 	for _, feature := range decoded.Features {
 		properties := feature.Properties
@@ -104,7 +117,5 @@ func (g *geoapifyGeocoder) Suggest(ctx context.Context, query Query) ([]Suggesti
 		})
 	}
 
-	slog.Debug("geoapify suggestions", "query_length", len(query.Text), "results", len(suggestions))
-
-	return suggestions, nil
+	return suggestions
 }

@@ -59,6 +59,10 @@ type TournamentCreateBody struct {
 	Venue                string                          `json:"venue,omitempty" maxLength:"120"`
 	Location             *LocationBody                   `json:"location,omitempty" doc:"The picked place; omit for a tournament with no location"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other"`
+	// Temporary compatibility shim: the frontend on main still sends the old
+	// top-level city field. Accepted so its requests don't 422, never read.
+	// Remove once that caller sends location instead.
+	City string `json:"city,omitempty" maxLength:"120" deprecated:"true" doc:"Ignored; send location instead"`
 }
 
 type TournamentCreateInput struct {
@@ -88,6 +92,10 @@ type TournamentUpdateBody struct {
 	Venue                *string                         `json:"venue,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
 	Location             OptionalLocation                `json:"location,omitempty" doc:"Replaces the whole picked location; null clears it; omit to leave it alone"`
 	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other" doc:"New sanctioning authority"`
+	// Temporary compatibility shim: the frontend on main still sends the old
+	// top-level city field. Accepted so its requests don't 422, never read.
+	// Remove once that caller sends location instead.
+	City string `json:"city,omitempty" maxLength:"120" deprecated:"true" doc:"Ignored; send location instead"`
 }
 
 type TournamentUpdateInput struct {

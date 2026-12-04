@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"strconv"
 	"strings"
@@ -423,6 +424,9 @@ func nearFilterFrom(input *TournamentListInput) (*NearFilter, error) {
 	}
 
 	radius := input.RadiusMi
+	if math.IsNaN(radius) || math.IsInf(radius, 0) {
+		return nil, errs.Public("radius_mi must be a finite number", errs.ErrInvalidInput)
+	}
 	if radius <= 0 {
 		radius = TournamentDefaultRadiusMi
 	}
@@ -448,13 +452,15 @@ func parseLatLon(raw string) (float64, float64, error) {
 		return 0, 0, malformed
 	}
 
+	// strconv.ParseFloat accepts "NaN"/"Inf", and every ordinary comparison against
+	// NaN is false, so the range checks alone would let those through.
 	parsedLat, err := strconv.ParseFloat(strings.TrimSpace(latitude), 64)
-	if err != nil || parsedLat < -90 || parsedLat > 90 {
+	if err != nil || math.IsNaN(parsedLat) || parsedLat < -90 || parsedLat > 90 {
 		return 0, 0, errs.Public("near latitude must be between -90 and 90", errs.ErrInvalidInput)
 	}
 
 	parsedLon, err := strconv.ParseFloat(strings.TrimSpace(longitude), 64)
-	if err != nil || parsedLon < -180 || parsedLon > 180 {
+	if err != nil || math.IsNaN(parsedLon) || parsedLon < -180 || parsedLon > 180 {
 		return 0, 0, errs.Public("near longitude must be between -180 and 180", errs.ErrInvalidInput)
 	}
 

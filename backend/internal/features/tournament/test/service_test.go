@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -1620,6 +1621,21 @@ func TestCreateTournamentStoresBlankLocationAsNull(t *testing.T) {
 	assert.Nil(t, out.Body.City)
 }
 
+// The legacy top-level city field is a temporary compat shim for a frontend
+// that still sends it; the service must accept it without a 422 but ignore it.
+func TestCreateTournamentIgnoresTheLegacyCityField(t *testing.T) {
+	t.Parallel()
+
+	input := createInput("legacy city", "")
+	input.Body.City = "Boston"
+
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+		CreateTournament(CallerAdmin.Context(t.Context()), input)
+
+	require.NoError(t, err)
+	assert.Nil(t, out.Body.City)
+}
+
 func withCity(row tournament.Tournament, city string) tournament.Tournament {
 	row.City = &city
 
@@ -1825,6 +1841,8 @@ func TestListTournamentsRejectsAMalformedPoint(t *testing.T) {
 		{name: "not a number", near: "north,west", wantDetail: "near latitude must be between -90 and 90"},
 		{name: "latitude off the globe", near: "91,0", wantDetail: "near latitude must be between -90 and 90"},
 		{name: "longitude off the globe", near: "0,181", wantDetail: "near longitude must be between -180 and 180"},
+		{name: "NaN latitude", near: "NaN,0", wantDetail: "near latitude must be between -90 and 90"},
+		{name: "NaN longitude", near: "0,NaN", wantDetail: "near longitude must be between -180 and 180"},
 	}
 
 	for _, tt := range tests {
@@ -1840,6 +1858,20 @@ func TestListTournamentsRejectsAMalformedPoint(t *testing.T) {
 			assert.Equal(t, tt.wantDetail, detail)
 		})
 	}
+}
+
+// Huma's min/max query validation uses ordinary comparisons, which NaN fails
+// silently, so the service must reject it itself rather than pass it to BoundingBox.
+func TestListTournamentsRejectsANonFiniteRadius(t *testing.T) {
+	t.Parallel()
+
+	_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+		ListTournaments(t.Context(), &tournament.TournamentListInput{Near: "0,0", RadiusMi: math.NaN()})
+
+	require.Error(t, err)
+	status, detail := apiError(t, err)
+	assert.Equal(t, http.StatusBadRequest, status)
+	assert.Equal(t, "radius_mi must be a finite number", detail)
 }
 
 // 0,0 is in the Atlantic and must be treated as a real point, not as "unset".

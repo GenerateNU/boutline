@@ -30,7 +30,7 @@ func RegisterLocationService(api huma.API, service LocationService) {
 
 // Chooses Geoapify or the fallback fixture (for test/dev only)
 func newGeocoder(cfg config.GeocodingConfig) Geocoder {
-	if cfg.UsesFixture() {
+	if cfg.APIKey == "" {
 		slog.Warn("location search is answering from the embedded fixture; set GEOAPIFY_API_KEY for real results")
 
 		geocoder, err := NewFixtureGeocoder()

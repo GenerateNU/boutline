@@ -85,6 +85,7 @@ func TestListLocationsRejectsAShortQuery(t *testing.T) {
 		{name: "one character", query: "b"},
 		{name: "two characters", query: "bo"},
 		{name: "whitespace padded to length", query: " b "},
+		{name: "one multibyte character", query: "東"},
 	}
 
 	for _, tt := range tests {

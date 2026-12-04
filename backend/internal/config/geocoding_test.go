@@ -11,14 +11,15 @@ import (
 func TestLoadGeocodingConfigDefaults(t *testing.T) {
 	t.Setenv("APP_ENVIRONMENT", DefaultEnvironment)
 	t.Setenv("GEOAPIFY_API_KEY", "")
+	t.Setenv("GEOAPIFY_BASE_URL", "")
+	t.Setenv("GEOCODING_TIMEOUT", "")
 
 	cfg, err := LoadGeocodingConfig()
 
 	require.NoError(t, err)
 	assert.Equal(t, DefaultGeocodingBaseURL, cfg.BaseURL)
 	assert.Equal(t, DefaultGeocodingTimeout, cfg.Timeout)
-	assert.Equal(t, DefaultGeocodingLimit, cfg.Limit)
-	assert.True(t, cfg.UsesFixture(), "no key in dev means the fixture answers")
+	assert.Empty(t, cfg.APIKey, "no key in dev means the fixture answers")
 }
 
 // A deploy that forgets the key must fail to start rather than quietly serving
@@ -42,6 +43,8 @@ func TestLoadGeocodingConfigRequiresAKeyOutsideDevAndTest(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("APP_ENVIRONMENT", tt.environment)
 			t.Setenv("GEOAPIFY_API_KEY", tt.apiKey)
+			t.Setenv("GEOAPIFY_BASE_URL", "")
+			t.Setenv("GEOCODING_TIMEOUT", "")
 
 			cfg, err := LoadGeocodingConfig()
 
@@ -53,7 +56,7 @@ func TestLoadGeocodingConfigRequiresAKeyOutsideDevAndTest(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			assert.Equal(t, tt.apiKey == "", cfg.UsesFixture())
+			assert.Equal(t, tt.apiKey, cfg.APIKey)
 		})
 	}
 }
@@ -63,14 +66,12 @@ func TestLoadGeocodingConfigReadsOverrides(t *testing.T) {
 	t.Setenv("GEOAPIFY_API_KEY", "")
 	t.Setenv("GEOAPIFY_BASE_URL", "https://example.test/autocomplete")
 	t.Setenv("GEOCODING_TIMEOUT", "7s")
-	t.Setenv("GEOCODING_LIMIT", "9")
 
 	cfg, err := LoadGeocodingConfig()
 
 	require.NoError(t, err)
 	assert.Equal(t, "https://example.test/autocomplete", cfg.BaseURL)
 	assert.Equal(t, 7*time.Second, cfg.Timeout)
-	assert.Equal(t, 9, cfg.Limit)
 }
 
 func TestLoadGeocodingConfigRejectsInvalidValues(t *testing.T) {
@@ -79,10 +80,8 @@ func TestLoadGeocodingConfigRejectsInvalidValues(t *testing.T) {
 		key   string
 		value string
 	}{
-		{name: "a limit above the maximum", key: "GEOCODING_LIMIT", value: "21"},
-		{name: "a zero limit", key: "GEOCODING_LIMIT", value: "0"},
-		{name: "an unparseable limit", key: "GEOCODING_LIMIT", value: "many"},
 		{name: "an unparseable timeout", key: "GEOCODING_TIMEOUT", value: "soon"},
+		{name: "a negative timeout", key: "GEOCODING_TIMEOUT", value: "-1s"},
 		{name: "a base URL that is not a URL", key: "GEOAPIFY_BASE_URL", value: "not-a-url"},
 	}
 
@@ -90,6 +89,8 @@ func TestLoadGeocodingConfigRejectsInvalidValues(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("APP_ENVIRONMENT", DefaultEnvironment)
 			t.Setenv("GEOAPIFY_API_KEY", "")
+			t.Setenv("GEOAPIFY_BASE_URL", "")
+			t.Setenv("GEOCODING_TIMEOUT", "")
 			t.Setenv(tt.key, tt.value)
 
 			_, err := LoadGeocodingConfig()

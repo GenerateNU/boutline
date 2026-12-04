@@ -66,7 +66,6 @@ func TestConfiguration() *config.Configuration {
 			// No APIKey, so it uses the mock fixture
 			BaseURL: config.DefaultGeocodingBaseURL,
 			Timeout: config.DefaultGeocodingTimeout,
-			Limit:   config.DefaultGeocodingLimit,
 		},
 		JWTSecret:   TestJWTSecret,
 		Environment: TestEnvironment,
