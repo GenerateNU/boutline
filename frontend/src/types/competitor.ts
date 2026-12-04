@@ -12,6 +12,7 @@ export interface Competitor {
   gender: string;
   birthdate: string;
   division: string;
+  memberNumber?: string | null;
 }
 
 export interface Team {

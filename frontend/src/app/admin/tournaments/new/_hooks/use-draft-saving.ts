@@ -3,18 +3,14 @@ import { useRef, useState } from "react";
 import { errorMessage } from "@/utils/error-message";
 
 import {
-  createCompetitor,
   createEvent,
   createTournament,
-  deleteCompetitor,
   deleteEvent,
-  updateCompetitor,
   updateEvent,
   updateTournament,
 } from "../_services/tournament-setup-api";
-import { EventDraft, FencerDraft, TournamentDraft } from "../_types/tournament-draft";
-import { fencerChanges } from "../tournament-draft-helpers";
-import { competitorRequest, eventRequest, tournamentRequest } from "../tournament-request-helpers";
+import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
+import { eventRequest, tournamentRequest } from "../tournament-request-helpers";
 
 const TOURNAMENT_KEY = "tournament";
 
@@ -59,38 +55,7 @@ function eventFieldsUnchanged(latest: EventDraft, snapshot: EventDraft) {
   return EVENT_FIELDS.every((field) => latest[field] === snapshot[field]);
 }
 
-// Compares what would be sent, so a fencer edited and edited back still counts as unchanged.
-function fencerUnchanged(latest: FencerDraft, sent: FencerDraft) {
-  return JSON.stringify(competitorRequest(latest)) === JSON.stringify(competitorRequest(sent));
-}
-
-function fencerName(fencer: FencerDraft) {
-  return `${fencer.firstName} ${fencer.lastName}`.trim() || `Member #${fencer.memberNumber}`;
-}
-
-interface Batch<T, R> {
-  items: T[];
-  send: (item: T) => Promise<R>;
-  onSent: (item: T, result: R) => void;
-  describeFailure: (item: T, error: unknown) => string;
-}
-
-// Sends one request per item, all at once. Each success is written back through
-// onSent; each failure becomes one line of the card's error.
-async function sendBatch<T, R>({ items, send, onSent, describeFailure }: Batch<T, R>) {
-  const results = await Promise.allSettled(items.map((item) => send(item)));
-  const failures: string[] = [];
-  results.forEach((result, index) => {
-    if (result.status === "fulfilled") {
-      onSent(items[index], result.value);
-    } else {
-      failures.push(describeFailure(items[index], result.reason));
-    }
-  });
-  return failures;
-}
-
-// Sends the draft to the API: the tournament, then each event with its fencers.
+// Sends the draft to the API: the tournament, then each event.
 // Every server id is written back as soon as it arrives, so a retry resumes
 // instead of creating the same thing twice.
 export function useDraftSaving({
@@ -118,13 +83,6 @@ export function useDraftSaving({
       }
       return { ...current, events };
     });
-  }
-
-  function updateFencerWith(localId: string, fencerId: string, update: (fencer: FencerDraft) => FencerDraft) {
-    updateEventWith(localId, (event) => ({
-      ...event,
-      fencers: event.fencers.map((fencer) => (fencer.id === fencerId ? update(fencer) : fencer)),
-    }));
   }
 
   // Creates the tournament the first time and updates it after, so the events
@@ -157,91 +115,32 @@ export function useDraftSaving({
     }
   }
 
-  // Creates the event the first time and updates it after. Returns its server
-  // id, which the fencers need.
+  // Creates the event the first time and updates it after.
   async function sendEvent(localId: string, snapshot: EventDraft, tournamentId: string) {
     const body = eventRequest(snapshot);
     if (snapshot.eventId) {
       await updateEvent(snapshot.eventId, body);
-      return snapshot.eventId;
+      return;
     }
     const { id } = await createEvent({ ...body, tournament_id: tournamentId });
-    // Written right away, so a retry after a fencer fails doesn't create a second event.
+    // Written right away, so a retry updates instead of creating a second event.
     updateEventWith(localId, (event) => ({ ...event, eventId: id }));
-    return id;
   }
 
-  // Deletes the competitors dropped from the card. Done before the creates so a
-  // re-imported fencer doesn't collide with its old copy on member number.
-  function deleteRemovedFencers(localId: string, ids: string[]) {
-    return sendBatch({
-      items: ids,
-      send: deleteCompetitor,
-      onSent: (deletedId) =>
-        updateEventWith(localId, (event) => ({
-          ...event,
-          removedCompetitorIds: (event.removedCompetitorIds ?? []).filter((id) => id !== deletedId),
-        })),
-      describeFailure: (_, error) => `Couldn't remove a fencer: ${errorMessage(error)}`,
-    });
-  }
-
-  function updateEditedFencers(localId: string, fencers: FencerDraft[]) {
-    return sendBatch({
-      items: fencers,
-      send: (fencer) => updateCompetitor(fencer.competitorId!, competitorRequest(fencer)),
-      // Only clears dirty if the fencer still matches what was sent; an edit made
-      // while the request was out stays dirty and goes out on the next save.
-      onSent: (sent) =>
-        updateFencerWith(localId, sent.id, (latest) =>
-          fencerUnchanged(latest, sent) ? { ...latest, dirty: false } : latest,
-        ),
-      describeFailure: (fencer, error) => `${fencerName(fencer)}: ${errorMessage(error)}`,
-    });
-  }
-
-  function createNewFencers(localId: string, eventId: string, fencers: FencerDraft[]) {
-    return sendBatch({
-      items: fencers,
-      send: (fencer) => createCompetitor({ ...competitorRequest(fencer), eventId }),
-      onSent: (sent, { id: competitorId }) =>
-        updateEventWith(localId, (event) => {
-          const latest = event.fencers.find((fencer) => fencer.id === sent.id);
-          // Removed from the card while its POST was out, so it now exists on the
-          // server with nothing pointing at it. Queue it for deletion on the next save.
-          if (!latest) {
-            return { ...event, removedCompetitorIds: [...(event.removedCompetitorIds ?? []), competitorId] };
-          }
-          // Keep the id either way, so the next save patches instead of creating a
-          // duplicate. Edited while the POST was out means that patch is still owed.
-          const edited = !fencerUnchanged(latest, sent);
-          return {
-            ...event,
-            fencers: event.fencers.map((fencer) =>
-              fencer.id === sent.id ? { ...fencer, competitorId, dirty: edited } : fencer,
-            ),
-          };
-        }),
-      describeFailure: (fencer, error) => `${fencerName(fencer)}: ${errorMessage(error)}`,
-    });
-  }
-
-  // Marks the card saved only if nothing changed while its requests were out,
+  // Marks the card saved only if nothing changed while its request was out,
   // judged against the latest draft. The session-storage setter runs the updater
   // before returning, so the result is known by the next line.
   function markSavedIfUnchanged(localId: string, snapshot: EventDraft) {
     let marked = false;
     updateEventWith(localId, (latest) => {
-      const { toDelete, toUpdate, toCreate } = fencerChanges(latest);
-      const fencersSettled = toDelete.length === 0 && toUpdate.length === 0 && toCreate.length === 0;
-      marked = fencersSettled && eventFieldsUnchanged(latest, snapshot);
+      marked = eventFieldsUnchanged(latest, snapshot);
       return marked ? { ...latest, saved: true } : latest;
     });
     return marked;
   }
 
-  // Saves one card from its state at click time: the event, then its fencers.
-  // Returns true only if everything was sent and the card is now marked saved.
+  // Saves one card from its state at click time.
+  // Returns true only if it was sent and the card is now marked saved.
   async function saveEvent(localId: string, tournamentId: string): Promise<boolean> {
     const snapshot = draft.events.find((event) => event.id === localId);
     const key = `event:${localId}`;
@@ -252,21 +151,7 @@ export function useDraftSaving({
     setSavingEvents((current) => withId(current, localId, true));
     setEventErrors(localId, []);
     try {
-      const eventId = await sendEvent(localId, snapshot, tournamentId);
-
-      // One batch per kind of change, in this order. A failed batch doesn't stop
-      // the next, and all the failures are reported together.
-      const { toDelete, toUpdate, toCreate } = fencerChanges(snapshot);
-      const failures = [
-        ...(await deleteRemovedFencers(localId, toDelete)),
-        ...(await updateEditedFencers(localId, toUpdate)),
-        ...(await createNewFencers(localId, eventId, toCreate)),
-      ];
-      if (failures.length > 0) {
-        setEventErrors(localId, failures);
-        return false;
-      }
-
+      await sendEvent(localId, snapshot, tournamentId);
       if (!markSavedIfUnchanged(localId, snapshot)) {
         setEventErrors(localId, ["This event changed while it was saving. Save it again."]);
         return false;

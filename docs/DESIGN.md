@@ -159,7 +159,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   tag: `rounded-md border-blue-light bg-blue-lightest text-blue` with a close X when
   it is removable), chip group, text, label, button, segmented button, search bar,
   dropdown, text field, select, date field, time field, checkbox, radio, toggle,
-  slider, calendar, dropzone and upload dialog, modal, filter sheet, toast, tooltip,
+  slider, calendar, dropzone and upload dialog, modal, filter sheet, selection bar,
+  toast, tooltip,
   progress indicators, a loading spinner, an infinite list end, and a shimmering
   skeleton block.
 - **Form fields** (text field, select, date field, time field) share one hi-fi
@@ -196,9 +197,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `triggerActive` gives the trigger its pressed look while filters are applied.
 - **Applied filters** show as `Name: Value` removable `Chip` tags (e.g. "Status: In
   Progress") under the page's search bar.
-- **Selection bar:** while edit mode has rows checked, a navy `rounded-xl` bar floats
-  at the bottom of the screen with "N selected", a Clear, and the selection's actions
-  as equal-width outline buttons (`SelectionBar`, in the creation form for now).
+- **Selection bar:** while edit mode has rows checked, a light `rounded-xl` bar
+  (`bg-background`, `border-outline`, `shadow-md`) floats at the bottom of the screen
+  with "N selected", an X Clear, and the selection's actions as equal-width Buttons
+  passed in as children (`SelectionBar`, used by the creation form and the dashboard
+  Fencers tab).
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second

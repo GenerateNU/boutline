@@ -10,9 +10,11 @@ interface BirthdateFieldProps {
   value: string;
   onValueChange: (value: string) => void;
   required?: boolean;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }
 
-function BirthdateField({ value, onValueChange, required }: BirthdateFieldProps) {
+function BirthdateField({ value, onValueChange, required, ...aria }: BirthdateFieldProps) {
   return (
     <DateField
       label="Birth date"
@@ -20,6 +22,7 @@ function BirthdateField({ value, onValueChange, required }: BirthdateFieldProps)
       value={value ? parse(value, API_DATE, new Date()) : undefined}
       onValueChange={(date) => onValueChange(format(date, API_DATE))}
       required={required}
+      {...aria}
     />
   );
 }

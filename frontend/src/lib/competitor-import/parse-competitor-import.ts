@@ -68,16 +68,18 @@ export async function parseCompetitorImport(file: File): Promise<CompetitorImpor
   }
 
   const { columns, unknownColumns } = readHeader(header.cells);
-  const firstLineByMember = new Map<string, number>();
+  // A member number is unique within an event, so it may repeat across events.
+  const firstLineByKey = new Map<string, number>();
   const rows = body.map((record) => {
     const row = readRow(record, columns, header.cells.length);
     const member = row.competitor.memberNumber;
     if (!member) {
       return row;
     }
-    const first = firstLineByMember.get(member);
+    const key = `${row.competitor.event.trim().toLowerCase()}\n${member}`;
+    const first = firstLineByKey.get(key);
     if (first === undefined) {
-      firstLineByMember.set(member, row.line);
+      firstLineByKey.set(key, row.line);
     } else {
       row.duplicateOf = first;
       if (row.status === "valid") {

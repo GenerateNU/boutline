@@ -2,31 +2,36 @@
 
 import { useState } from "react";
 
+import { EMD_FORM_FIELDS } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/constants";
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { SelectField } from "@/components/primitives/select-field";
-import { GENDER_OPTIONS, optionLabel } from "@/features/competitor/lib/fencer-filters";
+import {
+  CHECK_IN_OPTIONS,
+  DIVISION_CHOICES,
+  GENDER_OPTIONS,
+  NO_RATING,
+  RATING_CHOICES,
+  optionLabel,
+  parseBirthdateFilter,
+} from "@/features/competitor/lib/fencer-filters";
 import { listTeams } from "@/features/competitor/services/listTeams";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 
-import { EMD_FORM_FIELDS } from "../../constants";
-import { parseBirthdateFilter } from "../_lib/birthdate-filter";
-import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
-import { DIVISION_CHOICES, NO_RATING, RATING_CHOICES } from "../constants";
 import { BirthdateField } from "./birthdate-field";
 
 const SUGGESTION_LIMIT = 10;
 
-interface EventFencerFilterSheetProps {
+interface AdminFencerFilterSheetProps {
   tournamentId: string;
 }
 
 // The dashboard's fencer filter: check-in, club, rating, gender, birth date and division, each kept in
 // the URL. Name search stays in the page's search bar.
-function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
+function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
   const [checkedIn, setCheckedIn] = useState("");
@@ -142,4 +147,4 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
   );
 }
 
-export { EventFencerFilterSheet };
+export { AdminFencerFilterSheet };

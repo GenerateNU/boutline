@@ -1,9 +1,11 @@
+import CloseOutlined from "@mui/icons-material/CloseOutlined";
+
 import { Button } from "@/components/primitives/button";
 
 interface SelectionBarProps {
   count: number;
   onClear: () => void;
-  // The actions for what's selected, as outline Buttons.
+  // The actions for what's selected, as Buttons.
   children: React.ReactNode;
 }
 
@@ -14,12 +16,12 @@ function SelectionBar({ count, onClear, children }: SelectionBarProps) {
     <div
       role="region"
       aria-label="Selection"
-      className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-mobile flex-col gap-3 rounded-xl bg-blue p-4 text-white shadow-md"
+      className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-mobile flex-col gap-3 rounded-xl border border-outline bg-background p-4 text-obsidian shadow-md"
     >
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium">{count} selected</p>
-        <Button type="button" variant="text" size="sm" className="-mr-3 text-white hover:bg-blue-dark" onClick={onClear}>
-          Clear
+        <Button type="button" variant="text" size="icon" aria-label="Clear" className="-m-2 size-8" onClick={onClear}>
+          <CloseOutlined aria-hidden />
         </Button>
       </div>
       <div className="flex gap-3 [&>*]:flex-1">{children}</div>
