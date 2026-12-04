@@ -236,70 +236,80 @@ func (r *poolRepository) ListPools(ctx context.Context, filter PoolListFilter) (
 
 func (r *poolRepository) UpdatePoolByID(ctx context.Context, id uuid.UUID, update PoolUpdate) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// Serializes with pool-bout creates, so one made mid-edit copies the new values.
-		if err := LockPoolStage(tx, id); err != nil {
-			return err
-		}
+		return UpdatePoolTx(tx, id, update)
+	})
+}
 
-		var previous struct{ RefereeID *uuid.UUID }
-		if update.RefereeID != nil {
-			if err := tx.Table("pools").Select("referee_id").Where("id = ?", id).Take(&previous).Error; err != nil &&
-				!errors.Is(err, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("select referee of pool %s: %w", id, err)
-			}
-		}
+// UpdatePoolTx is UpdatePoolByID inside a caller's transaction, for a bout-side
+// referee move that has to change a pool and a bout together.
+func UpdatePoolTx(tx *gorm.DB, id uuid.UUID, update PoolUpdate) error {
+	// Serializes with pool-bout creates, so one made mid-edit copies the new values.
+	if err := LockPoolStage(tx, id); err != nil {
+		return err
+	}
 
-		// Clearing the referee is guarded in the same statement, so a pool starting
-		// concurrently can't be left running without one.
-		clearsReferee := update.RefereeID != nil && *update.RefereeID == uuid.Nil
-		query := tx.Model(&Pool{}).Where("id = ?", id)
+	var previous struct{ RefereeID *uuid.UUID }
+	if update.RefereeID != nil {
+		if err := tx.Table("pools").Select("referee_id").Where("id = ?", id).Take(&previous).Error; err != nil &&
+			!errors.Is(err, gorm.ErrRecordNotFound) {
+			return fmt.Errorf("select referee of pool %s: %w", id, err)
+		}
+	}
+
+	// Clearing the referee is guarded in the same statement, so a pool starting
+	// concurrently can't be left running without one.
+	clearsReferee := update.RefereeID != nil && *update.RefereeID == uuid.Nil
+	query := tx.Model(&Pool{}).Where("id = ?", id)
+	if clearsReferee {
+		query = query.Where("started_at IS NULL")
+	}
+	result := query.Updates(update.columns())
+	if result.Error != nil {
+		return translatePoolWriteError(fmt.Sprintf("update pool %s", id), result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		var found int64
+		if err := tx.Model(&Pool{}).Where("id = ?", id).Count(&found).Error; err != nil {
+			return fmt.Errorf("select pool %s: %w", id, err)
+		}
+		if found == 0 {
+			return fmt.Errorf("select pool %s: %w", id, errs.ErrNotFound)
+		}
 		if clearsReferee {
-			query = query.Where("started_at IS NULL")
+			return fmt.Errorf("clear referee of started pool %s: %w", id, errs.ErrConflict)
 		}
-		result := query.Updates(update.columns())
-		if result.Error != nil {
-			return translatePoolWriteError(fmt.Sprintf("update pool %s", id), result.Error)
-		}
+		return fmt.Errorf("update pool %s: no row updated", id)
+	}
 
-		if result.RowsAffected == 0 {
-			if _, err := r.GetPoolByID(ctx, id); err != nil {
-				return err
-			}
-			if clearsReferee {
-				return fmt.Errorf("clear referee of started pool %s: %w", id, errs.ErrConflict)
-			}
-			return fmt.Errorf("update pool %s: no row updated", id)
-		}
-
-		// Only the upcoming bouts following the pool take its new referee: those with none
-		// or the previous pool referee. A bout given its own referee keeps them.
-		if update.RefereeID != nil {
-			err := tx.Table("bouts").
-				Where("pool_id = ? AND status = ?", id, upcomingBoutStatus).
-				Where("(referee_id IS NULL OR referee_id = ?)", previous.RefereeID).
-				Updates(map[string]any{"referee_id": utils.NullableUUID(*update.RefereeID), "updated_at": time.Now()}).Error
-			if err != nil {
-				return fmt.Errorf("update referee of upcoming bouts of pool %s: %w", id, err)
-			}
-		}
-
-		// Nothing else to sync unless a copied field changed.
-		boutColumns := update.boutColumns()
-		if len(boutColumns) == 0 {
-			return nil
-		}
-		boutColumns["updated_at"] = time.Now()
-
-		// Sync upcoming bouts; started ones keep their values.
+	// Only the upcoming bouts following the pool take its new referee: those with none
+	// or the previous pool referee. A bout given its own referee keeps them.
+	if update.RefereeID != nil {
 		err := tx.Table("bouts").
 			Where("pool_id = ? AND status = ?", id, upcomingBoutStatus).
-			Updates(boutColumns).Error
+			Where("(referee_id IS NULL OR referee_id = ?)", previous.RefereeID).
+			Updates(map[string]any{"referee_id": utils.NullableUUID(*update.RefereeID), "updated_at": time.Now()}).Error
 		if err != nil {
-			return fmt.Errorf("update upcoming bouts of pool %s: %w", id, err)
+			return fmt.Errorf("update referee of upcoming bouts of pool %s: %w", id, err)
 		}
+	}
 
+	// Nothing else to sync unless a copied field changed.
+	boutColumns := update.boutColumns()
+	if len(boutColumns) == 0 {
 		return nil
-	})
+	}
+	boutColumns["updated_at"] = time.Now()
+
+	// Sync upcoming bouts; started ones keep their values.
+	err := tx.Table("bouts").
+		Where("pool_id = ? AND status = ?", id, upcomingBoutStatus).
+		Updates(boutColumns).Error
+	if err != nil {
+		return fmt.Errorf("update upcoming bouts of pool %s: %w", id, err)
+	}
+
+	return nil
 }
 
 // PoolBoutSummary is what re-seating a pool needs to know about its current bouts.

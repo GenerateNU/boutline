@@ -68,6 +68,7 @@ function renderModal(initial = EMPTY, previous: Pick<AssignmentTarget, "poolId" 
   render(
     <Toaster>
       <AssignRefereeModal
+        tournamentId="t-1"
         refereeId="r-1"
         refereeName="Ana Diaz"
         events={EVENTS}
@@ -79,6 +80,15 @@ function renderModal(initial = EMPTY, previous: Pick<AssignmentTarget, "poolId" 
       />
     </Toaster>,
   );
+}
+
+// The body of each request, all of which must be the one move endpoint.
+function sentBodies() {
+  return apiRequestMock.mock.calls.map(([path, init]) => {
+    expect(path).toBe("/tournaments/t-1/users/r-1/assignment");
+    expect(init?.method).toBe("PUT");
+    return JSON.parse(String(init?.body));
+  });
 }
 
 function submit() {
@@ -107,60 +117,48 @@ describe("AssignRefereeModal", () => {
     {
       name: "a bout",
       initial: { eventId: "e-1", poolId: "p-1", boutId: "b-4" },
-      path: "/bouts/b-4",
+      to: { pool_id: "p-1", bout_id: "b-4" },
       toast: "Assigned Ana Diaz to Pool 1 · Bout 4",
     },
     {
       name: "only a pool",
       initial: { eventId: "e-1", poolId: "p-1", boutId: "" },
-      path: "/pools/p-1",
+      to: { pool_id: "p-1" },
       toast: "Assigned Ana Diaz to Pool 1",
     },
-  ])("assigns the referee to $name", async ({ initial, path, toast }) => {
+  ])("assigns the referee to $name", async ({ initial, to, toast }) => {
     renderModal(initial);
 
     await submit();
 
     expect(await screen.findByText(toast)).toBeInTheDocument();
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      path,
-      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ referee_id: "r-1" }) }),
-    );
+    expect(sentBodies()).toEqual([{ to }]);
     expect(refresh).toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it.each([
-    {
-      name: "clears the old bout before assigning the new one",
-      previous: { poolId: "p-1", boutId: "b-4" },
-      calls: [
-        ["/bouts/b-4", ""],
-        ["/bouts/b-5", "r-1"],
-      ],
-    },
-    {
-      name: "clears the old pool before assigning a bout of it",
-      previous: { poolId: "p-1", boutId: "" },
-      calls: [
-        ["/pools/p-1", ""],
-        ["/bouts/b-5", "r-1"],
-      ],
-    },
-    { name: "sends only the assign when the target is unchanged", previous: { poolId: "p-1", boutId: "b-5" }, calls: [["/bouts/b-5", "r-1"]] },
-  ])("Reassign $name", async ({ previous, calls }) => {
+    { name: "moves off the old bout", previous: { poolId: "p-1", boutId: "b-4" }, from: { pool_id: "p-1", bout_id: "b-4" } },
+    { name: "moves off the old pool", previous: { poolId: "p-1", boutId: "" }, from: { pool_id: "p-1" } },
+    { name: "only assigns when the target is unchanged", previous: { poolId: "p-1", boutId: "b-5" }, from: undefined },
+  ])("Reassign $name in one request", async ({ previous, from }) => {
     renderModal({ eventId: "e-1", poolId: "p-1", boutId: "b-5" }, previous);
 
     await submit();
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(apiRequestMock.mock.calls.map(([path, init]) => [path, JSON.parse(String(init?.body)).referee_id])).toEqual(calls);
+    expect(sentBodies()).toEqual([{ from, to: { pool_id: "p-1", bout_id: "b-5" } }]);
   });
 
   it.each([
-    { name: "a pool", initial: { eventId: "e-1", poolId: "p-2", boutId: "" }, holder: "Yan Wang", path: "/pools/p-2" },
-    { name: "a bout", initial: { eventId: "e-1", poolId: "p-2", boutId: "b-6" }, holder: "Yan Wang", path: "/bouts/b-6" },
-  ])("warns before replacing the referee of $name", async ({ initial, holder, path }) => {
+    { name: "a pool", initial: { eventId: "e-1", poolId: "p-2", boutId: "" }, holder: "Yan Wang", to: { pool_id: "p-2" } },
+    {
+      name: "a bout",
+      initial: { eventId: "e-1", poolId: "p-2", boutId: "b-6" },
+      holder: "Yan Wang",
+      to: { pool_id: "p-2", bout_id: "b-6" },
+    },
+  ])("warns before replacing the referee of $name", async ({ initial, holder, to }) => {
     renderModal(initial);
 
     await submit();
@@ -173,7 +171,7 @@ describe("AssignRefereeModal", () => {
     await submit();
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(apiRequestMock).toHaveBeenCalledWith(path, expect.objectContaining({ method: "PATCH" }));
+    expect(sentBodies()).toEqual([{ to }]);
   });
 
   it.each([
@@ -186,26 +184,6 @@ describe("AssignRefereeModal", () => {
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(screen.queryByText(/already referees/)).not.toBeInTheDocument();
-  });
-
-  it("puts the referee back when the move's assign fails", async () => {
-    apiRequestMock.mockImplementation(async (path, init) => {
-      if (path === "/bouts/b-5" && JSON.parse(String(init?.body)).referee_id === "r-1") {
-        throw new ApiError("Bout already started", 409);
-      }
-      return undefined;
-    });
-    renderModal({ eventId: "e-1", poolId: "p-1", boutId: "b-5" }, { poolId: "p-1", boutId: "b-4" });
-
-    await submit();
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Bout already started");
-    expect(apiRequestMock.mock.calls.map(([path, init]) => [path, JSON.parse(String(init?.body)).referee_id])).toEqual([
-      ["/bouts/b-4", ""],
-      ["/bouts/b-5", "r-1"],
-      ["/bouts/b-4", "r-1"],
-    ]);
-    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it.each([

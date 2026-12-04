@@ -184,6 +184,7 @@ function RefereeRoster({
       )}
       {assigning && (
         <AssignRefereeModal
+          tournamentId={tournamentId}
           refereeId={assigning.referee.user_id}
           refereeName={`${assigning.referee.first_name} ${assigning.referee.last_name}`}
           events={events}

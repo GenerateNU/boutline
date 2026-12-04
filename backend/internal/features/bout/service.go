@@ -44,6 +44,7 @@ type BoutService interface {
 	EndBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error)
 	ListCompetitorBouts(ctx context.Context, input *CompetitorBoutsInput) (*CompetitorBoutsOutput, error)
+	MoveReferee(ctx context.Context, input *RefereeMoveInput) (*struct{}, error)
 }
 
 type boutService struct {
@@ -511,4 +512,73 @@ func (s *boutService) afterUpdate(
 	}
 
 	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+}
+
+// MoveReferee assigns a tournament's referee to a pool or bout, first clearing what
+// they held when given, as one change (§10.3).
+func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) (*struct{}, error) {
+	tournamentID, err := utils.ParseUUID(input.TournamentID, "tournament_id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	refereeID, err := utils.ParseUUID(input.UserID, "user_id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	to, err := refereePlaceFrom(input.Body.To, "to")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	places := []RefereePlace{to}
+	var from *RefereePlace
+	if input.Body.From != nil {
+		place, err := refereePlaceFrom(*input.Body.From, "from")
+		if err != nil {
+			return nil, errs.HumaError(err)
+		}
+		from = &place
+		places = append(places, place)
+	}
+
+	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("move referee: %w", err))
+	}
+	membership, err := s.memberships.GetTournamentUser(ctx, tournamentID, refereeID)
+	if errors.Is(err, errs.ErrNotFound) || (err == nil && membership.Role != tournamentuser.TournamentUserRoleReferee) {
+		return nil, errs.HumaError(errs.Public("user_id is not a referee of this tournament", errs.ErrInvalidInput))
+	}
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get tournament user: %w", err))
+	}
+	for _, place := range places {
+		poolTournament, err := s.pools.GetPoolTournamentID(ctx, place.PoolID)
+		if err != nil {
+			return nil, errs.HumaError(fmt.Errorf("get pool: %w", err))
+		}
+		if poolTournament != tournamentID {
+			return nil, errs.HumaError(errs.Public("pool_id is not a pool of this tournament", errs.ErrInvalidInput))
+		}
+	}
+
+	err = s.repo.MoveReferee(ctx, refereeID, from, to)
+	if errors.Is(err, errs.ErrConflict) {
+		err = errs.Public("only an upcoming bout, or a pool that hasn't started, can lose its referee or take this one", err)
+	}
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("move referee: %w", err))
+	}
+
+	return nil, nil
+}
+
+func refereePlaceFrom(body RefereePlaceBody, field string) (RefereePlace, error) {
+	poolID, err := utils.ParseUUID(body.PoolID, field+".pool_id")
+	if err != nil {
+		return RefereePlace{}, err
+	}
+	boutID, err := parseOptionalUUID(body.BoutID, field+".bout_id")
+	if err != nil {
+		return RefereePlace{}, err
+	}
+	return RefereePlace{PoolID: poolID, BoutID: boutID}, nil
 }

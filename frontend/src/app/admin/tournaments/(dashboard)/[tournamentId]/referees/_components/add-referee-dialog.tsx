@@ -111,7 +111,8 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
         });
         handleOpenChange(false);
       } catch (err) {
-        // The add may have gone through before the assign failed.
+        // Not atomic, left as is: the add may have gone through before the assign failed. That
+        // leaves a valid staff member with no assignment, and Retry only assigns.
         router.refresh();
         setError(errorMessage(err));
       }

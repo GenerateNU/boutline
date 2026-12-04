@@ -230,6 +230,7 @@ is deleted.
 | POST | `/tournaments/{id}/users` | add `{user_id, role}`; 409 if already a member, naming the role they hold (a person has one role per tournament; an admin can still referee a pool they're assigned to) |
 | GET | `/tournaments/{id}/users?role&q&email&status&event&pool&bout&limit&offset` | list; each member carries first and last name, `status` (`occupied`: running a started pool or an active bout here; `scheduled`: down for an upcoming bout or an unfinished pool; else `available`) and `assignment` (the bout they referee now, else the next one, active first, then by pool start and time; null if none): `bout_id`, `bout_status`, `event_id`, `event_name`, `pool_id` and `pool_number` (null for a tableau bout), `pool_referee` (they referee the whole pool, not only this bout), `round_size` (null for a pool bout), `bout_number` and `bout_count` (its slot and the bouts in its pool or tableau round), `strip`, `start_time`, and both `fencers` (`competitor_id`, names, `club`, `score`, null while the bout is upcoming). `q` is a fuzzy name search; `status` is one of the three values; `event` keeps members refereeing a pool or bout of that event; `pool` keeps members refereeing that pool or one of its bouts, finished or not; `bout` keeps the member refereeing that bout (400 for a malformed id). Only the tournament's admins get each member's `email` and may filter by part of it (`email`, ignoring case; 403 for anyone else). Emails are PII, and the app keeps email search switched off (§4.6) |
 | PATCH | `/tournaments/{id}/users/{user_id}` | change role |
+| PUT | `/tournaments/{id}/users/{user_id}/assignment` | move a referee: clear `from` if still theirs, assign `to`, in one transaction (§10.3) |
 | DELETE | `/tournaments/{id}/users/{user_id}` | remove; also clears them from the tournament's upcoming bouts and unstarted pools, 409 while they're running a pool or bout |
 | GET | `/tournaments/{id}/role` | the caller's role, `{"role": "admin" \| "referee" \| null}`; null when they're signed out, aren't on the staff, or the tournament is unknown. A public read: the token is used when sent |
 
@@ -1129,11 +1130,12 @@ adding, removing and assigning pools need (§7.2). The rest is planned.
   pools that haven't started, in the same transaction; ended bouts keep them as
   their record. While they're occupied (§4.6), running a started pool or an active
   bout, removing them is refused (409) until that is reassigned.
-- Reassign moves the referee: it clears what they held, then assigns the new
-  target the same way (clearing first, since clearing a pool also clears the
-  upcoming bouts that follow it). If the assign then fails, it puts them back on
-  what they held and the error shows in the modal. That's a best effort, not a
-  transaction: if putting them back fails too, the roster shows where they are.
+- Assign and Reassign on a card send one `PUT /tournaments/{id}/users/{user_id}/assignment`
+  with `to` (a pool, or a bout of it) and, for a Reassign, `from` (what they
+  held). In one transaction it clears `from` if they still hold it, then assigns
+  `to` like the pool and bout updates above, so a failed move changes nothing and
+  a retry lands the same way. Only an upcoming bout or an unstarted pool can be
+  cleared or take them (409), and the user must be a referee of the tournament (400).
 - Unassign, on an assigned card after a confirmation, sends `referee_id: ""`: to
   `PATCH /pools/{id}` when they referee the whole pool (`assignment.pool_referee`),
   else to `PATCH /bouts/{id}` for their bout. A started pool keeps a referee (409),

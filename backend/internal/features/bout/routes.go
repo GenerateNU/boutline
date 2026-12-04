@@ -95,6 +95,15 @@ func RegisterBoutService(api huma.API, service BoutService) {
 	}, service.EndBout)
 
 	huma.Register(api, huma.Operation{
+		OperationID:   "moveReferee",
+		Method:        http.MethodPut,
+		Path:          "/api/v1/tournaments/{tournament_id}/users/{user_id}/assignment",
+		Summary:       "Assign a referee, first clearing what they held",
+		Tags:          []string{"Bouts"},
+		DefaultStatus: http.StatusNoContent,
+	}, service.MoveReferee)
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "deleteBoutByID",
 		Method:        http.MethodDelete,
 		Path:          boutBasePath + "/{id}",

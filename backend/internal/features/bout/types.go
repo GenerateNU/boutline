@@ -163,3 +163,19 @@ func newCompetitorBoutResponse(row CompetitorBoutRow) CompetitorBoutResponse {
 
 	return resp
 }
+
+type RefereePlaceBody struct {
+	PoolID string  `json:"pool_id" format:"uuid"`
+	BoutID *string `json:"bout_id,omitempty" doc:"A bout of the pool; omit for the whole pool"`
+}
+
+type RefereeMoveBody struct {
+	From *RefereePlaceBody `json:"from,omitempty" doc:"What they hold now, cleared if it's still theirs; omit to only assign"`
+	To   RefereePlaceBody  `json:"to"`
+}
+
+type RefereeMoveInput struct {
+	TournamentID string `path:"tournament_id" format:"uuid"`
+	UserID       string `path:"user_id" format:"uuid"`
+	Body         RefereeMoveBody
+}

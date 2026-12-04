@@ -9,16 +9,17 @@ import { useToast } from "@/components/primitives/toast";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
-import { assignReferee } from "../_services/assign-referee";
 import type { EventPools } from "../_services/get-tournament-pools";
+import { moveReferee } from "../_services/move-referee";
 import { AssignmentSelects, type AssignmentTarget, findTarget, holderOf, replaceMessage } from "./assignment-selects";
 
 interface AssignRefereeModalProps {
+  tournamentId: string;
   refereeId: string;
   refereeName: string;
   events: EventPools[];
   initial: AssignmentTarget;
-  // What a Reassign moves them off, cleared before the new target is assigned; null for Assign.
+  // What a Reassign moves them off; null for Assign.
   previous: Pick<AssignmentTarget, "poolId" | "boutId"> | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,6 +27,7 @@ interface AssignRefereeModalProps {
 }
 
 function AssignRefereeModal({
+  tournamentId,
   refereeId,
   refereeName,
   events,
@@ -80,27 +82,15 @@ function AssignRefereeModal({
     }
     const { pool, bout } = findTarget(events, target);
     const destination = [pool?.label, bout?.label].filter(Boolean).join(" · ");
-    // Clearing first, since clearing a pool also clears its bouts, including a newly picked one.
     const moving = previous !== null && (previous.poolId !== target.poolId || previous.boutId !== target.boutId);
 
     startTransition(async () => {
-      let cleared = false;
       try {
-        if (moving) {
-          await assignReferee("", previous);
-          cleared = true;
-        }
-        await assignReferee(refereeId, target);
+        await moveReferee(tournamentId, refereeId, moving ? previous : null, target);
         router.refresh();
         toast({ description: `Assigned ${refereeName} to ${destination}` });
         handleOpenChange(false);
       } catch (err) {
-        // Put them back, so a failed move leaves them where they were. Good enough rather than
-        // atomic: if this fails too, the refresh shows where they ended up.
-        if (cleared && previous) {
-          await assignReferee(refereeId, previous).catch(() => undefined);
-        }
-        router.refresh();
         setError(errorMessage(err));
       }
     });
