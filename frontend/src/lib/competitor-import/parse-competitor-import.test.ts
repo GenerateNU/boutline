@@ -189,6 +189,12 @@ describe("parseCompetitorImport duplicates are per event", () => {
       statuses: ["valid", "duplicate"],
       duplicateOf: [undefined, 2],
     },
+    {
+      name: "an invalid row doesn't block a later valid one",
+      file: "First Name,Last Name,Member #,Event,Rating\nLee,Kiefer,1,Foil,Z\nLee,Kiefer,1,Foil,U\n",
+      statuses: ["invalid", "valid"],
+      duplicateOf: [undefined, undefined],
+    },
   ])("$name", async ({ file, statuses, duplicateOf }) => {
     const { rows } = await parseCompetitorImport(csv(file));
 

@@ -78,13 +78,16 @@ export async function parseCompetitorImport(file: File): Promise<CompetitorImpor
     }
     const key = `${row.competitor.event.trim().toLowerCase()}\n${member}`;
     const first = firstLineByKey.get(key);
-    if (first === undefined) {
-      firstLineByKey.set(key, row.line);
-    } else {
+    if (first !== undefined) {
       row.duplicateOf = first;
       if (row.status === "valid") {
         row.status = "duplicate";
       }
+      return row;
+    }
+    // An invalid row doesn't claim its key, so a later valid row for the same fencer still counts.
+    if (row.status === "valid") {
+      firstLineByKey.set(key, row.line);
     }
     return row;
   });

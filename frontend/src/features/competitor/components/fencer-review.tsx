@@ -126,7 +126,7 @@ function FencerReview({ fencerImport, events, fixedEvent, onSavingChange, onBack
           Back
         </Button>
         <Button type="button" disabled={saving || drafts.length === 0 || problems.size > 0} onClick={handleAdd}>
-          Add {drafts.length} {pluralize(drafts.length, "fencer")}
+          {saving ? "Adding…" : `Add ${drafts.length} ${pluralize(drafts.length, "fencer")}`}
         </Button>
       </div>
     </div>

@@ -24,6 +24,7 @@ import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body
 import { apiRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
 import { createCompetitor } from "@/features/competitor/services/createCompetitor";
 import { readFencerImport, type FencerImport } from "@/features/competitor/services/readFencerImport";
+import { ApiError } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
 
 const CSV_ACCEPT = { "text/csv": [".csv"] };
@@ -110,6 +111,11 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
       try {
         setReview(await readFencerImport(file, { tournamentId, events, fixedEvent }));
       } catch (err) {
+        // The file parsed but looking up who's already registered failed, so the file isn't the problem.
+        if (err instanceof ApiError) {
+          setFileError(`Couldn't check registered fencers: ${errorMessage(err)}`);
+          return;
+        }
         setFileError(`Invalid file: ${errorMessage(err)}`);
       }
     });

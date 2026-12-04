@@ -130,7 +130,9 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
         outcome.push(`Couldn't update ${errors.join("; ")}`);
       }
       toast({ description: outcome.join(" ") });
-      setSelected(new Set());
+      // Only the fencers this run handled, so any ticked while it ran stay selected.
+      const handled = new Set(chosen.map(({ id }) => id));
+      setSelected((current) => new Set([...current].filter((id) => !handled.has(id))));
       setConfirmingRemove(false);
       router.refresh();
     });

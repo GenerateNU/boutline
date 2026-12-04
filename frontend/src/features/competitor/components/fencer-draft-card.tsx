@@ -36,7 +36,8 @@ function FencerDraftCard({ fencer, problems, events, disabled, onChange, onRemov
   const name = fencerName(fencer);
   const details = [
     fencer.club || "No club",
-    fencer.rating && ratingLabel(fencer.rating, fencer.ratingYear),
+    // The draft holds a four-digit year; the label shows two, as in C24.
+    fencer.rating && ratingLabel(fencer.rating, fencer.ratingYear === undefined ? undefined : fencer.ratingYear % 100),
     fencer.memberNumber && `#${fencer.memberNumber}`,
   ].filter(Boolean);
   const messages = fencer.error ? [...problems, fencer.error] : problems;
