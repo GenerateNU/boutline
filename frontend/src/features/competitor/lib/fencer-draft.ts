@@ -72,6 +72,7 @@ export function fencerProblems(
       messages.push(draft.event.trim() === "" ? "Missing event" : `No event named “${draft.event.trim()}”`);
     }
 
+    // Duplicates are per event: one member number may enter two events, but only once each.
     const member = draft.memberNumber.trim();
     if (member && draft.eventId !== "") {
       const key = `${draft.eventId}\n${member}`;
@@ -100,6 +101,7 @@ export function fencerCreateBody(draft: FencerDraft): CompetitorCreateBody {
     birthdate: draft.birthdate,
     division: draft.division.trim(),
     rating: draft.rating || "U",
+    // The draft holds the CSV's four-digit year; the API keeps two digits.
     ratingYear: draft.ratingYear === undefined ? undefined : draft.ratingYear % 100,
     memberNumber: draft.memberNumber.trim(),
   };
