@@ -15,9 +15,9 @@ import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
 import type { ListResponse } from "@/types/list-response";
 import { errorMessage } from "@/utils/error-message";
 
-import type { EventPools, HeldBy } from "../_services/get-tournament-pools";
+import type { EventPools } from "../_services/get-tournament-pools";
 import { assignReferee } from "../_services/assign-referee";
-import { AssignmentSelects, EMPTY_TARGET, findTarget } from "./assignment-selects";
+import { AssignmentSelects, EMPTY_TARGET, findTarget, holdersOf, replaceMessage } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;
 interface UserSuggestion {
@@ -45,8 +45,10 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
   const [pickedUser, setPickedUser] = useState<UserSuggestion | null>(null);
   const [target, setTarget] = useState(EMPTY_TARGET);
   const [missingPool, setMissingPool] = useState(false);
-  // Who the picked pool or bout is taken from, once the first submit has warned about them.
-  const [replacing, setReplacing] = useState<HeldBy | null>(null);
+  // The holders the first submit warned about; if they change, the next submit warns again.
+  const [warned, setWarned] = useState<string | null>(null);
+  // Who this dialog already put on the staff, so a retry after a failed assign only assigns.
+  const [added, setAdded] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -57,12 +59,16 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
   });
 
   const timedOut = error === REQUEST_TIMEOUT_MESSAGE;
+  const holders = holdersOf(events, target, pickedUser?.value ?? "");
+  const holderKey = holders.map(({ id }) => id).join();
+  const warning = holders.length > 0 && warned === holderKey;
 
   function handleOpenChange(next: boolean) {
     setPickedUser(null);
     setTarget(EMPTY_TARGET);
     setMissingPool(false);
-    setReplacing(null);
+    setWarned(null);
+    setAdded(null);
     setError(null);
     userSearch.clear();
     onOpenChange(next);
@@ -78,19 +84,22 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
       return;
     }
     setError(null);
-    const { event: picked, pool, bout, referee } = findTarget(events, target);
-    if (referee && referee.id !== pickedUser.value && !replacing) {
-      setReplacing(referee);
+    if (holders.length > 0 && !warning) {
+      setWarned(holderKey);
       return;
     }
+    const { event: picked, pool, bout } = findTarget(events, target);
 
     startTransition(async () => {
       try {
         // Someone already on the staff gets a 409 whose message names the role they hold.
-        await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
-          method: "POST",
-          body: JSON.stringify({ user_id: pickedUser.value, role: "referee" }),
-        });
+        if (added !== pickedUser.value) {
+          await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
+            method: "POST",
+            body: JSON.stringify({ user_id: pickedUser.value, role: "referee" }),
+          });
+          setAdded(pickedUser.value);
+        }
         if (pool) {
           await assignReferee(pickedUser.value, target);
         }
@@ -103,6 +112,8 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
         });
         handleOpenChange(false);
       } catch (err) {
+        // The add may have gone through before the assign failed.
+        router.refresh();
         setError(errorMessage(err));
       }
     });
@@ -148,15 +159,14 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
           onChange={(next) => {
             setTarget(next);
             setMissingPool(false);
-            setReplacing(null);
           }}
           assignable
           wording="sheet"
           invalidPool={missingPool}
         />
-        {replacing && pickedUser && (
+        {warning && pickedUser && (
           <p role="alert" className="text-sm text-red-dark">
-            {replacing.name} already referees this. Press Add Referee again to replace them with {pickedUser.name}.
+            {replaceMessage(holders, "Add Referee", pickedUser.name)}
           </p>
         )}
         {error && (

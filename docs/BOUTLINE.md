@@ -1121,8 +1121,10 @@ adding, removing and assigning pools need (§7.2). The rest is planned.
   on the staff gets that `POST`'s 409, whose message names their role, and is not
   assigned, since Reassign on their card moves them instead.
 - A pool or bout that already has a referee lists them beside it ("Pool 2 · Yan
-  Wang"). Picking one held by someone else warns that they will be replaced, and a
-  second submit replaces them; one the referee already holds needs no warning.
+  Wang"). Picking one held by someone else warns that they will be replaced, naming
+  for a pool its referee and those of its upcoming bouts, which a pool assignment
+  also covers; a second submit replaces them, and if the holders changed in between
+  it warns again. Nothing the referee already holds needs a warning.
 - Removing a referee in Edit Mode clears them from their upcoming bouts and the
   pools that haven't started, in the same transaction; ended bouts keep them as
   their record. While they're occupied (§4.6), running a started pool or an active

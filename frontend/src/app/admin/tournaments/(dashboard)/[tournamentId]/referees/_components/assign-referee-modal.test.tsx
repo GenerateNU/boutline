@@ -43,6 +43,13 @@ const EVENTS: EventPools[] = [
         referee: YAN,
         bouts: [{ id: "b-6", label: "Bout 1", upcoming: true, referee: YAN }],
       },
+      {
+        id: "p-4",
+        label: "Pool 4",
+        open: true,
+        referee: null,
+        bouts: [{ id: "b-7", label: "Bout 1", upcoming: true, referee: { id: "j-1", name: "Jordan Lee" } }],
+      },
       { id: "p-3", label: "Pool 3", open: true, referee: { id: "r-1", name: "Ana Diaz" }, bouts: [] },
     ],
   },
@@ -151,15 +158,21 @@ describe("AssignRefereeModal", () => {
   });
 
   it.each([
-    { name: "a pool", initial: { eventId: "e-1", poolId: "p-2", boutId: "" }, path: "/pools/p-2" },
-    { name: "a bout", initial: { eventId: "e-1", poolId: "p-2", boutId: "b-6" }, path: "/bouts/b-6" },
-  ])("warns before replacing the referee of $name", async ({ initial, path }) => {
+    { name: "a pool", initial: { eventId: "e-1", poolId: "p-2", boutId: "" }, holder: "Yan Wang", path: "/pools/p-2" },
+    { name: "a bout", initial: { eventId: "e-1", poolId: "p-2", boutId: "b-6" }, holder: "Yan Wang", path: "/bouts/b-6" },
+    {
+      name: "a pool whose upcoming bout someone else holds",
+      initial: { eventId: "e-1", poolId: "p-4", boutId: "" },
+      holder: "Jordan Lee",
+      path: "/pools/p-4",
+    },
+  ])("warns before replacing the referee of $name", async ({ initial, holder, path }) => {
     renderModal(initial);
 
     await submit();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Yan Wang already referees this. Press Confirm edits again to replace them with Ana Diaz.",
+      `${holder} already referees this. Press Confirm edits again to replace them with Ana Diaz.`,
     );
     expect(apiRequestMock).not.toHaveBeenCalled();
 

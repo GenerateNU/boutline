@@ -218,6 +218,37 @@ describe("AddRefereeDialog", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("retries only the assign after the add went through", async () => {
+    let assignFails = true;
+    apiRequestMock.mockImplementation(async (path) => {
+      if (path.startsWith("/users")) {
+        return USERS;
+      }
+      if (path === "/pools/p-2" && assignFails) {
+        assignFails = false;
+        throw new ApiError("Request failed with status 500", 500);
+      }
+      return undefined;
+    });
+    renderDialog();
+    await pickUser();
+    await choose(0, "e-1");
+    await choose(1, "p-2");
+
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Request failed with status 500");
+    expect(refresh).toHaveBeenCalled();
+    await submit();
+
+    expect(await screen.findByText("Added Ana Diaz as the referee for Mixed Épée · Pool 2")).toBeInTheDocument();
+    const writes = apiRequestMock.mock.calls.filter(([path]) => !path.startsWith("/users?"));
+    expect(writes.map(([path, init]) => [path, init?.method])).toEqual([
+      ["/tournaments/t-1/users", "POST"],
+      ["/pools/p-2", "PATCH"],
+      ["/pools/p-2", "PATCH"],
+    ]);
+  });
+
   it("adds without a warning when the pool is already theirs", async () => {
     mockApi();
     renderDialog();

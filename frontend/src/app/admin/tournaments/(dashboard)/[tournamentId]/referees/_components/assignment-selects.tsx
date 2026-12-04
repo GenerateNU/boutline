@@ -10,14 +10,33 @@ export interface AssignmentTarget {
 
 export const EMPTY_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
 
-// The event, pool and bout a target names, each only if it sits under the one above it, and
-// who referees it now: the bout's referee, or the pool's when no bout is picked.
+// The event, pool and bout a target names, each only if it sits under the one above it.
 export function findTarget(events: EventPools[], { eventId, poolId, boutId }: AssignmentTarget) {
   const event = events.find(({ id }) => id === eventId);
   const pool = event?.pools.find(({ id }) => id === poolId);
   const bout = pool?.bouts.find(({ id }) => id === boutId);
-  const referee = (bout ? bout.referee : pool?.referee) ?? null;
-  return { event, pool, bout, referee };
+  return { event, pool, bout };
+}
+
+// Everyone but the assignee that assigning the target would replace: a bout's referee, or for a
+// pool its own and its upcoming bouts', since a pool assignment covers those bouts too.
+export function holdersOf(events: EventPools[], target: AssignmentTarget, assignee: string): HeldBy[] {
+  const { pool, bout } = findTarget(events, target);
+  const upcoming = (pool?.bouts ?? []).filter((option) => option.upcoming);
+  const held = bout ? [bout.referee] : [pool?.referee, ...upcoming.map((option) => option.referee)];
+  const holders = new Map<string, HeldBy>();
+  for (const referee of held) {
+    if (referee && referee.id !== assignee) {
+      holders.set(referee.id, referee);
+    }
+  }
+  return [...holders.values()];
+}
+
+export function replaceMessage(holders: HeldBy[], button: string, replacement: string) {
+  const names = new Intl.ListFormat("en").format(holders.map(({ name }) => name));
+  const verb = holders.length === 1 ? "referees" : "referee";
+  return `${names} already ${verb} this. Press ${button} again to replace them with ${replacement}.`;
 }
 
 function heldLabel({ label, referee }: { label: string; referee: HeldBy | null }) {

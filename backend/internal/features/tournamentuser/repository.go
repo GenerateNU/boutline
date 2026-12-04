@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type TournamentUserRepository interface {
@@ -42,13 +41,14 @@ type TournamentUserFilter struct {
 // Joined like idx_users_name_trgm, so the trigram index serves the search.
 var memberNameSearchColumns = []string{"users.first_name", "users.last_name"}
 
-// The member's unfinished pools in this tournament, for the two columns below.
-const memberOpenPoolsSQL = `FROM pools
+// The pools the member referees in this tournament.
+const memberPoolsSQL = `FROM pools
 	JOIN pool_stages ON pool_stages.id = pools.pool_stage_id
 	JOIN events ON events.id = pool_stages.event_id
 	WHERE pools.referee_id = tournament_users.user_id
-		AND events.tournament_id = tournament_users.tournament_id
-		AND pools.completed_at IS NULL`
+		AND events.tournament_id = tournament_users.tournament_id`
+
+const memberOpenPoolsSQL = memberPoolsSQL + ` AND pools.completed_at IS NULL`
 
 const memberBoutsSQL = `FROM bouts
 	WHERE bouts.referee_id = tournament_users.user_id
@@ -63,20 +63,12 @@ const memberStatusSQL = `(CASE
 		OR EXISTS (SELECT 1 ` + memberBoutsSQL + ` AND bouts.status = 'upcoming') THEN 'scheduled'
 	ELSE 'available' END)`
 
-// Assigned to this pool, finished or not, directly or through one of its bouts, as
-// long as it belongs to the tournament.
-const memberRefereesPoolSQL = `(EXISTS (SELECT 1 FROM pools
-		JOIN pool_stages ON pool_stages.id = pools.pool_stage_id
-		JOIN events ON events.id = pool_stages.event_id
-		WHERE pools.referee_id = tournament_users.user_id
-			AND events.tournament_id = tournament_users.tournament_id
-			AND pools.id = ?)
+// Assigned to this pool, finished or not, directly or through one of its bouts.
+const memberRefereesPoolSQL = `(EXISTS (SELECT 1 ` + memberPoolsSQL + ` AND pools.id = ?)
 	OR EXISTS (SELECT 1 ` + memberBoutsSQL + ` AND bouts.pool_id = ?))`
 
 // A pool of the event, or one of its pool or tableau bouts.
-const memberRefereesEventSQL = `(EXISTS (SELECT 1 FROM pools
-		JOIN pool_stages ON pool_stages.id = pools.pool_stage_id
-		WHERE pools.referee_id = tournament_users.user_id AND pool_stages.event_id = ?)
+const memberRefereesEventSQL = `(EXISTS (SELECT 1 ` + memberPoolsSQL + ` AND events.id = ?)
 	OR EXISTS (SELECT 1 FROM bouts
 		LEFT JOIN pools ON pools.id = bouts.pool_id
 		LEFT JOIN pool_stages ON pool_stages.id = pools.pool_stage_id
@@ -88,8 +80,8 @@ const memberRefereesEventSQL = `(EXISTS (SELECT 1 FROM pools
 const memberRefereesBoutSQL = `EXISTS (SELECT 1 ` + memberBoutsSQL + ` AND bouts.id = ?)`
 
 // One row per referee: the bout they're running, else the next one they're down
-// for. Bouts of a pool that has started come first, then by start time. SUM(bigint)
-// is numeric in Postgres, hence the cast back to bigint.
+// for. Bouts of a pool that has started come first, then by start time. An upcoming
+// bout has no score yet. SUM(bigint) is numeric in Postgres, hence the cast back.
 const memberAssignmentsSQL = `
 SELECT DISTINCT ON (b.referee_id) b.referee_id AS user_id, b.id AS bout_id, b.status AS bout_status,
 	e.id AS event_id, e.name AS event_name, p.id AS pool_id, p.number AS pool_number,
@@ -101,10 +93,12 @@ SELECT DISTINCT ON (b.referee_id) b.referee_id AS user_id, b.id AS bout_id, b.st
 	COALESCE(b.location, p.strip) AS strip, COALESCE(b.start_time, p.start_time) AS start_time,
 	c1.id AS fencer_1_id, c1.first_name AS fencer_1_first_name, c1.last_name AS fencer_1_last_name,
 	COALESCE(c1.primary_club, NULLIF(c1.team, '')) AS fencer_1_club,
-	CASE WHEN b.status = 'upcoming' THEN NULL ELSE COALESCE(s1.points, 0) END AS fencer_1_score,
+	CASE WHEN b.status <> 'upcoming' THEN (SELECT COALESCE(SUM(points), 0)::bigint FROM scorings
+		WHERE bout_id = b.id AND competitor_id = b.competitor_1_id AND revoked_at IS NULL) END AS fencer_1_score,
 	c2.id AS fencer_2_id, c2.first_name AS fencer_2_first_name, c2.last_name AS fencer_2_last_name,
 	COALESCE(c2.primary_club, NULLIF(c2.team, '')) AS fencer_2_club,
-	CASE WHEN b.status = 'upcoming' THEN NULL ELSE COALESCE(s2.points, 0) END AS fencer_2_score
+	CASE WHEN b.status <> 'upcoming' THEN (SELECT COALESCE(SUM(points), 0)::bigint FROM scorings
+		WHERE bout_id = b.id AND competitor_id = b.competitor_2_id AND revoked_at IS NULL) END AS fencer_2_score
 FROM bouts b
 LEFT JOIN pools p ON p.id = b.pool_id
 LEFT JOIN pool_stages ps ON ps.id = p.pool_stage_id
@@ -112,12 +106,6 @@ LEFT JOIN direct_eliminations de ON de.id = b.direct_elimination_id
 JOIN events e ON e.id = COALESCE(ps.event_id, de.event_id)
 JOIN competitors c1 ON c1.id = b.competitor_1_id
 JOIN competitors c2 ON c2.id = b.competitor_2_id
-LEFT JOIN (SELECT bout_id, competitor_id, SUM(points)::bigint AS points
-	FROM scorings WHERE revoked_at IS NULL GROUP BY bout_id, competitor_id) s1
-	ON s1.bout_id = b.id AND s1.competitor_id = b.competitor_1_id
-LEFT JOIN (SELECT bout_id, competitor_id, SUM(points)::bigint AS points
-	FROM scorings WHERE revoked_at IS NULL GROUP BY bout_id, competitor_id) s2
-	ON s2.bout_id = b.id AND s2.competitor_id = b.competitor_2_id
 WHERE b.tournament_id = ? AND b.referee_id IN ? AND b.status IN ('upcoming', 'active')
 ORDER BY b.referee_id, b.status = 'active' DESC, p.started_at IS NULL,
 	COALESCE(b.start_time, p.start_time) NULLS LAST, p.number, b.round_size DESC, b.slot`
@@ -301,8 +289,7 @@ func (r *tournamentUserRepository) UpdateTournamentUserRole(
 
 // Leaving the staff clears what the member was down to referee in this tournament:
 // upcoming bouts and pools that haven't started. ErrConflict while they're occupied,
-// running a pool or a bout; finished bouts keep them as their record. The status is
-// read under a row lock so an assignment can't land between the check and the clear.
+// running a pool or a bout; finished bouts keep them as their record.
 func (r *tournamentUserRepository) DeleteTournamentUser(
 	ctx context.Context,
 	tournamentID, userID uuid.UUID,
@@ -312,7 +299,6 @@ func (r *tournamentUserRepository) DeleteTournamentUser(
 		err := tx.Table("tournament_users").
 			Select(memberStatusSQL+" AS status").
 			Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
-			Clauses(clause.Locking{Strength: "UPDATE"}).
 			Take(&member).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)

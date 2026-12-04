@@ -10,9 +10,8 @@ import { RefereeAssignment, RefereeAssignmentFencer, RefereeResponse } from "@/f
 import { formatTimeLabel } from "@/lib/event-schedule";
 import { tableauRoundName } from "@/lib/tableau-round-name";
 
-function boutLabel({ pool_number, round_size, bout_number, bout_count }: RefereeAssignment) {
-  const stage = pool_number === null && round_size !== null ? tableauRoundName(round_size).name : `Pool ${pool_number}`;
-  return `${stage} · Bout ${bout_number} of ${bout_count}`;
+function boutStage({ pool_number, round_size }: RefereeAssignment) {
+  return pool_number === null && round_size !== null ? tableauRoundName(round_size).name : `Pool ${pool_number}`;
 }
 
 function FencerRow({ fencer }: { fencer: RefereeAssignmentFencer }) {
@@ -46,7 +45,9 @@ function AssignmentDetail({ tournamentId, assignment, canManage, onAssign, onUna
     <div className="flex flex-col gap-3">
       <div>
         <p className="text-sm font-semibold text-obsidian uppercase">{assignment.event_name}</p>
-        <p className="text-xs text-neutral-secondary">{boutLabel(assignment)}</p>
+        <p className="text-xs text-neutral-secondary">
+          {boutStage(assignment)} &middot; Bout {assignment.bout_number} of {assignment.bout_count}
+        </p>
       </div>
       <div className="flex flex-col rounded-xl border border-outline bg-card px-3 pt-3 pb-0.5 shadow-sm">
         {assignment.strip && (
@@ -93,9 +94,8 @@ function RefereeCard({ tournamentId, referee, editing, canManage, onAssign, onUn
   const name = `${referee.first_name} ${referee.last_name}`;
   const { assignment } = referee;
   // Strips are stored with their word, e.g. "Strip 2".
-  const schedule = [assignment?.strip, assignment?.start_time && formatTimeLabel(assignment.start_time)]
-    .filter(Boolean)
-    .join(" · ");
+  const strip = assignment?.strip;
+  const time = assignment?.start_time && formatTimeLabel(assignment.start_time);
 
   return (
     <li>
@@ -107,7 +107,13 @@ function RefereeCard({ tournamentId, referee, editing, canManage, onAssign, onUn
                 <p className="truncate text-sm text-obsidian uppercase">{name}</p>
                 <div className="flex items-center gap-1.5">
                   <StatusBadge status={referee.status} />
-                  {schedule && <p className="text-xs font-medium text-obsidian">{schedule}</p>}
+                  {(strip || time) && (
+                    <p className="text-xs font-medium text-obsidian">
+                      {strip}
+                      {strip && time && <> &middot; </>}
+                      {time}
+                    </p>
+                  )}
                 </div>
               </div>
               <ExpandMoreOutlined

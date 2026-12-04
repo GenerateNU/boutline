@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"boutline/internal/errs"
-	"boutline/internal/utils"
 	"boutline/internal/features/pool"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
