@@ -105,7 +105,9 @@ A pinned item turns light blue, with its pin and rating badge in navy.
 Geist Sans; Geist Mono for aligned numbers. Hi-fi screens use Manrope
 (`font-manrope`), and the BOUTLINE wordmark uses Special Gothic Expanded One
 (`font-wordmark`). Body and controls `text-sm`, metadata
-`text-xs text-muted-foreground`, at most `font-medium`. Sizes from `text-2xl` up are
+`text-xs text-muted-foreground`, at most `font-medium`. Typed text in an `Input` or
+`Textarea` is `text-base` below `lg`, since iOS Safari zooms into any field under
+16px when it takes focus. Sizes from `text-2xl` up are
 reserved for scores, bout banners and the event page heading. Referee scores go up
 to `text-9xl`.
 

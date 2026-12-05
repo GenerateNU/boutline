@@ -48,7 +48,7 @@ function SearchBar({
         {leading}
         <Input
           type="text"
-          className="h-auto w-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-sm text-obsidian placeholder:text-neutral-muted focus-visible:ring-0 [&::-webkit-search-cancel-button]:appearance-none"
+          className="h-auto w-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-obsidian placeholder:text-neutral-muted focus-visible:ring-0 [&::-webkit-search-cancel-button]:appearance-none"
           {...props}
           id={inputId}
         />
