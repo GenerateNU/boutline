@@ -37,7 +37,7 @@ function Background({ version, className }: BackgroundProps) {
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [clip-path:inset(0)]">
       <div
         className={cn(
-          "fixed inset-0 mask-[linear-gradient(135deg,#000_40%,transparent_60%)] [mask-size:300%_300%]",
+          "fixed inset-0 mask-[linear-gradient(135deg,#000_40%,transparent_60%)] mask-size-[300%_300%]",
           loaded ? "motion-safe:animate-reveal-from-top-left" : "opacity-0",
         )}
       >
