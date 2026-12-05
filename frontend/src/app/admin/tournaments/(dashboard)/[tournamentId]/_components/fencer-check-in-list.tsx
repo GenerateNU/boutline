@@ -14,13 +14,14 @@ import { RatingBadge } from "@/components/primitives/rating-badge";
 import { SelectionBar } from "@/components/primitives/selection-bar";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { useToast } from "@/components/primitives/toast";
+import { competitorName } from "@/features/competitor/lib/competitor-name";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
-import { deleteCompetitor } from "@/features/competitor/services/deleteCompetitor";
+import { checkInCompetitors } from "@/features/competitor/services/checkInCompetitors";
+import { deleteCompetitors } from "@/features/competitor/services/deleteCompetitors";
 import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
-import { setCheckedIn } from "@/features/competitor/services/setCheckedIn";
 import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
 import { pluralize } from "@/lib/pluralize";
-import type { Competitor } from "@/types/competitor";
+import type { Competitor, CompetitorBatchResult } from "@/types/competitor";
 import { errorMessage } from "@/utils/error-message";
 
 interface FencerCheckInListProps {
@@ -42,13 +43,21 @@ interface FencerRowProps {
   onSelectedChange: (selected: boolean) => void;
 }
 
-function fullName({ firstName, lastName }: Competitor) {
-  return `${firstName} ${lastName}`;
+function batchOutcome(doneLabel: string, sent: Competitor[], { succeeded, failed }: CompetitorBatchResult) {
+  const names = new Map(sent.map((competitor) => [competitor.id, competitorName(competitor)]));
+  const outcome: string[] = [];
+  if (succeeded.length > 0) {
+    outcome.push(`${doneLabel} ${succeeded.length} ${pluralize(succeeded.length, "fencer")}.`);
+  }
+  if (failed.length > 0) {
+    outcome.push(`Couldn't update ${failed.map(({ id, message }) => `${names.get(id)}: ${message}`).join("; ")}`);
+  }
+  return outcome.join(" ");
 }
 
 function FencerRow({ competitor, tournamentId, editing, selected, onSelectedChange }: FencerRowProps) {
   const { id, eventId, rating, ratingYear, team, checkedInAt } = competitor;
-  const name = fullName(competitor);
+  const name = competitorName(competitor);
   const content = (
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -78,10 +87,12 @@ function FencerRow({ competitor, tournamentId, editing, selected, onSelectedChan
     );
   }
 
-  const href = `/tournaments/${encodeURIComponent(tournamentId)}/events/${encodeURIComponent(eventId)}/fencers/${encodeURIComponent(id)}`;
   return (
     <li>
-      <Link href={href} className="flex items-center gap-3 py-3">
+      <Link
+        href={`/tournaments/${encodeURIComponent(tournamentId)}/events/${encodeURIComponent(eventId)}/fencers/${encodeURIComponent(id)}`}
+        className="flex items-center gap-3 py-3"
+      >
         {content}
       </Link>
     </li>
@@ -100,7 +111,7 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
   });
   const chosen = rows.filter(({ id }) => selected.has(id));
 
-  function toggle(id: string, on: boolean) {
+  function selectFencer(id: string, on: boolean) {
     setSelected((current) => {
       const next = new Set(current);
       if (on) {
@@ -112,29 +123,37 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
     });
   }
 
-  // One request per fencer, in order, so a failure (e.g. a 409 once they have fenced) names only that fencer.
-  // The outcome is a toast rather than text under the card, which can be scrolled far out of view.
-  function run(done: string, action: (competitor: Competitor) => Promise<unknown>) {
+  function checkInSelected(checkedIn: boolean) {
+    const sent = chosen;
     startTransition(async () => {
-      const errors: string[] = [];
-      for (const competitor of chosen) {
-        try {
-          await action(competitor);
-        } catch (err) {
-          errors.push(`${fullName(competitor)}: ${errorMessage(err)}`);
-        }
+      try {
+        const result = await checkInCompetitors(query.tournamentId, sent.map(({ id }) => id), checkedIn);
+        toast({ description: batchOutcome(checkedIn ? "Marked present" : "Marked absent", sent, result) });
+        // Keeps fencers ticked while this ran.
+        const handled = new Set(sent.map(({ id }) => id));
+        setSelected((current) => new Set([...current].filter((id) => !handled.has(id))));
+        router.refresh();
+      } catch (err) {
+        toast({ description: `Couldn't update the selected fencers: ${errorMessage(err)}` });
       }
-      const succeeded = chosen.length - errors.length;
-      const outcome = succeeded > 0 ? [`${done} ${succeeded} ${pluralize(succeeded, "fencer")}.`] : [];
-      if (errors.length > 0) {
-        outcome.push(`Couldn't update ${errors.join("; ")}`);
+    });
+  }
+
+  function removeSelected() {
+    const sent = chosen;
+    startTransition(async () => {
+      try {
+        const result = await deleteCompetitors(query.tournamentId, sent.map(({ id }) => id));
+        toast({ description: batchOutcome("Removed", sent, result) });
+        // Keeps fencers ticked while this ran.
+        const handled = new Set(sent.map(({ id }) => id));
+        setSelected((current) => new Set([...current].filter((id) => !handled.has(id))));
+        setConfirmingRemove(false);
+        router.refresh();
+      } catch (err) {
+        toast({ description: `Couldn't update the selected fencers: ${errorMessage(err)}` });
+        setConfirmingRemove(false);
       }
-      toast({ description: outcome.join(" ") });
-      // Only the fencers this run handled, so any ticked while it ran stay selected.
-      const handled = new Set(chosen.map(({ id }) => id));
-      setSelected((current) => new Set([...current].filter((id) => !handled.has(id))));
-      setConfirmingRemove(false);
-      router.refresh();
     });
   }
 
@@ -155,7 +174,7 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
               tournamentId={query.tournamentId}
               editing={editing}
               selected={selected.has(competitor.id)}
-              onSelectedChange={(on) => toggle(competitor.id, on)}
+              onSelectedChange={(on) => selectFencer(competitor.id, on)}
             />
           ))}
         </ul>
@@ -164,10 +183,10 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
 
       {editing && chosen.length > 0 && (
         <SelectionBar count={chosen.length} onClear={() => setSelected(new Set())}>
-          <Button type="button" disabled={pending} onClick={() => run("Marked present", ({ id }) => setCheckedIn(id, true))}>
+          <Button type="button" disabled={pending} onClick={() => checkInSelected(true)}>
             Present
           </Button>
-          <Button type="button" disabled={pending} onClick={() => run("Marked absent", ({ id }) => setCheckedIn(id, false))}>
+          <Button type="button" disabled={pending} onClick={() => checkInSelected(false)}>
             Absent
           </Button>
           <Button type="button" variant="tonal" disabled={pending} onClick={() => setConfirmingRemove(true)}>
@@ -181,7 +200,7 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
         onOpenChange={setConfirmingRemove}
         title={chosen.length === 1 ? "Delete Fencer?" : `Delete ${chosen.length} Fencers?`}
         pending={pending}
-        onConfirm={() => run("Removed", ({ id }) => deleteCompetitor(id))}
+        onConfirm={removeSelected}
       />
     </>
   );

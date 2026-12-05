@@ -147,6 +147,7 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
     >
       {review ? (
         <FencerReview
+          tournamentId={tournamentId}
           fencerImport={review}
           events={events}
           fixedEvent={fixedEvent}

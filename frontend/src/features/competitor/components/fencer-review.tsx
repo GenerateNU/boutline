@@ -8,7 +8,7 @@ import { Section } from "@/components/primitives/section";
 import { useToast } from "@/components/primitives/toast";
 import { FencerDraftCard } from "@/features/competitor/components/fencer-draft-card";
 import { fencerCreateBody, fencerProblems, type EventOption, type FencerDraft } from "@/features/competitor/lib/fencer-draft";
-import { createCompetitor } from "@/features/competitor/services/createCompetitor";
+import { createCompetitors } from "@/features/competitor/services/createCompetitors";
 import type { FencerImport } from "@/features/competitor/services/readFencerImport";
 import { pluralize } from "@/lib/pluralize";
 import { errorMessage } from "@/utils/error-message";
@@ -16,6 +16,7 @@ import { errorMessage } from "@/utils/error-message";
 const NO_EVENT_TITLE = "No matching event";
 
 interface FencerReviewProps {
+  tournamentId: string;
   fencerImport: FencerImport;
   events: EventOption[];
   fixedEvent?: EventOption;
@@ -51,7 +52,7 @@ function FencerCards({ fencers, problems, events, disabled, onChange, onRemove }
   );
 }
 
-function FencerReview({ fencerImport, events, fixedEvent, onSavingChange, onBack, onDone }: FencerReviewProps) {
+function FencerReview({ tournamentId, fencerImport, events, fixedEvent, onSavingChange, onBack, onDone }: FencerReviewProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [drafts, setDrafts] = useState(fencerImport.drafts);
@@ -68,36 +69,34 @@ function FencerReview({ fencerImport, events, fixedEvent, onSavingChange, onBack
     setDrafts((current) => current.map((draft) => (draft.id === id ? { ...draft, ...patch, error: undefined } : draft)));
   }
 
-  // One POST per fencer, in order, rather than one transaction: each fencer stands alone, so a
-  // partial save is still valid and the failures stay listed to retry. A retry after a lost
-  // response can't double-add a fencer with a member number (the backend's per-event unique
-  // index answers 409), but one without a member number could be added twice. Left as is.
+  // A retry after a lost response can add a fencer without a member number twice.
   async function handleAdd() {
     setSaving(true);
     onSavingChange(true);
-    const added = new Set<string>();
+    const sent = groups.flatMap(({ fencers }) => fencers);
     const failed = new Map<string, string>();
-    for (const draft of groups.flatMap(({ fencers }) => fencers)) {
-      try {
-        await createCompetitor(fencerCreateBody(draft));
-        added.add(draft.id);
-      } catch (err) {
-        failed.set(draft.id, errorMessage(err));
+    try {
+      const result = await createCompetitors(tournamentId, sent.map(fencerCreateBody));
+      for (const { index, message } of result.failed) {
+        failed.set(sent[index].id, message);
+      }
+    } catch (err) {
+      for (const { id } of sent) {
+        failed.set(id, errorMessage(err));
       }
     }
-    const remaining = drafts
-      .filter(({ id }) => !added.has(id))
-      .map((draft) => ({ ...draft, error: failed.get(draft.id) }));
+    const addedCount = sent.length - failed.size;
+    const remaining = drafts.filter(({ id }) => failed.has(id)).map((draft) => ({ ...draft, error: failed.get(draft.id) }));
     setDrafts(remaining);
     setSaving(false);
     onSavingChange(false);
 
-    if (added.size > 0) {
+    if (addedCount > 0) {
       router.refresh();
     }
     const skippedNote = skipped > 0 ? ` Skipped ${skipped} ${pluralize(skipped, "row")}.` : "";
     const failedNote = failed.size > 0 ? ` ${failed.size} couldn't be added.` : "";
-    toast({ description: `Added ${added.size} ${pluralize(added.size, "fencer")}.${skippedNote}${failedNote}` });
+    toast({ description: `Added ${addedCount} ${pluralize(addedCount, "fencer")}.${skippedNote}${failedNote}` });
     if (remaining.length === 0) {
       onDone();
     }

@@ -36,6 +36,8 @@ const (
 	CompetitorMinPageSize     = 1
 	CompetitorMaxPageSize     = 100
 	CompetitorMaxIDs          = 100
+
+	fencedCompetitorMessage = "a competitor who has fenced a bout cannot be deleted"
 )
 
 type CompetitorService interface {
@@ -44,6 +46,9 @@ type CompetitorService interface {
 	ListCompetitors(ctx context.Context, input *CompetitorListInput) (*CompetitorListOutput, error)
 	UpdateCompetitorByID(ctx context.Context, input *CompetitorUpdateInput) (*CompetitorOutput, error)
 	DeleteCompetitor(ctx context.Context, input *CompetitorIDInput) (*struct{}, error)
+	CheckInCompetitors(ctx context.Context, input *CompetitorCheckInBatchInput) (*CompetitorIDBatchOutput, error)
+	DeleteCompetitors(ctx context.Context, input *CompetitorDeleteBatchInput) (*CompetitorIDBatchOutput, error)
+	CreateCompetitors(ctx context.Context, input *CompetitorCreateBatchInput) (*CompetitorCreateBatchOutput, error)
 	ListTeamsByTournament(ctx context.Context, input *TeamListInput) (*TeamListOutput, error)
 	ListClubs(ctx context.Context, input *ClubListInput) (*TeamListOutput, error)
 }
@@ -424,7 +429,7 @@ func (s *competitorService) DeleteCompetitor(
 	if err := s.repo.DeleteCompetitor(ctx, id); err != nil {
 		if errors.Is(err, errs.ErrConflict) {
 			return nil, errs.HumaError(fmt.Errorf("delete competitor: %w",
-				errs.Public("a competitor who has fenced a bout cannot be deleted", err)))
+				errs.Public(fencedCompetitorMessage, err)))
 		}
 		return nil, errs.HumaError(fmt.Errorf("delete competitor: %w", err))
 	}

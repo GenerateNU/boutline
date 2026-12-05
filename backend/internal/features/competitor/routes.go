@@ -16,6 +16,9 @@ const (
 	competitorBasePath  = "/api/v1/competitors"
 	tournamentTeamsPath = "/api/v1/tournaments/{id}/teams"
 	clubsPath           = "/api/v1/clubs"
+
+	// 5000 create items outgrow Huma's 1 MiB default; stays under Fiber's 4 MB body limit.
+	competitorCreateBatchMaxBodyBytes = 3 << 20
 )
 
 func RegisterCompetitorRoutes(api huma.API, params *types.ServiceParams) {
@@ -37,6 +40,40 @@ func RegisterCompetitorService(api huma.API, service CompetitorService) {
 		Tags:          []string{"Competitors"},
 		DefaultStatus: http.StatusCreated,
 	}, service.CreateCompetitor)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "checkInCompetitors",
+		Method:      http.MethodPost,
+		Path:        competitorBasePath + "/batch-check-in",
+		Summary:     "Check in or un-check-in many competitors",
+		Description: "Only the tournament's admins can do this. Competitors that are not in tournamentId are " +
+			"reported as failed. Whatever can be applied is applied: the response is 200 with each failed " +
+			"competitor and its reason, even when all of them fail.",
+		Tags: []string{"Competitors"},
+	}, service.CheckInCompetitors)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "deleteCompetitors",
+		Method:      http.MethodPost,
+		Path:        competitorBasePath + "/batch-delete",
+		Summary:     "Delete many competitors",
+		Description: "Only the tournament's admins can do this. Competitors that are not in tournamentId, or " +
+			"who have fenced a bout, are reported as failed. Whatever can be applied is applied: the response " +
+			"is 200 with each failed competitor and its reason, even when all of them fail.",
+		Tags: []string{"Competitors"},
+	}, service.DeleteCompetitors)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "createCompetitors",
+		Method:      http.MethodPost,
+		Path:        competitorBasePath + "/batch-create",
+		Summary:     "Create many competitors",
+		Description: "Only the tournament's admins can do this. Events must belong to tournamentId. Whatever " +
+			"can be applied is applied: the response is 200 with the created competitors in request order and " +
+			"each failed item's index and reason, even when all of them fail.",
+		Tags:         []string{"Competitors"},
+		MaxBodyBytes: competitorCreateBatchMaxBodyBytes,
+	}, service.CreateCompetitors)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "listCompetitors",

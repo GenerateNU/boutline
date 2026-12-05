@@ -279,6 +279,17 @@ are not a table of their own; a club is the set of distinct `team` values.
   (string or null).
 - `DELETE /competitors/{id}`: tournament admins only (§7.2); 409 once the
   competitor has fenced a bout.
+- Batch endpoints, all `POST`, admin of the body's `tournamentId` only (403
+  otherwise), 1 to 5000 items per request: `/competitors/batch-check-in`
+  (`{tournamentId, ids, checkedIn}`), `/competitors/batch-delete`
+  (`{tournamentId, ids}`) and `/competitors/batch-create`
+  (`{tournamentId, competitors}`, each item shaped like `POST /competitors`). They
+  apply what can be applied: the response is 200 with `succeeded` ids and `failed`
+  `{id, message}` (create: `created` in request order and `failed` `{index,
+  message}`), even when every item fails. Each item is atomic on its own, with no
+  shared transaction. An id that is unknown or in another tournament fails as
+  "competitor not found"; a fencer who has fenced a bout can't be deleted; a
+  duplicate member number or an event outside the tournament fails only that item.
 - `GET /tournaments/{id}/teams?q`: the tournament's clubs with a fencer count each,
   fuzzy-searchable, leaving out fencers with no club.
 - `GET /clubs?q&limit&offset`: every club across all tournaments, built from
@@ -624,8 +635,9 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
   Add Fencers: enter one fencer by hand with an Event picker, or upload a CSV and
   review it before it's saved (§10.4). Edit Mode adds a checkbox to each row and a
   bottom selection bar that marks the selected fencers Present or Absent, or
-  removes them after a confirmation; fencers who have fenced a bout can't be
-  removed, and the error names them.
+  removes them after a confirmation, each in a single batch request (§2.5);
+  fencers who have fenced a bout can't be removed, and the toast names the
+  fencers that failed.
 - **Events:** every event in the tournament in schedule order, searchable by name
   and filtered with the public Events tab's sheet (§4.3) plus its date. Each card
   shows the start time, competitor count and status, and links to the event dashboard
@@ -1188,9 +1200,9 @@ one competitor row per event entered, with name, club and rating.
   says "Missing …", "Missing event", "No event named …", "Already in …" or "Listed
   twice for …". Cards can be edited or removed, and "Add N fencers" stays blocked
   while anything is flagged.
-- **Commit:** "Add N fencers" sends `POST /competitors` for each row in turn and
-  reports how many were added and skipped. Failed rows stay in the review with
-  their error.
+- **Commit:** "Add N fencers" sends every row in one
+  `POST /competitors/batch-create` (§2.5) and reports how many were added and
+  skipped. Failed rows stay in the review with their per-item error.
 
 ### 10.5 Check-in
 
@@ -1208,7 +1220,7 @@ The public Fencers tabs (§4.3, §4.4) show a "Check in:" card above the list wi
 admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges into
 checkboxes, blank until checked, each saving instantly. On the dashboard, Edit Mode
 ("Exit Edit Mode" leaves it) instead selects rows, and a bottom bar marks the
-selection Present or Absent. The count covers every fencer matching the
+selection Present or Absent with one `POST /competitors/batch-check-in` (§2.5). The count covers every fencer matching the
 search and filters, not just the ones loaded: `GET /competitors` returns it as
 `checkedIn` next to `total`.
 

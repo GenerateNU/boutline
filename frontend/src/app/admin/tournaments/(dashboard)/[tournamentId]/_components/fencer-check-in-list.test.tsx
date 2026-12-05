@@ -111,8 +111,8 @@ describe("FencerCheckInList", () => {
   it.each([
     { action: "Present", checkedIn: true },
     { action: "Absent", checkedIn: false },
-  ])("marks every selected fencer $action and confirms it", async ({ action, checkedIn }) => {
-    apiRequestMock.mockResolvedValue({});
+  ])("marks every selected fencer $action in one request and confirms it", async ({ action, checkedIn }) => {
+    apiRequestMock.mockResolvedValue({ succeeded: ["c-1", "c-2"], failed: [] });
     renderList(true);
     selectBoth();
 
@@ -120,26 +120,59 @@ describe("FencerCheckInList", () => {
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(apiRequestMock.mock.calls.map(([path, init]) => [path, init?.method, init?.body])).toEqual([
-      ["/competitors/c-1", "PATCH", JSON.stringify({ checkedIn })],
-      ["/competitors/c-2", "PATCH", JSON.stringify({ checkedIn })],
+      ["/competitors/batch-check-in", "POST", JSON.stringify({ tournamentId: "t1", ids: ["c-1", "c-2"], checkedIn })],
     ]);
     expect(screen.queryByRole("region", { name: "Selection" })).not.toBeInTheDocument();
     expect(await screen.findByText(`Marked ${action.toLowerCase()} 2 fencers.`)).toBeInTheDocument();
   });
 
-  it("asks before removing, then names the fencer whose removal failed", async () => {
-    apiRequestMock.mockRejectedValue(new Error("Fencer has already fenced a bout"));
+  it("asks before removing, then reports who was removed and who could not be", async () => {
+    apiRequestMock.mockResolvedValue({
+      succeeded: ["c-2"],
+      failed: [{ id: "c-1", message: "a competitor who has fenced a bout cannot be deleted" }],
+    });
     renderList(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Select Yan Wang" }));
+    selectBoth();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(screen.getByText("Delete Fencer?")).toBeInTheDocument();
+    expect(screen.getByText("Delete 2 Fencers?")).toBeInTheDocument();
     expect(apiRequestMock).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    expect(await screen.findByText("Couldn't update Yan Wang: Fencer has already fenced a bout")).toBeInTheDocument();
-    expect(apiRequestMock).toHaveBeenCalledWith("/competitors/c-1", { method: "DELETE" });
+    expect(
+      await screen.findByText(
+        "Removed 1 fencer. Couldn't update Yan Wang: a competitor who has fenced a bout cannot be deleted",
+      ),
+    ).toBeInTheDocument();
+    expect(apiRequestMock).toHaveBeenCalledTimes(1);
+    expect(apiRequestMock).toHaveBeenCalledWith("/competitors/batch-delete", {
+      method: "POST",
+      body: JSON.stringify({ tournamentId: "t1", ids: ["c-1", "c-2"] }),
+    });
+  });
+
+  it("omits the removed count when every removal failed", async () => {
+    apiRequestMock.mockResolvedValue({ succeeded: [], failed: [{ id: "c-1", message: "competitor not found" }] });
+    renderList(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Yan Wang" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(await screen.findByText("Couldn't update Yan Wang: competitor not found")).toBeInTheDocument();
+  });
+
+  it("keeps the selection and reports the error when the whole request fails", async () => {
+    apiRequestMock.mockRejectedValue(new Error("Forbidden"));
+    renderList(true);
+    selectBoth();
+
+    fireEvent.click(screen.getByRole("button", { name: "Present" }));
+
+    expect(await screen.findByText("Couldn't update the selected fencers: Forbidden")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent("2 selected");
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("titles the confirmation with the number of fencers", () => {

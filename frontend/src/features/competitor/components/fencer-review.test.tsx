@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { Toaster } from "@/components/primitives/toast";
 import { FencerReview } from "@/features/competitor/components/fencer-review";
 import type { EventOption, FencerDraft } from "@/features/competitor/lib/fencer-draft";
+import type { CompetitorCreateBody } from "@/features/competitor/services/createCompetitor";
 import type { FencerImport } from "@/features/competitor/services/readFencerImport";
 import { apiRequest } from "../../../services/api-request";
 
@@ -41,6 +42,7 @@ function renderReview(drafts: FencerDraft[], extra: Partial<FencerImport> = {}, 
   render(
     <Toaster>
       <FencerReview
+        tournamentId="t1"
         fencerImport={{ drafts, skipped: 0, registered: [], ...extra }}
         events={EVENTS}
         onSavingChange={jest.fn()}
@@ -129,28 +131,11 @@ describe("FencerReview", () => {
     expect(screen.queryByText("Missing birth date")).not.toBeInTheDocument();
   });
 
-  it("keeps a failed fencer with its error while the rest leave", async () => {
-    mockApiRequest.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("Member already registered"));
-    const onDone = renderReview([draft("1"), draft("2")]);
-
-    fireEvent.click(screen.getByRole("button", { name: "Add 2 fencers" }));
-
-    expect(await screen.findByText("Member already registered")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Fencer1, Lee" })).not.toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Fencer2, Lee" })).getByText("Member already registered")).toBeVisible();
-    expect(requestBodies().map(({ eventId, memberNumber }) => [eventId, memberNumber])).toEqual([
-      ["e1", "1001"],
-      ["e1", "1002"],
-    ]);
-    expect(mockRefresh).toHaveBeenCalledTimes(1);
-    expect(onDone).not.toHaveBeenCalled();
-  });
-
   it.each([
-    ["all added", 0, "Added 2 fencers."],
-    ["rows skipped", 3, "Added 2 fencers. Skipped 3 rows."],
-  ])("toasts when %s and finishes", async (_, skipped, text) => {
-    mockApiRequest.mockResolvedValue({});
+    ["all added", 0, { created: [{}, {}], failed: [] }, "Added 2 fencers."],
+    ["all added with rows skipped", 3, { created: [{}, {}], failed: [] }, "Added 2 fencers. Skipped 3 rows."],
+  ])("toasts and finishes when %s", async (_, skipped, result, text) => {
+    mockApiRequest.mockResolvedValue(result);
     const onDone = renderReview([draft("1"), draft("2")], { skipped });
 
     fireEvent.click(screen.getByRole("button", { name: "Add 2 fencers" }));
@@ -159,12 +144,46 @@ describe("FencerReview", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
-  it("toasts how many couldn't be added", async () => {
-    mockApiRequest.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("Nope"));
-    renderReview([draft("1"), draft("2")], { skipped: 1 });
+  it("keeps a failed fencer with its error while the rest leave", async () => {
+    mockApiRequest.mockResolvedValue({ created: [{}], failed: [{ index: 1, message: "Member already registered" }] });
+    const onDone = renderReview([draft("1"), draft("2")], { skipped: 1 });
 
     fireEvent.click(screen.getByRole("button", { name: "Add 2 fencers" }));
 
     expect(await screen.findByText("Added 1 fencer. Skipped 1 row. 1 couldn't be added.")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Fencer1, Lee" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Fencer2, Lee" })).getByText("Member already registered")).toBeVisible();
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("sends every fencer in one batch request, in group order", async () => {
+    mockApiRequest.mockResolvedValue({ created: [{}, {}, {}], failed: [] });
+    renderReview([draft("1"), draft("2", { eventId: "e2" }), draft("3")]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 3 fencers" }));
+
+    await waitFor(() => expect(mockApiRequest).toHaveBeenCalledTimes(1));
+    expect(mockApiRequest.mock.calls[0][0]).toBe("/competitors/batch-create");
+    const [body] = requestBodies();
+    expect(body.tournamentId).toBe("t1");
+    expect(body.competitors.map(({ eventId, memberNumber }: CompetitorCreateBody) => [eventId, memberNumber])).toEqual([
+      ["e1", "1001"],
+      ["e1", "1003"],
+      ["e2", "1002"],
+    ]);
+  });
+
+  it("marks every fencer failed when the whole request is rejected", async () => {
+    mockApiRequest.mockRejectedValue(new Error("Forbidden"));
+    const onDone = renderReview([draft("1"), draft("2")]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 fencers" }));
+
+    expect(await screen.findByText("Added 0 fencers. 2 couldn't be added.")).toBeInTheDocument();
+    for (const name of ["Fencer1, Lee", "Fencer2, Lee"]) {
+      expect(within(screen.getByRole("group", { name })).getByText("Forbidden")).toBeVisible();
+    }
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

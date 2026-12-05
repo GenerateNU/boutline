@@ -15,6 +15,11 @@ export interface Competitor {
   memberNumber?: string | null;
 }
 
+export interface CompetitorBatchResult {
+  succeeded: string[];
+  failed: { id: string; message: string }[];
+}
+
 export interface Team {
   name: string;
   competitorCount: number;
