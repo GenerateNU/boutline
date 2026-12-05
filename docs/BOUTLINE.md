@@ -279,6 +279,17 @@ are not a table of their own; a club is the set of distinct `team` values.
   (string or null).
 - `DELETE /competitors/{id}`: tournament admins only (§7.2); 409 once the
   competitor has fenced a bout.
+- Batch endpoints, all `POST`, admin of the body's `tournamentId` only (403
+  otherwise), 1 to 5000 items per request: `/competitors/batch-check-in`
+  (`{tournamentId, ids, checkedIn}`), `/competitors/batch-delete`
+  (`{tournamentId, ids}`) and `/competitors/batch-create`
+  (`{tournamentId, competitors}`, each item shaped like `POST /competitors`). They
+  apply what can be applied: the response is 200 with `succeeded` ids and `failed`
+  `{id, message}` (create: `created` in request order and `failed` `{index,
+  message}`), even when every item fails. Each item is atomic on its own, with no
+  shared transaction. An id that is unknown or in another tournament fails as
+  "competitor not found"; a fencer who has fenced a bout can't be deleted; a
+  duplicate member number or an event outside the tournament fails only that item.
 - `GET /tournaments/{id}/teams?q`: the tournament's clubs with a fencer count each,
   fuzzy-searchable, leaving out fencers with no club.
 - `GET /clubs?q&limit&offset`: every club across all tournaments, built from
@@ -618,8 +629,16 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
   Referees. Admins can add a referee, found by name or email and optionally
   placed on a pool or bout, assign, reassign or unassign a referee (§10.3), and,
   in Edit Mode, remove one after a confirmation.
-- **Fencers:** the public Fencers tab's list (§4.3), plus Edit Mode for admins.
-  Its "Add fencers" button is disabled until a ticket defines that flow.
+- **Fencers:** a searchable, infinitely scrolling list of the tournament's fencers,
+  filtered by a sheet (Club, Rating, Gender, Birth date, Division, Check in) with
+  the applied filters shown as chips. Inside the "Check in:" card ("N/M checked in",
+  §10.5), each fencer shows name, rating, club and Present or Absent. Admins get
+  Add Fencers: enter one fencer by hand with an Event picker, or upload a CSV and
+  review it before it's saved (§10.4). Edit Mode adds a checkbox to each row and a
+  bottom selection bar that marks the selected fencers Present or Absent, or
+  removes them after a confirmation, each in a single batch request (§2.5);
+  fencers who have fenced a bout can't be removed, and the toast names the
+  fencers that failed.
 - **Events:** every event in the tournament in schedule order, searchable by name
   and filtered with the public Events tab's sheet (§4.3) plus its date. Each card
   shows the start time, competitor count and status, and links to the event dashboard
@@ -660,7 +679,7 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     status (present or absent), club, rating, gender, birth date and division. Admins can add a fencer (first
     and last name, gender, birth date and division required, as the API needs
     them; club and rating optional, rating defaults to U), or upload a
-    registration CSV that adds each complete row to the event. In edit mode they can
+    registration CSV, reviewed before it's saved (§10.4). In edit mode they can
     edit a fencer's name, check-in status (present or absent), club, rating, gender,
     birth date and division, or delete a fencer after a confirmation
     (`DELETE /competitors/{id}`); one who has fenced a bout can't be deleted.
@@ -1091,8 +1110,8 @@ creating the tournament and its events, importing fencers from askFRED or USA
 Fencing, adding staff, and checking fencers in on the day.
 
 **Done when:**
-- An organizer can create a tournament with its events, fencers and staff from the
-  creation form.
+- An organizer can create a tournament with its events and admins from the creation
+  form, and add its fencers and referees from the dashboard.
 - They can check fencers in and start the tournament, all against the real API.
 
 ### 10.1 Tournament fields and lifecycle
@@ -1163,26 +1182,35 @@ adding, removing and assigning pools need (§7.2). The rest is planned.
 
 ### 10.4 Import
 
-**Status:** Partial. Issues: #80, #84, #85.
+**Status:** Completed. Issues: #80, #84, #85, #208.
 
-The admin drops an askFRED or USA Fencing export onto the creation form, reviews a
-preview, and commits it. That creates one competitor row per event entered, with
-name, club and rating.
+The admin drops an askFRED or USA Fencing export into Add Fencers, on the tournament
+dashboard or an event's dashboard (§4.6), reviews it, and commits it. That creates
+one competitor row per event entered, with name, club and rating.
 
 - **Built:** the parser (`frontend/src/lib/competitor-import/`). It maps headers,
   checks ratings and birthdates, finds duplicates by member number, and caps
   uploads at 2 MiB and 5000 rows, with tests.
-- **Off the creation form for now (#348):** adding fencers is moving to its own
-  page, so the dropzone below and the fencer cards are built but not shown, and
-  events are created without fencers.
 - **Sample:** the dropzone says it takes only `.csv` and opens a
   sample CSV in a dialog, whose Download Sample CSV button saves it as
   `sample-competitors.csv`. The sample is the valid rows of #80's example upload
   (`example-competitor-import.ts`), and a parser test keeps every row of it valid.
-- **Autofill:** the dropzone runs the parser and sorts valid rows into events by
-  their Event column. Rejected files and parse errors show inline.
-- **Planned:** submit commits the fencers with `POST /competitors` and reports
-  created and skipped counts (#208).
+- **Events:** rows join events by their Event column, matched by name ignoring case.
+  On an event's dashboard every row joins that event. Duplicates are per event, so
+  one member number can enter two events in one upload. Rejected files and parse
+  errors show inline.
+- **Review:** rows are grouped by event under a summary line. A card with a problem
+  says "Missing …", "Missing event", "No event named …", "Already in …" or "Listed
+  twice for …". A fencer is the same one as an existing or listed fencer in that
+  event when the member numbers match, or, without a member number, when the first
+  name, last name and birth date match. Cards can be edited or removed, and "Add N
+  fencers" stays blocked while anything is flagged.
+- **Commit:** "Add N fencers" sends every row in one
+  `POST /competitors/batch-create` (§2.5) and reports how many were added and
+  skipped. Failed rows stay in the review with their per-item error. If the request
+  fails without a response, the save may still have gone through, so the button
+  becomes "Check what was added": it re-reads the events, which flags any fencer
+  already added as "Already in …" before anything can be sent again.
 
 ### 10.5 Check-in
 
@@ -1194,11 +1222,13 @@ clears it, admin only (§2.5). `GET /competitors` filters by `eventId`, and
 `GET /tournaments/{id}/role` tells the frontend whether to show admin controls
 (§2.3).
 
-The public Fencers tabs (§4.3, §4.4) and the management
-dashboard's Fencers tab (§4.6) show a "Check in:" card above the list with an
-"N checked in" count: each fencer is marked Present or Absent. On the dashboard and the event tab,
-admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges
-into checkboxes, blank until checked. The count covers every fencer matching the
+The public Fencers tabs (§4.3, §4.4) show a "Check in:" card above the list with an
+"N checked in" count, and the management dashboard's Fencers tabs (§4.6) show
+"N/M checked in": each fencer is marked Present or Absent. On the public event tab,
+admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges into
+checkboxes, blank until checked, each saving instantly. On the dashboard, Edit Mode
+("Exit Edit Mode" leaves it) instead selects rows, and a bottom bar marks the
+selection Present or Absent with one `POST /competitors/batch-check-in` (§2.5). The count covers every fencer matching the
 search and filters, not just the ones loaded: `GET /competitors` returns it as
 `checkedIn` next to `total`.
 
@@ -1242,8 +1272,8 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   account than the one that owned it (an expired session skips logout). The same
   account signing back in keeps its draft. Clear All on the tournament page empties
   it.
-- **Fencers:** not on this form for now (§10.4). The draft still holds each
-  event's fencers, and saving an event still sends any it has.
+- **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
+  form no longer holds or sends them.
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds
   on the server but fails on the network can be duplicated by the retry.
 - **Planned:** adding staff and showing the competitor and staff counts on the

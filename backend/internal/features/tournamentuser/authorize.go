@@ -46,6 +46,10 @@ func RequireRole(
 	return nil
 }
 
+func RequireAdmin(ctx context.Context, memberships MembershipLookup, tournamentID uuid.UUID) error {
+	return RequireRole(ctx, memberships, tournamentID, TournamentUserRoleAdmin)
+}
+
 // HasRole is RequireRole as a question: true when the caller holds role in the
 // tournament, false when they don't (including signed out). Only a failed lookup
 // is an error. Use it to decide what to show rather than whether to proceed.

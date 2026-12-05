@@ -17,22 +17,6 @@ export interface EventRequest {
   qualifier: boolean;
 }
 
-export interface CompetitorRequest {
-  firstName: string;
-  lastName: string;
-  gender: string;
-  birthdate: string;
-  division: string;
-  rating: string;
-  ratingYear?: number;
-  primaryClub: string;
-  memberNumber: string;
-}
-
-export interface CreateCompetitorRequest extends CompetitorRequest {
-  eventId: string;
-}
-
 export interface CreateEventRequest extends EventRequest {
   tournament_id: string;
 }
