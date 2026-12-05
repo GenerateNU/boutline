@@ -41,7 +41,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
   a `title` time heading over its cards, one column on phones and, from `lg`, a
   grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is
   the same grid without a heading. `/tournaments` leaves the mobile column from `lg`
-  for a `px-10` margin, keeping its search row at phone length, with the calendar
+  for a `px-10` margin, moving the heading above the search row (phones keep the
+  search row first), keeping its search row at phone length, with the calendar
   moved up from the heading to sit beside the filter button as a framed toggle, and
   its date strip shows a week of days rather than five (`WeekStrip wide`).
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
