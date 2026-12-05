@@ -63,7 +63,6 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
               open ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-150",
             )}
           >
-            <p className="text-center text-sm text-neutral-secondary">Showing the bout you tapped</p>
             <BoutCard
               detail={detail}
               fencersPath={fencersPath}
