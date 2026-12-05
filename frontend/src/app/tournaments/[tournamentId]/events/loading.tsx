@@ -11,8 +11,8 @@ import { EventTabBody } from "./_components/event-tab-body";
 import { EventTabNav } from "./_components/event-tab-nav";
 import { EventTitle } from "./_components/event-title";
 import { useEventTab } from "./_hooks/use-event-tab";
-import { PoolPageSkeleton } from "./[eventId]/pooling/[poolId]/_components/pool-page-skeleton";
-import { PoolingTabSkeleton } from "./[eventId]/pooling/_components/pooling-tab-skeleton";
+import { PoolPageSkeleton } from "./[eventId]/pools/[poolId]/_components/pool-page-skeleton";
+import { PoolsTabSkeleton } from "./[eventId]/pools/_components/pools-tab-skeleton";
 
 // Sits above the event layout, so it covers every tab: the tabs and the event header are
 // drawn in the loaded page's column, plus the pools or pool page skeleton under Pools so it
@@ -45,9 +45,9 @@ export default function EventLoading() {
             {eventName ? <EventTitle name={eventName} /> : <Skeleton className="h-8 w-56" />}
           </div>
         </TabPageOnly>
-        {tab === "pooling" && (
+        {tab === "pools" && (
           <TabPageOnly basePath={basePath} fallback={<PoolPageSkeleton />}>
-            <PoolingTabSkeleton />
+            <PoolsTabSkeleton />
           </TabPageOnly>
         )}
       </EventTabBody>

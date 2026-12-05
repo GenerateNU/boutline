@@ -3,7 +3,7 @@
 import { Dialog } from "radix-ui";
 import { useMemo, useState } from "react";
 
-import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
+import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pools/_components/pool-card";
 import { ListCard } from "@/components/primitives/list-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitives/tabs";
 import { Text } from "@/components/primitives/text";
@@ -124,7 +124,7 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
           <Text variant="caption">{eventNames[pin.eventId]}</Text>
           <PoolCard
             pool={pool}
-            poolingPath={`/tournaments/${encodeURIComponent(pin.tournamentId)}/events/${encodeURIComponent(pin.eventId)}/pooling`}
+            poolsPath={`/tournaments/${encodeURIComponent(pin.tournamentId)}/events/${encodeURIComponent(pin.eventId)}/pools`}
             event={pin}
           />
         </li>

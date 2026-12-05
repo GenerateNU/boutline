@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { TabNav } from "@/components/primitives/tab-nav";
 
 const TABS = [
-  { label: "Pools", segment: "pooling" },
+  { label: "Pools", segment: "pools" },
   { label: "Tableau", segment: "tableau" },
   { label: "Fencers", segment: "fencers" },
   { label: "Results", segment: "results" },

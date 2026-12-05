@@ -570,7 +570,7 @@ back to `/tournaments`. An unknown ID is a 404.
 
 **Status:** Partial.
 
-Tabs: Pools · Tableau · Fencers · Results (routes `pooling`, `tableau`, `fencers`,
+Tabs: Pools · Tableau · Fencers · Results (routes `pools`, `tableau`, `fencers`,
 `results`). The page opens on Pools. These replace the tournament's tabs rather
 than stacking under them, under the event's name and a link back to the
 tournament. An event not in the tournament is a 404.
@@ -1500,7 +1500,7 @@ when the pools are created, so the Pools tab and later stages can show it. It ra
 fencers by rating going into pools. The tableau uses a separate seed, from the pool
 results, stored on the DE entry (§12.1).
 
-### 11.6 Pooling tab and pool screen
+### 11.6 Pools tab and pool screen
 
 **Status:** Partial. Issues: #127, #438. The pool list and pool page read the pool sheets
 API, and the pool results read the stage results (§11.3).
