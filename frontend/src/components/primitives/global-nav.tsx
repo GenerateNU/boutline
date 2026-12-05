@@ -64,7 +64,7 @@ function GlobalNav() {
                     <CloseOutlined />
                   </Button>
                 </Dialog.Close>
-                <Image src="/brand/logo-mark-sidebar.svg" alt="" width={27} height={31} />
+                <Image src="/brand/logo-mark.svg" alt="" width={27} height={32} />
                 <Dialog.Title className="font-wordmark text-2xl tracking-[1.44px] text-white">
                   BOUTLINE
                 </Dialog.Title>

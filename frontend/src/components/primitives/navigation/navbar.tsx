@@ -56,7 +56,7 @@ function Navbar({
         </Button>,
       )}
       <Link href={homeHref} className="relative ml-2.5 flex items-center gap-2.5">
-        <Image src="/brand/logo-mark.svg" alt="" width={21} height={24} />
+        <Image src="/brand/logo-mark.svg" alt="" width={21} height={25} />
         <span className="font-wordmark text-[17px] tracking-[1.02px] text-white">BOUTLINE</span>
       </Link>
       {children}
