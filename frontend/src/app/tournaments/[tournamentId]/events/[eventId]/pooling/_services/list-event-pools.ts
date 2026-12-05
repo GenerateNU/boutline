@@ -1,7 +1,6 @@
 import { PoolBoardList } from "@/features/pool/types/pool-board";
 import { apiRequest } from "@/services/api-request";
-import { QueryParams } from "@/services/query-params";
-import { toSearchParams } from "@/services/query-params";
+import { QueryParams, toSearchParams } from "@/services/query-params";
 
 // The browser-side twin of getEventPoolPage; ids narrows to those pools.
 export function listEventPools(

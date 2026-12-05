@@ -1,5 +1,4 @@
-import { QueryParams } from "@/services/query-params";
-import { toSearchParams } from "@/services/query-params";
+import { QueryParams, toSearchParams } from "@/services/query-params";
 
 import { PoolFilters } from "../_types/pool-filters";
 
