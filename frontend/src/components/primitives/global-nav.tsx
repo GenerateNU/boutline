@@ -20,16 +20,11 @@ import { Navbar } from "@/components/primitives/navigation/navbar";
 import { LogoutDialog } from "@/features/auth/components/logout-dialog";
 import { PrivateTournamentDialog } from "@/features/tournament/components/private-tournament-dialog";
 
-function sidebarItemClassName(selected: boolean, dark: boolean) {
+function sidebarItemClassName(selected = false) {
   return cn(
-    "relative ml-2.25 flex h-11 cursor-pointer items-center gap-6 rounded-[10px] p-2 text-left text-sm font-semibold [&_svg]:size-6",
+    "relative ml-2.25 flex h-11 cursor-pointer items-center justify-start gap-6 rounded-[10px] p-2 text-left text-sm font-semibold text-white hover:bg-white/10 [&_svg]:size-6",
     "before:absolute before:-left-2.25 before:h-8 before:w-0.75 before:rounded-full",
     selected && "before:bg-accent-green",
-    dark
-      ? "text-white hover:bg-white/10"
-      : selected
-        ? "bg-blue-lighter text-blue"
-        : "text-obsidian hover:bg-blue-lighter/60",
   );
 }
 
@@ -77,10 +72,7 @@ function GlobalNav() {
           <Dialog.Content
             aria-describedby={undefined}
             onCloseAutoFocus={(event) => codeOpen && event.preventDefault()}
-            className={cn(
-              "fixed inset-y-0 left-0 z-50 flex w-73 flex-col justify-between pb-10 font-manrope shadow-lg motion-safe:data-[state=open]:animate-drawer-in motion-safe:data-[state=closed]:animate-drawer-out",
-              onAdmin ? "bg-obsidian" : "bg-fencing-white",
-            )}
+            className="fixed inset-y-0 left-0 z-50 flex w-73 flex-col justify-between bg-obsidian pb-10 font-manrope shadow-lg motion-safe:data-[state=open]:animate-drawer-in motion-safe:data-[state=closed]:animate-drawer-out"
           >
             <div className="flex flex-col gap-6">
               <div className="flex h-18.5 items-center gap-3 bg-obsidian pr-6 pl-2.5">
@@ -105,7 +97,7 @@ function GlobalNav() {
                     <Link
                       href={href}
                       aria-current={pathname === href ? "page" : undefined}
-                      className={sidebarItemClassName(selected, onAdmin)}
+                      className={sidebarItemClassName(selected)}
                     >
                       <Icon aria-hidden />
                       {label}
@@ -113,36 +105,36 @@ function GlobalNav() {
                   </Dialog.Close>
                 ))}
                 {!onAdmin && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="text"
                     onClick={() => {
                       setMenuOpen(false);
                       setCodeOpen(true);
                     }}
-                    className={sidebarItemClassName(false, false)}
+                    className={sidebarItemClassName()}
                   >
                     <KeyOutlined aria-hidden />
                     Find Private Tournament
-                  </button>
+                  </Button>
                 )}
               </nav>
             </div>
             {onAdmin ? (
               <LogoutDialog onLoggedOut={() => setMenuOpen(false)}>
-                <button
-                  type="button"
-                  className="flex h-11 cursor-pointer items-center gap-6 pl-9.5 text-sm font-medium text-white"
+                <Button
+                  variant="text"
+                  className="h-11 justify-start gap-6 rounded-none pl-9.5 font-medium text-white hover:bg-transparent hover:text-blue [&_svg]:size-6"
                 >
-                  <LogoutOutlined aria-hidden className="size-6" />
+                  <LogoutOutlined aria-hidden />
                   Logout
-                </button>
+                </Button>
               </LogoutDialog>
             ) : (
               <Dialog.Close asChild>
                 <Link
                   href="/settings"
                   aria-current={pathname === "/settings" ? "page" : undefined}
-                  className="flex h-11 items-center gap-6 px-6 text-sm font-medium text-obsidian hover:text-blue aria-[current=page]:text-blue"
+                  className="flex h-11 items-center gap-6 px-6 text-sm font-medium text-white hover:text-blue aria-[current=page]:text-blue"
                 >
                   <SettingsOutlined aria-hidden className="size-6" />
                   Settings
