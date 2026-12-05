@@ -23,7 +23,7 @@ export function PoolStageResultsControls({
   onFiltersChange,
 }: PoolStageResultsControlsProps) {
   return (
-    <div className="flex gap-2">
+    <div className="flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
       <SearchBar
         type="search"
         aria-label="Search pool results"
