@@ -43,7 +43,7 @@ const TABLEAU: Tableau = {
 const EVENT = { tournamentId: "t-1", eventId: "e-1" };
 
 const renderView = (value: Tableau = TABLEAU) =>
-  render(<TableauView tableau={value} boutBasePath="/bout" event={EVENT} />);
+  render(<TableauView tableau={value} event={EVENT} />);
 
 const storedTableaus = () =>
   JSON.parse(sessionStorage.getItem("boutline:pinned") ?? "{}").tableaus;
@@ -109,7 +109,7 @@ describe("TableauView", () => {
       },
     );
 
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("Semi-final 2")).toBeInTheDocument();
   });
 

@@ -21,11 +21,10 @@ const STICKY_TOP = 16;
 
 interface TableauViewProps {
   tableau: Tableau;
-  boutBasePath: string;
   event: PinnedEvent;
 }
 
-function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
+function TableauView({ tableau, event }: TableauViewProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const pinned = isPinned("tableau", event);
   const { sentinelRef, stuck } = useIsStuck(STICKY_TOP);
@@ -129,7 +128,6 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
             onFocusedRoundChange={setSelectedRoundId}
             highlight={highlight}
             query={query}
-            boutBasePath={boutBasePath}
           />
         ) : (
           <div className="pt-6 pb-6">
@@ -137,7 +135,6 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
               rounds={tableau.rounds}
               selectedRoundId={selectedRoundId}
               query={query}
-              boutBasePath={boutBasePath}
             />
           </div>
         )}

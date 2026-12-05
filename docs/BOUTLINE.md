@@ -1630,6 +1630,8 @@ once the event's pool stage has ended:
 - Each bracket bout shows its location ("TBA Location" when it has none) and a
   pin toggle that stores the bout in `boutIds` (§6.1). TBA positions have no bout
   to pin, so their pin is disabled (#337).
+- Bout cards, in the bracket and the list, don't open anything when clicked
+  (#424).
 
 ---
 
