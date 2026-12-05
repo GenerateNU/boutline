@@ -3,6 +3,7 @@ package pool
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"boutline/internal/errs"
 	"boutline/internal/utils"
@@ -38,6 +39,7 @@ func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetL
 
 	var data []PoolSheetResponse
 	var total int64
+	var options PoolSheetOptionRows
 	err = s.repo.ReadSnapshot(ctx, func(repo PoolSheetRepository) error {
 		pools, count, err := repo.ListPoolSheets(ctx, filter)
 		if err != nil {
@@ -45,17 +47,25 @@ func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetL
 		}
 		total = count
 		data, err = assemblePoolSheets(ctx, repo, pools)
-		return err
+		if err != nil {
+			return err
+		}
+		options, err = repo.ListPoolSheetOptions(ctx, filter)
+		if err != nil {
+			return fmt.Errorf("list pool sheet options: %w", err)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
 	return &PoolSheetListOutput{Body: PoolSheetListBody{
-		Data:   data,
-		Total:  total,
-		Limit:  filter.Limit,
-		Offset: filter.Offset,
+		Data:    data,
+		Total:   total,
+		Limit:   filter.Limit,
+		Offset:  filter.Offset,
+		Options: newPoolSheetListOptions(options),
 	}}, nil
 }
 
@@ -69,6 +79,20 @@ func poolSheetListFilterFrom(input *PoolSheetListInput) (PoolSheetListFilter, er
 	filter := PoolSheetListFilter{
 		Limit:  utils.Clamp(limit, PoolSheetMinPageSize, PoolSheetMaxPageSize),
 		Offset: max(input.Offset, 0),
+		Q:      strings.TrimSpace(input.Q),
+		Fencer: strings.TrimSpace(input.Fencer),
+		Club:   strings.TrimSpace(input.Club),
+		Sort:   PoolSheetSort(input.Sort),
+	}
+	if filter.Sort == "" {
+		filter.Sort = PoolSheetSortNumber
+	}
+	if input.Status != "" {
+		status := PoolSheetStatus(input.Status)
+		filter.Status = &status
+	}
+	if input.Number > 0 {
+		filter.Number = &input.Number
 	}
 
 	if input.EventID != "" {

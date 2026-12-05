@@ -1,20 +1,21 @@
 import { useState } from "react";
 
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 
 import { usePoolingSearch } from "../_components/pooling-search-provider";
 import { poolDraftKeys } from "../pool-draft-helpers";
-import { applyPoolFilters, defaultPoolFilters } from "../_services/apply-pool-filters";
-import { filterPools } from "../_services/filter-pools";
-import { poolFilterOptions } from "../_services/pool-filter-options";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { DEFAULT_POOL_FILTERS, poolListParams, poolQueryKey } from "../_services/pool-list-query";
 
-export function usePoolFilters(pools: PoolBoard[], eventId: string) {
+const SEARCH_DEBOUNCE_MS = 300;
+
+// Search debounced; filters apply at once.
+export function usePoolFilters(eventId: string) {
   const keys = poolDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearch(eventId);
-  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, defaultPoolFilters));
+  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, DEFAULT_POOL_FILTERS));
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
 
-  const matches = applyPoolFilters(filterPools(pools, search), filters);
-
-  return { search, setSearch, filters, setFilters, matches, options: poolFilterOptions(pools) };
+  const params = poolListParams(eventId, debouncedSearch, filters);
+  return { search, setSearch, filters, setFilters, debouncedSearch, params, queryKey: poolQueryKey(params) };
 }

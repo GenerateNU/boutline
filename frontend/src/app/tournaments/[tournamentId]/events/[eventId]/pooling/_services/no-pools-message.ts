@@ -1,6 +1,6 @@
 import type { PoolFilters } from "../_types/pool-filters";
 
-import { hasActiveFilters } from "./apply-pool-filters";
+import { hasActiveFilters } from "./pool-list-query";
 
 export function noPoolsMessage(search: string, filters: PoolFilters): string {
   const query = search.trim();

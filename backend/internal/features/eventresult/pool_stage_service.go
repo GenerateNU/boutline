@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"boutline/internal/errs"
 	"boutline/internal/features/directelimination"
@@ -38,15 +39,29 @@ func (s *poolStageResultService) ListPoolStageResults(
 		limit = EventResultDefaultPageSize
 	}
 	offset := max(input.Offset, 0)
+	term := strings.TrimSpace(input.Query)
 
 	if _, err := s.events.GetEventByID(ctx, eventID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
 	}
 
-	rows, err := s.rankLatestPoolStage(ctx, eventID)
+	stageID, rows, err := s.rankLatestPoolStage(ctx, eventID)
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
+
+	options := poolStageResultOptions(rows)
+
+	var matches map[uuid.UUID]struct{}
+	if term != "" {
+		matches, err = s.matchingFencers(ctx, stageID, term)
+		if err != nil {
+			return nil, errs.HumaError(err)
+		}
+	}
+	rows = filterPoolStageResults(rows, PoolStageResultFilter{
+		Status: PoolStageResultStatus(input.Status), Pool: input.Pool,
+	}, matches)
 
 	end := min(offset+limit, len(rows))
 	page := rows[min(offset, end):end]
@@ -56,35 +71,39 @@ func (s *poolStageResultService) ListPoolStageResults(
 	}
 
 	return &PoolStageResultListOutput{Body: PoolStageResultListBody{
-		Data: data, Total: int64(len(rows)), Limit: limit, Offset: offset,
+		Data: data, Total: int64(len(rows)), Limit: limit, Offset: offset, Options: options,
 	}}, nil
 }
 
 // Unlike the final classification, this ranks a pool stage that is still running.
 // An event without a pool stage has no results rather than a missing resource.
-func (s *poolStageResultService) rankLatestPoolStage(ctx context.Context, eventID uuid.UUID) ([]PoolStageResultRow, error) {
+// Also returns the stage id (uuid.Nil if none).
+func (s *poolStageResultService) rankLatestPoolStage(
+	ctx context.Context,
+	eventID uuid.UUID,
+) (uuid.UUID, []PoolStageResultRow, error) {
 	stage, err := s.repo.GetLatestPoolStage(ctx, eventID)
 	if errors.Is(err, errs.ErrNotFound) {
-		return nil, nil
+		return uuid.Nil, nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("get pool stage: %w", err)
+		return uuid.Nil, nil, fmt.Errorf("get pool stage: %w", err)
 	}
 
 	fencers, err := s.repo.ListPoolStageResultFencers(ctx, stage.ID)
 	if err != nil {
-		return nil, fmt.Errorf("list pool stage fencers: %w", err)
+		return uuid.Nil, nil, fmt.Errorf("list pool stage fencers: %w", err)
 	}
 	bouts, err := s.repo.ListPoolStageBouts(ctx, stage.ID)
 	if err != nil {
-		return nil, fmt.Errorf("list pool stage bouts: %w", err)
+		return uuid.Nil, nil, fmt.Errorf("list pool stage bouts: %w", err)
 	}
 	entrants, err := s.listTableauEntrants(ctx, eventID)
 	if err != nil {
-		return nil, err
+		return uuid.Nil, nil, err
 	}
 
-	return rankPoolStageResults(fencers, bouts, entrants), nil
+	return stage.ID, rankPoolStageResults(fencers, bouts, entrants), nil
 }
 
 func (s *poolStageResultService) listTableauEntrants(
@@ -105,4 +124,23 @@ func (s *poolStageResultService) listTableauEntrants(
 	}
 
 	return entrants, nil
+}
+
+// Fuzzy name/club matches live in SQL (pg_trgm); the rest of the filtering stays in Go.
+func (s *poolStageResultService) matchingFencers(ctx context.Context, stageID uuid.UUID, term string) (map[uuid.UUID]struct{}, error) {
+	if stageID == uuid.Nil {
+		return map[uuid.UUID]struct{}{}, nil
+	}
+
+	ids, err := s.repo.ListPoolStageCompetitorIDsMatching(ctx, stageID, term)
+	if err != nil {
+		return nil, fmt.Errorf("match pool stage fencers: %w", err)
+	}
+
+	matches := make(map[uuid.UUID]struct{}, len(ids))
+	for _, id := range ids {
+		matches[id] = struct{}{}
+	}
+
+	return matches, nil
 }

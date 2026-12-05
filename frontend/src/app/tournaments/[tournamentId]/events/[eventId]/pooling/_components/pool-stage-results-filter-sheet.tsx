@@ -5,28 +5,24 @@ import { useState } from "react";
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
-import { NO_POOL_STAGE_RESULT_FILTERS } from "../_services/filter-pool-stage-results";
+import { NO_POOL_STAGE_RESULT_FILTERS } from "../_services/pool-stage-result-query";
 import { POOL_STAGE_RESULT_STATUSES } from "../_services/pool-stage-result-statuses";
 import type {
-  PoolStageResult,
   PoolStageResultFilters,
+  PoolStageResultOptions,
   PoolStageResultStatus,
 } from "../_types/pool-stage-result";
 
 interface PoolStageResultsFilterSheetProps {
-  results: PoolStageResult[];
+  options: PoolStageResultOptions;
   filters: PoolStageResultFilters;
   onApply: (filters: PoolStageResultFilters) => void;
 }
 
-const STATUSES = Object.keys(POOL_STAGE_RESULT_STATUSES) as PoolStageResultStatus[];
-
-export function PoolStageResultsFilterSheet({ results, filters, onApply }: PoolStageResultsFilterSheetProps) {
+export function PoolStageResultsFilterSheet({ options, filters, onApply }: PoolStageResultsFilterSheetProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(filters);
   const active = filters.status !== null || filters.poolNumber !== null;
-  const statuses = STATUSES.filter((status) => results.some((result) => result.status === status));
-  const poolNumbers = [...new Set(results.map((result) => result.pool_number))].sort((a, b) => a - b);
 
   return (
     <FilterSheetDialog
@@ -59,7 +55,7 @@ export function PoolStageResultsFilterSheet({ results, filters, onApply }: PoolS
         <ChipGroupItem value="all" className="flex-1">
           All
         </ChipGroupItem>
-        {statuses.map((status) => (
+        {options.statuses.map((status) => (
           <ChipGroupItem key={status} value={status} className="flex-1">
             {POOL_STAGE_RESULT_STATUSES[status].label}
           </ChipGroupItem>
@@ -73,7 +69,7 @@ export function PoolStageResultsFilterSheet({ results, filters, onApply }: PoolS
         className="flex-wrap"
       >
         <ChipGroupItem value="all">All</ChipGroupItem>
-        {poolNumbers.map((number) => (
+        {options.pool_numbers.map((number) => (
           <ChipGroupItem key={number} value={String(number)}>
             Pool {number}
           </ChipGroupItem>

@@ -64,6 +64,37 @@ func TestListPoolStageResults(t *testing.T) {
 		assertRows(t, asObjects(t, body["data"], "data"), want)
 	})
 
+	t.Run("filters by fuzzy name or club, pool and status, keeping overall places", func(t *testing.T) {
+		tests := []struct {
+			name      string
+			query     string
+			want      []result
+			wantTotal int
+		}{
+			{"name", "?q=sato", []result{want[1]}, 1},
+			{"club", "?q=boston", []result{want[0], want[6]}, 2},
+			{"pool", "?pool=2", []result{want[1], want[2], want[5], want[6]}, 4},
+			{"status with no rows", "?status=eliminated", nil, 0},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				body := getResults(t, mixedEpeeEventID, tt.query, http.StatusOK).GetBody()
+
+				assert.EqualValues(t, tt.wantTotal, body["total"])
+				assertRows(t, asObjects(t, body["data"], "data"), tt.want)
+				assert.Equal(t, []any{"pending"}, body["options"].(map[string]any)["statuses"])
+				assert.Equal(t, []any{float64(1), float64(2)}, body["options"].(map[string]any)["pool_numbers"])
+			})
+		}
+	})
+
+	t.Run("rejects invalid filters", func(t *testing.T) {
+		for _, query := range []string{"?pool=0", "?status=bogus"} {
+			getResults(t, mixedEpeeEventID, query, http.StatusUnprocessableEntity)
+		}
+	})
+
 	t.Run("event with no pool stage has no results", func(t *testing.T) {
 		getResults(t, openEpeeEventID, "", http.StatusOK).
 			AssertField("data", []any{})

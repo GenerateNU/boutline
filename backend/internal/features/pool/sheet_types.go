@@ -12,6 +12,12 @@ type PoolSheetListInput struct {
 	// No format:"uuid": like the other list filters, a bad id is a 400 from utils.ParseUUID rather than Huma's 422.
 	EventID string `query:"event_id" doc:"Event whose pools to list; required unless ids is given"`
 	IDs     string `query:"ids" doc:"Comma-separated pool IDs, such as a viewer's pinned pools; required unless event_id is given"`
+	Q       string `query:"q" maxLength:"120" doc:"Matches a pool by its title or by any of its fencers' names or clubs"`
+	Fencer  string `query:"fencer" maxLength:"241" doc:"Pools with a fencer whose name contains this; long enough for two 120-character names and a space"`
+	Club    string `query:"club" maxLength:"120" doc:"Pools with a fencer whose club contains this"`
+	Status  string `query:"status" enum:"upcoming,active,ended"`
+	Number  int    `query:"number" minimum:"1" doc:"Pool number"`
+	Sort    string `query:"sort" enum:"number,start_time,strip" default:"number" doc:"number keeps stage then pool order; start_time puts unscheduled pools last; strip orders naturally, unassigned last"`
 	Limit   int    `query:"limit" default:"20" minimum:"1" maximum:"100"`
 	Offset  int    `query:"offset" default:"0" minimum:"0"`
 }
@@ -77,15 +83,30 @@ type PoolSheetOutput struct {
 	Body PoolSheetResponse
 }
 
+type PoolSheetListOptions struct {
+	PoolNumbers []int    `json:"pool_numbers" doc:"Distinct pool numbers, ascending"`
+	Fencers     []string `json:"fencers" doc:"Distinct fencer full names, ascending"`
+	Clubs       []string `json:"clubs" doc:"Distinct non-empty clubs, ascending"`
+}
+
 type PoolSheetListBody struct {
-	Data   []PoolSheetResponse `json:"data"`
-	Total  int64               `json:"total" doc:"Pools in the event, ignoring the page"`
-	Limit  int                 `json:"limit"`
-	Offset int                 `json:"offset"`
+	Data    []PoolSheetResponse  `json:"data"`
+	Total   int64                `json:"total" doc:"Pools matching the filters, ignoring the page"`
+	Limit   int                  `json:"limit"`
+	Offset  int                  `json:"offset"`
+	Options PoolSheetListOptions `json:"options" doc:"Filter choices over the requested event or ids, ignoring the filters, sort and page"`
 }
 
 type PoolSheetListOutput struct {
 	Body PoolSheetListBody
+}
+
+func newPoolSheetListOptions(rows PoolSheetOptionRows) PoolSheetListOptions {
+	return PoolSheetListOptions{
+		PoolNumbers: append([]int{}, rows.PoolNumbers...),
+		Fencers:     append([]string{}, rows.Fencers...),
+		Clubs:       append([]string{}, rows.Clubs...),
+	}
 }
 
 func newPoolSheetResponse(pool PoolSheetPoolRow, fencers []PoolSheetFencerRow, bouts []PoolSheetBoutRow) PoolSheetResponse {

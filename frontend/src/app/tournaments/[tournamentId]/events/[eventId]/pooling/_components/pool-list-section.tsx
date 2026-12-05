@@ -1,4 +1,4 @@
-import { getEventPools } from "@/features/pool/services/get-event-pools";
+import { getEventPoolPage } from "../_services/get-event-pool-page";
 
 import { PoolList } from "./pool-list";
 
@@ -10,7 +10,7 @@ interface PoolListSectionProps {
 export async function PoolListSection({ tournamentId, eventId }: PoolListSectionProps) {
   return (
     <PoolList
-      pools={await getEventPools(eventId)}
+      initial={await getEventPoolPage(eventId)}
       poolingPath={`/tournaments/${tournamentId}/events/${eventId}/pooling`}
       event={{ tournamentId, eventId }}
     />
