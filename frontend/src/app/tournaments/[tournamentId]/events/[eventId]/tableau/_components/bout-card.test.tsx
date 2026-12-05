@@ -31,7 +31,6 @@ function renderCard(testBout: TableauBout, nextLabel?: string) {
       bout={testBout}
       title="Bout 1"
       nextLabel={nextLabel}
-      href="/bout/b-1"
     />,
   );
 }
@@ -57,7 +56,9 @@ describe("BoutCard", () => {
   it("gives a live bout a green border and a mint and blue score", () => {
     renderCard(bout("active", 2, 3));
 
-    expect(screen.getByRole("link")).toHaveClass("border-accent-green");
+    expect(screen.getByText("Bout 1").parentElement).toHaveClass(
+      "border-accent-green",
+    );
     expect(screen.getByText("Live")).toBeInTheDocument();
     expect(screen.getByText("2")).toHaveClass("bg-mint-light");
     expect(screen.getByText("3")).toHaveClass("bg-blue-soft");
@@ -67,5 +68,11 @@ describe("BoutCard", () => {
     renderCard(bout("upcoming"));
 
     expect(screen.getAllByText("–")).toHaveLength(2);
+  });
+
+  it("doesn't link anywhere", () => {
+    renderCard(bout("ended", 15, 11));
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

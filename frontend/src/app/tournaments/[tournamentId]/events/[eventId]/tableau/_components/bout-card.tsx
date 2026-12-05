@@ -1,5 +1,4 @@
 import ArrowForwardOutlined from "@mui/icons-material/ArrowForwardOutlined";
-import Link from "next/link";
 import { cn } from "cn";
 
 import type { TableauBout } from "../../_types/tableau";
@@ -10,19 +9,17 @@ interface BoutCardProps {
   bout: TableauBout;
   title: string;
   nextLabel?: string;
-  href: string;
 }
 
-function BoutCard({ bout, title, nextLabel, href }: BoutCardProps) {
+function BoutCard({ bout, title, nextLabel }: BoutCardProps) {
   const live = bout.status === "active";
   const [topTone, bottomTone] = pillTones(bout);
   const muted = bout.status === "upcoming";
 
   return (
-    <Link
-      href={href}
+    <div
       className={cn(
-        "block rounded-lg bg-card px-3 shadow-md transition-colors hover:bg-muted",
+        "rounded-lg bg-card px-3 shadow-md",
         live ? "border-[1.5px] border-accent-green" : "border border-outline",
       )}
     >
@@ -52,7 +49,7 @@ function BoutCard({ bout, title, nextLabel, href }: BoutCardProps) {
           {nextLabel}
         </p>
       )}
-    </Link>
+    </div>
   );
 }
 
