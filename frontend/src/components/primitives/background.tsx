@@ -40,7 +40,7 @@ function Background({ version, className }: BackgroundProps) {
         loaded ? "motion-safe:animate-reveal-from-top-left" : "opacity-0",
       )}
     >
-      <div className={cn("absolute top-0 left-1/2 -translate-x-1/2", frame, className)}>
+      <div className={cn("fixed top-0 left-1/2 -translate-x-1/2", frame, className)}>
         <Image
           src={`/brand/backgrounds/bg-${version}.svg`}
           alt=""

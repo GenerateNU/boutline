@@ -152,7 +152,7 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   instead of jumping. Filtering, paging and resizing don't slide.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
-  loaded.
+  loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
 
 ## Components
 
