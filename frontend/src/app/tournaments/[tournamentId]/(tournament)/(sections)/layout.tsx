@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
+import { Text } from "@/components/primitives/text";
 import { getTournament } from "@/features/tournament/services/getTournament";
 
 import { RememberTournamentName } from "../_components/remember-tournament-name";
@@ -33,7 +34,11 @@ export default async function TournamentSectionsLayout({
           <BackButton href="/tournaments" className="self-start">
             All tournaments
           </BackButton>
-          <TournamentTabTitle tournamentId={tournament.id} name={tournament.name} />
+          <TournamentTabTitle tournamentId={tournament.id}>
+            <Text as="h1" variant="title" className="uppercase">
+              {tournament.name}
+            </Text>
+          </TournamentTabTitle>
         </TabPageOnly>
         {children}
       </div>
