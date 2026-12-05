@@ -8,11 +8,11 @@ interface TournamentTabBodyProps {
   children: React.ReactNode;
 }
 
-// Overview leaves the column on laptops
+// Overview and Events leave the column on laptops
 function TournamentTabBody({ children }: TournamentTabBodyProps) {
   // Undefined on the Overview, otherwise "fencers" | "clubs" | "events"
   const tab = usePathname().split("/")[3];
-  const wide = !tab;
+  const wide = !tab || tab === "events";
 
   return (
     <div
