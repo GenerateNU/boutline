@@ -80,6 +80,40 @@ func TestRequireRole(t *testing.T) {
 	})
 }
 
+func TestRequireAdmin(t *testing.T) {
+	t.Parallel()
+
+	tournamentID := uuid.New()
+	admin := uuid.New()
+	referee := uuid.New()
+	lookup := NewFakeMembershipLookup(
+		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: admin, Role: tournamentuser.TournamentUserRoleAdmin},
+		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: referee, Role: tournamentuser.TournamentUserRoleReferee},
+	)
+
+	tests := []struct {
+		name       string
+		caller     uuid.UUID
+		wantStatus int // 0 means allowed
+	}{
+		{name: "admin passes", caller: admin},
+		{name: "referee is refused", caller: referee, wantStatus: http.StatusForbidden},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := tournamentuser.RequireAdmin(session.WithUserID(t.Context(), tt.caller), lookup, tournamentID)
+			if tt.wantStatus == 0 {
+				assert.NoError(t, err)
+				return
+			}
+			assert.Equal(t, tt.wantStatus, errs.StatusFor(err))
+		})
+	}
+}
+
 func TestHasRole(t *testing.T) {
 	t.Parallel()
 

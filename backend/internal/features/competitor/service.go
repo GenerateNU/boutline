@@ -438,7 +438,7 @@ func (s *competitorService) DeleteCompetitor(
 
 // requireTournamentAdmin requires the caller to be an admin of the competitor's tournament.
 func (s *competitorService) requireTournamentAdmin(ctx context.Context, stored *Competitor) error {
-	return tournamentuser.RequireRole(ctx, s.memberships, stored.TournamentID, tournamentuser.TournamentUserRoleAdmin)
+	return tournamentuser.RequireAdmin(ctx, s.memberships, stored.TournamentID)
 }
 
 func (s *competitorService) ListTeamsByTournament(
@@ -513,25 +513,15 @@ func page(limit, offset int) (int, int) {
 }
 
 // Logs an unexpected item error, since the client only sees a generic message for it.
-func failureMessage(ctx context.Context, err error) string {
+func batchItemFailureMessage(ctx context.Context, err error) string {
 	if errs.StatusFor(err) == http.StatusInternalServerError {
 		slog.ErrorContext(ctx, "batch competitor item", "err", err)
 	}
 	return errs.ClientMessage(err)
 }
 
-// requireBatchAdmin parses the tournament id and requires the caller to be its admin.
-func (s *competitorService) requireBatchAdmin(ctx context.Context, rawTournamentID string) (uuid.UUID, error) {
-	tournamentID, err := utils.ParseUUID(rawTournamentID, "tournament id")
-	if err != nil {
-		return uuid.Nil, err
-	}
-	err = tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin)
-	return tournamentID, err
-}
-
 // Requested ids outside the tournament come back as failures, not errors.
-func (s *competitorService) splitFoundIDs(
+func (s *competitorService) splitBatchIDs(
 	ctx context.Context,
 	tournamentID uuid.UUID,
 	rawIDs []string,
@@ -566,11 +556,14 @@ func (s *competitorService) CheckInCompetitors(
 	ctx context.Context,
 	input *CompetitorCheckInBatchInput,
 ) (*CompetitorIDBatchOutput, error) {
-	tournamentID, err := s.requireBatchAdmin(ctx, input.Body.TournamentID)
+	tournamentID, err := utils.ParseUUID(input.Body.TournamentID, "tournamentId")
 	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireAdmin(ctx, s.memberships, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("check in competitors: %w", err))
 	}
-	found, failed, err := s.splitFoundIDs(ctx, tournamentID, input.Body.IDs)
+	found, failed, err := s.splitBatchIDs(ctx, tournamentID, input.Body.IDs)
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
@@ -596,11 +589,14 @@ func (s *competitorService) DeleteCompetitors(
 	ctx context.Context,
 	input *CompetitorDeleteBatchInput,
 ) (*CompetitorIDBatchOutput, error) {
-	tournamentID, err := s.requireBatchAdmin(ctx, input.Body.TournamentID)
+	tournamentID, err := utils.ParseUUID(input.Body.TournamentID, "tournamentId")
 	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireAdmin(ctx, s.memberships, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("delete competitors: %w", err))
 	}
-	found, failed, err := s.splitFoundIDs(ctx, tournamentID, input.Body.IDs)
+	found, failed, err := s.splitBatchIDs(ctx, tournamentID, input.Body.IDs)
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
@@ -612,19 +608,19 @@ func (s *competitorService) DeleteCompetitors(
 			succeeded = append(succeeded, id.String())
 			continue
 		}
-		failed = append(failed, CompetitorIDFailure{ID: id.String(), Message: deleteFailureMessage(ctx, err)})
+		failed = append(failed, CompetitorIDFailure{ID: id.String(), Message: batchDeleteFailureMessage(ctx, err)})
 	}
 	return &CompetitorIDBatchOutput{Body: CompetitorIDBatchResult{Succeeded: succeeded, Failed: failed}}, nil
 }
 
-func deleteFailureMessage(ctx context.Context, err error) string {
+func batchDeleteFailureMessage(ctx context.Context, err error) string {
 	switch {
 	case errors.Is(err, errs.ErrConflict):
 		return "a competitor who has fenced a bout cannot be deleted"
 	case errors.Is(err, errs.ErrNotFound):
 		return "competitor not found"
 	default:
-		return failureMessage(ctx, err)
+		return batchItemFailureMessage(ctx, err)
 	}
 }
 
@@ -632,8 +628,11 @@ func (s *competitorService) CreateCompetitors(
 	ctx context.Context,
 	input *CompetitorCreateBatchInput,
 ) (*CompetitorCreateBatchOutput, error) {
-	tournamentID, err := s.requireBatchAdmin(ctx, input.Body.TournamentID)
+	tournamentID, err := utils.ParseUUID(input.Body.TournamentID, "tournamentId")
 	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireAdmin(ctx, s.memberships, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create competitors: %w", err))
 	}
 
@@ -644,7 +643,7 @@ func (s *competitorService) CreateCompetitors(
 	for index, body := range input.Body.Competitors {
 		competitor, err := s.createBatchItem(ctx, tournamentID, body, eventInTournament)
 		if err != nil {
-			failed = append(failed, CompetitorIndexFailure{Index: index, Message: failureMessage(ctx, err)})
+			failed = append(failed, CompetitorIndexFailure{Index: index, Message: batchItemFailureMessage(ctx, err)})
 			continue
 		}
 		created = append(created, newCompetitorResponse(*competitor, showMemberNumber))

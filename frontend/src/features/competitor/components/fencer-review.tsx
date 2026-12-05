@@ -8,7 +8,7 @@ import { Section } from "@/components/primitives/section";
 import { useToast } from "@/components/primitives/toast";
 import { FencerDraftCard } from "@/features/competitor/components/fencer-draft-card";
 import { fencerCreateBody, fencerProblems, type EventOption, type FencerDraft } from "@/features/competitor/lib/fencer-draft";
-import { createCompetitors, type CompetitorCreateBatchResult } from "@/features/competitor/services/createCompetitors";
+import { createCompetitors } from "@/features/competitor/services/createCompetitors";
 import { listRegisteredFencers, type FencerImport } from "@/features/competitor/services/readFencerImport";
 import { pluralize } from "@/lib/pluralize";
 import { errorMessage } from "@/utils/error-message";
@@ -91,30 +91,29 @@ function FencerReview({ tournamentId, fencerImport, events, fixedEvent, onSaving
   async function handleAdd() {
     setBusy(true);
     const sent = groups.flatMap(({ fencers }) => fencers);
-    let result: CompetitorCreateBatchResult;
     try {
-      result = await createCompetitors(tournamentId, sent.map(fencerCreateBody));
+      const result = await createCompetitors(tournamentId, sent.map(fencerCreateBody));
+      const failed = new Map(result.failed.map(({ index, message }) => [sent[index].id, message]));
+      const addedCount = sent.length - failed.size;
+      const remaining = drafts
+        .filter(({ id }) => failed.has(id))
+        .map((draft) => ({ ...draft, error: failed.get(draft.id) }));
+      setDrafts(remaining);
+
+      if (addedCount > 0) {
+        router.refresh();
+      }
+      const skippedNote = skipped > 0 ? ` Skipped ${skipped} ${pluralize(skipped, "row")}.` : "";
+      const failedNote = failed.size > 0 ? ` ${failed.size} couldn't be added.` : "";
+      toast({ description: `Added ${addedCount} ${pluralize(addedCount, "fencer")}.${skippedNote}${failedNote}` });
+      if (remaining.length === 0) {
+        onDone();
+      }
     } catch (err) {
       setUnconfirmed(true);
-      setBusy(false);
       toast({ description: `Couldn't confirm the fencers were added: ${errorMessage(err)}` });
-      return;
     }
-    const failed = new Map(result.failed.map(({ index, message }) => [sent[index].id, message]));
-    const addedCount = sent.length - failed.size;
-    const remaining = drafts.filter(({ id }) => failed.has(id)).map((draft) => ({ ...draft, error: failed.get(draft.id) }));
-    setDrafts(remaining);
     setBusy(false);
-
-    if (addedCount > 0) {
-      router.refresh();
-    }
-    const skippedNote = skipped > 0 ? ` Skipped ${skipped} ${pluralize(skipped, "row")}.` : "";
-    const failedNote = failed.size > 0 ? ` ${failed.size} couldn't be added.` : "";
-    toast({ description: `Added ${addedCount} ${pluralize(addedCount, "fencer")}.${skippedNote}${failedNote}` });
-    if (remaining.length === 0) {
-      onDone();
-    }
   }
 
   return (
