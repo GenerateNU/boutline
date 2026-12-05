@@ -66,6 +66,14 @@ Plan with the strongest model, execute in parallel with cheaper ones.
 - Subagents do not inherit this conversation. Every delegated task must state its
   files, its boundary, and how to verify it.
 
+## Pull requests
+
+- Follow `.github/pull_request_template.md`, but only `## Issue` and `## Screen recording`
+  stay visible. Everything Claude writes after them (Overview, How to test, Checklist,
+  check results), and any summary or follow-up note it adds to a PR later, goes in a
+  collapsed `<details>` block opened by `<summary>Agent summary</summary>` and a blank
+  line.
+
 ## Never
 
 - Read or print environment variables or `.env*` contents. Refer to variables by name.

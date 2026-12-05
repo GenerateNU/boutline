@@ -21,7 +21,7 @@ export function EditModeLink({ editing, path, searchParams = {}, className }: Ed
   }
 
   return (
-    <Button asChild size="sm" variant="outline" className={className}>
+    <Button asChild size="sm" variant={editing ? "filled" : "outline"} className={className}>
       <Link href={params.size > 0 ? `${path}?${params}` : path}>{editing ? "Exit Edit Mode" : "Edit Mode"}</Link>
     </Button>
   );

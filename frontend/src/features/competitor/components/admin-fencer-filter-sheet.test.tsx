@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { format, startOfMonth } from "date-fns";
 
-import { EventFencerFilterSheet } from "./event-fencer-filter-sheet";
+import { AdminFencerFilterSheet } from "./admin-fencer-filter-sheet";
 
 const replace = jest.fn();
 let currentParams = new URLSearchParams();
@@ -11,10 +11,10 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/fencers",
   useSearchParams: () => currentParams,
 }));
-jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
 async function openSheet() {
-  render(<EventFencerFilterSheet tournamentId="t1" />);
+  render(<AdminFencerFilterSheet tournamentId="t1" />);
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Filter fencers" }));
   });
@@ -24,7 +24,7 @@ function show() {
   fireEvent.click(screen.getByRole("button", { name: "Show Fencers" }));
 }
 
-describe("EventFencerFilterSheet", () => {
+describe("AdminFencerFilterSheet", () => {
   beforeEach(() => {
     replace.mockClear();
     currentParams = new URLSearchParams();
@@ -85,5 +85,16 @@ describe("EventFencerFilterSheet", () => {
     show();
 
     expect(replace).toHaveBeenCalledWith("/fencers?q=Ada", { scroll: false });
+  });
+
+  it("shows the search as a Fencer chip that can be removed", async () => {
+    currentParams = new URLSearchParams("q=Bobby+Palazzi&rating=C");
+    await openSheet();
+
+    expect(screen.getByText("Fencer: Bobby Palazzi")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Fencer: Bobby Palazzi" }));
+    show();
+
+    expect(replace).toHaveBeenCalledWith("/fencers?rating=C", { scroll: false });
   });
 });

@@ -30,3 +30,9 @@ export function stripDays(start: Date, size: number, days?: Date[]): (Date | und
     return days ? days[first + offset] : addDays(start, offset);
   });
 }
+
+// Whether every one of `days` fits on a single page of `size`, so there is
+// nothing to page to.
+export function fitsOnePage(days: unknown[] | undefined, size: number | undefined): boolean {
+  return days !== undefined && size !== undefined && days.length <= size;
+}

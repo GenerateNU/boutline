@@ -1,12 +1,12 @@
 import { Text } from "@/components/primitives/text";
 import { PoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-stage-results";
 import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { getEventPools } from "@/features/pool/services/get-event-pools";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
 import { GenerateTableauForm } from "../../_components/generate-tableau-form";
-import { getEventDirectElimination } from "../../_services/get-event-direct-elimination";
 import { getTableauDrawn } from "../../_services/get-tableau-drawn";
 import { ConfirmPoolResultsButton } from "./confirm-pool-results-button";
 

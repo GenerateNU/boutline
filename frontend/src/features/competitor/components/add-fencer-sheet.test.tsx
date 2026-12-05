@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { format, startOfMonth } from "date-fns";
 
+import type { EventOption } from "@/features/competitor/lib/fencer-draft";
 import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
 
@@ -9,9 +10,21 @@ import { AddFencerSheet } from "./add-fencer-sheet";
 const refresh = jest.fn();
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+
+// jsdom's Blob lacks text(), which every browser has.
+Blob.prototype.text ??= function (this: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(this);
+  });
+};
 
 const apiRequestMock = jest.mocked(apiRequest);
+const FIXED = { id: "e1", name: "Y14 Foil" };
+const EVENTS = [FIXED, { id: "e2", name: "Div II Epee" }];
 // The 1st of this month: the calendar opens on it with no value, and it's never in the future.
 const BIRTHDATE = startOfMonth(new Date());
 
@@ -39,10 +52,10 @@ async function fillRequired() {
   await choose("division", "Division I-A");
 }
 
-async function openSheet() {
+async function openSheet(fixedEvent: EventOption | null = FIXED) {
   render(
     <Toaster>
-      <AddFencerSheet eventId="e1" />
+      <AddFencerSheet tournamentId="t1" events={EVENTS} fixedEvent={fixedEvent ?? undefined} />
     </Toaster>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Add Fencers" }));
@@ -124,6 +137,46 @@ describe("AddFencerSheet", () => {
 
     expect(await screen.findByText("division is invalid")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "a fixed event", fixedEvent: FIXED, picks: false, eventId: "e1" },
+    { name: "a picked event", fixedEvent: null, picks: true, eventId: "e2" },
+  ])("posts to the right event with $name", async ({ fixedEvent, picks, eventId }) => {
+    apiRequestMock.mockResolvedValue({});
+    await openSheet(fixedEvent);
+    await fillRequired();
+    if (!picks) {
+      expect(document.querySelector('select[name="event"]')).toBeNull();
+    }
+    if (picks) {
+      expect(screen.getByRole("button", { name: "Add Fencer" })).toBeDisabled();
+      await choose("event", eventId);
+    }
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add Fencer" }));
+    });
+
+    expect(JSON.parse(apiRequestMock.mock.calls[0][1]!.body as string)).toMatchObject({ eventId });
+  });
+
+  it("opens the review with a summary after a CSV upload", async () => {
+    apiRequestMock.mockResolvedValue({ data: [], total: 0 });
+    await openSheet();
+
+    fireEvent.change(document.querySelector("input[type=file]")!, {
+      target: {
+        files: [
+          new File(["First Name,Last Name,Member #\nMaria,Alvarez,1\n"], "fencers.csv", { type: "text/csv" }),
+        ],
+      },
+    });
+
+    expect(await screen.findByText(/1 fencer .* 1 event .* 0 rows skipped/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Review Fencers" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("dialog", { name: "Add Fencers" })).toBeInTheDocument();
   });
 
   it("marks a non-CSV upload as an invalid file", async () => {

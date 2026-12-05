@@ -16,11 +16,11 @@ const SURFACES = {
   },
   light: {
     item: "h-10 px-1 pt-2.5 whitespace-nowrap",
-    active: "font-semibold text-obsidian",
+    active: "font-semibold text-obsidian [anchor-name:--active-subtab]",
     idle: "font-medium text-neutral-secondary hover:text-obsidian",
     label: "h-5",
     activeLabel: "",
-    indicator: "bottom-0 h-0.5",
+    indicator: "bottom-0 h-0.5 supports-[anchor-name:--a]:hidden",
   },
 };
 

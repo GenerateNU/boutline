@@ -2,33 +2,38 @@
 
 import { useState } from "react";
 
+import { EMD_FORM_FIELDS } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/constants";
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { SelectField } from "@/components/primitives/select-field";
-import { GENDER_OPTIONS, optionLabel } from "@/features/competitor/lib/fencer-filters";
+import {
+  CHECK_IN_OPTIONS,
+  DIVISION_CHOICES,
+  GENDER_OPTIONS,
+  NO_RATING,
+  RATING_CHOICES,
+  optionLabel,
+  parseBirthdateFilter,
+} from "@/features/competitor/lib/fencer-filters";
 import { listTeams } from "@/features/competitor/services/listTeams";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 
-import { EMD_FORM_FIELDS } from "../../constants";
-import { parseBirthdateFilter } from "../_lib/birthdate-filter";
-import { CHECK_IN_OPTIONS } from "../_lib/check-in-filter";
-import { DIVISION_CHOICES, NO_RATING, RATING_CHOICES } from "../constants";
 import { BirthdateField } from "./birthdate-field";
 
 const SUGGESTION_LIMIT = 10;
 
-interface EventFencerFilterSheetProps {
+interface AdminFencerFilterSheetProps {
   tournamentId: string;
 }
 
-// The dashboard's fencer filter: check-in, club, rating, gender, birth date and division, each kept in
-// the URL. Name search stays in the page's search bar.
-function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
+// Name search belongs to the page's search bar; the sheet only shows it as a removable chip.
+function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [checkedIn, setCheckedIn] = useState("");
   const [rating, setRating] = useState("");
   const [gender, setGender] = useState("");
@@ -41,6 +46,7 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
   });
 
   const activeTags = [
+    { name: "Fencer", value: search, clear: () => setSearch("") },
     { name: "Check in", value: checkedIn && optionLabel(CHECK_IN_OPTIONS, checkedIn), clear: () => setCheckedIn("") },
     { name: "Club", value: clubField.value, clear: () => clubField.reset() },
     { name: "Rating", value: rating, clear: () => setRating("") },
@@ -49,6 +55,7 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
     { name: "Division", value: division, clear: () => setDivision("") },
   ].filter((tag) => tag.value);
 
+  // Keeps the search, which belongs to the page's search bar.
   function reset() {
     setCheckedIn("");
     clubField.reset();
@@ -64,6 +71,7 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
       onOpenChange={(next) => {
         // Each open starts from the URL, so closing without Show Fencers drops unsaved picks.
         if (next) {
+          setSearch(searchParams.get("q") ?? "");
           setCheckedIn(searchParams.get("checkedIn") ?? "");
           clubField.reset(searchParams.get("team") ?? "");
           setRating(searchParams.get("rating") ?? "");
@@ -78,7 +86,7 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
       submitLabel="Show Fencers"
       onReset={reset}
       onSubmit={() => {
-        setFilters({ checkedIn, team: clubField.submitValue(), rating, gender, birthdate, division });
+        setFilters({ q: search, checkedIn, team: clubField.submitValue(), rating, gender, birthdate, division });
         setOpen(false);
       }}
     >
@@ -142,4 +150,4 @@ function EventFencerFilterSheet({ tournamentId }: EventFencerFilterSheetProps) {
   );
 }
 
-export { EventFencerFilterSheet };
+export { AdminFencerFilterSheet };

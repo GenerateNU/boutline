@@ -17,7 +17,7 @@ import { deleteBout } from "../_services/delete-bout";
 import { filterBouts } from "../_services/filter-bouts";
 
 import { AdminBoutCard } from "./admin-bout-card";
-import { EditModeLink } from "../../../_components/edit-mode-link";
+import { EditModeLink } from "../../../../../_components/edit-mode-link";
 import { BoutAuditLogDialog } from "./bout-audit-log-dialog";
 import { BoutStatusFilterSheet } from "./bout-status-filter-sheet";
 import { EditBoutDialog } from "./edit-bout-dialog";

@@ -9,9 +9,10 @@ import { getTournament } from "@/features/tournament/services/getTournament";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
 import { DirectEliminationSection } from "../../_components/direct-elimination-section";
-import { EditModeLink } from "../../_components/edit-mode-link";
+import { EditModeLink } from "../../../../_components/edit-mode-link";
 import { AddPoolSheet } from "./add-pool-sheet";
 import { AdminPoolList } from "./admin-pool-list";
+import { GeneratePoolsSheet } from "./generate-pools-sheet";
 
 interface AdminPoolsProps {
   tournamentId: string;
@@ -44,15 +45,24 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
         {canManage && (
           <div className="flex items-center gap-3">
             {!editing && (
-              <AddPoolSheet
-                tournamentId={tournamentId}
-                eventId={eventId}
-                poolStageId={poolStage?.id ?? null}
-                maxFencers={maxFencers}
-                nextNumber={nextNumber}
-                excludedIds={pools.flatMap((pool) => pool.fencers.map((fencer) => fencer.competitor_id))}
-                disabled={addBlockedReason !== null}
-              />
+              <>
+                <AddPoolSheet
+                  tournamentId={tournamentId}
+                  eventId={eventId}
+                  poolStageId={poolStage?.id ?? null}
+                  maxFencers={maxFencers}
+                  nextNumber={nextNumber}
+                  excludedIds={pools.flatMap((pool) => pool.fencers.map((fencer) => fencer.competitor_id))}
+                  disabled={addBlockedReason !== null}
+                />
+                {pools.length === 0 && (
+                  <GeneratePoolsSheet
+                    eventId={eventId}
+                    poolStageId={poolStage?.id ?? null}
+                    disabled={addBlockedReason !== null}
+                  />
+                )}
+              </>
             )}
             {pools.length > 0 && (
               <EditModeLink editing={editing} path={eventPath} />

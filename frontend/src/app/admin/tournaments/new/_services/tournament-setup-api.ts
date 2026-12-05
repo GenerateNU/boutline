@@ -1,9 +1,7 @@
 import { ApiError, apiRequest } from "@/services/api-request";
 
 import {
-  CompetitorRequest,
   CreatedResource,
-  CreateCompetitorRequest,
   CreateEventRequest,
   EventRequest,
   TournamentRequest,
@@ -42,16 +40,4 @@ export function updateEvent(id: string, body: EventRequest) {
 
 export function deleteEvent(id: string) {
   return remove(`/events/${id}`);
-}
-
-export function createCompetitor(body: CreateCompetitorRequest) {
-  return send<CreatedResource>("/competitors", "POST", body);
-}
-
-export function updateCompetitor(id: string, body: CompetitorRequest) {
-  return send<CreatedResource>(`/competitors/${id}`, "PATCH", body);
-}
-
-export function deleteCompetitor(id: string) {
-  return remove(`/competitors/${id}`);
 }

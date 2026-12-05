@@ -12,6 +12,7 @@ import { Card, CardTitle } from "@/components/primitives/card";
 import { Checkbox } from "@/components/primitives/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
+import { SelectionBar } from "@/components/primitives/selection-bar";
 import { Text } from "@/components/primitives/text";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
@@ -23,7 +24,6 @@ import {
   missingTournamentFields,
   RequiredTournamentField,
 } from "../tournament-draft-helpers";
-import { SelectionBar } from "./selection-bar";
 import { TournamentFields } from "./tournament-fields";
 
 function eventPagePath(localId: string) {
