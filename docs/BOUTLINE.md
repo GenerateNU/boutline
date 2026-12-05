@@ -1198,11 +1198,16 @@ one competitor row per event entered, with name, club and rating.
   errors show inline.
 - **Review:** rows are grouped by event under a summary line. A card with a problem
   says "Missing …", "Missing event", "No event named …", "Already in …" or "Listed
-  twice for …". Cards can be edited or removed, and "Add N fencers" stays blocked
-  while anything is flagged.
+  twice for …". A fencer is the same one as an existing or listed fencer in that
+  event when the member numbers match, or, without a member number, when the first
+  name, last name and birth date match. Cards can be edited or removed, and "Add N
+  fencers" stays blocked while anything is flagged.
 - **Commit:** "Add N fencers" sends every row in one
   `POST /competitors/batch-create` (§2.5) and reports how many were added and
-  skipped. Failed rows stay in the review with their per-item error.
+  skipped. Failed rows stay in the review with their per-item error. If the request
+  fails without a response, the save may still have gone through, so the button
+  becomes "Check what was added": it re-reads the events, which flags any fencer
+  already added as "Already in …" before anything can be sent again.
 
 ### 10.5 Check-in
 

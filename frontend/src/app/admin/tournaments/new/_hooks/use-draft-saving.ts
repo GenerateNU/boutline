@@ -139,8 +139,7 @@ export function useDraftSaving({
     return marked;
   }
 
-  // Saves one card from its state at click time.
-  // Returns true only if it was sent and the card is now marked saved.
+  // Uses the card as it was at click time; true only if it was sent and is now marked saved.
   async function saveEvent(localId: string, tournamentId: string): Promise<boolean> {
     const snapshot = draft.events.find((event) => event.id === localId);
     const key = `event:${localId}`;

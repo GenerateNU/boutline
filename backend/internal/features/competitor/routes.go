@@ -16,9 +16,6 @@ const (
 	competitorBasePath  = "/api/v1/competitors"
 	tournamentTeamsPath = "/api/v1/tournaments/{id}/teams"
 	clubsPath           = "/api/v1/clubs"
-
-	// 5000 create items outgrow Huma's 1 MiB default; stays under Fiber's 4 MB body limit.
-	competitorCreateBatchMaxBodyBytes = 3 << 20
 )
 
 func RegisterCompetitorRoutes(api huma.API, params *types.ServiceParams) {
@@ -71,8 +68,9 @@ func RegisterCompetitorService(api huma.API, service CompetitorService) {
 		Description: "Only the tournament's admins can do this. Events must belong to tournamentId. Whatever " +
 			"can be applied is applied: the response is 200 with the created competitors in request order and " +
 			"each failed item's index and reason, even when all of them fail.",
-		Tags:         []string{"Competitors"},
-		MaxBodyBytes: competitorCreateBatchMaxBodyBytes,
+		Tags: []string{"Competitors"},
+		// 5000 create items outgrow Huma's 1 MiB default; stays under Fiber's 4 MB body limit.
+		MaxBodyBytes: 3 << 20,
 	}, service.CreateCompetitors)
 
 	huma.Register(api, huma.Operation{

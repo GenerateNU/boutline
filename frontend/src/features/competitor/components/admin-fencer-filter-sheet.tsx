@@ -29,8 +29,7 @@ interface AdminFencerFilterSheetProps {
   tournamentId: string;
 }
 
-// The dashboard's fencer filter: check-in, club, rating, gender, birth date and division, each kept in
-// the URL. Name search stays in the page's search bar; the sheet only shows it as a removable chip.
+// Name search belongs to the page's search bar; the sheet only shows it as a removable chip.
 function AdminFencerFilterSheet({ tournamentId }: AdminFencerFilterSheetProps) {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);

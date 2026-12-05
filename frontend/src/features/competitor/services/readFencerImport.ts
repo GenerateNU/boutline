@@ -16,8 +16,7 @@ interface ImportScope {
   fixedEvent?: EventOption;
 }
 
-// Reads a registration CSV into drafts, plus who is already registered in the events they target.
-// Invalid and in-file duplicate rows are counted in `skipped`; file-level problems throw.
+// Invalid and in-file duplicate rows count as skipped; a bad file throws.
 export async function readFencerImport(
   file: File,
   { tournamentId, events, fixedEvent }: ImportScope,
@@ -26,8 +25,12 @@ export async function readFencerImport(
   const drafts = rows
     .filter(({ status }) => status === "valid")
     .map(({ competitor }) => newFencerDraft(competitor, fixedEvent?.id ?? matchEventId(events, competitor.event)));
-  const eventIds = [...new Set(drafts.map(({ eventId }) => eventId).filter(Boolean))];
-  const registered = (await Promise.all(eventIds.map((id) => listEventCompetitors(tournamentId, id)))).flat();
+  const registered = await listRegisteredFencers(tournamentId, drafts);
 
   return { drafts, skipped: rows.length - drafts.length, registered };
+}
+
+export async function listRegisteredFencers(tournamentId: string, drafts: FencerDraft[]): Promise<Competitor[]> {
+  const eventIds = [...new Set(drafts.map(({ eventId }) => eventId).filter(Boolean))];
+  return (await Promise.all(eventIds.map((id) => listEventCompetitors(tournamentId, id)))).flat();
 }

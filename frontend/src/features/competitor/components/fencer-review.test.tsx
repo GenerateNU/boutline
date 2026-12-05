@@ -174,16 +174,26 @@ describe("FencerReview", () => {
     ]);
   });
 
-  it("marks every fencer failed when the whole request is rejected", async () => {
-    mockApiRequest.mockRejectedValue(new Error("Forbidden"));
-    const onDone = renderReview([draft("1"), draft("2")]);
+  it("checks what an unconfirmed save added before letting it be sent again", async () => {
+    mockApiRequest.mockRejectedValueOnce(new Error("Request timed out"));
+    const onDone = renderReview([draft("1", { memberNumber: "" }), draft("2", { memberNumber: "" })]);
 
     fireEvent.click(screen.getByRole("button", { name: "Add 2 fencers" }));
 
-    expect(await screen.findByText("Added 0 fencers. 2 couldn't be added.")).toBeInTheDocument();
-    for (const name of ["Fencer1, Lee", "Fencer2, Lee"]) {
-      expect(within(screen.getByRole("group", { name })).getByText("Forbidden")).toBeVisible();
-    }
+    expect(await screen.findByText("Couldn't confirm the fencers were added: Request timed out")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add 2 fencers" })).not.toBeInTheDocument();
+
+    // The save did go through for Fencer1.
+    const saved = { eventId: "e1", firstName: "Lee", lastName: "Fencer1", birthdate: "2011-03-14", memberNumber: null };
+    mockApiRequest.mockResolvedValueOnce({ data: [saved], total: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Check what was added" }));
+
+    expect(
+      await within(screen.getByRole("group", { name: "Fencer1, Lee" })).findByText("Already in Y14 Foil"),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add 2 fencers" })).toBeDisabled();
+    expect(mockApiRequest).toHaveBeenCalledTimes(2);
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
   });
 });

@@ -46,18 +46,27 @@ export function missingFencerFields(draft: FencerDraft): RequiredFencerField[] {
   return REQUIRED_FENCER_FIELDS.filter((field) => draft[field].trim() === "");
 }
 
+type FencerIdentity = Pick<Competitor, "eventId" | "firstName" | "lastName" | "birthdate"> & {
+  memberNumber?: string | null;
+};
+
+// Without a member number, the same name and birth date in one event is taken to be the same fencer.
+function fencerKey({ eventId, memberNumber, firstName, lastName, birthdate }: FencerIdentity) {
+  const member = memberNumber?.trim();
+  if (member) {
+    return `${eventId}\n${member}`;
+  }
+  return `${eventId}\n${firstName.trim().toLowerCase()}\n${lastName.trim().toLowerCase()}\n${birthdate}`;
+}
+
 // Everything that would stop a draft from being saved, keyed by draft id.
 export function fencerProblems(
   drafts: FencerDraft[],
   events: EventOption[],
-  registered: Pick<Competitor, "eventId" | "memberNumber">[],
+  registered: FencerIdentity[],
 ): Map<string, string[]> {
   const eventNames = new Map(events.map((event) => [event.id, event.name]));
-  const registeredKeys = new Set(
-    registered.flatMap(({ eventId, memberNumber }) =>
-      memberNumber?.trim() ? [`${eventId}\n${memberNumber.trim()}`] : [],
-    ),
-  );
+  const registeredKeys = new Set(registered.map(fencerKey));
   const seenKeys = new Set<string>();
   const problems = new Map<string, string[]>();
 
@@ -72,10 +81,9 @@ export function fencerProblems(
       messages.push(draft.event.trim() === "" ? "Missing event" : `No event named “${draft.event.trim()}”`);
     }
 
-    // Duplicates are per event: one member number may enter two events, but only once each.
-    const member = draft.memberNumber.trim();
-    if (member && draft.eventId !== "") {
-      const key = `${draft.eventId}\n${member}`;
+    // Duplicates are per event: one fencer may enter two events, but only once each.
+    if (draft.eventId !== "") {
+      const key = fencerKey(draft);
       const eventName = eventNames.get(draft.eventId) ?? "";
       if (registeredKeys.has(key)) {
         messages.push(`Already in ${eventName}`);

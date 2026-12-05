@@ -12,9 +12,7 @@ interface SelectionBarProps {
   children: React.ReactNode;
 }
 
-// A panel docked to the bottom of the screen while edit mode has a selection, so its
-// actions stay in reach however long the list is. Actions sit two to a row; an odd
-// last one takes the full width.
+// Docked to the bottom so the actions stay in reach on a long list.
 function SelectionBar({ count, onClear, children }: SelectionBarProps) {
   const [height, setHeight] = useState(0);
 

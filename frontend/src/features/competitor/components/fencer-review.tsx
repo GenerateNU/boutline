@@ -8,12 +8,10 @@ import { Section } from "@/components/primitives/section";
 import { useToast } from "@/components/primitives/toast";
 import { FencerDraftCard } from "@/features/competitor/components/fencer-draft-card";
 import { fencerCreateBody, fencerProblems, type EventOption, type FencerDraft } from "@/features/competitor/lib/fencer-draft";
-import { createCompetitors } from "@/features/competitor/services/createCompetitors";
-import type { FencerImport } from "@/features/competitor/services/readFencerImport";
+import { createCompetitors, type CompetitorCreateBatchResult } from "@/features/competitor/services/createCompetitors";
+import { listRegisteredFencers, type FencerImport } from "@/features/competitor/services/readFencerImport";
 import { pluralize } from "@/lib/pluralize";
 import { errorMessage } from "@/utils/error-message";
-
-const NO_EVENT_TITLE = "No matching event";
 
 interface FencerReviewProps {
   tournamentId: string;
@@ -56,10 +54,13 @@ function FencerReview({ tournamentId, fencerImport, events, fixedEvent, onSaving
   const router = useRouter();
   const { toast } = useToast();
   const [drafts, setDrafts] = useState(fencerImport.drafts);
+  const [registered, setRegistered] = useState(fencerImport.registered);
   const [saving, setSaving] = useState(false);
+  // Set when a save failed without a response, so it may have gone through.
+  const [unconfirmed, setUnconfirmed] = useState(false);
 
-  const problems = fencerProblems(drafts, events, fencerImport.registered);
-  const groups = [...events, { id: "", name: NO_EVENT_TITLE }]
+  const problems = fencerProblems(drafts, events, registered);
+  const groups = [...events, { id: "", name: "No matching event" }]
     .map((event) => ({ event, fencers: drafts.filter(({ eventId }) => eventId === event.id) }))
     .filter(({ fencers }) => fencers.length > 0);
   const eventCount = groups.filter(({ event }) => event.id !== "").length;
@@ -69,27 +70,41 @@ function FencerReview({ tournamentId, fencerImport, events, fixedEvent, onSaving
     setDrafts((current) => current.map((draft) => (draft.id === id ? { ...draft, ...patch, error: undefined } : draft)));
   }
 
-  // A retry after a lost response can add a fencer without a member number twice.
-  async function handleAdd() {
-    setSaving(true);
-    onSavingChange(true);
-    const sent = groups.flatMap(({ fencers }) => fencers);
-    const failed = new Map<string, string>();
+  function setBusy(busy: boolean) {
+    setSaving(busy);
+    onSavingChange(busy);
+  }
+
+  // Re-reads the events so anything the unconfirmed save added gets flagged, not sent twice.
+  async function checkWhatWasAdded() {
+    setBusy(true);
     try {
-      const result = await createCompetitors(tournamentId, sent.map(fencerCreateBody));
-      for (const { index, message } of result.failed) {
-        failed.set(sent[index].id, message);
-      }
+      setRegistered(await listRegisteredFencers(tournamentId, drafts));
+      setUnconfirmed(false);
+      router.refresh();
     } catch (err) {
-      for (const { id } of sent) {
-        failed.set(id, errorMessage(err));
-      }
+      toast({ description: `Couldn't check the events: ${errorMessage(err)}` });
     }
+    setBusy(false);
+  }
+
+  async function handleAdd() {
+    setBusy(true);
+    const sent = groups.flatMap(({ fencers }) => fencers);
+    let result: CompetitorCreateBatchResult;
+    try {
+      result = await createCompetitors(tournamentId, sent.map(fencerCreateBody));
+    } catch (err) {
+      setUnconfirmed(true);
+      setBusy(false);
+      toast({ description: `Couldn't confirm the fencers were added: ${errorMessage(err)}` });
+      return;
+    }
+    const failed = new Map(result.failed.map(({ index, message }) => [sent[index].id, message]));
     const addedCount = sent.length - failed.size;
     const remaining = drafts.filter(({ id }) => failed.has(id)).map((draft) => ({ ...draft, error: failed.get(draft.id) }));
     setDrafts(remaining);
-    setSaving(false);
-    onSavingChange(false);
+    setBusy(false);
 
     if (addedCount > 0) {
       router.refresh();
@@ -124,9 +139,15 @@ function FencerReview({ tournamentId, fencerImport, events, fixedEvent, onSaving
         <Button type="button" variant="tonal" disabled={saving} onClick={onBack}>
           Back
         </Button>
-        <Button type="button" disabled={saving || drafts.length === 0 || problems.size > 0} onClick={handleAdd}>
-          {saving ? "Adding…" : `Add ${drafts.length} ${pluralize(drafts.length, "fencer")}`}
-        </Button>
+        {unconfirmed ? (
+          <Button type="button" disabled={saving} onClick={checkWhatWasAdded}>
+            {saving ? "Checking…" : "Check what was added"}
+          </Button>
+        ) : (
+          <Button type="button" disabled={saving || drafts.length === 0 || problems.size > 0} onClick={handleAdd}>
+            {saving ? "Adding…" : `Add ${drafts.length} ${pluralize(drafts.length, "fencer")}`}
+          </Button>
+        )}
       </div>
     </div>
   );

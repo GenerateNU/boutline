@@ -104,20 +104,31 @@ describe("fencerProblems", () => {
     );
   });
 
-  it("flags a member already registered in that event only", () => {
-    const registered = [{ eventId: "e1", memberNumber: "100234501" }];
+  it.each([
+    {
+      name: "by member number",
+      registered: { memberNumber: "100234501", firstName: "Someone", lastName: "Else", birthdate: "2000-01-01" },
+      overrides: {},
+    },
+    {
+      name: "by name and birth date when there's no member number",
+      registered: { memberNumber: null, firstName: "lee", lastName: "KIEFER", birthdate: "2011-03-14" },
+      overrides: { memberNumber: "" },
+    },
+  ])("flags a fencer already registered in that event only, $name", ({ registered, overrides }) => {
+    const problems = fencerProblems(
+      [draft("a", overrides), draft("b", { ...overrides, eventId: "e2" })],
+      EVENTS,
+      [{ eventId: "e1", ...registered }],
+    );
 
-    expect(
-      Object.fromEntries(
-        fencerProblems(
-          [draft("a"), draft("b", { eventId: "e2" })],
-          EVENTS,
-          registered,
-        ),
-      ),
-    ).toEqual({
-      a: ["Already in Y14 Foil"],
-    });
+    expect(Object.fromEntries(problems)).toEqual({ a: ["Already in Y14 Foil"] });
+  });
+
+  it("doesn't match a different birth date without a member number", () => {
+    const registered = [{ eventId: "e1", memberNumber: null, firstName: "Lee", lastName: "Kiefer", birthdate: "2012-01-01" }];
+
+    expect(fencerProblems([draft("a", { memberNumber: "" })], EVENTS, registered).size).toBe(0);
   });
 });
 
