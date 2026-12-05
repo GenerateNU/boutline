@@ -1,5 +1,9 @@
+import { notFound } from "next/navigation";
+
 import { Section } from "@/components/primitives/section";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitives/tabs";
+import { hasTableauBegun } from "@/features/direct-elimination/lib/has-tableau-begun";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { EndPoolStageButton } from "@/features/pool-stage/components/end-pool-stage-button";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
@@ -13,10 +17,14 @@ interface ResultsTabProps
 export default async function ResultsTab({ params }: ResultsTabProps) {
   const { tournamentId, eventId } = await params;
   const fencerBasePath = `/tournaments/${tournamentId}/events/${eventId}/fencers`;
-  const [role, poolStage] = await Promise.all([
+  const [role, poolStage, directElimination] = await Promise.all([
     getTournamentRole(tournamentId),
     getEventPoolStage(eventId),
+    getEventDirectElimination(eventId),
   ]);
+  if (!hasTableauBegun(directElimination)) {
+    notFound();
+  }
   // The backend refuses non-admins anyway; this only hides a button they can't use.
   const endPoolStage = role === "admin" && poolStage?.status === "active" && (
     <EndPoolStageButton

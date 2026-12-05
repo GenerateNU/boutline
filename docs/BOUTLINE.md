@@ -571,7 +571,9 @@ back to `/tournaments`. An unknown ID is a 404.
 **Status:** Partial.
 
 Tabs: Pools · Tableau · Fencers · Results (routes `pooling`, `tableau`, `fencers`,
-`results`). The page opens on Pools. These replace the tournament's tabs rather
+`results`). Results appears only once the event's tableau has started (its direct
+elimination is `active` or `ended`); before that the tab is hidden and `/results` is
+a 404. The page opens on Pools. These replace the tournament's tabs rather
 than stacking under them, under the event's name and a link back to the
 tournament. An event not in the tournament is a 404.
 
@@ -1664,7 +1666,8 @@ Admins export placings in askFRED / USA Fencing format.
 **Status:** Planned.
 
 The Results tab (static today) shows the table, and the tournament overview links
-each ended event's podium.
+each ended event's podium. The tab appears only once the event's tableau has started
+(§4.4), since it shows tableau placements.
 
 ---
 
