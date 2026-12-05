@@ -71,7 +71,8 @@ Plan with the strongest model, execute in parallel with cheaper ones.
 - Follow `.github/pull_request_template.md`, but only `## Issue` and `## Screen recording`
   stay visible. Everything Claude writes after them (Overview, How to test, Checklist,
   check results), and any summary or follow-up note it adds to a PR later, goes in a
-  collapsed `<details>` block opened by `<summary>Details</summary>` and a blank line.
+  collapsed `<details>` block opened by `<summary>Agent summary</summary>` and a blank
+  line.
 
 ## Never
 
