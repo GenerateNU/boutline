@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorState } from "@/components/primitives/error-state";
 import { Section } from "@/components/primitives/section";
 
 import { useBoutScoring } from "../_hooks/use-bout-scoring";
@@ -21,6 +22,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
   const {
     matchup,
     error,
+    retry,
     phase,
     starting,
     canUndo,
@@ -37,9 +39,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     if (error) {
       return (
         <Section title="Referee view">
-          <p role="alert" className="text-sm text-muted-foreground">
-            {error}
-          </p>
+          <ErrorState message={error} retry={retry} />
         </Section>
       );
     }

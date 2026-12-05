@@ -22,6 +22,7 @@ import {
   scheduleForDay,
   selectEventDay,
 } from "@/lib/event-schedule";
+import { optionalRequest } from "@/services/optional-request";
 import { readStringParam } from "@/lib/search-params";
 
 const STRIP_DAYS = 4;
@@ -34,7 +35,7 @@ interface EventItemsProps {
 function EventItems({ events, competitorCounts }: EventItemsProps) {
   return events.map((event) => (
     <li key={event.id}>
-      <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
+      <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? null} />
     </li>
   ));
 }
@@ -66,9 +67,10 @@ export default async function EventsTab({
   const selectedDay = selectEventDay(days, requestedDay, eventDay(new Date().toISOString()));
   const groups = scheduleForDay(filteredEvents, selectedDay, search);
   const shownEvents = groups.flatMap((group) => group.events);
-  const competitorCounts = new Map(
-    await Promise.all(shownEvents.map((event) => competitorCount(tournamentId, event.id))),
+  const counts = await Promise.all(
+    shownEvents.map((event) => optionalRequest(competitorCount(tournamentId, event.id))),
   );
+  const competitorCounts = new Map(counts.filter((entry) => entry !== null));
 
   function emptyMessage() {
     if (events.length === 0) {

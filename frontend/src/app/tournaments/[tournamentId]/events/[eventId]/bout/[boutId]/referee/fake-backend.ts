@@ -23,6 +23,7 @@ export interface FakeBackend {
   refereeId: string | null;
   failNextCreate: boolean;
   failNextEnd: boolean;
+  failNextLoad: boolean;
   // While set, history responses wait for it, to mimic a slow history fetch.
   historyGate: Promise<void> | null;
 }
@@ -48,6 +49,7 @@ export function installBackend(
     refereeId,
     failNextCreate: false,
     failNextEnd: false,
+    failNextLoad: false,
     historyGate: null,
   };
   const boutBody = () => ({
@@ -65,6 +67,10 @@ export function installBackend(
     const body = init?.body ? JSON.parse(String(init.body)) : null;
 
     if (url === `/api/v1/bouts/${BOUT_ID}`) {
+      if (backend.failNextLoad) {
+        backend.failNextLoad = false;
+        return reply(500, { detail: "could not load bout" });
+      }
       return reply(200, boutBody());
     }
     if (url === `/api/v1/bouts/${BOUT_ID}/claim`) {

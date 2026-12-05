@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 
 import { getEvent } from "@/features/event/services/getEvent";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
-
 import { getPool } from "@/features/pool/services/get-pool";
+import { optionalRequest } from "@/services/optional-request";
 
 import { PoolBouts } from "./_components/pool-bouts";
 import { PoolHeader } from "./_components/pool-header";
@@ -15,7 +15,7 @@ export default async function PoolPage({ params }: PoolPageProps) {
   const { tournamentId, eventId, poolId } = await params;
   const [pool, role, event] = await Promise.all([
     getPool(poolId),
-    getTournamentRole(tournamentId),
+    optionalRequest(getTournamentRole(tournamentId)),
     getEvent(eventId),
   ]);
   const eventPath = `/tournaments/${tournamentId}/events/${eventId}`;

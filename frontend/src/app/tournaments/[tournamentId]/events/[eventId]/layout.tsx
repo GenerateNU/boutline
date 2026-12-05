@@ -6,6 +6,7 @@ import { hasTableauBegun } from "@/features/direct-elimination/lib/has-tableau-b
 import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { getEvent } from "@/features/event/services/getEvent";
 import { getTournament } from "@/features/tournament/services/getTournament";
+import { optionalRequest } from "@/services/optional-request";
 
 import { EventTabBody } from "../_components/event-tab-body";
 import { EventTabNav } from "../_components/event-tab-nav";
@@ -20,7 +21,7 @@ export default async function EventLayout({
   const [tournament, event, directElimination] = await Promise.all([
     getTournament(tournamentId),
     getEvent(eventId),
-    getEventDirectElimination(eventId),
+    optionalRequest(getEventDirectElimination(eventId)),
   ]);
   // Compared with the tournament's own id rather than the URL's, which may differ in case.
   if (!tournament || event?.tournament_id !== tournament.id) {

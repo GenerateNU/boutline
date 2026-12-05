@@ -10,6 +10,15 @@ import { errorMessage } from "@/utils/error-message";
 interface PinnedFencers {
   fencers: Competitor[] | null;
   error: string | null;
+  retry: () => void;
+  // Old error stays up meanwhile
+  retrying: boolean;
+}
+
+interface Settled {
+  fencers: Competitor[] | null;
+  error: string | null;
+  attempt: number;
 }
 
 const subscribe = () => () => {};
@@ -21,7 +30,8 @@ function usePinnedFencers(tournamentId?: string): PinnedFencers {
   // hydration keeps "No pinned fencers yet" from flashing before they load.
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const { pinned } = usePinnedItems();
-  const [settled, setSettled] = useState<PinnedFencers | null>(null);
+  const [settled, setSettled] = useState<Settled | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!hydrated) {
@@ -32,11 +42,11 @@ function usePinnedFencers(tournamentId?: string): PinnedFencers {
       try {
         const fencers = await fetchPinnedFencers(pinned.fencerIds);
         if (!ignore) {
-          setSettled({ fencers, error: null });
+          setSettled({ fencers, error: null, attempt });
         }
       } catch (caught) {
         if (!ignore) {
-          setSettled({ fencers: null, error: errorMessage(caught) });
+          setSettled({ fencers: null, error: errorMessage(caught), attempt });
         }
       }
     }
@@ -44,10 +54,12 @@ function usePinnedFencers(tournamentId?: string): PinnedFencers {
     return () => {
       ignore = true;
     };
-  }, [hydrated, pinned.fencerIds]);
+  }, [hydrated, pinned.fencerIds, attempt]);
+
+  const retry = () => setAttempt((current) => current + 1);
 
   if (!hydrated || !settled) {
-    return { fencers: null, error: null };
+    return { fencers: null, error: null, retry, retrying: false };
   }
   // While a refetch is in flight the last result stays on screen, minus anything
   // unpinned since, so unpinning removes one card instead of reloading the list.
@@ -56,7 +68,12 @@ function usePinnedFencers(tournamentId?: string): PinnedFencers {
       pinned.fencerIds.includes(fencer.id) &&
       (!tournamentId || fencer.tournamentId === tournamentId),
   );
-  return { fencers: fencers ?? null, error: settled.error };
+  return {
+    fencers: fencers ?? null,
+    error: settled.error,
+    retry,
+    retrying: settled.error !== null && settled.attempt !== attempt,
+  };
 }
 
 export { usePinnedFencers };

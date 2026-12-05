@@ -34,6 +34,12 @@ describe("EventCard", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "/tournaments/t1/events/e1/pooling");
   });
 
+  it("hides the count when it is unknown", () => {
+    render(<EventCard event={EVENT} competitorCount={null} />);
+
+    expect(screen.queryByText(/competitor/)).toBeNull();
+  });
+
   it("links to a given href instead of the public event page", () => {
     render(<EventCard event={EVENT} competitorCount={0} href="/admin/tournaments/t1/events/e1" />);
 

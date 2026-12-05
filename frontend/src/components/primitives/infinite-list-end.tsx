@@ -1,5 +1,5 @@
-import { Button } from "@/components/primitives/button";
 import { CircularProgress } from "@/components/primitives/circular-progress";
+import { ErrorState } from "@/components/primitives/error-state";
 import { Text } from "@/components/primitives/text";
 
 interface InfiniteListEndProps {
@@ -20,16 +20,7 @@ interface InfiniteListEndProps {
 // anything; it stays the same element through each load.
 function InfiniteListEnd({ loading, hasMore, error, endRef, retry, loadedMore, endLabel }: InfiniteListEndProps) {
   if (error) {
-    return (
-      <div className="flex flex-col items-center gap-2 py-3">
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-        <Button type="button" variant="outline" size="sm" onClick={retry}>
-          Try again
-        </Button>
-      </div>
-    );
+    return <ErrorState message={error} retry={retry} />;
   }
   if (!loading && !hasMore) {
     return loadedMore ? (

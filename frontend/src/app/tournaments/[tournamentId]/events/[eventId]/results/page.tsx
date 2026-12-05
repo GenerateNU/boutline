@@ -7,6 +7,7 @@ import { getEventDirectElimination } from "@/features/direct-elimination/service
 import { EndPoolStageButton } from "@/features/pool-stage/components/end-pool-stage-button";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { optionalRequest } from "@/services/optional-request";
 import { getFinalPlacings, getPoolResults } from "../_services/results";
 import { DeStandings } from "./_components/de-standings";
 import { PoolStandings } from "./_components/pool-standings";
@@ -18,8 +19,8 @@ export default async function ResultsTab({ params }: ResultsTabProps) {
   const { tournamentId, eventId } = await params;
   const fencerBasePath = `/tournaments/${tournamentId}/events/${eventId}/fencers`;
   const [role, poolStage, directElimination] = await Promise.all([
-    getTournamentRole(tournamentId),
-    getEventPoolStage(eventId),
+    optionalRequest(getTournamentRole(tournamentId)),
+    optionalRequest(getEventPoolStage(eventId)),
     getEventDirectElimination(eventId),
   ]);
   if (!hasTableauBegun(directElimination)) {

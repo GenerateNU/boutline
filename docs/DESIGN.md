@@ -171,7 +171,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   dropdown, text field, select, date field, time field, checkbox, radio, toggle,
   slider, calendar, dropzone and upload dialog, modal, filter sheet, selection bar,
   toast, tooltip,
-  progress indicators, a loading spinner, an infinite list end, and a shimmering
+  progress indicators, a loading spinner, an infinite list end, an error state
+  (message and Try again), and a shimmering
   skeleton block.
 - **Form fields** (text field, select, date field, time field) share one hi-fi
   frame: a `text-xs` label above a `rounded-md border-outline` box that turns
@@ -217,7 +218,7 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - A component used by one route stays in that route's `_components/` until a second
   route needs it.
 
-## Loading states
+## Loading and error states
 
 Fetched content shows a skeleton of its page until it arrives. Only what depends on
 the response shimmers as `Skeleton` blocks; fixed headings, labels, tabs, static
@@ -266,6 +267,16 @@ data changes when it lands. Controls that would act on unloaded data are disable
   same rows again. A list that scrolled past its first page ends in a caption
   ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
   starts the list over from its first page.
+- A route whose data fails to load, other than a missing record (still
+  `notFound()`), shows `RouteError`: "This page couldn't load. Check your
+  connection and try again." over an outline Try again. An `error.tsx` sits beside
+  each tabbed layout, so the global nav, tabs and header stay and only the content
+  swaps; a layout that fails falls to `app/error.tsx` under the global nav. Try
+  again calls Next's `retry()`, which refetches the server components, and stays
+  disabled until it settles. Data that only adds to a page (a staff control, the
+  Results tab, a competitor count) is left off when it fails rather than failing
+  the page. Client fetches show the same `ErrorState` in place with their own Try
+  again, as `InfiniteListEnd` does.
 
 ## Open questions
 

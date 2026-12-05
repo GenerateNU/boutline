@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
 import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
+import { ErrorState } from "@/components/primitives/error-state";
 import { ListCard } from "@/components/primitives/list-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitives/tabs";
 import { Text } from "@/components/primitives/text";
@@ -53,19 +54,19 @@ interface PinnedSectionProps {
   isEmpty: boolean;
   // A section whose request failed shows why, while the other sections stay usable.
   error?: string | null;
+  retry?: () => void;
+  retrying?: boolean;
   children: React.ReactNode;
 }
 
 // The Figma's section headings are black and sentence case, unlike the shared
 // Section's small gray caps.
-function PinnedSection({ title, empty, isEmpty, error, children }: PinnedSectionProps) {
+function PinnedSection({ title, empty, isEmpty, error, retry, retrying, children }: PinnedSectionProps) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-base font-medium text-obsidian">{title}</h2>
-      {error ? (
-        <p role="alert" className="text-sm text-red-dark">
-          {error}
-        </p>
+      {error && retry ? (
+        <ErrorState message={error} retry={retry} pending={retrying} />
       ) : isEmpty ? (
         <p className="text-sm text-neutral-secondary">{empty}</p>
       ) : (
@@ -90,8 +91,8 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
     () => pinnedInTournament(pinned, eventNames, tournamentId),
     [pinned, eventNames, tournamentId],
   );
-  const { fencers, error: fencersError } = usePinnedFencers(tournamentId);
-  const { pools, error: poolsError } = usePinnedPools(scoped.pools);
+  const { fencers, error: fencersError, retry: retryFencers, retrying: retryingFencers } = usePinnedFencers(tournamentId);
+  const { pools, error: poolsError, retry: retryPools, retrying: retryingPools } = usePinnedPools(scoped.pools);
 
   // Wait until each request has either loaded or failed, so no section flashes its empty message.
   if ((!fencers && !fencersError) || (!pools && !poolsError)) {
@@ -104,6 +105,8 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
       empty="No pinned fencers yet"
       isEmpty={!fencers?.length}
       error={fencersError}
+      retry={retryFencers}
+      retrying={retryingFencers}
     >
       {fencers?.map((fencer) => (
         <li key={fencer.id}>
@@ -135,7 +138,14 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
     </PinnedSection>
   );
   const poolSection = (
-    <PinnedSection title="Pools" empty="No pinned pools yet" isEmpty={!pools?.length} error={poolsError}>
+    <PinnedSection
+      title="Pools"
+      empty="No pinned pools yet"
+      isEmpty={!pools?.length}
+      error={poolsError}
+      retry={retryPools}
+      retrying={retryingPools}
+    >
       {sortPools(pools ?? [], eventNames).map(({ pool, pin }) => (
         <li key={pool.id} className="flex flex-col gap-2">
           <Text variant="caption">{eventNames[pin.eventId]}</Text>

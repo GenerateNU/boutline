@@ -22,7 +22,7 @@ import { DeleteEventButton } from "./delete-event-button";
 
 interface AdminEventCardProps {
   event: TournamentEvent;
-  competitorCount: number;
+  competitorCount: number | null;
   // Edit mode swaps the status badge for delete and drops the view link.
   editing: boolean;
 }
@@ -65,10 +65,12 @@ function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps
             <ScheduleOutlined aria-hidden className="size-4 shrink-0" />
             {event.start_time ? formatTimeLabel(event.start_time) : "Time TBC"}
           </Text>
-          <Text variant="caption" className="flex items-center gap-1">
-            <GroupsOutlined aria-hidden className="size-4 shrink-0" />
-            {competitorCount} {pluralize(competitorCount, "competitor")}
-          </Text>
+          {competitorCount !== null && (
+            <Text variant="caption" className="flex items-center gap-1">
+              <GroupsOutlined aria-hidden className="size-4 shrink-0" />
+              {competitorCount} {pluralize(competitorCount, "competitor")}
+            </Text>
+          )}
         </div>
         {editing ? (
           <DeleteEventButton

@@ -10,7 +10,7 @@ import { pluralize } from "@/lib/pluralize";
 
 interface EventDashboardHeaderProps {
   event: TournamentEvent;
-  competitorCount: number;
+  competitorCount: number | null;
 }
 
 export function EventDashboardHeader({ event, competitorCount }: EventDashboardHeaderProps) {
@@ -33,10 +33,12 @@ export function EventDashboardHeader({ event, competitorCount }: EventDashboardH
             {formatTimeLabel(event.start_time)}
           </Text>
         )}
-        <Text variant="caption" className="flex items-center gap-1">
-          <GroupOutlined className="size-4 shrink-0" aria-hidden />
-          {competitorCount} {pluralize(competitorCount, "competitor")}
-        </Text>
+        {competitorCount !== null && (
+          <Text variant="caption" className="flex items-center gap-1">
+            <GroupOutlined className="size-4 shrink-0" aria-hidden />
+            {competitorCount} {pluralize(competitorCount, "competitor")}
+          </Text>
+        )}
       </div>
     </header>
   );

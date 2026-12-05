@@ -32,10 +32,14 @@ const EVENT: TournamentEvent = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
-function renderCard({ status = "upcoming", editing = false }: { status?: EventStatus; editing?: boolean } = {}) {
+function renderCard({
+  status = "upcoming",
+  editing = false,
+  competitorCount = 7,
+}: { status?: EventStatus; editing?: boolean; competitorCount?: number | null } = {}) {
   render(
     <Toaster>
-      <AdminEventCard event={{ ...EVENT, status }} competitorCount={7} editing={editing} />
+      <AdminEventCard event={{ ...EVENT, status }} competitorCount={competitorCount} editing={editing} />
     </Toaster>,
   );
 }
@@ -58,6 +62,19 @@ describe("AdminEventCard", () => {
     expect(screen.getByRole("heading", { name: "Cadet Men's Épée" })).toBeInTheDocument();
     expect(screen.getByText(/8:00\sAM/)).toBeInTheDocument();
     expect(screen.getByText("7 competitors")).toBeInTheDocument();
+  });
+
+  it.each([
+    { count: 0, text: "0 competitors" },
+    { count: 1, text: "1 competitor" },
+    { count: null, text: null },
+  ])("renders $text for a count of $count", ({ count, text }) => {
+    renderCard({ competitorCount: count });
+
+    if (text) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/competitor/) !== null).toBe(text !== null);
   });
 
   it.each([

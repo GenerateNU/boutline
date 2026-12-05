@@ -7,7 +7,7 @@ import { pluralize } from "@/lib/pluralize";
 
 interface EventCardProps {
   event: TournamentEvent;
-  competitorCount: number;
+  competitorCount: number | null;
   href?: string;
 }
 
@@ -19,9 +19,11 @@ function EventCard({ event, competitorCount, href }: EventCardProps) {
           <CardTitle className={textVariants({ variant: "subtitle", className: "uppercase" })}>
             {event.name}
           </CardTitle>
-          <Text variant="caption">
-            {competitorCount} {pluralize(competitorCount, "competitor")}
-          </Text>
+          {competitorCount !== null && (
+            <Text variant="caption">
+              {competitorCount} {pluralize(competitorCount, "competitor")}
+            </Text>
+          )}
         </CardHeader>
         <EventStatusBadge status={event.status} />
       </Card>

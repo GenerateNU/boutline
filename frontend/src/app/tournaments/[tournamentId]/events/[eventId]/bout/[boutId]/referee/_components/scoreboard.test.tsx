@@ -414,4 +414,17 @@ describe("Scoreboard", () => {
       "Alice Chen1 - 0",
     ]);
   });
+
+  it("recovers from a failed load when Try again is clicked", async () => {
+    const { backend } = installBackend([{ id: 1, competitor_id: ALICE.id, points: 1 }]);
+    backend.failNextLoad = true;
+    render(<Scoreboard boutId={BOUT_ID} />);
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByLabelText("Alice Chen score");
+
+    expect(scoreOf("Alice Chen")).toBe("1");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
