@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { getEvent } from "@/features/event/services/getEvent";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
 import { getPool } from "@/features/pool/services/get-pool";
@@ -12,10 +13,14 @@ interface PoolPageProps
 
 export default async function PoolPage({ params }: PoolPageProps) {
   const { tournamentId, eventId, poolId } = await params;
-  const [pool, role] = await Promise.all([getPool(poolId), getTournamentRole(tournamentId)]);
+  const [pool, role, event] = await Promise.all([
+    getPool(poolId),
+    getTournamentRole(tournamentId),
+    getEvent(eventId),
+  ]);
   const eventPath = `/tournaments/${tournamentId}/events/${eventId}`;
 
-  if (!pool) {
+  if (!pool || !event) {
     notFound();
   }
 
@@ -26,6 +31,7 @@ export default async function PoolPage({ params }: PoolPageProps) {
         pool={pool}
         poolingPath={`${eventPath}/pooling`}
         event={{ tournamentId, eventId }}
+        eventName={event.name}
       />
       {/* Any staff role sees the referee link; the backend decides who may actually score. */}
       <PoolBouts
