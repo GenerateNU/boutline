@@ -35,6 +35,9 @@ It has no password, so it must stay off `edge`. `preview-up.sh` creates both
 on a PR's first deploy and keeps them across pushes; `preview-down.sh` removes
 them.
 
+After `preview-up.sh` migrates a preview's database, the workflow loads
+`backend/seeds/seed.sql` into it on every push. Production is never seeded.
+
 Preview container, database, and hostname are all prefixed with `boutline`
 because every project shares one `preview-db` and one preview wildcard. A bare
 `pr-12` would collide with PR #12 of another repo.
