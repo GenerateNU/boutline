@@ -29,8 +29,9 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
   and Tableau leave it for a `px-10` margin, left-aligned with the search row at
   phone length. Pools lays its cards in a three-column grid and the pool page in two
-  24rem columns. Tableau shows as many bracket rounds as fit, `w-32` round buttons,
-  and its list view as a grid of 22rem cards.
+  24rem columns, and its Pools / Pool Results tabs shrink to their labels (`px-4`)
+  rather than splitting the row. Tableau shows as many bracket rounds as fit, `w-32`
+  round buttons, and its list view as a grid of 22rem cards.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
