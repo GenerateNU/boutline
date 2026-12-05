@@ -34,6 +34,7 @@ export function SettingsCard({
           <Button
             variant="text"
             size="icon"
+            className="-my-1.5"
             aria-label="Cancel editing"
             onClick={cancel}
             disabled={pending}
