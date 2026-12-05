@@ -27,17 +27,21 @@ function SectionRows() {
 // would also stand in for the other tabs until their own skeleton arrived.
 export default function OverviewTabLoading() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
       <span role="status" className="sr-only">
         Loading tournament
       </span>
 
-      <Card aria-hidden className="gap-2">
-        <Skeleton className="h-7 w-2/3" />
-        {LABEL_WIDTHS.map((width) => (
-          <Skeleton key={width} className={`h-4 ${width}`} />
-        ))}
-      </Card>
+      <div className="lg:col-span-3">
+        <Card aria-hidden className="gap-2">
+          <Skeleton className="h-7 w-2/3" />
+          <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:gap-x-4">
+            {LABEL_WIDTHS.map((width) => (
+              <Skeleton key={width} className={`h-4 ${width}`} />
+            ))}
+          </div>
+        </Card>
+      </div>
 
       {SECTION_TITLES.map((title) => (
         <Card key={title} className="gap-1 rounded-lg px-1 py-3">

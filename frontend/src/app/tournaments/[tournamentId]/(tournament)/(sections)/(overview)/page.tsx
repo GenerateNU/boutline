@@ -27,8 +27,10 @@ export default async function OverviewTab({
   const ended = tournament.status === "ended";
 
   return (
-    <div className="flex flex-col gap-4">
-      <TournamentInfoCard name={tournament.name} dates={dates} location={location || null} />
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
+      <div className="lg:col-span-3">
+        <TournamentInfoCard name={tournament.name} dates={dates} location={location || null} />
+      </div>
       <EventListCard
         title="Ongoing Events"
         events={eventsWithStatus(events, "active")}
