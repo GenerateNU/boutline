@@ -12,10 +12,12 @@ import type { PoolBoard } from "@/features/pool/types/pool-board";
 interface PoolPinButtonProps {
   pool: PoolBoard;
   event: PinnedEvent;
+  // Overrides the pin toggle.
+  onClick?: () => void;
   className?: string;
 }
 
-export function PoolPinButton({ pool, event, className }: PoolPinButtonProps) {
+export function PoolPinButton({ pool, event, onClick, className }: PoolPinButtonProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const item = { ...event, id: pool.id };
   const pinned = isPinned("pool", item);
@@ -26,7 +28,7 @@ export function PoolPinButton({ pool, event, className }: PoolPinButtonProps) {
       size="xs"
       active={pinned}
       aria-label={`${pinned ? "Unpin" : "Pin"} ${poolTitle(pool)}`}
-      onClick={() => togglePin("pool", item)}
+      onClick={onClick ?? (() => togglePin("pool", item))}
       className={cn("[&_svg]:size-5", className)}
     />
   );

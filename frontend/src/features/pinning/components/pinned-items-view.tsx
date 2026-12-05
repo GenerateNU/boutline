@@ -4,11 +4,13 @@ import { Dialog } from "radix-ui";
 import { useMemo, useState } from "react";
 
 import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
+import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
 import { ListCard } from "@/components/primitives/list-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitives/tabs";
 import { Text } from "@/components/primitives/text";
 import { ClubCard } from "@/features/competitor/components/club-card";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
+import { ConfirmUnpinModal, PendingUnpin } from "@/features/pinning/components/confirm-unpin-modal";
 import { PinnedFencerDialog } from "@/features/pinning/components/pinned-fencer-dialog";
 import { PinnedItemsSkeleton } from "@/features/pinning/components/pinned-items-skeleton";
 import { usePinnedFencers } from "@/features/pinning/hooks/use-pinned-fencers";
@@ -82,6 +84,8 @@ interface PinnedItemsViewProps {
 function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
   const { pinned, togglePin } = usePinnedItems();
   const [selected, setSelected] = useState<Competitor | null>(null);
+  // Unpins here ask first.
+  const [pendingUnpin, setPendingUnpin] = useState<PendingUnpin | null>(null);
   const scoped = useMemo(
     () => pinnedInTournament(pinned, eventNames, tournamentId),
     [pinned, eventNames, tournamentId],
@@ -103,7 +107,16 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
     >
       {fencers?.map((fencer) => (
         <li key={fencer.id}>
-          <FencerCard competitor={fencer} onSelect={() => setSelected(fencer)} />
+          <FencerCard
+            competitor={fencer}
+            onSelect={() => setSelected(fencer)}
+            onTogglePin={() =>
+              setPendingUnpin({
+                name: `${fencer.firstName} ${fencer.lastName}`,
+                unpin: () => togglePin("fencer", fencer.id),
+              })
+            }
+          />
         </li>
       ))}
     </PinnedSection>
@@ -112,7 +125,11 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
     <PinnedSection title="Clubs" empty="No pinned clubs yet" isEmpty={scoped.clubs.length === 0}>
       {scoped.clubs.map((club) => (
         <li key={`${club.tournamentId}/${club.name}`}>
-          <ClubCard name={club.name} tournamentId={club.tournamentId} />
+          <ClubCard
+            name={club.name}
+            tournamentId={club.tournamentId}
+            onTogglePin={() => setPendingUnpin({ name: club.name, unpin: () => togglePin("club", club) })}
+          />
         </li>
       ))}
     </PinnedSection>
@@ -126,6 +143,9 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
             pool={pool}
             poolingPath={`/tournaments/${encodeURIComponent(pin.tournamentId)}/events/${encodeURIComponent(pin.eventId)}/pooling`}
             event={pin}
+            onTogglePin={() =>
+              setPendingUnpin({ name: poolTitle(pool), unpin: () => togglePin("pool", pin) })
+            }
           />
         </li>
       ))}
@@ -140,7 +160,12 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
             description="Tableau"
             href={`/tournaments/${encodeURIComponent(tableau.tournamentId)}/events/${encodeURIComponent(tableau.eventId)}/tableau`}
             pinned
-            onTogglePin={() => togglePin("tableau", tableau)}
+            onTogglePin={() =>
+              setPendingUnpin({
+                name: `${eventNames[tableau.eventId] ?? "this"} tableau`,
+                unpin: () => togglePin("tableau", tableau),
+              })
+            }
           />
         </li>
       ))}
@@ -179,6 +204,7 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
       <Dialog.Root open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
         {selected && <PinnedFencerDialog fencer={selected} />}
       </Dialog.Root>
+      <ConfirmUnpinModal pending={pendingUnpin} onClose={() => setPendingUnpin(null)} />
     </>
   );
 }

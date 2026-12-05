@@ -110,6 +110,12 @@ function storedPins(): PinnedItems {
   return JSON.parse(window.sessionStorage.getItem(PINNED_STORAGE_KEY) ?? "{}");
 }
 
+// Unpins through the confirmation.
+async function unpin(button: string) {
+  fireEvent.click(await screen.findByRole("button", { name: button }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unpin" }));
+}
+
 function openTab(name: string) {
   // Radix Tabs switch on mousedown, not click.
   fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
@@ -194,11 +200,11 @@ describe("PinnedItemsView", () => {
     expect(within(dialog).queryByRole("list", { name: "Bouts" })).not.toBeInTheDocument();
   });
 
-  it("tapping the pin unpins the fencer", async () => {
+  it("unpins the fencer once the unpin is confirmed", async () => {
     seed({ fencerIds: ["ann-smith"] });
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Unpin Ann Smith" }));
+    await unpin("Unpin Ann Smith");
 
     expect(await screen.findByText("No pinned fencers yet")).toBeInTheDocument();
     expect(storedPins().fencerIds).toEqual([]);
@@ -278,14 +284,42 @@ describe("PinnedItemsView", () => {
     { kind: "club", field: "clubs", button: "Unpin Alpha FC", empty: "No pinned clubs yet" },
     { kind: "pool", field: "pools", button: "Unpin Pool 1 · Strip 1", empty: "No pinned pools yet" },
     { kind: "tableau", field: "tableaus", button: "Unpin Mens Foil", empty: "No pinned tableaus yet" },
-  ] as const)("tapping the pin unpins the $kind", async ({ field, button, empty }) => {
+  ] as const)("unpins the $kind once the unpin is confirmed", async ({ field, button, empty }) => {
     seed({ [field]: ALL_PINS[field] });
     render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: button }));
+    await unpin(button);
 
     expect(await screen.findByText(empty)).toBeInTheDocument();
     expect(storedPins()[field].map((item) => item.tournamentId)).toEqual(["t2"]);
+  });
+
+  it.each([
+    { kind: "fencer", pins: { fencerIds: ["ann-smith"] }, button: "Unpin Ann Smith", title: "Unpin Ann Smith?" },
+    { kind: "club", pins: { clubs: ALL_PINS.clubs }, button: "Unpin Alpha FC", title: "Unpin Alpha FC?" },
+    {
+      kind: "pool",
+      pins: { pools: ALL_PINS.pools },
+      button: "Unpin Pool 1 · Strip 1",
+      title: "Unpin Pool 1 · Strip 1?",
+    },
+    {
+      kind: "tableau",
+      pins: { tableaus: ALL_PINS.tableaus },
+      button: "Unpin Mens Foil",
+      title: "Unpin Mens Foil tableau?",
+    },
+  ])("asks before unpinning the $kind and keeps it on Cancel", async ({ pins, button, title }) => {
+    seed(pins);
+    render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: button }));
+    const dialog = screen.getByRole("dialog", { name: title });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: button })).toBeInTheDocument();
+    expect(storedPins()).toEqual({ ...NO_PINS, ...pins });
   });
 
   it.each([

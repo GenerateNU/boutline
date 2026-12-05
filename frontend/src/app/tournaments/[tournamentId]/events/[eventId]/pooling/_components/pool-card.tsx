@@ -23,12 +23,14 @@ interface PoolCardProps {
   pool: PoolBoard;
   poolingPath: string;
   event: PinnedEvent;
+  // Overrides the pin toggle.
+  onTogglePin?: () => void;
 }
 
 export const VIEW_ITEM_CLASS =
   "h-9 border-blue bg-card py-0 text-blue data-[state=on]:bg-blue data-[state=on]:text-white";
 
-export function PoolCard({ pool, poolingPath, event }: PoolCardProps) {
+export function PoolCard({ pool, poolingPath, event, onTogglePin }: PoolCardProps) {
   const { isPinned } = usePinnedItems();
   const [view, setView] = useState<PoolView>("bouts");
   const title = poolTitle(pool);
@@ -44,7 +46,12 @@ export function PoolCard({ pool, poolingPath, event }: PoolCardProps) {
       <div className="flex items-center gap-2">
         <h3 className="flex-1 text-base font-medium">{title}</h3>
         <PoolStatusBadge status={pool.status} />
-        <PoolPinButton pool={pool} event={event} className="-my-1 -mr-2" />
+        <PoolPinButton
+          pool={pool}
+          event={event}
+          onClick={onTogglePin}
+          className="-my-1 -mr-2"
+        />
       </div>
       <SegmentedButton
         type="single"

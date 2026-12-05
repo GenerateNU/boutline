@@ -784,7 +784,8 @@ Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
   Tableau tab.
 - Event names come from one server-side `GET /events?tournament_id=` for the page's
   tournament.
-- Every item's pin unpins it.
+- Every item's pin opens a confirmation, and only its Unpin button unpins the item
+  (#432). Pins elsewhere still toggle in one tap.
 - Every tournament page except the referee screen has a floating pin button
   linking to `/pinned?tournamentId=…&from=…`; Back returns to the page (path and
   query) the button was pressed on, or to the tournament if `from` is missing or not a

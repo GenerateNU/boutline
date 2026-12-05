@@ -16,9 +16,11 @@ interface FencerCardProps {
   selectIcon?: React.ReactNode;
   actions?: React.ReactNode;
   staff?: boolean;
+  // Overrides the pin toggle.
+  onTogglePin?: () => void;
 }
 
-function FencerCard({ competitor, onSelect, selectIcon, actions, staff = false }: FencerCardProps) {
+function FencerCard({ competitor, onSelect, selectIcon, actions, staff = false, onTogglePin }: FencerCardProps) {
   const { id, eventId, tournamentId, firstName, lastName, rating, ratingYear, team } = competitor;
   const { isPinned, togglePin } = usePinnedItems();
   const pinned = !staff && isPinned("fencer", id);
@@ -40,7 +42,7 @@ function FencerCard({ competitor, onSelect, selectIcon, actions, staff = false }
       onSelect={onSelect}
       selectIcon={selectIcon}
       pinned={staff ? undefined : pinned}
-      onTogglePin={() => togglePin("fencer", id)}
+      onTogglePin={onTogglePin ?? (() => togglePin("fencer", id))}
       actions={actions}
       chevron={!staff}
     />
