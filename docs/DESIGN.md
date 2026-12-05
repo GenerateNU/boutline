@@ -30,8 +30,10 @@ still look like the earlier outlined set. Components use tokens, never raw color
   and Tableau leave it for a `px-10` margin, left-aligned with the search row at
   phone length. Pools lays its cards in a three-column grid and the pool page in two
   24rem columns, and its Pools / Pool Results tabs shrink to their labels (`px-4`)
-  rather than splitting the row. Tableau shows as many bracket rounds as fit, `w-32`
-  round buttons, and its list view as a grid of 22rem cards.
+  rather than splitting the row. Pool Results keeps its search phone-width and
+  spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
+  shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
+  grid of 22rem cards.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
@@ -68,7 +70,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - **A nested level with its own tabs** (the admin event dashboard) replaces its
   parent's tab row rather than stacking under it. Its tabs are a light in-page row
   under its header: `text-sm` labels on a `border-outline` hairline, with the active
-  tab `font-semibold text-obsidian` over a 2px `accent-green` underline.
+  tab `font-semibold text-obsidian` over a 2px `accent-green` underline, which
+  slides to a newly chosen tab like the obsidian row's.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
