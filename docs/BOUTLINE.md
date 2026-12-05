@@ -481,6 +481,11 @@ or date, open a private one by its code, and look through its events, fencers an
 clubs, all without an account. It is mobile-first, since most people will use it
 from the venue floor.
 
+**When a request fails:** an unknown id is still a 404. Any other failure shows
+"This page couldn't load" with Try again, which loads it again; on a tab only the
+tab's content is replaced. A signed-in viewer's role on public pages, the event's
+Results tab and competitor counts are left off instead of failing the page.
+
 ### 4.1 Global navigation and home
 
 **Status:** Completed.
@@ -705,6 +710,7 @@ so it is built to survive double taps, slow networks and failed requests.
 
 Its back button leads to the event's Pools tab, where referee links start; the bout
 page only knows the seeded bouts.
+A bout that fails to load shows the error with Try again.
 
 | Phase | When | Referee sees |
 | --- | --- | --- |
@@ -784,6 +790,8 @@ Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
   `GET /pool-sheets?ids=` (§11.3), sorted by event then pool number.
 - **Tableaus:** rows titled with their event's name, linking to the event's
   Tableau tab.
+- A Fencers or Pools section whose request fails shows its error with Try
+  again while the rest of the page works; so does the fencer dialog.
 - Event names come from one server-side `GET /events?tournament_id=` for the page's
   tournament.
 - Every item's pin opens a confirmation, and only its Unpin button unpins the item

@@ -11,6 +11,7 @@ import { boutsTable } from "@/app/tournaments/[tournamentId]/events/[eventId]/po
 import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 import { Button } from "@/components/primitives/button";
+import { ErrorState } from "@/components/primitives/error-state";
 import { Loading } from "@/components/primitives/loading";
 import { Text } from "@/components/primitives/text";
 import { fetchFencerBouts } from "@/features/pinning/services/fencer-bouts-query";
@@ -28,6 +29,15 @@ interface FencerDetails {
 interface FencerDetailsState {
   details: FencerDetails | null;
   error: string | null;
+  retry: () => void;
+  // Old error stays up meanwhile
+  retrying: boolean;
+}
+
+interface SettledDetails {
+  details: FencerDetails | null;
+  error: string | null;
+  attempt: number;
 }
 
 function resultLabel({ status, score }: FencerBout) {
@@ -41,7 +51,8 @@ function resultLabel({ status, score }: FencerBout) {
 // A fencer's bouts and the pools behind them, loaded only when their dialog opens
 // so the pinned page itself makes no per-fencer requests.
 function useFencerDetails(fencerId: string): FencerDetailsState {
-  const [settled, setSettled] = useState<FencerDetailsState | null>(null);
+  const [settled, setSettled] = useState<SettledDetails | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -51,11 +62,11 @@ function useFencerDetails(fencerId: string): FencerDetailsState {
         const poolIds = [...new Set(bouts.flatMap(({ poolId }) => (poolId ? [poolId] : [])))];
         const pools = await fetchPinnedPools(poolIds);
         if (!ignore) {
-          setSettled({ details: { bouts, pools }, error: null });
+          setSettled({ details: { bouts, pools }, error: null, attempt });
         }
       } catch (caught) {
         if (!ignore) {
-          setSettled({ details: null, error: errorMessage(caught) });
+          setSettled({ details: null, error: errorMessage(caught), attempt });
         }
       }
     }
@@ -63,9 +74,16 @@ function useFencerDetails(fencerId: string): FencerDetailsState {
     return () => {
       ignore = true;
     };
-  }, [fencerId]);
+  }, [fencerId, attempt]);
 
-  return settled ?? { details: null, error: null };
+  const retry = () => setAttempt((current) => current + 1);
+
+  return {
+    details: settled?.details ?? null,
+    error: settled?.error ?? null,
+    retry,
+    retrying: settled !== null && settled.error !== null && settled.attempt !== attempt,
+  };
 }
 
 interface PinnedFencerDialogProps {
@@ -75,7 +93,7 @@ interface PinnedFencerDialogProps {
 // Rendered inside a Dialog.Root, like the Results tab's fencer dialog.
 function PinnedFencerDialog({ fencer }: PinnedFencerDialogProps) {
   const { id, eventId, tournamentId, firstName, lastName, rating, ratingYear, team } = fencer;
-  const { details, error } = useFencerDetails(id);
+  const { details, error, retry, retrying } = useFencerDetails(id);
 
   return (
     <Dialog.Portal>
@@ -101,11 +119,7 @@ function PinnedFencerDialog({ fencer }: PinnedFencerDialogProps) {
           </Dialog.Close>
         </div>
 
-        {error && (
-          <p role="alert" className="text-sm text-red-dark">
-            {error}
-          </p>
-        )}
+        {error && <ErrorState message={error} retry={retry} pending={retrying} />}
         {!details && !error && <Loading className="py-4" />}
         {details?.pools.map((pool) => (
           <section key={pool.id} className="flex flex-col gap-2">

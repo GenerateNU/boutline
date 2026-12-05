@@ -12,6 +12,7 @@ export function useMatchup(boutId: string, refreshHistory: () => Promise<void>) 
   const [matchup, setMatchup] = useState<Matchup | null>(null);
   const [scores, setScores] = useState<Scoring[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   // Queued tasks need the latest list synchronously and render needs state; the
   // React Compiler lint forbids reading refs during render, so both are kept.
   const confirmed = useRef<Scoring[]>([]);
@@ -25,7 +26,14 @@ export function useMatchup(boutId: string, refreshHistory: () => Promise<void>) 
     setMatchup((current) => current && { ...current, bout });
   }, []);
 
+  // Clears the error and bumps the attempt so the load effect refetches.
+  const retry = useCallback(() => {
+    setLoadError(null);
+    setAttempt((current) => current + 1);
+  }, []);
+
   useEffect(() => {
+    // Drops stale attempts
     let ignore = false;
 
     // Best-effort: the scoreboard works without its history, so a failure here
@@ -58,7 +66,7 @@ export function useMatchup(boutId: string, refreshHistory: () => Promise<void>) 
     return () => {
       ignore = true;
     };
-  }, [boutId, setConfirmed, refreshHistory]);
+  }, [boutId, setConfirmed, refreshHistory, attempt]);
 
-  return { matchup, scores, confirmed, setConfirmed, setBout, loadError };
+  return { matchup, scores, confirmed, setConfirmed, setBout, loadError, retry };
 }

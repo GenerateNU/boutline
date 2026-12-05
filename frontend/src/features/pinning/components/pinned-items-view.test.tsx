@@ -102,6 +102,23 @@ function mockApi(failing?: RegExp) {
   }) as jest.Mock;
 }
 
+// Like mockApi, but the failing paths succeed again once `heal` is called.
+function mockFlakyApi(failing: RegExp) {
+  mockApi(failing);
+  const failingFetch = global.fetch as jest.Mock;
+  mockApi();
+  const healthyFetch = global.fetch as jest.Mock;
+  let healed = false;
+  global.fetch = jest.fn((input: RequestInfo | URL) =>
+    healed || !failing.test(new URL(String(input), "http://localhost").pathname)
+      ? healthyFetch(input)
+      : failingFetch(input),
+  ) as jest.Mock;
+  return () => {
+    healed = true;
+  };
+}
+
 function seed(pinned: Partial<PinnedItems>) {
   window.sessionStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify({ ...NO_PINS, ...pinned }));
 }
@@ -382,5 +399,34 @@ describe("PinnedItemsView", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Ann Smith" });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Network down");
+  });
+
+  it("retries the fencers request from Try again and shows the card", async () => {
+    const heal = mockFlakyApi(/\/competitors$/);
+    seed({ fencerIds: ["ann-smith"] });
+    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
+    heal();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("button", { name: /^Ann Smith/ })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("retries the dialog's bouts request from Try again and shows the details", async () => {
+    const heal = mockFlakyApi(/\/bouts$/);
+    seed({ fencerIds: ["ann-smith"] });
+    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Ann Smith/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Ann Smith" });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Network down");
+    heal();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
+
+    expect(await within(dialog).findByRole("heading", { name: "Pool 1 · Strip 1" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("list", { name: "Bouts" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
   });
 });

@@ -15,11 +15,15 @@ interface PinnedPoolEntry {
 interface PinnedPools {
   pools: PinnedPoolEntry[] | null;
   error: string | null;
+  retry: () => void;
+  // Old error stays up meanwhile
+  retrying: boolean;
 }
 
 interface Settled {
   boards: PoolBoard[] | null;
   error: string | null;
+  attempt: number;
 }
 
 const subscribe = () => () => {};
@@ -30,6 +34,7 @@ function usePinnedPools(pins: PinnedPool[]): PinnedPools {
   // Same hydration gate as usePinnedFencers: pins aren't visible to the server render.
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const [settled, setSettled] = useState<Settled | null>(null);
+  const [attempt, setAttempt] = useState(0);
   // Keyed on ids so toggling another kind of pin doesn't refetch the pools.
   const idsKey = pins.map(({ id }) => id).join(",");
 
@@ -42,11 +47,11 @@ function usePinnedPools(pins: PinnedPool[]): PinnedPools {
       try {
         const boards = await fetchPinnedPools(idsKey ? idsKey.split(",") : []);
         if (!ignore) {
-          setSettled({ boards, error: null });
+          setSettled({ boards, error: null, attempt });
         }
       } catch (caught) {
         if (!ignore) {
-          setSettled({ boards: null, error: errorMessage(caught) });
+          setSettled({ boards: null, error: errorMessage(caught), attempt });
         }
       }
     }
@@ -54,21 +59,23 @@ function usePinnedPools(pins: PinnedPool[]): PinnedPools {
     return () => {
       ignore = true;
     };
-  }, [hydrated, idsKey]);
+  }, [hydrated, idsKey, attempt]);
+
+  const retry = () => setAttempt((current) => current + 1);
 
   if (!hydrated || !settled) {
-    return { pools: null, error: null };
+    return { pools: null, error: null, retry, retrying: false };
   }
   const { boards } = settled;
   if (!boards) {
-    return { pools: null, error: settled.error };
+    return { pools: null, error: settled.error, retry, retrying: settled.error !== null && settled.attempt !== attempt };
   }
   // Pins dropped while a refetch is in flight leave at once; a pool the API no longer returns is omitted.
   const pools = pins.flatMap((pin) => {
     const pool = boards.find(({ id }) => id === pin.id);
     return pool ? [{ pool, pin }] : [];
   });
-  return { pools, error: null };
+  return { pools, error: null, retry, retrying: false };
 }
 
 export { usePinnedPools };

@@ -17,13 +17,14 @@ import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 import { eventDay, eventDays, searchEvents } from "@/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
+import { optionalRequest } from "@/services/optional-request";
 
 import { AdminEventCard } from "./_components/admin-event-card";
 
 // Ask for a single row because only the total is needed.
 async function competitorCount(tournamentId: string, eventId: string) {
-  const { total } = await getCompetitors(tournamentId, 1, 0, { eventId });
-  return [eventId, total] as const;
+  const competitors = await optionalRequest(getCompetitors(tournamentId, 1, 0, { eventId }));
+  return competitors && ([eventId, competitors.total] as const);
 }
 
 export default async function EventsTab({
@@ -68,9 +69,8 @@ export default async function EventsTab({
     ),
     search,
   );
-  const competitorCounts = new Map(
-    await Promise.all(shownEvents.map((event) => competitorCount(tournamentId, event.id))),
-  );
+  const counts = await Promise.all(shownEvents.map((event) => competitorCount(tournamentId, event.id)));
+  const competitorCounts = new Map(counts.filter((count) => count !== null));
 
   return (
     <div className="flex flex-col gap-5">
@@ -102,7 +102,7 @@ export default async function EventsTab({
             <li key={event.id}>
               <AdminEventCard
                 event={event}
-                competitorCount={competitorCounts.get(event.id) ?? 0}
+                competitorCount={competitorCounts.get(event.id) ?? null}
                 editing={editing}
               />
             </li>

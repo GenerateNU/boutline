@@ -7,7 +7,7 @@ import { useScoringActions } from "./use-scoring-actions";
 
 export function useBoutScoring(boutId: string) {
   const { history, refreshHistory } = useScoreHistory(boutId);
-  const { matchup, scores, confirmed, setConfirmed, setBout, loadError } = useMatchup(boutId, refreshHistory);
+  const { matchup, scores, confirmed, setConfirmed, setBout, loadError, retry } = useMatchup(boutId, refreshHistory);
   const {
     pending,
     error: queueError,
@@ -25,6 +25,7 @@ export function useBoutScoring(boutId: string) {
 
   return {
     matchup,
+    retry,
     error: matchup ? queueError : loadError,
     phase,
     starting,
