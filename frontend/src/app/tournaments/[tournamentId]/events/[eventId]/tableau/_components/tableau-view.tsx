@@ -76,6 +76,11 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
         {/* Sticks while the page scrolls down the bracket, so the search and a round stay
             one tap away. */}
         <div className="sticky top-4 z-20 flex flex-col gap-4">
+          {/* Fades the cards scrolling underneath out instead of letting them collide with the controls. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-4 -top-4 -bottom-8 -z-10 bg-linear-to-b from-background/90 to-transparent backdrop-blur-sm mask-b-from-50% lg:-inset-x-10"
+          />
           <TableauToolbar
             query={query}
             onQueryChange={handleQueryChange}
@@ -100,7 +105,7 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
             }))}
             value={selectedRoundId}
             onValueChange={handleRoundPick}
-            className="-mx-4 px-4 lg:-mx-10 lg:px-10 lg:*:w-32 lg:*:flex-none"
+            className="-mx-4 px-4 lg:-mx-10 lg:px-10 lg:*:w-32 lg:*:flex-none *:aria-[pressed=false]:not-hover:bg-background"
           />
         </div>
 
