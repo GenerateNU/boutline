@@ -39,4 +39,13 @@ describe("EventCard", () => {
 
     expect(screen.getByRole("link")).toHaveAttribute("href", "/admin/tournaments/t1/events/e1");
   });
+
+  it.each([
+    { case: "shows when started", startedAt: "2026-10-05T13:12:00Z", shown: true },
+    { case: "is hidden when not started", startedAt: null, shown: false },
+  ])("started-at line $case", ({ startedAt, shown }) => {
+    render(<EventCard event={{ ...EVENT, started_at: startedAt }} competitorCount={0} />);
+
+    expect(screen.queryByText(/Started at 1:12\sPM/) !== null).toBe(shown);
+  });
 });

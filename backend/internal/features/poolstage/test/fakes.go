@@ -72,6 +72,8 @@ type FakePoolStageRepository struct {
 	// TournamentID is the tournament every stored stage's event belongs to.
 	TournamentID uuid.UUID
 	Err          error // when set, every method fails with it
+	// EventStarts is the started_at each event first got from a stage start.
+	EventStarts map[uuid.UUID]time.Time
 }
 
 func NewFakePoolStageRepository(seed ...poolstage.PoolStage) *FakePoolStageRepository {
@@ -85,6 +87,7 @@ func NewFakePoolStageRepository(seed ...poolstage.PoolStage) *FakePoolStageRepos
 		WithBouts:   map[uuid.UUID]bool{},
 		PoolCounts:  map[uuid.UUID]PoolCount{},
 		Competitors: map[uuid.UUID]poolstage.PoolStageCompetitor{},
+		EventStarts: map[uuid.UUID]time.Time{},
 
 		TournamentID: TestTournamentID,
 	}
@@ -205,6 +208,27 @@ func (f *FakePoolStageRepository) TransitionPoolStageByID(
 	}
 
 	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakePoolStageRepository) StartPoolStageByID(
+	ctx context.Context,
+	id, eventID uuid.UUID,
+	startedAt time.Time,
+) error {
+	err := f.TransitionPoolStageByID(ctx, id, poolstage.PoolStageTransition{
+		To:        poolstage.PoolStageStatusActive,
+		StartedAt: &startedAt,
+		From:      []poolstage.PoolStageStatus{poolstage.PoolStageStatusUpcoming},
+	})
+	if err != nil {
+		return err
+	}
+
+	if _, started := f.EventStarts[eventID]; !started {
+		f.EventStarts[eventID] = startedAt
+	}
 
 	return nil
 }

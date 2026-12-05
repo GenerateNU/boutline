@@ -32,10 +32,14 @@ const EVENT: TournamentEvent = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
-function renderCard({ status = "upcoming", editing = false }: { status?: EventStatus; editing?: boolean } = {}) {
+function renderCard({
+  status = "upcoming",
+  editing = false,
+  startedAt = null,
+}: { status?: EventStatus; editing?: boolean; startedAt?: string | null } = {}) {
   render(
     <Toaster>
-      <AdminEventCard event={{ ...EVENT, status }} competitorCount={7} editing={editing} />
+      <AdminEventCard event={{ ...EVENT, status, started_at: startedAt }} competitorCount={7} editing={editing} />
     </Toaster>,
   );
 }
@@ -58,6 +62,16 @@ describe("AdminEventCard", () => {
     expect(screen.getByRole("heading", { name: "Cadet Men's Épée" })).toBeInTheDocument();
     expect(screen.getByText(/8:00\sAM/)).toBeInTheDocument();
     expect(screen.getByText("7 competitors")).toBeInTheDocument();
+  });
+
+  it.each([
+    { case: "not started", startedAt: null, shown: false },
+    { case: "started", startedAt: "2026-10-19T08:07:00Z", shown: true },
+  ])("shows the actual start only when $case", ({ startedAt, shown }) => {
+    renderCard({ status: "active", startedAt });
+
+    expect(screen.getByText(/8:00\sAM/)).toBeInTheDocument();
+    expect(screen.queryByText(/Started at 8:07\sAM/) !== null).toBe(shown);
   });
 
   it.each([

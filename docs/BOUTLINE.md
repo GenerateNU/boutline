@@ -254,8 +254,13 @@ events stay valid) and `qualifier` (boolean, default false). `POST /events` and
 
 `POST /events` (tournament must exist), `GET /events?tournament_id&status`,
 `GET /events/{id}`, `PATCH /events/{id}` and `DELETE /events/{id}` (both only while
-`upcoming`; delete cascades to pool stages, but see §8.2). Events have no
-transitions yet.
+`upcoming`; delete cascades to pool stages, but see §8.2).
+
+The first stage start moves the event `upcoming → active` and sets its `started_at`
+to the stage's, in the same transaction (§2.6, §2.7). An event that already started
+is left alone, so a later stage, a retry or a concurrent start never moves
+`started_at`. Once active, it can no longer be edited or deleted. `ended` and
+cancel are still planned (§10.2).
 
 ### 2.5 Competitors and clubs
 
@@ -311,7 +316,7 @@ each with a referee.
 - Pool stage routes: CRUD (edit and delete only while `upcoming`; delete is a 409
   once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
-    one pool.
+    one pool. It also starts the stage's event if still `upcoming` (§2.4).
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
     completed.
 - Pool routes: CRUD (`POST` creates a batch of pools with their bouts, §11.2, and
@@ -336,7 +341,8 @@ a status; there are no bracket rows.
 
 `direct_eliminations`: `event_id` (no foreign key yet, §8.2), `status`,
 `started_at`, `completed_at`. CRUD plus `POST /direct-eliminations/{id}/start`
-(`upcoming → active`) and `/complete` (`active → ended`). Only `event_id` is
+(`upcoming → active`, and it also starts the event if still `upcoming`, §2.4) and
+`/complete` (`active → ended`). Only `event_id` is
 editable, and not once ended.
 
 ### 2.8 Bouts
@@ -557,8 +563,8 @@ back to `/tournaments`. An unknown ID is a 404.
   searchable and filterable like the Fencers tab except by Club. A name with no
   fencers in the tournament is a 404.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
-  with its competitor count. Searchable, and filterable by weapon, age category,
-  gender, status and type. The day comes only from the day strip and calendar,
+  with its competitor count, and "Started at <time>" once it has started.
+  Searchable, and filterable by weapon, age category, gender, status and type. The day comes only from the day strip and calendar,
   which offer only days that have events after filtering; the calendar disables
   every other day. The strip shows four days at a time; with four or fewer event
   days it drops its arrows and the calendar button. A `?date=` without events opens on the first event day from
@@ -573,7 +579,8 @@ back to `/tournaments`. An unknown ID is a 404.
 Tabs: Pools · Tableau · Fencers · Results (routes `pooling`, `tableau`, `fencers`,
 `results`). The page opens on Pools. These replace the tournament's tabs rather
 than stacking under them, under the event's name and a link back to the
-tournament. An event not in the tournament is a 404.
+tournament. An event not in the tournament is a 404. The header shows the
+scheduled start time ("Time TBC" if none) and "Started at <time>" once started.
 
 - **Fencers** (Completed): the event's own competitors (§8.4) in the "Check in:"
   card (§10.5), searchable by name and filterable by Club, Rating and Gender. Weapon
@@ -641,8 +648,8 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
   fencers that failed.
 - **Events:** every event in the tournament in schedule order, searchable by name
   and filtered with the public Events tab's sheet (§4.3) plus its date. Each card
-  shows the start time, competitor count and status, and links to the event dashboard
-  below, or to the public results once the event has ended. Admins get Edit Mode,
+  shows the start time (plus "Started at <time>" once started), competitor count
+  and status, and links to the event dashboard below, or to the public results once the event has ended. Admins get Edit Mode,
   where each card offers delete after a confirmation; only upcoming events can be
   deleted (§2.4).
 - **Settings** (Planned): a placeholder until a ticket defines what it shows.
@@ -1127,15 +1134,14 @@ Fencing, adding staff, and checking fencers in on the day.
 
 ### 10.2 Event lifecycle
 
-**Status:** Planned.
+**Status:** Partial. Issue: #195.
 
 - An event is created together with its stages. A `pool_then_direct_elimination`
   event gets one `pool_stage` and one `direct_elimination`. A
   `direct_elimination` event gets only the DE.
-- Event status follows its stages: `active` when the first stage starts, `ended`
-  when the DE completes. An admin can cancel it while `upcoming`
-  (`upcoming → cancelled`). Today events have no transitions, so `active` and
-  `ended` are unreachable.
+- Event status follows its stages. Built: `active` when the first stage starts
+  (§2.4). Planned (#195): `ended` when the DE completes, and an admin cancelling
+  it while `upcoming` (`upcoming → cancelled`).
 - The events list gains a weapon/gender/age filter, and shows Past / Live /
   Upcoming from `status`.
 
@@ -1465,8 +1471,9 @@ depend on §9.5.
   and an active stage to start, and every bout ended to end.
 - **Planned:** these run automatically. A pool starts with its first bout and ends
   with its last; the stage starts with its first pool and ends with its last. Each
-  runs under the stage row lock in the transaction that ends the bout. The manual
-  routes stay for an admin to force an edge case.
+  runs under the stage row lock in the transaction that ends the bout. The
+  automatic stage start must also start the event, as the manual one does (§2.4).
+  The manual routes stay for an admin to force an edge case.
 
 Withdrawals are out of scope (chapter 17). Until then, a fencer who leaves
 mid-pool leaves their remaining bouts `upcoming`, and the stage cannot end.
@@ -1808,7 +1815,7 @@ ended bout without moving any status backwards.
 | Entity | States | Transitions | Where |
 | --- | --- | --- | --- |
 | Tournament | `pending → active → ended` | `POST /tournaments/{id}/start`, `/complete` | Completed (§2.2); rules in §10.1 |
-| Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Planned (§10.2) |
+| Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Partial (§10.2): `active` on the first stage start; `ended` and cancel planned |
 | PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
 | Pool | no status; `started_at`, `completed_at` | `POST /pools/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
 | DirectElimination | `upcoming → active → ended` | `POST /direct-eliminations/{id}/start`, `/complete` | Completed (§2.7); completion in §12.4 |

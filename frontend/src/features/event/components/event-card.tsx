@@ -1,6 +1,7 @@
 import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { Text, textVariants } from "@/components/primitives/text";
 import { EventLink } from "@/features/event/components/event-link";
+import { EventStartedAt } from "@/features/event/components/event-started-at";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import type { TournamentEvent } from "@/features/event/types/event";
 import { pluralize } from "@/lib/pluralize";
@@ -22,6 +23,7 @@ function EventCard({ event, competitorCount, href }: EventCardProps) {
           <Text variant="caption">
             {competitorCount} {pluralize(competitorCount, "competitor")}
           </Text>
+          <EventStartedAt startedAt={event.started_at} />
         </CardHeader>
         <EventStatusBadge status={event.status} />
       </Card>

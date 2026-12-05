@@ -76,7 +76,8 @@ func NewTestService(repo *FakeDirectEliminationRepository) directelimination.Dir
 type FakeDirectEliminationRepository struct {
 	DirectEliminations map[uuid.UUID]directelimination.DirectElimination
 	Events             *FakeEventLookup
-	Err                error // when set, every method fails with it
+	EventStarts        map[uuid.UUID]time.Time // the started_at each event first got from a round start
+	Err                error                   // when set, every method fails with it
 }
 
 func NewFakeDirectEliminationRepository(
@@ -87,7 +88,11 @@ func NewFakeDirectEliminationRepository(
 		rounds[seeded.ID] = seeded
 	}
 
-	return &FakeDirectEliminationRepository{DirectEliminations: rounds, Events: NewFakeEventLookup()}
+	return &FakeDirectEliminationRepository{
+		DirectEliminations: rounds,
+		Events:             NewFakeEventLookup(),
+		EventStarts:        map[uuid.UUID]time.Time{},
+	}
 }
 
 func (f *FakeDirectEliminationRepository) CreateDirectElimination(
@@ -216,6 +221,28 @@ func (f *FakeDirectEliminationRepository) TransitionDirectEliminationByID(
 	}
 
 	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeDirectEliminationRepository) StartDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+	startedAt time.Time,
+) error {
+	err := f.TransitionDirectEliminationByID(ctx, id, directelimination.DirectEliminationTransition{
+		To:        directelimination.DirectEliminationStatusActive,
+		StartedAt: &startedAt,
+		From:      []directelimination.DirectEliminationStatus{directelimination.DirectEliminationStatusUpcoming},
+	})
+	if err != nil {
+		return err
+	}
+
+	eventID := f.DirectEliminations[id].EventID
+	if _, started := f.EventStarts[eventID]; !started {
+		f.EventStarts[eventID] = startedAt
+	}
 
 	return nil
 }
