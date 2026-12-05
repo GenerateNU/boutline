@@ -45,8 +45,11 @@ still look like the earlier outlined set. Components use tokens, never raw color
   moved up from the heading to sit beside the filter button as a framed toggle, and
   its date strip shows a week of days rather than five (`WeekStrip wide`).
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
-  gutter) with no background as the page scrolls, with the tableau's round buttons
-  under it.
+  gutter) as the page scrolls, with the tableau's round buttons under it. Sticky
+  controls over scrolling content get a soft backdrop: a `background` gradient
+  fading to transparent at its lower edge with a light blur, behind the controls
+  and ignoring pointer events, so content fades out beneath them. Unselected pills
+  there take a solid `background` fill so their labels stay legible.
 
 ## Navigation
 
