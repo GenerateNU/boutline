@@ -766,7 +766,9 @@ Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
   tournament.
 - Every item's pin unpins it.
 - Every tournament page except the referee screen has a floating pin button
-  linking to `/pinned?tournamentId=…`, which Back returns to.
+  linking to `/pinned?tournamentId=…&from=…`; Back returns to the page (path and
+  query) the button was pressed on, or to the tournament if `from` is missing or not a
+  same-site path.
 
 Pins are stored for every tournament together, so the page shows only the pins of
 the tournament in `?tournamentId=` (the floating button always passes it), or
