@@ -202,7 +202,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   pushing them down. Picked values show as removable `Chip` tags at the top until
   submitted. Other sections are a slider, a Select, and rows of outline chips
   (`ChipGroup` / `ChipGroupItem`), then a full-width Clear All and a filled submit.
-  `triggerActive` gives the trigger its pressed look while filters are applied.
+  `triggerActive` gives the trigger its applied look while filters are on: a filled
+  `blue` button with a white icon (`blue-dark` on hover), so it never reads as the
+  idle button's light hover tint.
 - **Applied filters** show as `Name: Value` removable `Chip` tags (e.g. "Status: In
   Progress") under the page's search bar.
 - **Selection bar:** while edit mode has rows checked, a light panel (`bg-background`,

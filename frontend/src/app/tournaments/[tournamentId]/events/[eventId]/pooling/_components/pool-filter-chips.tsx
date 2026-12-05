@@ -1,0 +1,18 @@
+import { FilterChips } from "@/components/primitives/filter-chips";
+
+import { poolFilterChips, withoutPoolFilter } from "../_services/pool-filter-chips";
+import { PoolFilters } from "../_types/pool-filters";
+
+interface PoolFilterChipsProps {
+  filters: PoolFilters;
+  onChange: (filters: PoolFilters) => void;
+}
+
+export function PoolFilterChips({ filters, onChange }: PoolFilterChipsProps) {
+  return (
+    <FilterChips
+      filters={poolFilterChips(filters)}
+      onRemove={(param) => onChange(withoutPoolFilter(filters, param))}
+    />
+  );
+}

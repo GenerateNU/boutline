@@ -177,6 +177,22 @@ describe("PoolList query", () => {
     expect(paths()[1]).toBe("/pool-sheets?event_id=e&limit=12&offset=0");
   });
 
+  it("shows applied filters as pills, and removing one refetches without it", async () => {
+    apiRequestMock.mockResolvedValue(list([POOL_3]));
+    renderList();
+    applyFilter((sheet) => {
+      fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" }));
+      fireEvent.click(within(sheet).getByRole("radio", { name: "Pool 3" }));
+    });
+    const pills = () => within(screen.getByRole("list", { name: "Active filters" })).getAllByRole("listitem");
+    await waitFor(() => expect(pills().map((pill) => pill.textContent)).toEqual(["Status: Completed", "Pool: 3"]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Status: Completed" }));
+
+    await waitFor(() => expect(paths().at(-1)).toBe("/pool-sheets?event_id=e&number=3&limit=12&offset=0"));
+    expect(pills().map((pill) => pill.textContent)).toEqual(["Pool: 3"]);
+  });
+
   it("loads the next page with the query's params and closes the list", async () => {
     apiRequestMock.mockResolvedValueOnce(list([POOL_2], 2)).mockResolvedValueOnce(list([POOL_3], 2));
     renderList(list([POOL_1], 3));

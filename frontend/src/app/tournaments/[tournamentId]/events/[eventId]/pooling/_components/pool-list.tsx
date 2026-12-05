@@ -13,6 +13,7 @@ import { poolFilterOptions } from "../_services/pool-filter-options";
 import { DEFAULT_POOL_FILTERS, POOL_PAGE_SIZE, poolListParams, poolQueryKey } from "../_services/pool-list-query";
 
 import { PoolCardsSkeleton } from "./pool-cards-skeleton";
+import { PoolFilterChips } from "./pool-filter-chips";
 import { PoolFilterSheet } from "./pool-filter-sheet";
 import { PoolGrid } from "./pool-grid";
 import { PoolSearch } from "./pool-search";
@@ -72,6 +73,7 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
         <PoolSearch value={search} onChange={setSearch} options={options} />
         <PoolFilterSheet filters={filters} options={options} onApply={setFilters} />
       </div>
+      <PoolFilterChips filters={filters} onChange={setFilters} />
       {results}
     </div>
   );
