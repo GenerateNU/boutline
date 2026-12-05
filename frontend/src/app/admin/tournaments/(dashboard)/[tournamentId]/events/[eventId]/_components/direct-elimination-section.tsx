@@ -18,10 +18,7 @@ async function DirectEliminationSection({
   eventId,
   canManage,
 }: DirectEliminationSectionProps) {
-  const [directElimination, results] = await Promise.all([
-    getEventDirectElimination(eventId),
-    getPoolStageResults(eventId),
-  ]);
+  const directElimination = await getEventDirectElimination(eventId);
   const drawn = directElimination ? await getTableauDrawn(eventId) : false;
 
   if (!directElimination) {
@@ -37,6 +34,7 @@ async function DirectEliminationSection({
   }
 
   const canDraw = canManage && !drawn && directElimination.status === "upcoming";
+  const results = canDraw ? await getPoolStageResults(eventId) : [];
 
   return (
     <Section title="Direct elimination">

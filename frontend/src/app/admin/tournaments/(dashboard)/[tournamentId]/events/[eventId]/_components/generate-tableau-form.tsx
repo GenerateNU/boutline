@@ -36,7 +36,6 @@ function GenerateTableauForm({
   const [pending, startTransition] = useTransition();
   const [timedOut, setTimedOut] = useState(false);
   const [percent, setPercent] = useState("100");
-  // Kept so a retry after a failed draw reuses the direct elimination instead of creating another.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const advancePercent = Number(percent);
   const validPercent = Number.isInteger(advancePercent) && advancePercent >= 1 && advancePercent <= 100;
@@ -50,11 +49,8 @@ function GenerateTableauForm({
     setTimedOut(false);
     startTransition(async () => {
       try {
-        let id = directEliminationId ?? createdId;
-        if (id === null) {
-          id = (await createDirectElimination(eventId)).id;
-          setCreatedId(id);
-        }
+        const id = directEliminationId ?? createdId ?? (await createDirectElimination(eventId)).id;
+        setCreatedId(id);
         await generateTableau(id, advancePercent);
         toast({ description: "Tableau drawn" });
         router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);

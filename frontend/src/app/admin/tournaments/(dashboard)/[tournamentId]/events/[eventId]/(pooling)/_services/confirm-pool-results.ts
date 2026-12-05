@@ -12,7 +12,8 @@ export async function confirmPoolResults(stage: ConfirmStage, pools: ConfirmPool
   if (stage.status === "upcoming") {
     await apiPost(`${stagePath}/start`);
   }
-  await Promise.all(
+  // Settle every pool before failing, so the refresh after an error shows each pool's real state.
+  const outcomes = await Promise.allSettled(
     pools
       .filter((pool) => pool.completed_at === null)
       .map(async (pool) => {
@@ -23,5 +24,9 @@ export async function confirmPoolResults(stage: ConfirmStage, pools: ConfirmPool
         await apiPost(`${poolPath}/end`);
       }),
   );
+  const failure = outcomes.find((outcome): outcome is PromiseRejectedResult => outcome.status === "rejected");
+  if (failure) {
+    throw failure.reason;
+  }
   await apiPost(`${stagePath}/end`);
 }

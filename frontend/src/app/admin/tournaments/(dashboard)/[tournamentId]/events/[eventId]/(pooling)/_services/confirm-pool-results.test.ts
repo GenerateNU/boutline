@@ -51,4 +51,30 @@ describe("confirmPoolResults", () => {
     ).rejects.toThrow("every bout in the pool must end");
     expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual(["/pools/p1/end"]);
   });
+
+  it("fails only once every other pool has finished its transition", async () => {
+    let finishP2 = () => {};
+    apiPostMock.mockImplementation((path) =>
+      path === "/pools/p1/end"
+        ? Promise.reject(new Error("every bout in the pool must end before the pool can end"))
+        : new Promise((resolve) => {
+            finishP2 = () => resolve({});
+          }),
+    );
+    let failed = false;
+
+    const confirming = confirmPoolResults({ id: "s1", status: "active" }, [
+      { id: "p1", started_at: AT, completed_at: null },
+      { id: "p2", started_at: AT, completed_at: null },
+    ]).catch((error: unknown) => {
+      failed = true;
+      throw error;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(failed).toBe(false);
+
+    finishP2();
+    await expect(confirming).rejects.toThrow("every bout in the pool must end");
+    expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual(["/pools/p1/end", "/pools/p2/end"]);
+  });
 });
