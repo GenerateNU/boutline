@@ -267,6 +267,24 @@ data changes when it lands. Controls that would act on unloaded data are disable
   ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
   starts the list over from its first page.
 
+## Error states
+
+A fetch that fails while a page renders is caught as close to it as possible, so the
+navigation above it stays usable and only the failed part is fetched again.
+
+- The fallback is `LoadError`: a centred `text-destructive` `role="alert"` line naming
+  what didn't load ("Pool results couldn't load.") over an outline `sm` Try again
+  button, matching `InfiniteListEnd`'s failed page. It never shows the error's text,
+  which Next hides in production.
+- A tabbed area gets an `error.tsx` below the layout that draws its tabs (the event
+  dashboard's sits in `events/[eventId]`), so a failed tab keeps the header and tabs.
+- Views switched by a search param inside one page (the Pools tab's Pools and Pool
+  Results) each get their own `catchError` boundary, keyed by view, so a failed
+  view keeps the view switch and switching clears the error.
+- Try again calls the boundary's `retry()`, which re-fetches only what it wraps.
+- Actions after load (a button, a form) report failures in a toast or inline, as
+  above; they never throw to a boundary.
+
 ## Open questions
 
 - Dark mode, and whether `selected` stays blue.
