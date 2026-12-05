@@ -231,7 +231,7 @@ describe("PinnedItemsView", () => {
     expect(screen.getByRole("heading", { name: "Pool 1 · Strip 1" }).closest("li")).toHaveTextContent("Mens Foil");
     expect(screen.getByRole("link", { name: "View pool" })).toHaveAttribute(
       "href",
-      "/tournaments/t1/events/e1/pooling/pool-1",
+      "/tournaments/t1/events/e1/pools/pool-1",
     );
     expect(screen.queryByText(/Beta FC|Womens Epee|Pool 2/)).not.toBeInTheDocument();
   });

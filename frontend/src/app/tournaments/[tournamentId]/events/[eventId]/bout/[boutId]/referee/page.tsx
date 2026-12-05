@@ -13,7 +13,7 @@ export default async function RefereeViewPage({ params }: RefereeViewPageProps) 
   return (
     <>
       <SessionWatcher />
-      <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pooling`} className="self-start">
+      <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pools`} className="self-start">
         Pools
       </BackButton>
       <Scoreboard boutId={boutId} />

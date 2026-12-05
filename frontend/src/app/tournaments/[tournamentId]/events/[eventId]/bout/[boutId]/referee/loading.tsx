@@ -12,7 +12,7 @@ export default function RefereeViewPageLoading() {
 
   return (
     <>
-      <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pooling`} className="self-start">
+      <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pools`} className="self-start">
         Pools
       </BackButton>
       <ScoreboardSkeleton />

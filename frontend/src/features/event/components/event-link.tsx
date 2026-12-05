@@ -14,7 +14,7 @@ interface EventLinkProps extends Omit<React.ComponentProps<typeof Link>, "href" 
 function EventLink({
   event,
   // Straight to the first tab, so the loading screen already knows which tab it is laying out.
-  href = `/tournaments/${event.tournament_id}/events/${event.id}/pooling`,
+  href = `/tournaments/${event.tournament_id}/events/${event.id}/pools`,
   ...props
 }: EventLinkProps) {
   return (

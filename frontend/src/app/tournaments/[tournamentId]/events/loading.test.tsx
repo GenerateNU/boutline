@@ -32,7 +32,7 @@ describe("EventLoading", () => {
     { tournamentId: "t-known", eventId: "e-known", backName: "Spring Open", heading: "Men's Epee" },
     { tournamentId: "t-unknown", eventId: "e-unknown", backName: "Back to tournament", heading: null },
   ])("draws the header for $tournamentId", ({ tournamentId, eventId, backName, heading }) => {
-    renderAt(tournamentId, eventId, "/pooling");
+    renderAt(tournamentId, eventId, "/pools");
 
     const backLinks = screen
       .getAllByRole("link")
@@ -43,9 +43,9 @@ describe("EventLoading", () => {
   });
 
   it.each([
-    { rest: "/pooling", skeleton: "Loading pools" },
-    { rest: "/pooling?view=results", skeleton: "Loading pool results" },
-    { rest: "/pooling/p1", skeleton: "Loading pool" },
+    { rest: "/pools", skeleton: "Loading pools" },
+    { rest: "/pools?view=results", skeleton: "Loading pool results" },
+    { rest: "/pools/p1", skeleton: "Loading pool" },
     { rest: "/fencers", skeleton: null },
   ])("draws the matching skeleton under $rest", ({ rest, skeleton }) => {
     renderAt("t-known", "e-known", rest);

@@ -20,7 +20,7 @@ function EventTabBody({ children }: EventTabBodyProps) {
     <div
       className={cn(
         "mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 pt-4 pb-20",
-        (tab === "pooling" || tableau) && "lg:max-w-none lg:px-10",
+        (tab === "pools" || tableau) && "lg:max-w-none lg:px-10",
         tableau &&
           "relative isolate min-h-[calc(100dvh-5.5rem)] max-w-none overflow-clip bg-fencing-white lg:min-h-[calc(100dvh-2.5rem)]",
       )}
