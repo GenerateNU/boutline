@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"boutline/internal/features/directelimination"
@@ -111,7 +112,11 @@ type poolStageResultsBody struct {
 		LastName string `json:"last_name"`
 		Status   string `json:"status"`
 	} `json:"data"`
-	Total int `json:"total"`
+	Total   int `json:"total"`
+	Options struct {
+		Statuses    []string `json:"statuses"`
+		PoolNumbers []int    `json:"pool_numbers"`
+	} `json:"options"`
 }
 
 func (b poolStageResultsBody) summary() []string {
@@ -171,6 +176,110 @@ func TestPoolStageResultsEndpoint(t *testing.T) {
 			assert.Equal(t, tt.want, body.summary())
 			assert.Equal(t, tt.wantTotal, body.Total)
 			assert.Contains(t, resp.Body.String(), `"data":[`)
+		})
+	}
+}
+
+func TestPoolStageResultsEndpointFilters(t *testing.T) {
+	t.Parallel()
+
+	drawn := newPoolStageFixture().withPoolStage().withTableau("A", "D", "C")
+
+	tests := []struct {
+		name         string
+		fx           poolStageFixture
+		query        string
+		want         []string
+		wantTotal    int
+		wantStatuses []string
+		wantPools    []int
+	}{
+		{
+			name: "q keeps the overall place", fx: newPoolStageFixture().withPoolStage(), query: "?q=salle",
+			want: []string{"2 LD pending"}, wantTotal: 1, wantStatuses: []string{"pending"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "q is trimmed", fx: newPoolStageFixture().withPoolStage(), query: "?q=%20salle%20",
+			want: []string{"2 LD pending"}, wantTotal: 1, wantStatuses: []string{"pending"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "q with no match is empty but options stay", fx: newPoolStageFixture().withPoolStage(), query: "?q=zzz",
+			want: []string{}, wantTotal: 0, wantStatuses: []string{"pending"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "pool filter keeps overall places", fx: newPoolStageFixture().withPoolStage(), query: "?pool=2",
+			want: []string{"2 LD pending", "5 LE pending"}, wantTotal: 2, wantStatuses: []string{"pending"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "status filter after the draw", fx: drawn, query: "?status=eliminated",
+			want: []string{"4 LB eliminated", "5 LE eliminated"}, wantTotal: 2,
+			wantStatuses: []string{"advanced", "eliminated"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "status with no rows is empty", fx: newPoolStageFixture().withPoolStage(), query: "?status=advanced",
+			want: []string{}, wantTotal: 0, wantStatuses: []string{"pending"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "filters combine", fx: drawn, query: "?pool=1&status=advanced",
+			want: []string{"1 LA advanced", "3 LC advanced"}, wantTotal: 2,
+			wantStatuses: []string{"advanced", "eliminated"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "filter combines with limit and offset", fx: newPoolStageFixture().withPoolStage(), query: "?pool=1&limit=1&offset=1",
+			want: []string{"3 LC pending"}, wantTotal: 3, wantStatuses: []string{"pending"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "offset past the filtered end is empty with the filtered total", fx: newPoolStageFixture().withPoolStage(), query: "?pool=2&offset=5",
+			want: []string{}, wantTotal: 2, wantStatuses: []string{"pending"}, wantPools: []int{1, 2},
+		},
+		{
+			name: "options on an empty stage are empty arrays", fx: newPoolStageFixture(),
+			want: []string{}, wantStatuses: []string{}, wantPools: []int{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := tt.fx.get(t, tt.fx.path(tt.query))
+			require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body)
+
+			var body poolStageResultsBody
+			require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
+			assert.Equal(t, tt.want, body.summary())
+			assert.Equal(t, tt.wantTotal, body.Total)
+			assert.Equal(t, tt.wantStatuses, body.Options.Statuses)
+			assert.Equal(t, tt.wantPools, body.Options.PoolNumbers)
+			assert.Contains(t, resp.Body.String(), `"options":{"statuses":[`)
+			assert.NotContains(t, resp.Body.String(), `"pool_numbers":null`)
+		})
+	}
+}
+
+func TestPoolStageResultsEndpointInvalidFilters(t *testing.T) {
+	t.Parallel()
+
+	fx := newPoolStageFixture().withPoolStage()
+
+	tests := []struct {
+		name  string
+		query string
+	}{
+		{name: "q over 120 characters", query: "?q=" + strings.Repeat("a", 121)},
+		{name: "unknown status", query: "?status=bogus"},
+		{name: "pool zero", query: "?pool=0"},
+		{name: "negative pool", query: "?pool=-1"},
+		{name: "non-integer pool", query: "?pool=abc"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := fx.get(t, fx.path(tt.query))
+
+			assert.Equal(t, http.StatusUnprocessableEntity, resp.Code, "body: %s", resp.Body)
 		})
 	}
 }

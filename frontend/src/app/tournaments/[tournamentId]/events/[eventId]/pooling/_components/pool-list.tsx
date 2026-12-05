@@ -1,25 +1,68 @@
 "use client";
 
-import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
+import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
+import { PoolBoardList } from "@/features/pool/types/pool-board";
 
+import { usePinnedEventPools } from "../_hooks/use-pinned-event-pools";
+import { useFirstPage } from "../_hooks/use-first-page";
 import { usePoolFilters } from "../_hooks/use-pool-filters";
+import { listEventPools } from "../_services/list-event-pools";
 import { noPoolsMessage } from "../_services/no-pools-message";
-import { poolTitle } from "../_services/pool-title";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { poolFilterOptions } from "../_services/pool-filter-options";
+import { DEFAULT_POOL_FILTERS, POOL_PAGE_SIZE, poolListParams, poolQueryKey } from "../_services/pool-list-query";
 
-import { PoolCard } from "./pool-card";
+import { PoolCardsSkeleton } from "./pool-cards-skeleton";
 import { PoolFilterSheet } from "./pool-filter-sheet";
+import { PoolGrid } from "./pool-grid";
 import { PoolSearch } from "./pool-search";
 
 interface PoolListProps {
-  pools: PoolBoard[];
+  initial: PoolBoardList;
   poolingPath: string;
   event: PinnedEvent;
 }
 
-export function PoolList({ pools, poolingPath, event }: PoolListProps) {
-  const { search, setSearch, filters, setFilters, matches, options } = usePoolFilters(pools, event.eventId);
+const IGNORE_END = () => {};
+
+export function PoolList({ initial, poolingPath, event }: PoolListProps) {
+  const { search, setSearch, filters, setFilters, debouncedSearch, params, queryKey } = usePoolFilters(event.eventId);
+  // Unfiltered, so stable.
+  const options = poolFilterOptions(initial.options);
+  const seedKey = poolQueryKey(poolListParams(event.eventId, "", DEFAULT_POOL_FILTERS));
+  const { page, error, retry } = useFirstPage(queryKey, { key: seedKey, page: initial }, () =>
+    listEventPools(params, POOL_PAGE_SIZE, 0),
+  );
+  const pinned = usePinnedEventPools(event.eventId, params, queryKey);
+
+  let results: React.ReactNode;
+  if (error) {
+    results = (
+      <InfiniteListEnd
+        loading={false}
+        hasMore={false}
+        error={error}
+        endRef={IGNORE_END}
+        retry={retry}
+        loadedMore={false}
+        endLabel=""
+      />
+    );
+  } else if (page) {
+    results = (
+      <PoolGrid
+        key={queryKey}
+        page={page}
+        params={params}
+        pinned={pinned}
+        emptyMessage={noPoolsMessage(debouncedSearch, filters)}
+        poolingPath={poolingPath}
+        event={event}
+      />
+    );
+  } else {
+    results = <PoolCardsSkeleton />;
+  }
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
@@ -29,20 +72,7 @@ export function PoolList({ pools, poolingPath, event }: PoolListProps) {
         <PoolSearch value={search} onChange={setSearch} options={options} />
         <PoolFilterSheet filters={filters} options={options} onApply={setFilters} />
       </div>
-      {matches.length > 0 ? (
-        <PinnedFirstList
-          aria-label="Pools"
-          className="flex flex-col gap-6 lg:grid lg:grid-cols-3"
-          entries={matches.map((pool) => ({
-            key: pool.id,
-            label: poolTitle(pool),
-            pin: { kind: "pool", item: { ...event, id: pool.id } },
-            node: <PoolCard pool={pool} poolingPath={poolingPath} event={event} />,
-          }))}
-        />
-      ) : (
-        <p className="text-sm text-neutral-secondary">{noPoolsMessage(search, filters)}</p>
-      )}
+      {results}
     </div>
   );
 }

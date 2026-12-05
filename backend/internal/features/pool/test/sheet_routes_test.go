@@ -2,6 +2,7 @@ package test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"boutline/internal/features/pool"
@@ -62,6 +63,21 @@ func TestListPoolSheetsEndpoint(t *testing.T) {
 
 	})
 
+	t.Run("serialises options as arrays and total over the filters", func(t *testing.T) {
+		t.Parallel()
+
+		resp := newSheetTestAPI(t).Get(poolSheetsPath + "?event_id=" + sheetEventID.String() + "&status=ended")
+		require.Equal(t, http.StatusOK, resp.Code)
+
+		body := decodeBody(t, resp.Body.Bytes())
+		assert.EqualValues(t, 1, body["total"])
+		options, ok := body["options"].(map[string]any)
+		require.True(t, ok)
+		assert.Equal(t, []any{float64(1), float64(2), float64(3)}, options["pool_numbers"])
+		assert.Len(t, options["fencers"], 8)
+		assert.Equal(t, []any{"Boston Fencing Club"}, options["clubs"])
+	})
+
 	t.Run("an empty pool serialises fencers and bouts as empty arrays", func(t *testing.T) {
 		t.Parallel()
 
@@ -85,6 +101,13 @@ func TestListPoolSheetsEndpoint(t *testing.T) {
 		{name: "rejects a request with neither event_id nor ids", query: "", wantStatus: http.StatusBadRequest},
 		{name: "rejects a malformed ids filter", query: "?ids=nope", wantStatus: http.StatusBadRequest},
 		{name: "rejects a limit above the maximum", query: "?event_id=" + sheetEventID.String() + "&limit=500", wantStatus: http.StatusUnprocessableEntity},
+		{name: "accepts every filter and a sort", query: "?event_id=" + sheetEventID.String() + "&q=maya&fencer=maya&club=boston&status=active&number=1&sort=strip", wantStatus: http.StatusOK},
+		{name: "rejects an unknown status", query: "?event_id=" + sheetEventID.String() + "&status=paused", wantStatus: http.StatusUnprocessableEntity},
+		{name: "rejects an unknown sort", query: "?event_id=" + sheetEventID.String() + "&sort=rating", wantStatus: http.StatusUnprocessableEntity},
+		{name: "rejects a zero number", query: "?event_id=" + sheetEventID.String() + "&number=0", wantStatus: http.StatusUnprocessableEntity},
+		{name: "rejects a negative number", query: "?event_id=" + sheetEventID.String() + "&number=-1", wantStatus: http.StatusUnprocessableEntity},
+		{name: "rejects a q over 120 characters", query: "?event_id=" + sheetEventID.String() + "&q=" + strings.Repeat("a", 121), wantStatus: http.StatusUnprocessableEntity},
+		{name: "rejects more than 100 ids", query: "?ids=" + sheetIDList(pool.PoolSheetMaxIDs+1), wantStatus: http.StatusBadRequest},
 		{name: "rejects a malformed event_id", query: "?event_id=nope", wantStatus: http.StatusBadRequest},
 	}
 

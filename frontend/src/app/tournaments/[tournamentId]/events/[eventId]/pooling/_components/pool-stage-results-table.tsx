@@ -8,15 +8,17 @@ const STAT_CELL = "px-2 py-3 lg:px-4 text-center text-sm tabular-nums";
 // Desktop-only columns.
 const WIDE = "hidden lg:table-cell";
 const STAT_COLUMNS = ["Status", "V", "V/M", "TS"];
-const STATUSES = Object.keys(POOL_STAGE_RESULT_STATUSES) as PoolStageResultStatus[];
 
-export function PoolStageResultsTable({ results }: { results: PoolStageResult[] }) {
-  const legend = STATUSES.filter((status) => results.some((result) => result.status === status));
+interface PoolStageResultsTableProps {
+  results: PoolStageResult[];
+  statuses: PoolStageResultStatus[];
+}
 
+export function PoolStageResultsTable({ results, statuses }: PoolStageResultsTableProps) {
   return (
     <div className="overflow-hidden rounded-[12px] border border-outline bg-card">
       <ul aria-label="Status legend" className="flex gap-4 bg-blue-lightest px-3 py-2">
-        {legend.map((status) => (
+        {statuses.map((status) => (
           <li key={status} className="flex items-center gap-1.5 text-xs text-neutral-secondary">
             <PoolStageResultDot status={status} />
             {POOL_STAGE_RESULT_STATUSES[status].label}

@@ -3,6 +3,7 @@ package test
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"boutline/internal/errs"
 	"boutline/internal/features/directelimination"
@@ -66,6 +67,26 @@ func (f *FakeEventResultRepository) ListPoolStageResultFencers(_ context.Context
 	}
 
 	return f.PoolFencers[poolStageID], nil
+}
+
+// The fake has no pg_trgm, so it approximates the fuzzy match with a substring.
+func (f *FakeEventResultRepository) ListPoolStageCompetitorIDsMatching(_ context.Context, poolStageID uuid.UUID, term string) ([]uuid.UUID, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	var ids []uuid.UUID
+	for _, fencer := range f.PoolFencers[poolStageID] {
+		text := fencer.FirstName + " " + fencer.LastName
+		if fencer.Club != nil {
+			text += " " + *fencer.Club
+		}
+		if strings.Contains(strings.ToLower(text), strings.ToLower(term)) {
+			ids = append(ids, fencer.CompetitorID)
+		}
+	}
+
+	return ids, nil
 }
 
 func (f *FakeEventResultRepository) ListDirectEliminationEntrants(_ context.Context, directEliminationID uuid.UUID) ([]directelimination.DirectEliminationEntrant, error) {

@@ -2,12 +2,12 @@
 
 import { SearchBar } from "@/components/primitives/search-bar";
 
-import type { PoolStageResult, PoolStageResultFilters } from "../_types/pool-stage-result";
+import { PoolStageResultFilters, PoolStageResultOptions } from "../_types/pool-stage-result";
 
 import { PoolStageResultsFilterSheet } from "./pool-stage-results-filter-sheet";
 
 interface PoolStageResultsControlsProps {
-  results: PoolStageResult[];
+  options: PoolStageResultOptions;
   search: string;
   onSearchChange: (search: string) => void;
   filters: PoolStageResultFilters;
@@ -16,7 +16,7 @@ interface PoolStageResultsControlsProps {
 
 // Shared with the skeleton, which renders these live before the results arrive.
 export function PoolStageResultsControls({
-  results,
+  options,
   search,
   onSearchChange,
   filters,
@@ -32,7 +32,7 @@ export function PoolStageResultsControls({
         onChange={(event) => onSearchChange(event.target.value)}
         className="flex-1"
       />
-      <PoolStageResultsFilterSheet results={results} filters={filters} onApply={onFiltersChange} />
+      <PoolStageResultsFilterSheet options={options} filters={filters} onApply={onFiltersChange} />
     </div>
   );
 }
