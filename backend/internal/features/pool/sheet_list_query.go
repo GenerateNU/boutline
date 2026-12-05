@@ -16,8 +16,8 @@ const poolSheetFencerName = "(c.first_name || ' ' || c.last_name)"
 
 const poolSheetTitle = "('Pool ' || pools.number || COALESCE(' · ' || pools.strip, ''))"
 
-// Natural order: Strip 2 before Strip 10.
-const poolSheetStripOrder = `pools.strip IS NULL, substring(pools.strip from '^\D*'), ` +
+// Natural order: Strip 2 before Strip 10. A cleared strip is stored as "", so it sorts as unassigned.
+const poolSheetStripOrder = `NULLIF(pools.strip, '') IS NULL, substring(pools.strip from '^\D*'), ` +
 	`substring(pools.strip from '\d+')::numeric NULLS FIRST, pools.strip, pools.number, pools.id`
 
 // poolSheetScope picks the pools by event and ids, before any filter.

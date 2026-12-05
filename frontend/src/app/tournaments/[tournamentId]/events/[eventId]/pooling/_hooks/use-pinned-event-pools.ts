@@ -20,7 +20,7 @@ export function usePinnedEventPools(eventId: string, params: QueryParams, queryK
     .map((pool) => pool.id)
     .slice(0, PAGE_LIMIT);
 
-  const { page } = useFirstPage<PoolBoard[]>(`${queryKey}|${ids.join(",")}`, NOT_LOADED, async () => {
+  const { page, error } = useFirstPage<PoolBoard[]>(`${queryKey}|${ids.join(",")}`, NOT_LOADED, async () => {
     if (ids.length === 0) {
       return NO_POOLS;
     }
@@ -34,5 +34,9 @@ export function usePinnedEventPools(eventId: string, params: QueryParams, queryK
     setShown(page);
   }
 
+  // Old pins may not match the new query.
+  if (error) {
+    return NO_POOLS;
+  }
   return page ?? shown;
 }

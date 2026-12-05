@@ -13,7 +13,7 @@ type PoolSheetListInput struct {
 	EventID string `query:"event_id" doc:"Event whose pools to list; required unless ids is given"`
 	IDs     string `query:"ids" doc:"Comma-separated pool IDs, such as a viewer's pinned pools; required unless event_id is given"`
 	Q       string `query:"q" maxLength:"120" doc:"Matches a pool by its title or by any of its fencers' names or clubs"`
-	Fencer  string `query:"fencer" maxLength:"120" doc:"Pools with a fencer whose name contains this"`
+	Fencer  string `query:"fencer" maxLength:"241" doc:"Pools with a fencer whose name contains this; long enough for two 120-character names and a space"`
 	Club    string `query:"club" maxLength:"120" doc:"Pools with a fencer whose club contains this"`
 	Status  string `query:"status" enum:"upcoming,active,ended"`
 	Number  int    `query:"number" minimum:"1" doc:"Pool number"`

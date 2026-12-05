@@ -83,6 +83,40 @@ describe("useFirstPage", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it("retries a failed empty key", async () => {
+    const load = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce({ name: "unfiltered" });
+    const { result, rerender } = setup(load);
+
+    rerender({ key: "" });
+    await waitFor(() => expect(result.current.error).toBe("boom"));
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.page).toEqual({ name: "unfiltered" }));
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("refetches the seed key when it returns before the other key settles", async () => {
+    const pending = deferred();
+    const load = jest
+      .fn()
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce({ name: "seed again" });
+    const { result, rerender } = setup(load);
+
+    rerender({ key: "a" });
+    rerender({ key: "seed" });
+    expect(result.current.page).toBeNull();
+    await waitFor(() => expect(result.current.page).toEqual({ name: "seed again" }));
+
+    await act(async () => {
+      pending.resolve({ name: "a" });
+    });
+    expect(result.current.page).toEqual({ name: "seed again" });
+  });
+
   it("refetches when switching back to the seed key", async () => {
     const load = jest
       .fn()

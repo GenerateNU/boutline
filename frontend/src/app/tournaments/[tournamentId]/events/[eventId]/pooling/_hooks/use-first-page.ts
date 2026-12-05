@@ -8,10 +8,13 @@ interface Seed<T> {
 }
 
 interface Settled<T> {
-  key: string;
+  key: string | null;
   page: T | null;
   error: string | null;
 }
+
+// Matches no key, so the current one loads again.
+const UNSETTLED = { key: null, page: null, error: null };
 
 // Null while loading; seed is initial only.
 function useFirstPage<T>(key: string, seed: Seed<T>, load: () => Promise<T>) {
@@ -20,6 +23,12 @@ function useFirstPage<T>(key: string, seed: Seed<T>, load: () => Promise<T>) {
     page: seed.page,
     error: null,
   });
+  const [lastKey, setLastKey] = useState(key);
+  // Any key change reloads, even back to the seed's, while the other is pending.
+  if (key !== lastKey) {
+    setLastKey(key);
+    setSettled(UNSETTLED);
+  }
   const loadRef = useRef(load);
   useEffect(() => {
     loadRef.current = load;
@@ -50,8 +59,7 @@ function useFirstPage<T>(key: string, seed: Seed<T>, load: () => Promise<T>) {
     };
   }, [key, fresh]);
 
-  // Empty key forces a refetch.
-  const retry = () => setSettled({ key: "", page: null, error: null });
+  const retry = () => setSettled(UNSETTLED);
 
   return {
     page: fresh ? settled.page : null,

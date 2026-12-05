@@ -1427,8 +1427,8 @@ Two reads share one standings function (`pool/standings.go`):
   - Filters (all optional, combined with AND): `q` (max 120 chars, trimmed): a pool
     matches when any of its fencers fuzzily matches by full name or club, or its
     title ("Pool 3 · Strip 2") contains `q`; `fencer` and `club` (substrings of a
-    fencer's full name / club); `status` (`upcoming`, `active`, `ended`: completed,
-    started but not completed, neither); `number` (pool number, >= 1). `sort` is
+    fencer's full name, max 241 chars, and club, max 120); `status` (`upcoming`,
+    `active`, `ended`: neither, started but not completed, completed); `number` (pool number, >= 1). `sort` is
     `number` (default), `start_time` or `strip` (natural order), the last two with
     missing values last. Unfiltered, the order is unchanged. Bad values answer 422;
     the existing 400s are unchanged.

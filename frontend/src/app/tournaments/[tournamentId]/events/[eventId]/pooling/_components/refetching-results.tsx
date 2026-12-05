@@ -22,7 +22,11 @@ export function RefetchingResults({ refetching, label, children }: RefetchingRes
           <span className="sr-only">{label}</span>
         </div>
       )}
-      <div className={cn("transition-opacity duration-200 ease-in-out", refetching && "pointer-events-none opacity-50")}>
+      {/* Inert, so stale results can't be reached by keyboard either. */}
+      <div
+        inert={refetching}
+        className={cn("transition-opacity duration-200 ease-in-out", refetching && "pointer-events-none opacity-50")}
+      >
         {children}
       </div>
     </div>
