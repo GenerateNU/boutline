@@ -549,7 +549,8 @@ back to `/tournaments`. An unknown ID is a 404.
   with its competitor count. Searchable, and filterable by weapon, age category,
   gender, status and type. The day comes only from the day strip and calendar,
   which offer only days that have events after filtering; the calendar disables
-  every other day. A `?date=` without events opens on the first event day from
+  every other day. The strip shows four days at a time; with four or fewer event
+  days it drops its arrows and the calendar button. A `?date=` without events opens on the first event day from
   today on instead, or the last one once they're all past.
 - Fencer and club rows have a pin button that does nothing until pinning lands
   (§6.3).
