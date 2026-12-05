@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import { TournamentInfoCard } from "./tournament-info-card";
 
@@ -32,12 +32,18 @@ describe("TournamentInfoCard", () => {
 
   it.each(cases)("renders $name", ({ dates, location, shown }) => {
     const { container } = render(
-      <TournamentInfoCard dates={dates} location={location} />,
+      <TournamentInfoCard name="Boston Open" dates={dates} location={location} />,
     );
 
     const rows = Array.from(container.querySelectorAll("[data-slot='label']")).map(
       (row) => row.textContent,
     );
     expect(rows).toEqual(shown);
+  });
+
+  it("renders the tournament name as the page's h1", () => {
+    render(<TournamentInfoCard name="Boston Open" dates={null} location={null} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Boston Open" })).toBeTruthy();
   });
 });
