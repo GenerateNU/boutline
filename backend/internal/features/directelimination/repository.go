@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/event"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -20,6 +21,7 @@ type DirectEliminationRepository interface {
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
 	UpdateDirectEliminationByID(ctx context.Context, id uuid.UUID, edit DirectEliminationEdit) error
 	TransitionDirectEliminationByID(ctx context.Context, id uuid.UUID, transition DirectEliminationTransition) error
+	StartDirectEliminationByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error
 	DeleteDirectEliminationByID(ctx context.Context, id uuid.UUID) error
 }
 
@@ -173,6 +175,34 @@ func (r *directEliminationRepository) TransitionDirectEliminationByID(
 	transition DirectEliminationTransition,
 ) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+func (r *directEliminationRepository) StartDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+	startedAt time.Time,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// The DE row goes first because a DE's event_id is editable until it ends, so its row
+		// lock stops an edit moving it between read and write; direct_eliminations has no FK to
+		// events, so there's no cascade to deadlock with.
+		txRepo := &directEliminationRepository{db: tx}
+		err := txRepo.TransitionDirectEliminationByID(ctx, id, DirectEliminationTransition{
+			To:        DirectEliminationStatusActive,
+			StartedAt: &startedAt,
+			From:      []DirectEliminationStatus{DirectEliminationStatusUpcoming},
+		})
+		if err != nil {
+			return err
+		}
+
+		de, err := txRepo.GetDirectEliminationByID(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		return event.StartEventTx(tx, de.EventID, startedAt)
+	})
 }
 
 // updateByID applies columns only while the row is in one of allowedStatuses,

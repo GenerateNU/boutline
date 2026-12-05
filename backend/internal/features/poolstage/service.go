@@ -233,11 +233,7 @@ func (s *poolStageService) StartPoolStage(
 	}
 
 	now := time.Now().UTC()
-	err = s.repo.TransitionPoolStageByID(ctx, id, PoolStageTransition{
-		To:        PoolStageStatusActive,
-		StartedAt: &now,
-		From:      []PoolStageStatus{PoolStageStatusUpcoming},
-	})
+	err = s.repo.StartPoolStageByID(ctx, id, stage.EventID, now)
 
 	return s.updateResponse(ctx, id, err, msgOnlyUpcomingCanStart)
 }

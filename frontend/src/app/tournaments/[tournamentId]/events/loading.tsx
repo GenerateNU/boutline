@@ -43,6 +43,7 @@ export default function EventLoading() {
               {tournamentName ?? <Skeleton className="h-4 w-32" />}
             </BackButton>
             {eventName ? <EventTitle name={eventName} /> : <Skeleton className="h-8 w-56" />}
+            <Skeleton className="h-4 w-20" />
           </div>
         </TabPageOnly>
         {tab === "pooling" && (

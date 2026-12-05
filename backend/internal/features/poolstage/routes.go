@@ -60,7 +60,7 @@ func RegisterPoolStageService(api huma.API, service PoolStageService) {
 		Method:      http.MethodPost,
 		Path:        poolStageBasePath + "/{id}/start",
 		Summary:     "Start a pool stage",
-		Description: "Moves an upcoming pool stage to active and records started_at. The stage needs at least one pool.",
+		Description: "Moves an upcoming pool stage to active and records started_at. The stage needs at least one pool. If its event is still upcoming, the event moves to active with the same started_at.",
 		Tags:        []string{"Pool Stages"},
 	}, service.StartPoolStage)
 

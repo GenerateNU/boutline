@@ -1,7 +1,6 @@
 "use client";
 
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
-import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -11,9 +10,9 @@ import { Card } from "@/components/primitives/card";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
+import { EventStartTimes } from "@/features/event/components/event-start-times";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import type { TournamentEvent } from "@/features/event/types/event";
-import { formatTimeLabel } from "@/lib/event-schedule";
 import { pluralize } from "@/lib/pluralize";
 import { apiRequest } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
@@ -61,10 +60,7 @@ function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps
           <Text as="h2" variant="title" className="uppercase">
             {event.name}
           </Text>
-          <Text variant="caption" className="flex items-center gap-1">
-            <ScheduleOutlined aria-hidden className="size-4 shrink-0" />
-            {event.start_time ? formatTimeLabel(event.start_time) : "Time TBC"}
-          </Text>
+          <EventStartTimes startTime={event.start_time} startedAt={event.started_at} />
           <Text variant="caption" className="flex items-center gap-1">
             <GroupsOutlined aria-hidden className="size-4 shrink-0" />
             {competitorCount} {pluralize(competitorCount, "competitor")}

@@ -498,15 +498,24 @@ func TestDeleteDirectEliminationRequiresAdmin(t *testing.T) {
 func TestStartDirectElimination(t *testing.T) {
 	t.Parallel()
 
+	earlierEventStart := time.Now().UTC().Add(-time.Hour)
+
 	tests := []struct {
 		name         string
 		caller       uuid.UUID
 		seedStatus   directelimination.DirectEliminationStatus
 		useUnknownID bool
+		eventStart   *time.Time // when the event already started
 		wantCode     int
 		wantDetail   string
 	}{
 		{name: "moves an upcoming round to active", caller: TestAdminID, seedStatus: directelimination.DirectEliminationStatusUpcoming},
+		{
+			name:       "leaves the event start of an already started event alone",
+			caller:     TestAdminID,
+			seedStatus: directelimination.DirectEliminationStatusUpcoming,
+			eventStart: &earlierEventStart,
+		},
 		{
 			name:       "refuses a round that has already started",
 			caller:     TestAdminID,
@@ -553,6 +562,9 @@ func TestStartDirectElimination(t *testing.T) {
 
 			stored := seededDirectElimination(TestEventID, tt.seedStatus)
 			repo := NewFakeDirectEliminationRepository(stored)
+			if tt.eventStart != nil {
+				repo.EventStarts[stored.EventID] = *tt.eventStart
+			}
 
 			id := stored.ID.String()
 			if tt.useUnknownID {
@@ -571,6 +583,7 @@ func TestStartDirectElimination(t *testing.T) {
 				assert.Nil(t, out)
 				assert.Equal(t, tt.seedStatus, repo.DirectEliminations[stored.ID].Status)
 				assert.Nil(t, repo.DirectEliminations[stored.ID].StartedAt)
+				assert.NotContains(t, repo.EventStarts, stored.EventID)
 
 				return
 			}
@@ -582,6 +595,11 @@ func TestStartDirectElimination(t *testing.T) {
 			assert.WithinDuration(t, time.Now(), *out.Body.StartedAt, 5*time.Second)
 			assert.NotNil(t, repo.DirectEliminations[stored.ID].StartedAt)
 			assert.Nil(t, out.Body.CompletedAt)
+			if tt.eventStart != nil {
+				assert.Equal(t, *tt.eventStart, repo.EventStarts[stored.EventID])
+			} else {
+				assert.Equal(t, *out.Body.StartedAt, repo.EventStarts[stored.EventID])
+			}
 		})
 	}
 }

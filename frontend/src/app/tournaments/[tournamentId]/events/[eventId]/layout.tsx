@@ -33,7 +33,7 @@ export default async function EventLayout({
             <BackButton href={`/tournaments/${tournamentId}`} className="self-start">
               {tournament.name}
             </BackButton>
-            <EventTitle name={event.name} />
+            <EventTitle name={event.name} schedule={event} />
           </div>
         </TabPageOnly>
         {children}

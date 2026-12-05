@@ -71,7 +71,7 @@ func RegisterDirectEliminationService(api huma.API, service DirectEliminationSer
 		Method:      http.MethodPost,
 		Path:        directEliminationBasePath + "/{id}/start",
 		Summary:     "Start a direct elimination round",
-		Description: "Moves an upcoming round to active and records started_at.",
+		Description: "Moves an upcoming round to active and records started_at. If its event is still upcoming, the event moves to active with the same started_at.",
 		Tags:        []string{"Direct Eliminations"},
 	}, service.StartDirectElimination)
 

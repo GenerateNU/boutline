@@ -163,6 +163,19 @@ func (r *eventRepository) DeleteEventByID(ctx context.Context, id uuid.UUID) err
 	return nil
 }
 
+// StartEventTx moves an upcoming event to active inside the caller's transaction.
+// Zero rows affected is not an error: the event is already active or ended and is left alone.
+func StartEventTx(tx *gorm.DB, id uuid.UUID, startedAt time.Time) error {
+	err := tx.Model(&Event{}).
+		Where("id = ? AND status = ?", id, EventStatusUpcoming).
+		Updates(map[string]any{"status": EventStatusActive, "started_at": startedAt}).Error
+	if err != nil {
+		return fmt.Errorf("start event %s: %w", id, err)
+	}
+
+	return nil
+}
+
 func translateEventWriteError(op string, err error) error {
 	if errors.Is(err, gorm.ErrForeignKeyViolated) {
 		return fmt.Errorf("%s: %w", op,

@@ -422,6 +422,8 @@ func TestUpdatePoolStageByID(t *testing.T) {
 func TestStartPoolStage(t *testing.T) {
 	t.Parallel()
 
+	earlierEventStart := time.Now().UTC().Add(-time.Hour)
+
 	tests := []struct {
 		name       string
 		caller     Caller
@@ -429,6 +431,7 @@ func TestStartPoolStage(t *testing.T) {
 		pools      PoolCount
 		id         string
 		repoErr    error
+		eventStart *time.Time // when the event already started
 		wantCode   int
 		wantDetail string
 	}{
@@ -436,6 +439,12 @@ func TestStartPoolStage(t *testing.T) {
 			name:   "moves an upcoming pool stage with pools to active",
 			status: poolstage.PoolStageStatusUpcoming,
 			pools:  PoolCount{Total: 2, Open: 2},
+		},
+		{
+			name:       "leaves the event start of an already started event alone",
+			status:     poolstage.PoolStageStatusUpcoming,
+			pools:      PoolCount{Total: 2, Open: 2},
+			eventStart: &earlierEventStart,
 		},
 		{
 			name:       "refuses an active pool stage",
@@ -511,6 +520,9 @@ func TestStartPoolStage(t *testing.T) {
 			repo := NewFakePoolStageRepository(stored)
 			repo.PoolCounts[stored.ID] = tt.pools
 			repo.Err = tt.repoErr
+			if tt.eventStart != nil {
+				repo.EventStarts[stored.EventID] = *tt.eventStart
+			}
 			id := tt.id
 			if id == "" {
 				id = stored.ID.String()
@@ -528,6 +540,9 @@ func TestStartPoolStage(t *testing.T) {
 				assert.Nil(t, out)
 				assert.Equal(t, tt.status, repo.PoolStages[stored.ID].Status)
 				assert.Nil(t, repo.PoolStages[stored.ID].StartedAt)
+				if tt.eventStart == nil {
+					assert.NotContains(t, repo.EventStarts, stored.EventID)
+				}
 
 				return
 			}
@@ -535,6 +550,11 @@ func TestStartPoolStage(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, poolstage.PoolStageStatusActive, out.Body.Status)
 			require.NotNil(t, out.Body.StartedAt)
+			if tt.eventStart != nil {
+				assert.Equal(t, *tt.eventStart, repo.EventStarts[stored.EventID])
+			} else {
+				assert.Equal(t, *out.Body.StartedAt, repo.EventStarts[stored.EventID])
+			}
 			assert.WithinDuration(t, time.Now().UTC(), *out.Body.StartedAt, time.Minute)
 			assert.Nil(t, out.Body.CompletedAt)
 			assert.Equal(t, poolstage.PoolStageStatusActive, repo.PoolStages[stored.ID].Status)

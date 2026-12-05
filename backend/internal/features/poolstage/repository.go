@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/event"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -20,6 +21,7 @@ type PoolStageRepository interface {
 	ListPoolStages(ctx context.Context, filter PoolStageListFilter) ([]PoolStage, int64, error)
 	UpdatePoolStageByID(ctx context.Context, id uuid.UUID, update PoolStageUpdate) error
 	TransitionPoolStageByID(ctx context.Context, id uuid.UUID, transition PoolStageTransition) error
+	StartPoolStageByID(ctx context.Context, id, eventID uuid.UUID, startedAt time.Time) error
 	CountPoolStagePools(ctx context.Context, id uuid.UUID) (total, open int64, err error)
 	DeletePoolStageByID(ctx context.Context, id uuid.UUID) error
 	ListPoolStageCompetitors(ctx context.Context, competitorIDs []uuid.UUID) ([]PoolStageCompetitor, error)
@@ -162,6 +164,26 @@ func (r *poolStageRepository) TransitionPoolStageByID(
 	transition PoolStageTransition,
 ) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+func (r *poolStageRepository) StartPoolStageByID(
+	ctx context.Context,
+	id, eventID uuid.UUID,
+	startedAt time.Time,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// The event row is locked before the stage row because DELETE /events cascades
+		// events -> pool_stages, so the reverse order could deadlock with a concurrent delete.
+		if err := event.StartEventTx(tx, eventID, startedAt); err != nil {
+			return err
+		}
+
+		return (&poolStageRepository{db: tx}).TransitionPoolStageByID(ctx, id, PoolStageTransition{
+			To:        PoolStageStatusActive,
+			StartedAt: &startedAt,
+			From:      []PoolStageStatus{PoolStageStatusUpcoming},
+		})
+	})
 }
 
 func (r *poolStageRepository) updateByID(

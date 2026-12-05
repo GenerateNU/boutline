@@ -240,11 +240,7 @@ func (s *directEliminationService) StartDirectElimination(
 
 	startedAt := time.Now().UTC()
 
-	err = s.repo.TransitionDirectEliminationByID(ctx, id, DirectEliminationTransition{
-		To:        DirectEliminationStatusActive,
-		StartedAt: &startedAt,
-		From:      []DirectEliminationStatus{DirectEliminationStatusUpcoming},
-	})
+	err = s.repo.StartDirectEliminationByID(ctx, id, startedAt)
 
 	return s.afterUpdate(ctx, id, err, "only an upcoming direct elimination round can be started")
 }
