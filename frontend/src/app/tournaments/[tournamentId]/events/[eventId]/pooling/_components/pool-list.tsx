@@ -6,16 +6,18 @@ import { PoolBoardList } from "@/features/pool/types/pool-board";
 
 import { usePinnedEventPools } from "../_hooks/use-pinned-event-pools";
 import { useFirstPage } from "../_hooks/use-first-page";
+import { useShownPage } from "../_hooks/use-shown-page";
 import { usePoolFilters } from "../_hooks/use-pool-filters";
 import { listEventPools } from "../_services/list-event-pools";
 import { noPoolsMessage } from "../_services/no-pools-message";
 import { poolFilterOptions } from "../_services/pool-filter-options";
 import { DEFAULT_POOL_FILTERS, POOL_PAGE_SIZE, poolListParams, poolQueryKey } from "../_services/pool-list-query";
 
-import { PoolCardsSkeleton } from "./pool-cards-skeleton";
+import { PoolFilterChips } from "./pool-filter-chips";
 import { PoolFilterSheet } from "./pool-filter-sheet";
 import { PoolGrid } from "./pool-grid";
 import { PoolSearch } from "./pool-search";
+import { RefetchingResults } from "./refetching-results";
 
 interface PoolListProps {
   initial: PoolBoardList;
@@ -29,10 +31,12 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
   const { search, setSearch, filters, setFilters, debouncedSearch, params, queryKey } = usePoolFilters(event.eventId);
   // Unfiltered, so stable.
   const options = poolFilterOptions(initial.options);
-  const seedKey = poolQueryKey(poolListParams(event.eventId, "", DEFAULT_POOL_FILTERS));
+  const seedParams = poolListParams(event.eventId, "", DEFAULT_POOL_FILTERS);
+  const seedKey = poolQueryKey(seedParams);
   const { page, error, retry } = useFirstPage(queryKey, { key: seedKey, page: initial }, () =>
     listEventPools(params, POOL_PAGE_SIZE, 0),
   );
+  const shown = useShownPage(queryKey, page, params, { key: seedKey, page: initial, params: seedParams });
   const pinned = usePinnedEventPools(event.eventId, params, queryKey);
 
   let results: React.ReactNode;
@@ -48,20 +52,20 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
         endLabel=""
       />
     );
-  } else if (page) {
-    results = (
-      <PoolGrid
-        key={queryKey}
-        page={page}
-        params={params}
-        pinned={pinned}
-        emptyMessage={noPoolsMessage(debouncedSearch, filters)}
-        poolingPath={poolingPath}
-        event={event}
-      />
-    );
   } else {
-    results = <PoolCardsSkeleton />;
+    results = (
+      <RefetchingResults refetching={shown.stale} label="Loading pools">
+        <PoolGrid
+          key={shown.key}
+          page={shown.page}
+          params={shown.params}
+          pinned={pinned}
+          emptyMessage={noPoolsMessage(debouncedSearch, filters)}
+          poolingPath={poolingPath}
+          event={event}
+        />
+      </RefetchingResults>
+    );
   }
 
   return (
@@ -72,6 +76,7 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
         <PoolSearch value={search} onChange={setSearch} options={options} />
         <PoolFilterSheet filters={filters} options={options} onApply={setFilters} />
       </div>
+      <PoolFilterChips filters={filters} onChange={setFilters} />
       {results}
     </div>
   );

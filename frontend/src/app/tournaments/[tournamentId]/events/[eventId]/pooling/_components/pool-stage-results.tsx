@@ -8,6 +8,7 @@ import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import { toSearchParams } from "@/services/query-params";
 
 import { useFirstPage } from "../_hooks/use-first-page";
+import { useShownPage } from "../_hooks/use-shown-page";
 import { listPoolStageResults } from "../_services/list-pool-stage-results";
 import {
   NO_POOL_STAGE_RESULT_FILTERS,
@@ -19,8 +20,8 @@ import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
 import { PoolStageResultsControls } from "./pool-stage-results-controls";
 import { PoolStageResultsList } from "./pool-stage-results-list";
-import { PoolStageResultsTableSkeleton } from "./pool-stage-results-table-skeleton";
 import { usePoolingSearch } from "./pooling-search-provider";
+import { RefetchingResults } from "./refetching-results";
 
 const SEARCH_DELAY_MS = 300;
 const NO_PARAMS_KEY = toSearchParams({}).toString();
@@ -41,7 +42,8 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
   const { page, error, retry } = useFirstPage(queryKey, { key: NO_PARAMS_KEY, page: initial }, () =>
     listPoolStageResults(eventId, params, POOL_STAGE_RESULT_PAGE_SIZE, 0),
   );
-  const filtered = queryKey !== NO_PARAMS_KEY;
+  const shown = useShownPage(queryKey, page, params, { key: NO_PARAMS_KEY, page: initial, params: {} });
+  const filtered = shown.key !== NO_PARAMS_KEY;
 
   let content: React.ReactNode;
   if (error) {
@@ -56,16 +58,18 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
         endLabel=""
       />
     );
-  } else if (!page) {
-    content = <PoolStageResultsTableSkeleton />;
-  } else if (page.total === 0) {
-    content = (
-      <p className="text-sm text-neutral-secondary">
-        {filtered ? "No fencers match your search or filters." : "No pool results yet."}
-      </p>
-    );
   } else {
-    content = <PoolStageResultsList key={queryKey} eventId={eventId} page={page} params={params} />;
+    content = (
+      <RefetchingResults refetching={shown.stale} label="Loading pool results">
+        {shown.page.total === 0 ? (
+          <p className="text-sm text-neutral-secondary">
+            {filtered ? "No fencers match your search or filters." : "No pool results yet."}
+          </p>
+        ) : (
+          <PoolStageResultsList key={shown.key} eventId={eventId} page={shown.page} params={shown.params} />
+        )}
+      </RefetchingResults>
+    );
   }
 
   return (

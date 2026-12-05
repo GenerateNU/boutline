@@ -121,6 +121,27 @@ describe("PoolStageResults", () => {
     expect(rowTexts()).toHaveLength(1);
   });
 
+  it("shows applied filters as pills, and removing one refetches without it", async () => {
+    apiRequestMock.mockResolvedValue(list([KOWALSKI]));
+    render(<PoolStageResults initial={list([CHEN, KOWALSKI])} eventId="e1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Filter pool results" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Eliminated" }));
+    fireEvent.click(within(sheet).getByRole("radio", { name: "Pool 2" }));
+    await act(async () => {
+      fireEvent.click(within(sheet).getByRole("button", { name: "Show results" }));
+    });
+    const pills = () => within(screen.getByRole("list", { name: "Active filters" })).getAllByRole("listitem");
+    expect(pills().map((pill) => pill.textContent)).toEqual(["Status: Eliminated", "Pool: 2"]);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Remove Pool: 2" }));
+    });
+
+    expect(apiRequestMock).toHaveBeenLastCalledWith("/events/e1/pool-stage-results?status=eliminated&limit=50&offset=0");
+    expect(pills().map((pill) => pill.textContent)).toEqual(["Status: Eliminated"]);
+  });
+
   it("loads the next page with the same query when the end scrolls into view", async () => {
     apiRequestMock.mockResolvedValueOnce(list([CHEN], 2)).mockResolvedValueOnce(list([KOWALSKI], 2, 1));
     render(<PoolStageResults initial={list([CHEN], 2)} eventId="e1" />);
@@ -131,6 +152,24 @@ describe("PoolStageResults", () => {
     expect(apiRequestMock).toHaveBeenLastCalledWith("/events/e1/pool-stage-results?q=e&limit=50&offset=1");
     expect(rowTexts().map((row) => row[0])).toEqual(["1", "2"]);
     expect(screen.getByText("All 2 fencers shown")).toBeInTheDocument();
+  });
+
+  it("keeps the current rows, marked busy, while a new query loads", async () => {
+    let resolve: (value: PoolStageResultList) => void = () => {};
+    apiRequestMock.mockReturnValueOnce(new Promise((done) => (resolve = done)));
+    render(<PoolStageResults initial={list([CHEN, KOWALSKI])} eventId="e1" />);
+
+    await search("kowal");
+
+    expect(rowTexts()).toHaveLength(2);
+    expect(screen.getByRole("table").closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Loading pool results")).toBeInTheDocument();
+
+    await act(async () => resolve(list([KOWALSKI])));
+
+    expect(rowTexts()).toHaveLength(1);
+    expect(screen.getByRole("table").closest("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    expect(screen.queryByText("Loading pool results")).not.toBeInTheDocument();
   });
 
   it("shows a retry when the first page of a query fails", async () => {

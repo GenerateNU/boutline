@@ -6,7 +6,7 @@ import { Button } from "@/components/primitives/button";
 
 // Overrides on top of Button's outline variant.
 const filterButtonVariants = cva(
-  "gap-0.5 border-outline text-neutral-secondary disabled:border-outline disabled:bg-surface disabled:text-neutral-muted disabled:shadow-none aria-pressed:border-blue aria-pressed:bg-blue-lightest aria-pressed:text-blue [&_svg]:size-6",
+  "gap-0.5 border-outline text-neutral-secondary disabled:border-outline disabled:bg-surface disabled:text-neutral-muted disabled:shadow-none aria-pressed:border-blue aria-pressed:bg-blue aria-pressed:text-white aria-pressed:hover:bg-blue-dark [&_svg]:size-6",
   {
     variants: {
       size: {

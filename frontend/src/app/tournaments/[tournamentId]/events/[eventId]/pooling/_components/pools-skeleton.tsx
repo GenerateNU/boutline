@@ -8,6 +8,7 @@ import { DEFAULT_POOL_FILTERS } from "../_services/pool-list-query";
 import { poolDraftKeys } from "../pool-draft-helpers";
 
 import { PoolCardsSkeleton } from "./pool-cards-skeleton";
+import { PoolFilterChips } from "./pool-filter-chips";
 import { PoolFilterSheet } from "./pool-filter-sheet";
 import { PoolSearch } from "./pool-search";
 import { usePoolingSearchWhileLoading } from "./pooling-search-provider";
@@ -30,6 +31,7 @@ export function PoolsSkeleton() {
         <PoolSearch value={search} onChange={setSearch} options={NO_OPTIONS} />
         <PoolFilterSheet filters={filters} options={NO_OPTIONS} onApply={setFilters} />
       </div>
+      <PoolFilterChips filters={filters} onChange={setFilters} />
       <PoolCardsSkeleton />
     </div>
   );
