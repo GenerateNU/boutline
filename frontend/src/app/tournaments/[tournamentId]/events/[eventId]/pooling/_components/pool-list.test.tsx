@@ -207,7 +207,26 @@ describe("PoolList query", () => {
     expect(screen.getByText("All 2 pools shown")).toBeInTheDocument();
   });
 
-  it("shows the skeleton while the first page loads and retries a failure", async () => {
+  it("keeps the current pools, marked busy, while a new query loads", async () => {
+    let resolve: (value: PoolBoardList) => void = () => {};
+    apiRequestMock.mockReturnValueOnce(new Promise((done) => (resolve = done)));
+    renderList();
+
+    applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" })));
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalled());
+
+    expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]);
+    expect(screen.getByRole("list", { name: "Pools" }).closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Loading pools")).toBeInTheDocument();
+
+    await act(async () => resolve(list([POOL_3])));
+
+    expect(titles()).toEqual(["Pool 3 · Strip 5"]);
+    expect(screen.getByRole("list", { name: "Pools" }).closest("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    expect(screen.queryByText("Loading pools")).not.toBeInTheDocument();
+  });
+
+  it("retries a failed first page", async () => {
     apiRequestMock.mockRejectedValueOnce(new Error("Server down")).mockResolvedValueOnce(list([POOL_2]));
     renderList();
 

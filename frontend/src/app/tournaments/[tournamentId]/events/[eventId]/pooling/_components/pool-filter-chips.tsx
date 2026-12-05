@@ -10,9 +10,11 @@ interface PoolFilterChipsProps {
 
 export function PoolFilterChips({ filters, onChange }: PoolFilterChipsProps) {
   return (
+    // 10px each side, like the tournament home.
     <FilterChips
       filters={poolFilterChips(filters)}
       onRemove={(param) => onChange(withoutPoolFilter(filters, param))}
+      className="-my-3.5"
     />
   );
 }

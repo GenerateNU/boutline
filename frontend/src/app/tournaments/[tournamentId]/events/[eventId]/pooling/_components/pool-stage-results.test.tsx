@@ -154,6 +154,24 @@ describe("PoolStageResults", () => {
     expect(screen.getByText("All 2 fencers shown")).toBeInTheDocument();
   });
 
+  it("keeps the current rows, marked busy, while a new query loads", async () => {
+    let resolve: (value: PoolStageResultList) => void = () => {};
+    apiRequestMock.mockReturnValueOnce(new Promise((done) => (resolve = done)));
+    render(<PoolStageResults initial={list([CHEN, KOWALSKI])} eventId="e1" />);
+
+    await search("kowal");
+
+    expect(rowTexts()).toHaveLength(2);
+    expect(screen.getByRole("table").closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Loading pool results")).toBeInTheDocument();
+
+    await act(async () => resolve(list([KOWALSKI])));
+
+    expect(rowTexts()).toHaveLength(1);
+    expect(screen.getByRole("table").closest("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    expect(screen.queryByText("Loading pool results")).not.toBeInTheDocument();
+  });
+
   it("shows a retry when the first page of a query fails", async () => {
     apiRequestMock.mockRejectedValueOnce(new Error("Network down")).mockResolvedValueOnce(list([KOWALSKI]));
     render(<PoolStageResults initial={list([CHEN])} eventId="e1" />);

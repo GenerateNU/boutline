@@ -88,7 +88,7 @@ Tokens live in `src/app/globals.css`.
 | --- | --- |
 | `background` / `foreground` | page and text; `foreground` is also the outline color |
 | `muted` / `muted-foreground` | hover fills, secondary text, empty states |
-| `selected` (blue) | only a chosen state: filled button, toggle on, active tab. Hi-fi chip rows (`ChipGroup`) are the exception: an on chip keeps its blue outline and blue text over a `blue-lighter` fill |
+| `selected` (blue) | only a chosen state: filled button, toggle on, active tab, and an on `ChipGroup` chip (filled `blue`, white text, `blue-dark` on hover, so it never matches an idle chip's `blue-lighter` hover) |
 | `destructive` | errors and destructive actions; hi-fi destructive actions (Button `destructive` variant) use `red-dark` |
 | `border`, `input`, `ring` | hairlines, field borders, focus rings |
 | `brand` | alias of the hi-fi navy `blue` (#21358b), kept for existing uses |
@@ -265,7 +265,9 @@ data changes when it lands. Controls that would act on unloaded data are disable
   still. A failed page shows its error with a Try again button that asks for the
   same rows again. A list that scrolled past its first page ends in a caption
   ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
-  starts the list over from its first page.
+  starts the list over from its first page. While that page loads on the client, the
+  list already shown stays, dimmed and unclickable, under the `InfiniteListEnd`
+  spinner stuck below the search row; the skeleton is only for a first load.
 
 ## Open questions
 

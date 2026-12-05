@@ -37,9 +37,11 @@ export function PoolStageResultsControls({
         />
         <PoolStageResultsFilterSheet options={options} filters={filters} onApply={onFiltersChange} />
       </div>
+      {/* 10px each side, like the tournament home. */}
       <FilterChips
         filters={poolStageResultFilterChips(filters)}
         onRemove={(param) => onFiltersChange(withoutPoolStageResultFilter(filters, param))}
+        className="-my-1.5"
       />
     </>
   );
