@@ -633,12 +633,18 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     Edit controls; referees see the tabs read-only.
   - **Pools** (the index page): the event's pools as cards (number, strip,
     status, fencers), each opening its pool page. Admins always see Add Pools and
-    Edit Mode, and can:
+    Edit Mode, plus Generate Pools while the event has no pools, and can:
     - Add a pool, while the tournament is active and the event has no pool stage
       or it is upcoming (otherwise Add Pools is disabled with the reason): number,
       strip and 4–10 fencers picked from the event's checked-in fencers not already
       in another pool. Adding the first pool of an event with no pool stage creates
       the stage (max 10 fencers per pool).
+    - Generate pools, under the same conditions as Add Pools and only while the
+      event has no pools: Generate Pools opens a sheet that creates the pool stage
+      if there is none, proposes pools from the event's checked-in fencers (§11.2)
+      and lists each pool's fencers in seed order with rating and club. Create N
+      pools saves them all in one request. Still to do: adjusting the proposal in
+      the sheet before it's created.
     - Edit a pool's number, strip and fencers. Changing the fencers re-seats the
       pool and regenerates its bouts, and is allowed only before the pool starts.
       Status is shown, not edited; it changes by starting and ending.
@@ -1277,7 +1283,9 @@ generates the DE once pools end.
 ## 11. Pools
 
 **Status:** Partial. Seeding, the manual pool and stage transitions and the pool
-sheet are built; generation, stage results and the screens are planned.
+sheet are built; generation is partial (Propose and Create APIs and the Generate
+Pools sheet are built; adjusting a proposal isn't), and stage results and the
+screens are planned.
 
 **What it is:** the first round of an event. Fencers are split into pools of about
 six or seven, equally strong and with clubmates apart, and everyone in a pool
@@ -1316,6 +1324,10 @@ Generation is three steps, all admin only and only while the pool stage is
 `upcoming`. The admin reviews and adjusts the proposal before anything is saved.
 Creating pools creates bouts, which requires an `active` tournament (§2.8), so
 pools are generated after the tournament starts.
+
+The event dashboard's Generate Pools (§4.6) runs Propose on the event's checked-in
+fencers and sends the proposal to Create unchanged. Still to do: adjusting the
+proposal in that sheet before it's created.
 
 1. **Propose** (Partial): `POST /pool-stages/{id}/proposed-pools` takes
    an optional `{competitor_ids}` and returns
