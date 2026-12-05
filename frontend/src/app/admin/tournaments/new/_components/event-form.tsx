@@ -16,7 +16,7 @@ const FORM_PATH = "/admin/tournaments/new";
 
 const subscribe = () => () => {};
 
-// The fields Clear All empties; ids, fencers and save state stay.
+// The fields Clear All empties; ids and save state stay.
 function blankEventFields(): Partial<EventDraft> {
   const { name, type, date, time, weapon, genderMix, ageCategory, ratingLevel, format, qualifier } = newEventDraft();
   return { name, type, date, time, weapon, genderMix, ageCategory, ratingLevel, format, qualifier };

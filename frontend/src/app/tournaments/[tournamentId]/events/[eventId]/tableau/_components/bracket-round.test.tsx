@@ -15,7 +15,7 @@ const bout = (number: number): TableauBout => ({
   id: `b-${number}`,
   number,
   status: "upcoming",
-  top: fencer(`top-${number}`, "Maya"),
+  top: fencer(`top-${number}`, `Maya ${number}`),
   bottom: fencer(`bottom-${number}`, "Kenji"),
 });
 
@@ -34,7 +34,6 @@ function renderRound(testRound: TableauRound) {
       isFirst={false}
       isLast={false}
       query=""
-      boutBasePath="/bout"
       ref={null}
     />,
   );
@@ -47,19 +46,24 @@ describe("BracketRound", () => {
     const placeholders = screen.getAllByRole("group", {
       name: "Bout to be announced",
     });
-    const link = screen.getByRole("link");
+    const match = screen.getByText("Maya 4 Fencer");
 
     expect(placeholders).toHaveLength(3);
-    expect(link).toHaveAttribute("href", "/bout/b-4");
-    expect(placeholders[2].compareDocumentPosition(link)).toBe(
+    expect(placeholders[2].compareDocumentPosition(match)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
 
   it("shows the first bout when two share a number", () => {
-    renderRound(round(2, [bout(1), { ...bout(1), id: "duplicate" }]));
+    renderRound(
+      round(2, [
+        bout(1),
+        { ...bout(1), id: "duplicate", top: fencer("d", "Ana") },
+      ]),
+    );
 
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/bout/b-1");
+    expect(screen.getByText("Maya 1 Fencer")).toBeInTheDocument();
+    expect(screen.queryByText("Ana Fencer")).not.toBeInTheDocument();
   });
 
   it("renders a placeholder for every slot of a round with no bouts", () => {

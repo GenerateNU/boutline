@@ -29,8 +29,11 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
   and Tableau leave it for a `px-10` margin, left-aligned with the search row at
   phone length. Pools lays its cards in a three-column grid and the pool page in two
-  24rem columns. Tableau shows as many bracket rounds as fit, `w-32` round buttons,
-  and its list view as a grid of 22rem cards.
+  24rem columns, and its Pools / Pool Results tabs shrink to their labels (`px-4`)
+  rather than splitting the row. Pool Results keeps its search phone-width and
+  spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
+  shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
+  grid of 22rem cards.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
@@ -41,7 +44,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
   a `title` time heading over its cards, one column on phones and, from `lg`, a
   grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is
   the same grid without a heading. `/tournaments` leaves the mobile column from `lg`
-  for a `px-10` margin, keeping its search row at phone length, with the calendar
+  for a `px-10` margin, moving the heading above the search row (phones keep the
+  search row first), keeping its search row at phone length, with the calendar
   moved up from the heading to sit beside the filter button as a framed toggle, and
   its date strip shows a week of days rather than five (`WeekStrip wide`).
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
@@ -67,7 +71,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - **A nested level with its own tabs** (the admin event dashboard) replaces its
   parent's tab row rather than stacking under it. Its tabs are a light in-page row
   under its header: `text-sm` labels on a `border-outline` hairline, with the active
-  tab `font-semibold text-obsidian` over a 2px `accent-green` underline.
+  tab `font-semibold text-obsidian` over a 2px `accent-green` underline, which
+  slides to a newly chosen tab like the obsidian row's.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
@@ -100,7 +105,9 @@ A pinned item turns light blue, with its pin and rating badge in navy.
 Geist Sans; Geist Mono for aligned numbers. Hi-fi screens use Manrope
 (`font-manrope`), and the BOUTLINE wordmark uses Special Gothic Expanded One
 (`font-wordmark`). Body and controls `text-sm`, metadata
-`text-xs text-muted-foreground`, at most `font-medium`. Sizes from `text-2xl` up are
+`text-xs text-muted-foreground`, at most `font-medium`. Typed text in an `Input` or
+`Textarea` is `text-base` below `lg`, since iOS Safari zooms into any field under
+16px when it takes focus. Sizes from `text-2xl` up are
 reserved for scores, bout banners and the event page heading. Referee scores go up
 to `text-9xl`.
 
@@ -162,7 +169,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   tag: `rounded-md border-blue-light bg-blue-lightest text-blue` with a close X when
   it is removable), chip group, text, label, button, segmented button, search bar,
   dropdown, text field, select, date field, time field, checkbox, radio, toggle,
-  slider, calendar, dropzone and upload dialog, modal, filter sheet, toast, tooltip,
+  slider, calendar, dropzone and upload dialog, modal, filter sheet, selection bar,
+  toast, tooltip,
   progress indicators, a loading spinner, an infinite list end, and a shimmering
   skeleton block.
 - **Form fields** (text field, select, date field, time field) share one hi-fi
@@ -199,9 +207,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `triggerActive` gives the trigger its pressed look while filters are applied.
 - **Applied filters** show as `Name: Value` removable `Chip` tags (e.g. "Status: In
   Progress") under the page's search bar.
-- **Selection bar:** while edit mode has rows checked, a navy `rounded-xl` bar floats
-  at the bottom of the screen with "N selected", a Clear, and the selection's actions
-  as equal-width outline buttons (`SelectionBar`, in the creation form for now).
+- **Selection bar:** while edit mode has rows checked, a light panel (`bg-background`,
+  `border-outline`, `shadow-md`, `rounded-t-xl`) docks to the bottom of the screen
+  with "N selected", an X that clears the selection, and the selection's actions
+  passed in as children, two to a row with an odd last one full width
+  (`SelectionBar`, used by the creation form and the dashboard Fencers tab).
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second

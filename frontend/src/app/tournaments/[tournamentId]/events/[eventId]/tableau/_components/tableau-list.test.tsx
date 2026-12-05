@@ -38,7 +38,6 @@ function renderList(selectedRoundId: string, query = "") {
       rounds={ROUNDS}
       selectedRoundId={selectedRoundId}
       query={query}
-      boutBasePath="/bout"
     />,
   );
 }
@@ -48,8 +47,11 @@ describe("TableauList", () => {
     renderList("4");
 
     expect(
-      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
-    ).toEqual(["/bout/b-1", "/bout/b-2"]);
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual([
+      expect.stringContaining("Maya Chen"),
+      expect.stringContaining("Ana Silva"),
+    ]);
     expect(screen.getAllByText(/Winner/).map((el) => el.textContent)).toEqual([
       "Winner  Final",
       "Winner  Final",
@@ -59,8 +61,8 @@ describe("TableauList", () => {
   it("shows only bouts matching the search", () => {
     renderList("4", "silva");
 
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/bout/b-2");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("listitem")).toHaveTextContent("Ana Silva");
   });
 
   it.each([
@@ -85,6 +87,6 @@ describe("TableauList", () => {
   it("falls back to the first round for an unknown round id", () => {
     renderList("missing");
 
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 });

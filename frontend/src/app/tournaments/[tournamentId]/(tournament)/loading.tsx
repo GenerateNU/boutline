@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
 
 import { TournamentTabNav } from "./_components/tournament-tab-nav";
+import { TournamentTabTitle } from "./_components/tournament-tab-title";
 
 // The route group exists so this boundary covers the tabs' layout, which fetches the
 // tournament, without covering event pages. Only the name shimmers; each tab's own
@@ -25,7 +26,9 @@ export default function TournamentLoading() {
           <BackButton href="/tournaments" className="self-start">
             All tournaments
           </BackButton>
-          <Skeleton className="h-7 w-2/3" />
+          <TournamentTabTitle tournamentId={tournamentId}>
+            <Skeleton className="h-7 w-2/3" />
+          </TournamentTabTitle>
         </TabPageOnly>
       </div>
     </div>

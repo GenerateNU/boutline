@@ -36,16 +36,16 @@ function renderMatch(
   render(
     <BracketMatch
       bout={testBout}
-      href="/bout/b-1"
       dimmed={props.dimmed ?? false}
       matched={props.matched}
     />,
   );
 }
 
-// The card frame (border, background) is the link's wrapper, which also holds the pin.
+// The card frame (border, background) also holds the pin's row.
 function card() {
-  return screen.getByRole("link").parentElement;
+  return screen.getByRole("button", { name: /pin bout/i }).parentElement
+    ?.parentElement;
 }
 
 function storedBoutIds() {
@@ -147,7 +147,7 @@ describe("BracketMatch", () => {
   ])("shows $name in the header", ({ location, want }) => {
     renderMatch(bout("upcoming", undefined, undefined, location));
 
-    expect(screen.getByRole("link")).toHaveTextContent(want);
+    expect(card()).toHaveTextContent(want);
     expect(screen.getByText(want)).toHaveClass("uppercase");
   });
 
@@ -172,11 +172,9 @@ describe("BracketMatch", () => {
     expect(card()).toHaveClass("bg-card");
   });
 
-  it("keeps the pin outside the link so pressing it doesn't open the bout", () => {
+  it("doesn't link anywhere", () => {
     renderMatch(bout("ended", 15, 11));
 
-    expect(screen.getByRole("link")).not.toContainElement(
-      screen.getByRole("button", { name: "Pin bout" }),
-    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

@@ -345,4 +345,43 @@ describe("WeekStrip", () => {
     fireEvent.click(screen.getByRole("button", { name: "Later days" }));
     expect(replace.mock.calls[0][0]).toContain(wantPaged);
   });
+
+  describe("capped at four days", () => {
+    const ALL_DAYS = ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16"];
+
+    it.each([
+      { name: "three days", count: 3, want: ["Nov 11", "Nov 12", "Nov 13"], arrows: false },
+      { name: "four days", count: 4, want: ["Nov 11", "Nov 12", "Nov 13", "Nov 14"], arrows: false },
+      { name: "five days", count: 5, want: ["Nov 11", "Nov 12", "Nov 13", "Nov 14"], arrows: true },
+      { name: "six days", count: 6, want: ["Nov 11", "Nov 12", "Nov 13", "Nov 14"], arrows: true },
+    ])("with $name shows $want.length cells, arrows $arrows", ({ count, want, arrows }) => {
+      render(<WeekStrip days={ALL_DAYS.slice(0, count)} maxVisibleDays={4} />);
+
+      expect(visibleDays()).toEqual(want);
+      expect(screen.queryByRole("button", { name: "Earlier days" }) !== null).toBe(arrows);
+      expect(screen.queryByRole("button", { name: "Later days" }) !== null).toBe(arrows);
+    });
+
+    it("doesn't drag when every day fits", () => {
+      render(<WeekStrip days={ALL_DAYS.slice(0, 3)} maxVisibleDays={4} />);
+      const row = screen.getByRole("button", { name: "Nov 11" }).parentElement!;
+      const track = row.parentElement!;
+      Object.defineProperty(track, "clientWidth", { value: TRACK_WIDTH });
+
+      fireEvent.pointerDown(track, { pointerId: 1, button: 0, clientX: 150 });
+      fireEvent.pointerMove(track, { pointerId: 1, clientX: 30 });
+
+      expect(row.style.transform).toBe("");
+      expect(visibleDays()).toEqual(["Nov 11", "Nov 12", "Nov 13"]);
+    });
+
+    it("keeps four days on a laptop and pages by four", () => {
+      laptop = true;
+      render(<WeekStrip wide days={ALL_DAYS} maxVisibleDays={4} />);
+
+      expect(visibleDays()).toEqual(["Nov 11", "Nov 12", "Nov 13", "Nov 14"]);
+      fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+      expect(replace.mock.calls[0][0]).toContain("date=2026-11-15");
+    });
+  });
 });

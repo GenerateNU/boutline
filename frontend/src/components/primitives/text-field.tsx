@@ -55,7 +55,7 @@ function TextField({
         <Input
           id={inputId}
           aria-describedby={describedBy}
-          className="h-auto flex-1 rounded-none border-0 bg-transparent px-0 text-sm text-inherit placeholder:text-neutral-muted focus-visible:ring-0 disabled:opacity-100"
+          className="h-auto flex-1 rounded-none border-0 bg-transparent px-0 text-inherit placeholder:text-neutral-muted focus-visible:ring-0 disabled:opacity-100"
           {...props}
         />
         {trailing}

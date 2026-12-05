@@ -48,7 +48,7 @@ describe("TableauTabLoading", () => {
     fireEvent.change(searchbox(), { target: { value: "ana" } });
     fireEvent.click(screen.getByRole("button", { name: "Show as list" }));
 
-    rerender(<TableauView tableau={TABLEAU} boutBasePath="/bout" event={{ tournamentId: "t-1", eventId: "e-1" }} />);
+    rerender(<TableauView tableau={TABLEAU} event={{ tournamentId: "t-1", eventId: "e-1" }} />);
 
     expect(searchbox()).toHaveValue("ana");
     expect(screen.getByRole("button", { name: "Show as bracket" })).toBeInTheDocument();

@@ -7,6 +7,7 @@ import { getTournament } from "@/features/tournament/services/getTournament";
 
 import { RememberTournamentName } from "../_components/remember-tournament-name";
 import { TournamentTabNav } from "../_components/tournament-tab-nav";
+import { TournamentTabTitle } from "../_components/tournament-tab-title";
 
 // A route group, so the tournament tabs skip event pages, which carry their own tab bar.
 // The tournament is fetched here once: the layout stays mounted across tab switches.
@@ -33,9 +34,11 @@ export default async function TournamentSectionsLayout({
           <BackButton href="/tournaments" className="self-start">
             All tournaments
           </BackButton>
-          <Text as="h1" variant="title" className="uppercase">
-            {tournament.name}
-          </Text>
+          <TournamentTabTitle tournamentId={tournament.id}>
+            <Text as="h1" variant="title" className="uppercase">
+              {tournament.name}
+            </Text>
+          </TournamentTabTitle>
         </TabPageOnly>
         {children}
       </div>
