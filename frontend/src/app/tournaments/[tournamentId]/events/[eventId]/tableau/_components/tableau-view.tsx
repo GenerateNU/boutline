@@ -1,10 +1,12 @@
 "use client";
 
+import { cn } from "cn";
 import { useState } from "react";
 
 import { ButtonGroup } from "@/components/primitives/button-group";
 import { PinButton } from "@/components/primitives/pin-button";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
+import { useIsStuck } from "@/lib/hooks/use-is-stuck";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { Tableau } from "../../_types/tableau";
@@ -13,6 +15,9 @@ import { RoundHighlight, TableauBracket } from "./tableau-bracket";
 import { TableauList } from "./tableau-list";
 import { tableauDraftKeys } from "../tableau-draft-helpers";
 import { TableauToolbar, TableauViewMode } from "./tableau-toolbar";
+
+// The controls' `top-4`, in pixels.
+const STICKY_TOP = 16;
 
 interface TableauViewProps {
   tableau: Tableau;
@@ -23,6 +28,7 @@ interface TableauViewProps {
 function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const pinned = isPinned("tableau", event);
+  const { sentinelRef, stuck } = useIsStuck(STICKY_TOP);
   const keys = tableauDraftKeys(event.eventId);
   const [view, setView] = useState(() => loadingDraft<TableauViewMode>(keys.view, "bracket"));
   const [query, setQuery] = useState(() => loadingDraft(keys.query, ""));
@@ -73,13 +79,20 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
   return (
     <div className="flex flex-col">
       <div className="relative">
+        <div ref={sentinelRef} aria-hidden />
         {/* Sticks while the page scrolls down the bracket, so the search and a round stay
             one tap away. */}
         <div className="sticky top-4 z-20 flex flex-col gap-4">
-          {/* Fades the cards scrolling underneath out instead of letting them collide with the controls. */}
+          {/* Once stuck, fades the cards scrolling underneath out instead of letting them
+              collide with the controls; at rest it would cover the page around them. Opaque
+              across the row down to the pills, so their scroll-edge fade shows page, not cards,
+              then fading out over the 2.5rem below them. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute -inset-x-4 -top-4 -bottom-8 -z-10 bg-linear-to-b from-background/90 to-transparent backdrop-blur-sm mask-b-from-50% lg:-inset-x-10"
+            className={cn(
+              "pointer-events-none absolute -inset-x-4 -top-4 -bottom-10 -z-10 bg-background opacity-0 backdrop-blur-sm transition-opacity duration-150 ease-in-out mask-b-from-[calc(100%-2.5rem)] lg:-inset-x-10",
+              { "opacity-100": stuck },
+            )}
           />
           <TableauToolbar
             query={query}

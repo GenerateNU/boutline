@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
 import type { Tableau } from "../../_types/tableau";
 import { TableauView } from "./tableau-view";
 
@@ -49,6 +50,7 @@ const storedTableaus = () =>
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = jest.fn();
+  installFakeIntersectionObserver();
 });
 
 beforeEach(() => {
