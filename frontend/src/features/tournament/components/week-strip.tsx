@@ -151,6 +151,9 @@ function WeekStrip({
   }, [dateParam, defaultDay, deselectable, today]);
 
   const slots = start ? stripDays(start, visibleDays, listed) : [];
+  // A strip whose days all fit has nowhere to page to, so it draws just that page,
+  // fixed in place, with no neighbours to drag in.
+  const shownSlots = showArrows ? slots : slots.slice(visibleDays, visibleDays * 2);
 
   // Only a strip limited to some days runs out of pages.
   const hasPage = (step: number) => !start || shiftPage(start, step, listed) !== undefined;
@@ -186,7 +189,8 @@ function WeekStrip({
 
   return (
     <div
-      className={cn("flex h-12 items-center justify-center px-1 pt-0.75 font-manrope", {
+      className={cn("flex h-12 items-center pt-0.75 font-manrope", {
+        "justify-center px-1": showArrows,
         "bg-obsidian shadow-md": surface === "dark",
       })}
     >
@@ -218,17 +222,19 @@ function WeekStrip({
         )}
       >
         <div
-          {...trackHandlers}
-          className="cursor-grab touch-pan-y select-none active:cursor-grabbing"
+          {...(showArrows ? trackHandlers : {})}
+          className={cn("select-none", {
+            "cursor-grab touch-pan-y active:cursor-grabbing": showArrows,
+          })}
         >
-          <div ref={rowRef} style={rowStyle} className="flex items-start">
-            {slots.map((day, i) =>
+          <div ref={rowRef} style={showArrows ? rowStyle : undefined} className="flex items-start">
+            {shownSlots.map((day, i) =>
               day ? (
                 <DayButton
                   key={day.toISOString()}
                   day={day}
                   selected={selected}
-                  offScreen={i < visibleDays || i >= visibleDays * 2}
+                  offScreen={showArrows && (i < visibleDays || i >= visibleDays * 2)}
                   surface={surface}
                   onSelect={select}
                 />

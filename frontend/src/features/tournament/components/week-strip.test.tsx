@@ -362,6 +362,19 @@ describe("WeekStrip", () => {
       expect(screen.queryByRole("button", { name: "Later days" }) !== null).toBe(arrows);
     });
 
+    it("doesn't drag when every day fits", () => {
+      render(<WeekStrip days={ALL_DAYS.slice(0, 3)} maxVisibleDays={4} />);
+      const row = screen.getByRole("button", { name: "Nov 11" }).parentElement!;
+      const track = row.parentElement!;
+      Object.defineProperty(track, "clientWidth", { value: TRACK_WIDTH });
+
+      fireEvent.pointerDown(track, { pointerId: 1, button: 0, clientX: 150 });
+      fireEvent.pointerMove(track, { pointerId: 1, clientX: 30 });
+
+      expect(row.style.transform).toBe("");
+      expect(visibleDays()).toEqual(["Nov 11", "Nov 12", "Nov 13"]);
+    });
+
     it("keeps four days on a laptop and pages by four", () => {
       laptop = true;
       render(<WeekStrip wide days={ALL_DAYS} maxVisibleDays={4} />);
