@@ -15,13 +15,12 @@ import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { Text } from "@/components/primitives/text";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
-import { useTournamentDraft } from "../_hooks/use-tournament-draft";
+import { TournamentField, useTournamentDraft } from "../_hooks/use-tournament-draft";
 import {
   eventTitle,
   isBlankEvent,
   missingEventFields,
   missingTournamentFields,
-  RequiredTournamentField,
 } from "../tournament-draft-helpers";
 import { SelectionBar } from "./selection-bar";
 import { TournamentFields } from "./tournament-fields";
@@ -128,7 +127,7 @@ function NewTournamentForm() {
   }, [removeBlankEvents]);
 
   // A tournament already sent by an earlier, partly failed Continue is sent again once edited.
-  function handleField(field: RequiredTournamentField, value: string) {
+  function handleField(field: TournamentField, value: string) {
     setField(field, value);
     if (draft.saved) {
       setTournamentSaved(false);

@@ -16,7 +16,18 @@ import {
 
 describe("option lists", () => {
   it.each([
-    { name: "authorities", options: AUTHORITIES, want: ["askFRED", "USA Fencing", "FIE", "Other"] },
+    {
+      name: "authorities",
+      options: AUTHORITIES,
+      want: [
+        "None",
+        "ASA - American Samoa National Fencing Federation",
+        "USFA - United States Fencing Association",
+        "USACFC - United States Association of Collegiate Fencing Clubs",
+        "NCAA - National Collegiate Athletic Association",
+        "NJSIAA - New Jersey State Interscholastic Athletic Association",
+      ],
+    },
     { name: "age categories", options: AGE_CATEGORIES, want: ["Y8", "Y10", "Y12", "Y14", "Cadet", "Junior", "Senior", "Veteran", "Open"] },
     {
       name: "rating levels",

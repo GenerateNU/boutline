@@ -1918,7 +1918,7 @@ func TestTournamentVenueAndAuthority(t *testing.T) {
 
 	withDetails := seeded("before", tournament.TournamentStatusPending)
 	withDetails.Venue = ptr("Old Gym")
-	withDetails.SanctioningAuthority = ptr(tournament.TournamentSanctioningAuthorityFIE)
+	withDetails.SanctioningAuthority = ptr(tournament.TournamentSanctioningAuthorityNCAA)
 
 	tests := []struct {
 		name          string
@@ -1929,21 +1929,27 @@ func TestTournamentVenueAndAuthority(t *testing.T) {
 	}{
 		{
 			name:          "sets both and trims the venue",
-			body:          tournament.TournamentUpdateBody{Venue: ptr("  Main Hall "), SanctioningAuthority: ptr(tournament.TournamentSanctioningAuthorityUSAFencing)},
+			body:          tournament.TournamentUpdateBody{Venue: ptr("  Main Hall "), SanctioningAuthority: ptr(tournament.TournamentSanctioningAuthorityUSFA)},
 			wantVenue:     ptr("Main Hall"),
-			wantAuthority: ptr(tournament.TournamentSanctioningAuthorityUSAFencing),
+			wantAuthority: ptr(tournament.TournamentSanctioningAuthorityUSFA),
 		},
 		{
 			name:          "an empty venue clears it and leaves the authority",
 			body:          tournament.TournamentUpdateBody{Venue: ptr("")},
 			wantVenue:     nil,
-			wantAuthority: ptr(tournament.TournamentSanctioningAuthorityFIE),
+			wantAuthority: ptr(tournament.TournamentSanctioningAuthorityNCAA),
 		},
 		{
 			name:          "only an authority counts as a field",
-			body:          tournament.TournamentUpdateBody{SanctioningAuthority: ptr(tournament.TournamentSanctioningAuthorityOther)},
+			body:          tournament.TournamentUpdateBody{SanctioningAuthority: ptr(tournament.TournamentSanctioningAuthorityUSACFC)},
 			wantVenue:     ptr("Old Gym"),
-			wantAuthority: ptr(tournament.TournamentSanctioningAuthorityOther),
+			wantAuthority: ptr(tournament.TournamentSanctioningAuthorityUSACFC),
+		},
+		{
+			name:          "an empty authority clears it and leaves the venue",
+			body:          tournament.TournamentUpdateBody{SanctioningAuthority: ptr(tournament.TournamentSanctioningAuthority(""))},
+			wantVenue:     ptr("Old Gym"),
+			wantAuthority: nil,
 		},
 		{
 			name:     "rejects an unknown authority",
@@ -1986,9 +1992,10 @@ func TestCreateTournamentStoresVenueAndAuthority(t *testing.T) {
 		wantAuthority *tournament.TournamentSanctioningAuthority
 		wantCode      int
 	}{
-		{name: "stores a trimmed venue and the authority", venue: " Main Hall ", authority: ptr(tournament.TournamentSanctioningAuthorityAskFred),
-			wantVenue: ptr("Main Hall"), wantAuthority: ptr(tournament.TournamentSanctioningAuthorityAskFred)},
+		{name: "stores a trimmed venue and the authority", venue: " Main Hall ", authority: ptr(tournament.TournamentSanctioningAuthorityASA),
+			wantVenue: ptr("Main Hall"), wantAuthority: ptr(tournament.TournamentSanctioningAuthorityASA)},
 		{name: "a blank venue and no authority become null", venue: "  "},
+		{name: "an empty authority becomes null", authority: ptr(tournament.TournamentSanctioningAuthority(""))},
 		{name: "rejects an unknown authority", authority: ptr(tournament.TournamentSanctioningAuthority("nope")), wantCode: http.StatusBadRequest},
 	}
 
