@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { Card } from "@/components/primitives/card";
 import { Skeleton } from "@/components/primitives/skeleton";
+import { TimeGroupList } from "@/components/primitives/time-group";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
@@ -18,7 +19,7 @@ export default function EventsLoading() {
       <span role="status" className="sr-only">
         Loading events
       </span>
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={pathname}
           label="Search events"
@@ -28,14 +29,14 @@ export default function EventsLoading() {
         <EventFilterSheet />
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-1">
         <Skeleton className="h-12 min-w-0 flex-1" />
         <Skeleton className="size-6 shrink-0" />
       </div>
 
       <Skeleton className="h-7 w-24" />
 
-      <ul aria-hidden className="flex flex-col gap-3">
+      <TimeGroupList aria-hidden>
         {EVENT_CARDS.map((index) => (
           <li key={index}>
             <Card orientation="horizontal" className="gap-3">
@@ -47,7 +48,7 @@ export default function EventsLoading() {
             </Card>
           </li>
         ))}
-      </ul>
+      </TimeGroupList>
     </div>
   );
 }
