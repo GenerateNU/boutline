@@ -6,6 +6,7 @@ import { Text } from "@/components/primitives/text";
 import { getTournament } from "@/features/tournament/services/getTournament";
 
 import { RememberTournamentName } from "../_components/remember-tournament-name";
+import { TournamentTabBody } from "../_components/tournament-tab-body";
 import { TournamentTabNav } from "../_components/tournament-tab-nav";
 import { TournamentTabTitle } from "../_components/tournament-tab-title";
 
@@ -26,7 +27,7 @@ export default async function TournamentSectionsLayout({
     <>
       <RememberTournamentName tournamentId={tournament.id} name={tournament.name} />
       <TournamentTabNav />
-      <div className="mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 pt-4 pb-20 font-manrope">
+      <TournamentTabBody>
         <TabPageOnly
           basePath={`/tournaments/${tournamentId}`}
           fallback={<h1 className="sr-only">{tournament.name}</h1>}
@@ -41,7 +42,7 @@ export default async function TournamentSectionsLayout({
           </TournamentTabTitle>
         </TabPageOnly>
         {children}
-      </div>
+      </TournamentTabBody>
     </>
   );
 }

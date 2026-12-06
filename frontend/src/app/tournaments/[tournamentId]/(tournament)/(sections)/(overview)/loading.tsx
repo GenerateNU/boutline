@@ -8,9 +8,9 @@ const ROWS = Array.from({ length: 2 }, (_, index) => index);
 
 function SectionRows() {
   return (
-    <ul aria-hidden>
+    <ul aria-hidden className="divide-y divide-outline">
       {ROWS.map((row) => (
-        <li key={row} className="flex items-center gap-3 border-b border-outline py-3 pr-2 pl-4">
+        <li key={row} className="flex items-center gap-3 py-3 pr-2 pl-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-4 w-2/3" />
@@ -34,9 +34,11 @@ export default function OverviewTabLoading() {
 
       <Card aria-hidden className="gap-2">
         <Skeleton className="h-7 w-2/3" />
-        {LABEL_WIDTHS.map((width) => (
-          <Skeleton key={width} className={`h-4 ${width}`} />
-        ))}
+        <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:gap-x-4">
+          {LABEL_WIDTHS.map((width) => (
+            <Skeleton key={width} className={`h-4 ${width}`} />
+          ))}
+        </div>
       </Card>
 
       {SECTION_TITLES.map((title) => (

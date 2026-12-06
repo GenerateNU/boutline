@@ -6,6 +6,7 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
 
+import { TournamentTabBody } from "./_components/tournament-tab-body";
 import { TournamentTabNav } from "./_components/tournament-tab-nav";
 import { TournamentTabTitle } from "./_components/tournament-tab-title";
 
@@ -21,7 +22,7 @@ export default function TournamentLoading() {
         Loading tournament
       </span>
       <TournamentTabNav />
-      <div className="mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 pt-4 pb-20 font-manrope">
+      <TournamentTabBody>
         <TabPageOnly basePath={`/tournaments/${tournamentId}`}>
           <BackButton href="/tournaments" className="self-start">
             All tournaments
@@ -30,7 +31,7 @@ export default function TournamentLoading() {
             <Skeleton className="h-7 w-2/3" />
           </TournamentTabTitle>
         </TabPageOnly>
-      </div>
+      </TournamentTabBody>
     </div>
   );
 }
