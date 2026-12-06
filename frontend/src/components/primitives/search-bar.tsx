@@ -43,7 +43,7 @@ function SearchBar({
       {/* The input is only a line tall; making the whole box its label lets a click anywhere in it focus the input. */}
       <label
         htmlFor={inputId}
-        className="flex h-11.5 cursor-text items-center gap-2 rounded-lg border border-outline bg-background px-3 focus-within:border-blue"
+        className="flex h-11.5 cursor-text items-center gap-2 rounded-lg border border-outline bg-background px-3 shadow-sm focus-within:border-blue"
       >
         {leading}
         <Input
