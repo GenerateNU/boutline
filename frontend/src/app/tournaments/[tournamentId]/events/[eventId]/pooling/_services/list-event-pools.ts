@@ -2,13 +2,10 @@ import { PoolBoardList } from "@/features/pool/types/pool-board";
 import { apiRequest } from "@/services/api-request";
 import { QueryParams, toSearchParams } from "@/services/query-params";
 
-// The browser-side twin of getEventPoolPage; ids narrows to those pools.
-export function listEventPools(
-  params: QueryParams,
-  limit: number,
-  offset: number,
-  ids?: string[],
-): Promise<PoolBoardList> {
-  const search = toSearchParams({ ...params, ids: ids?.join(","), limit, offset });
+import { POOL_LIST_LIMIT } from "./pool-list-query";
+
+// The browser-side twin of getEventPoolList.
+export function listEventPools(params: QueryParams): Promise<PoolBoardList> {
+  const search = toSearchParams({ ...params, limit: POOL_LIST_LIMIT, offset: 0 });
   return apiRequest<PoolBoardList>(`/pool-sheets?${search}`);
 }

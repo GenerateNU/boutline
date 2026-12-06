@@ -22,7 +22,7 @@ function list(data: PoolBoard[]): PoolBoardList {
   return {
     data,
     total: data.length,
-    limit: 12,
+    limit: 100,
     offset: 0,
     options: { pool_numbers: [1, 2], fencers: [], clubs: [] },
   };
@@ -54,7 +54,7 @@ describe("PoolsSkeleton", () => {
 
     expect(searchbox()).toHaveValue("maya");
     await waitFor(() => expect(titles()).toEqual(["Pool 2 · Strip 4"]));
-    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&q=maya&limit=12&offset=0");
+    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&q=maya&limit=100&offset=0");
   });
 
   it("carries a filter applied while loading into the loaded pools' request", async () => {
@@ -69,7 +69,7 @@ describe("PoolsSkeleton", () => {
 
     expect(screen.getByRole("button", { name: "Filter pools (filters applied)" })).toBeInTheDocument();
     await waitFor(() => expect(titles()).toEqual(["Pool 2 · Strip 4"]));
-    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&status=ended&limit=12&offset=0");
+    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&status=ended&limit=100&offset=0");
   });
 
   it("starts the next load empty once a loading screen leaves without its pools", () => {

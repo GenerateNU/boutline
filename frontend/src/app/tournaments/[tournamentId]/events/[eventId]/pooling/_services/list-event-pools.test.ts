@@ -1,31 +1,16 @@
 import { apiRequest } from "@/services/api-request";
 
-import { QueryParams } from "@/services/query-params";
-
 import { listEventPools } from "./list-event-pools";
-
-type ListArgs = [QueryParams, number, number, string[]?];
 
 jest.mock("../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
 describe("listEventPools", () => {
-  it.each([
-    {
-      case: "a page of the query",
-      args: [{ event_id: "e", q: "maya", sort: "strip" }, 12, 24] as ListArgs,
-      path: "/pool-sheets?event_id=e&q=maya&sort=strip&limit=12&offset=24",
-    },
-    {
-      case: "chosen pools",
-      args: [{ event_id: "e" }, 2, 0, ["a", "b"]] as ListArgs,
-      path: "/pool-sheets?event_id=e&ids=a%2Cb&limit=2&offset=0",
-    },
-  ])("requests $case", async ({ args, path }) => {
+  it("requests every pool of the query in one go", async () => {
     const list = { data: [], total: 0, limit: 0, offset: 0, options: { pool_numbers: [], fencers: [], clubs: [] } };
     jest.mocked(apiRequest).mockResolvedValue(list);
 
-    await expect(listEventPools(...args)).resolves.toBe(list);
+    await expect(listEventPools({ event_id: "e", q: "maya", sort: "strip" })).resolves.toBe(list);
 
-    expect(apiRequest).toHaveBeenCalledWith(path);
+    expect(apiRequest).toHaveBeenCalledWith("/pool-sheets?event_id=e&q=maya&sort=strip&limit=100&offset=0");
   });
 });

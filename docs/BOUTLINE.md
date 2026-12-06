@@ -1511,18 +1511,18 @@ API, and the pool results read the stage results (§11.3).
   link to the pool page. Pools can be searched by fencer or club name (focusing the
   empty search lists the first five of each, so it shows what can be searched),
   filtered by fencer, club, status and pool number, and sorted by pool number,
-  start time or strip. Search, filters and sort run on the server (§11.3) and the
-  list loads 12 pools at a time as you scroll (#438); the filter choices and
-  suggestions come from the response `options`. A pool can be pinned (§6.3), and
-  pinned pools always lead the list: the event's pinned pools are fetched by id with
-  the same query.
+  start time or strip. Search, filters and sort run on the server (§11.3), and the
+  list loads every matching pool in one request (up to the endpoint's 100), with
+  no infinite scroll (#438). The filter choices and suggestions come from the
+  response `options`. A pool can be pinned (§6.3), and pinned pools in the list
+  lead it.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in
   the stage ranking with their place, club, status, V, V/M and TS. It can be
-  searched by fencer or club name and filtered by status and pool number, all on the server (§11.3), loading 50 results at
-  a time as you scroll (#438); the legend and filter choices come from the response
-  `options`. It shares
-  its search with the pool list while the Pools tab is open, so switching views
-  keeps what was typed and leaving the tab clears it; each view's filters are its own.
+  searched by fencer or club name and filtered by status and pool number, all on
+  the server (§11.3), and loads every matching fencer in one request (#438); the
+  legend and filter choices come from the response `options`. It shares its search
+  with the pool list while the Pools tab is open, so switching views keeps what was
+  typed and leaving the tab clears it; each view's filters are its own.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
   the grid shows that bout: its fencers, scores, winner, status and strip. For the
