@@ -34,11 +34,6 @@ func (s *poolStageResultService) ListPoolStageResults(
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	limit := utils.Clamp(input.Limit, EventResultMinPageSize, EventResultMaxPageSize)
-	if input.Limit <= 0 {
-		limit = EventResultDefaultPageSize
-	}
-	offset := max(input.Offset, 0)
 	term := strings.TrimSpace(input.Query)
 
 	if _, err := s.events.GetEventByID(ctx, eventID); err != nil {
@@ -63,16 +58,12 @@ func (s *poolStageResultService) ListPoolStageResults(
 		Status: PoolStageResultStatus(input.Status), Pool: input.Pool,
 	}, matches)
 
-	end := min(offset+limit, len(rows))
-	page := rows[min(offset, end):end]
-	data := make([]PoolStageResultResponse, 0, len(page))
-	for _, row := range page {
+	data := make([]PoolStageResultResponse, 0, len(rows))
+	for _, row := range rows {
 		data = append(data, newPoolStageResultResponse(row))
 	}
 
-	return &PoolStageResultListOutput{Body: PoolStageResultListBody{
-		Data: data, Total: int64(len(rows)), Limit: limit, Offset: offset, Options: options,
-	}}, nil
+	return &PoolStageResultListOutput{Body: PoolStageResultListBody{Data: data, Options: options}}, nil
 }
 
 // Unlike the final classification, this ranks a pool stage that is still running.

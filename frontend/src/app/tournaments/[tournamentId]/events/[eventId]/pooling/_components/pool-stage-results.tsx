@@ -10,16 +10,12 @@ import { toSearchParams } from "@/services/query-params";
 import { useFirstPage } from "../_hooks/use-first-page";
 import { useShownPage } from "../_hooks/use-shown-page";
 import { listPoolStageResults } from "../_services/list-pool-stage-results";
-import {
-  NO_POOL_STAGE_RESULT_FILTERS,
-  POOL_STAGE_RESULT_PAGE_SIZE,
-  poolStageResultParams,
-} from "../_services/pool-stage-result-query";
+import { NO_POOL_STAGE_RESULT_FILTERS, poolStageResultParams } from "../_services/pool-stage-result-query";
 import { PoolStageResultList } from "../_types/pool-stage-result";
 import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
 import { PoolStageResultsControls } from "./pool-stage-results-controls";
-import { PoolStageResultsList } from "./pool-stage-results-list";
+import { PoolStageResultsTable } from "./pool-stage-results-table";
 import { usePoolingSearch } from "./pooling-search-provider";
 import { RefetchingResults } from "./refetching-results";
 
@@ -39,7 +35,7 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
   const params = poolStageResultParams(debouncedSearch, filters);
   const queryKey = toSearchParams(params).toString();
   const { page, error, retry } = useFirstPage(queryKey, { key: NO_PARAMS_KEY, page: initial }, () =>
-    listPoolStageResults(eventId, params, POOL_STAGE_RESULT_PAGE_SIZE, 0),
+    listPoolStageResults(eventId, params),
   );
   const shown = useShownPage(queryKey, page, params, { key: NO_PARAMS_KEY, page: initial, params: {} });
   const filtered = shown.key !== NO_PARAMS_KEY;
@@ -50,12 +46,12 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
   } else {
     content = (
       <RefetchingResults refetching={shown.stale} label="Loading pool results">
-        {shown.page.total === 0 ? (
+        {shown.page.data.length === 0 ? (
           <p className="text-sm text-neutral-secondary">
             {filtered ? "No fencers match your search or filters." : "No pool results yet."}
           </p>
         ) : (
-          <PoolStageResultsList key={shown.key} eventId={eventId} page={shown.page} params={shown.params} />
+          <PoolStageResultsTable results={shown.page.data} statuses={shown.page.options.statuses} />
         )}
       </RefetchingResults>
     );

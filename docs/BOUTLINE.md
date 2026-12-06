@@ -1448,18 +1448,18 @@ Two reads share one standings function (`pool/standings.go`):
   overall ranking of the event's latest pool stage, computed from ended bouts:
   each fencer's place (shared when tied), standing, club, pool number and status.
   The status is `pending` until the tableau is drawn, then `advanced` for fencers
-  with a DE entry and `eliminated` for the rest. It is paginated, returns an empty
-  list for an event with no pool stage, and not found for an unknown event (a
-  non-UUID id is 422). It takes `q` (max 120 chars, trimmed; fuzzy match on fencer
-  full name or club), `status` (`pending`, `advanced`, `eliminated`) and `pool`
-  (number, >= 1); a bad value answers 422. The whole stage is ranked first and then
-  filtered, so `place` stays the overall stage place; `total` counts the filtered
-  rows, and an offset past the end returns an empty list with that total. The
-  response also carries `options`: `statuses` present across the whole stage
-  (pending, advanced, eliminated order) and `pool_numbers` (distinct, ascending),
-  ignoring the query and page; both are never null. It
-  lives in the event result feature beside the final classification. Each pool's
-  grid comes from the pool sheet.
+  with a DE entry and `eliminated` for the rest. It returns every matching fencer
+  in one response, unpaginated on purpose: a live ranking shifts between page
+  requests, so offset pages repeat or skip fencers. It returns an empty list for
+  an event with no pool stage, and not found for an unknown event (a non-UUID id
+  is 422). It takes `q` (max 120 chars, trimmed; fuzzy match on fencer full name
+  or club), `status` (`pending`, `advanced`, `eliminated`) and `pool` (number,
+  >= 1); a bad value answers 422. The whole stage is ranked first and then
+  filtered, so `place` stays the overall stage place. The response also carries
+  `options`: `statuses` present across the whole stage (pending, advanced,
+  eliminated order) and `pool_numbers` (distinct, ascending), ignoring the query;
+  both are never null. It lives in the event result feature beside the final
+  classification. Each pool's grid comes from the pool sheet.
 
 | Column | Meaning |
 | --- | --- |

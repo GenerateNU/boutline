@@ -18,9 +18,6 @@ const apiRequestMock = jest.mocked(apiRequest);
 
 const RESULTS: PoolStageResultList = {
   data: [buildPoolStageResult({ competitor_id: "chen", status: "advanced" })],
-  total: 1,
-  limit: 50,
-  offset: 0,
   options: { statuses: ["advanced", "eliminated"], pool_numbers: [1] },
 };
 const POOLS: PoolBoardList = {

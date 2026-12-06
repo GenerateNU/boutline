@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
-import { installFakeIntersectionObserver, reachListEnd } from "@/lib/hooks/fixtures/fake-intersection-observer";
 import { apiRequest } from "@/services/api-request";
 
 import { buildPoolStageResult } from "../_fixtures/build-pool-stage-result";
@@ -30,8 +29,8 @@ const KOWALSKI = buildPoolStageResult({
   indicator: -3,
 });
 
-function list(data: PoolStageResult[], total = data.length, offset = 0): PoolStageResultList {
-  return { data, total, limit: 50, offset, options: OPTIONS };
+function list(data: PoolStageResult[]): PoolStageResultList {
+  return { data, options: OPTIONS };
 }
 
 function rowTexts() {
@@ -49,8 +48,6 @@ async function search(value: string) {
 }
 
 describe("PoolStageResults", () => {
-  beforeAll(installFakeIntersectionObserver);
-
   beforeEach(() => {
     jest.useFakeTimers();
     apiRequestMock.mockReset();
@@ -99,7 +96,7 @@ describe("PoolStageResults", () => {
       await jest.advanceTimersByTimeAsync(300);
     });
 
-    expect(apiRequestMock).toHaveBeenCalledWith("/events/e1/pool-stage-results?q=kowal&limit=50&offset=0");
+    expect(apiRequestMock).toHaveBeenCalledWith("/events/e1/pool-stage-results?q=kowal");
     expect(rowTexts()).toEqual([["2", "", "2", "Eliminated", "1", "0.33", "8", "11", "-3"]]);
   });
 
@@ -115,9 +112,7 @@ describe("PoolStageResults", () => {
       fireEvent.click(within(sheet).getByRole("button", { name: "Show results" }));
     });
 
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      "/events/e1/pool-stage-results?status=eliminated&pool=2&limit=50&offset=0",
-    );
+    expect(apiRequestMock).toHaveBeenCalledWith("/events/e1/pool-stage-results?status=eliminated&pool=2");
     expect(rowTexts()).toHaveLength(1);
   });
 
@@ -138,20 +133,8 @@ describe("PoolStageResults", () => {
       fireEvent.click(screen.getByRole("button", { name: "Remove Pool: 2" }));
     });
 
-    expect(apiRequestMock).toHaveBeenLastCalledWith("/events/e1/pool-stage-results?status=eliminated&limit=50&offset=0");
+    expect(apiRequestMock).toHaveBeenLastCalledWith("/events/e1/pool-stage-results?status=eliminated");
     expect(pills().map((pill) => pill.textContent)).toEqual(["Status: Eliminated"]);
-  });
-
-  it("loads the next page with the same query when the end scrolls into view", async () => {
-    apiRequestMock.mockResolvedValueOnce(list([CHEN], 2)).mockResolvedValueOnce(list([KOWALSKI], 2, 1));
-    render(<PoolStageResults initial={list([CHEN], 2)} eventId="e1" />);
-
-    await search("e");
-    await reachListEnd();
-
-    expect(apiRequestMock).toHaveBeenLastCalledWith("/events/e1/pool-stage-results?q=e&limit=50&offset=1");
-    expect(rowTexts().map((row) => row[0])).toEqual(["1", "2"]);
-    expect(screen.getByText("All 2 fencers shown")).toBeInTheDocument();
   });
 
   it("offers filter options from the newly fetched page", async () => {
@@ -167,17 +150,6 @@ describe("PoolStageResults", () => {
 
     const sheet = screen.getByRole("dialog", { name: "Filter" });
     expect(within(sheet).getByRole("radio", { name: "Advanced" })).toBeInTheDocument();
-  });
-
-  it("renders a fencer once when a later page repeats them", async () => {
-    apiRequestMock.mockResolvedValueOnce(list([CHEN], 3)).mockResolvedValueOnce(list([CHEN, KOWALSKI], 3, 1));
-    render(<PoolStageResults initial={list([CHEN], 3)} eventId="e1" />);
-
-    await search("e");
-    await reachListEnd();
-
-    expect(rowTexts().map((row) => row[0])).toEqual(["1", "2"]);
-    expect(screen.getByText("All 2 fencers shown")).toBeInTheDocument();
   });
 
   it("keeps the current rows, marked busy, while a new query loads", async () => {
