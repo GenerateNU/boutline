@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "../tournament-draft-helpers";
@@ -7,7 +7,11 @@ import { NewTournamentForm } from "./new-tournament-form";
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-const DRAFT_KEY = "account:tournament-creation-draft";
+// "-v2": location went from a plain string to a DraftLocation object, so an
+// in-flight draft under the old key would crash this form reading it.
+const DRAFT_KEY = "account:tournament-creation-draft-v2";
+
+const BOSTON_LOCATION = { label: "Boston, MA", latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" };
 
 const FILLED_EVENT = {
   name: "Y14 Foil",
@@ -23,7 +27,7 @@ const FILLED_EVENT = {
 const FILLED_TOURNAMENT: TournamentDraft = {
   ...EMPTY_TOURNAMENT_DRAFT,
   name: "Northeastern Open",
-  location: "Boston, MA",
+  location: BOSTON_LOCATION,
   venue: "Cabot Center",
   date: "2026-11-20",
   time: "08:00",
@@ -89,7 +93,10 @@ describe("NewTournamentForm", () => {
     mockPush.mockClear();
     mockApi();
   });
-  afterEach(() => sessionStorage.clear());
+  afterEach(() => {
+    sessionStorage.clear();
+    jest.useRealTimers();
+  });
 
   it("restores the draft's tournament fields and lists its events", () => {
     saveDraft([filledEvent(), filledEvent({ name: "Cadet Epee" })]);
@@ -139,6 +146,58 @@ describe("NewTournamentForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Exit Edit Mode" }));
     expect(screen.queryByRole("link", { name: "Edit Y14 Foil" })).not.toBeInTheDocument();
+  });
+
+  it("won't submit while a tournament field is only spaces", () => {
+    saveDraft([{ ...newEventDraft(), ...FILLED_EVENT, saved: true }], { ...FILLED_TOURNAMENT, venue: "   " });
+    render(<NewTournamentForm />);
+
+    fireEvent.submit(screen.getByRole("button", { name: "Continue" }).closest("form")!);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Fill in the highlighted fields");
+    expect(screen.getByRole("textbox", { name: "Venue" })).toHaveValue("   ");
+  });
+
+  it("picks a location through the field and sends it as the request's nested location", async () => {
+    jest.useFakeTimers();
+    mockApi((call) =>
+      call.path.startsWith("/api/v1/locations")
+        ? {
+            status: 200,
+            body: {
+              data: [
+                {
+                  id: "42.360100,-71.058900",
+                  label: "Boston, MA, United States of America",
+                  locality: "Boston",
+                  state_code: "MA",
+                  state: "Massachusetts",
+                  country_code: "us",
+                  latitude: 42.3601,
+                  longitude: -71.0589,
+                  result_type: "city",
+                },
+              ],
+              limit: 6,
+            },
+          }
+        : undefined,
+    );
+    saveDraft([filledEvent()], { ...FILLED_TOURNAMENT, location: null });
+    render(<NewTournamentForm />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Location" }), {
+      target: { value: "Boston" },
+    });
+    await act(async () => jest.advanceTimersByTime(400));
+    fireEvent.click(screen.getByText("Boston, MA, United States of America"));
+    jest.useRealTimers();
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
+    expect(apiCalls.find((call) => call.path === "/api/v1/tournaments")?.body).toMatchObject({
+      location: { latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" },
+    });
   });
 
   it.each([

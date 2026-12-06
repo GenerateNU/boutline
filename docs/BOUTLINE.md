@@ -1216,12 +1216,10 @@ Fencing, adding staff, and checking fencers in on the day.
 
 **Status:** Partial.
 
-- Built: venue and sanctioning authority (ASA, USFA, USACFC, NCAA, NJSIAA, or
-  none). The creation form does not yet send a `location`, so new tournaments
-  have no city/state_code/latitude/longitude until a location-picker UI lands.
-  Still missing: the location picker itself, organizer contact, fees,
-  description. They replace the hardcoded "City, Country" and "TBC" in §4.2
-  and §4.3.
+- Built: venue, sanctioning authority (askFRED, USA Fencing, FIE, Other), and the
+  location picker. Picking a geocoder result sends it as the nested `location`
+  (`latitude`, `longitude`, and `city`/`state_code` when the result has them).
+  Still missing: organizer contact, fees, description.
 - Starting a tournament requires at least one event. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.
 
@@ -1363,8 +1361,9 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   next Continue sends only what failed. Editing a sent tournament or event marks it
   to be sent again. The form is disabled while anything saves.
 - Authority is optional: None, or one of the authorities in §2.2.
-- The form sends the location as `city`, the date and time as the admin's local
-  time converted to an instant, and a blank rating as `U`.
+- The form sends the picked location as the nested `location` object (dropping
+  `city`/`state_code` when the geocoder result has none), the date and time as
+  the admin's local time converted to an instant, and a blank rating as `U`.
 - **Draft:** the whole form, events included, is kept in sessionStorage, so a
   reload or the trip to the event page doesn't lose it. Its key starts with
   `account:`, so logging out clears it, and so does signing in as a different

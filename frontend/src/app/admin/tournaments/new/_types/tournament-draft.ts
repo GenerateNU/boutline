@@ -16,10 +16,20 @@ export interface EventDraft {
   saved: boolean;
 }
 
+export interface DraftLocation {
+  // What the field shows; a label cannot be recovered from coordinates.
+  label: string;
+  latitude: number;
+  longitude: number;
+  // The provider's locality, mapped to the tournament's own city at this boundary.
+  city: string;
+  state_code: string;
+}
+
 export interface TournamentDraft {
   tournamentId?: string;
   name: string;
-  location: string;
+  location: DraftLocation | null;
   venue: string;
   date: string;
   time: string;

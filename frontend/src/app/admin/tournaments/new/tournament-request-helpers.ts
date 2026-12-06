@@ -1,6 +1,6 @@
 import { SANCTIONING_AUTHORITY_OPTIONS } from "@/features/tournament/lib/sanctioning-authorities";
 
-import { EventDraft, TournamentDraft } from "./_types/tournament-draft";
+import { DraftLocation, EventDraft, TournamentDraft } from "./_types/tournament-draft";
 import { EventRequest, TournamentRequest } from "./_types/tournament-requests";
 
 // The form keeps display labels; these map each label to what the API accepts.
@@ -41,13 +41,22 @@ export function localStartTime(date: string, time: string) {
   return new Date(`${date}T${time}`).toISOString();
 }
 
-export function tournamentRequest(draft: TournamentDraft): TournamentRequest {
+// The form blocks save while draft.location is null (missingTournamentFields
+// catches it), so by the time this runs a location has always been picked.
+export type SavableTournamentDraft = Omit<TournamentDraft, "location"> & { location: DraftLocation };
+
+export function tournamentRequest(draft: SavableTournamentDraft): TournamentRequest {
   return {
     name: draft.name.trim(),
-    city: draft.location.trim(),
     venue: draft.venue.trim(),
     start_time: localStartTime(draft.date, draft.time),
     sanctioning_authority: AUTHORITY_VALUES[draft.authority],
+    location: {
+      latitude: draft.location.latitude,
+      longitude: draft.location.longitude,
+      ...(draft.location.city ? { city: draft.location.city } : {}),
+      ...(draft.location.state_code ? { state_code: draft.location.state_code } : {}),
+    },
   };
 }
 
