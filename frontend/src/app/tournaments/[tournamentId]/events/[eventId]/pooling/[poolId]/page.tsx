@@ -20,8 +20,7 @@ export default async function PoolPage({ params }: PoolPageProps) {
   }
 
   return (
-    // Fitted on laptops so the pin ends at the right column rather than the screen edge.
-    <div className="flex flex-col gap-6 font-manrope lg:w-fit">
+    <div className="flex flex-col gap-6 font-manrope">
       <PoolHeader
         pool={pool}
         poolingPath={`${eventPath}/pooling`}

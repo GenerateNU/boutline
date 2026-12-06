@@ -12,6 +12,7 @@ import { poolTitle } from "../../_services/pool-title";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 
 import { BoutCard } from "./bout-card";
+import { BoutEmptyPanel } from "./bout-empty-panel";
 import { BoutTapHint } from "./bout-tap-hint";
 
 interface PoolBoutsProps {
@@ -21,8 +22,6 @@ interface PoolBoutsProps {
   canReferee: boolean;
 }
 
-const OPEN_TRACKS = "grid-rows-[auto_1fr_auto] lg:grid-cols-[minmax(0,24rem)_minmax(0,25.5rem)_minmax(0,25.5rem)]";
-const CLOSED_TRACKS = "grid-rows-[auto_0fr_auto] lg:grid-cols-[minmax(0,24rem)_minmax(0,0rem)_minmax(0,25.5rem)]";
 
 export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBoutsProps) {
   const [selectedBoutId, setSelectedBoutId] = useState<string | null>(null);
@@ -40,8 +39,8 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
   return (
     <div
       className={cn(
-        "grid transition-[grid-template-rows,grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none lg:grid-rows-none lg:items-start",
-        open ? OPEN_TRACKS : CLOSED_TRACKS,
+        "grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none lg:grid-cols-[minmax(0,24rem)_minmax(0,1.2fr)_minmax(0,1fr)] lg:grid-rows-none lg:items-start",
+        open ? "grid-rows-[auto_1fr_auto]" : "grid-rows-[auto_0fr_auto]",
       )}
     >
       <div>
@@ -53,14 +52,18 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
         />
         <BoutTapHint dismissed={open} />
       </div>
-      <div aria-live="polite" className="overflow-hidden">
+      {/* On laptops the column stays; the faded-out card or panel overlays the shown one. */}
+      <div
+        aria-live="polite"
+        className="overflow-hidden lg:relative lg:ml-6 lg:self-stretch lg:overflow-visible"
+      >
         {detail && (
           <div
             inert={!open}
             aria-hidden={!open || undefined}
             className={cn(
-              "flex flex-col gap-3 pt-3 transition-opacity ease-in-out lg:min-w-72 lg:pt-0 lg:pl-6",
-              open ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-150",
+              "flex flex-col gap-3 pt-3 transition-opacity ease-in-out lg:pt-0",
+              open ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-150 lg:absolute lg:inset-x-0 lg:top-0",
             )}
           >
             <BoutCard
@@ -71,6 +74,7 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBout
             />
           </div>
         )}
+        <BoutEmptyPanel visible={!open} />
       </div>
       <div className="pt-6 lg:pt-0 lg:pl-6">
         <PoolStandingsTable pool={pool} />
