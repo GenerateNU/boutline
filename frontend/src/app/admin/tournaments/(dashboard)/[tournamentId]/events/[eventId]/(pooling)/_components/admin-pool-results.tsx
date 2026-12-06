@@ -55,8 +55,7 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
         <ConfirmPoolResultsButton
           tournamentId={tournamentId}
           eventId={eventId}
-          poolStage={{ id: poolStage.id, status: poolStage.status }}
-          pools={pools.map(({ id, started_at, completed_at }) => ({ id, started_at, completed_at }))}
+          poolStageId={poolStage.id}
           directEliminationId={directEliminationId}
           places={places}
           disabled={!boutsDone}

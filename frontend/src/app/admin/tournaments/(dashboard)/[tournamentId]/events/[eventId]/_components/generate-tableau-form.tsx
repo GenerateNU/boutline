@@ -36,7 +36,6 @@ function GenerateTableauForm({
   const [pending, startTransition] = useTransition();
   const [timedOut, setTimedOut] = useState(false);
   const [percent, setPercent] = useState("100");
-  const [createdId, setCreatedId] = useState<string | null>(null);
   const advancePercent = Number(percent);
   const validPercent = Number.isInteger(advancePercent) && advancePercent >= 1 && advancePercent <= 100;
 
@@ -49,8 +48,7 @@ function GenerateTableauForm({
     setTimedOut(false);
     startTransition(async () => {
       try {
-        const id = directEliminationId ?? createdId ?? (await createDirectElimination(eventId)).id;
-        setCreatedId(id);
+        const id = directEliminationId ?? (await createDirectElimination(eventId)).id;
         await generateTableau(id, advancePercent);
         toast({ description: "Tableau drawn" });
         router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);

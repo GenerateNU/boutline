@@ -98,10 +98,11 @@ describe("GenerateTableauForm", () => {
     expect(apiPostMock.mock.calls).toEqual(calls);
   });
 
-  it("reuses the direct elimination it created when the draw is retried", async () => {
+  it("creates again when the draw is retried, since creating is idempotent", async () => {
     apiPostMock
       .mockResolvedValueOnce({ id: "new-de" })
       .mockRejectedValueOnce(new Error("at least 2 fencers must advance to draw a tableau"))
+      .mockResolvedValueOnce({ id: "new-de" })
       .mockResolvedValueOnce({});
 
     renderForm(null);
@@ -113,6 +114,7 @@ describe("GenerateTableauForm", () => {
     expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual([
       "/direct-eliminations",
       "/direct-eliminations/new-de/generate",
+      "/direct-eliminations",
       "/direct-eliminations/new-de/generate",
     ]);
   });

@@ -38,6 +38,7 @@ func SetUpRoutes(app *fiber.App, routeParams types.RouteParams) {
 	competitor.RegisterCompetitorRoutes(routeParams.API, routeParams.ServiceParams)
 	athlete.RegisterAthleteRoutes(routeParams.API, routeParams.ServiceParams)
 	poolstage.RegisterPoolStageRoutes(routeParams.API, routeParams.ServiceParams)
+	poolstage.RegisterPoolStageConfirmRoutes(routeParams.API, routeParams.ServiceParams)
 	pool.RegisterPoolRoutes(routeParams.API, routeParams.ServiceParams)
 	pool.RegisterPoolSheetRoutes(routeParams.API, routeParams.ServiceParams)
 

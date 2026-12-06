@@ -7,7 +7,6 @@ import { ConfirmPoolResultsButton } from "./confirm-pool-results-button";
 
 const push = jest.fn();
 const refresh = jest.fn();
-const AT = "2026-12-04T10:00:00Z";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 jest.mock("../../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
@@ -20,8 +19,7 @@ function renderButton(directEliminationId: string | null) {
       <ConfirmPoolResultsButton
         tournamentId="t1"
         eventId="e1"
-        poolStage={{ id: "s1", status: "active" }}
-        pools={[{ id: "p1", started_at: AT, completed_at: AT }]}
+        poolStageId="s1"
         directEliminationId={directEliminationId}
         places={[1, 2, 2, 4]}
         disabled={false}
@@ -43,12 +41,12 @@ describe("ConfirmPoolResultsButton", () => {
     {
       name: "draws the tableau from the event's direct elimination",
       directEliminationId: "de1",
-      paths: ["/pool-stages/s1/end", "/direct-eliminations/de1/generate"],
+      paths: ["/pool-stages/s1/confirm", "/direct-eliminations/de1/generate"],
     },
     {
       name: "creates the direct elimination first when there is none",
       directEliminationId: null,
-      paths: ["/pool-stages/s1/end", "/direct-eliminations", "/direct-eliminations/new-de/generate"],
+      paths: ["/pool-stages/s1/confirm", "/direct-eliminations", "/direct-eliminations/new-de/generate"],
     },
   ];
 
@@ -86,11 +84,12 @@ describe("ConfirmPoolResultsButton", () => {
   });
 
   it("shows the backend error and opens no confirmation when confirming fails", async () => {
-    apiPostMock.mockRejectedValue(new Error("every pool must end before the pool stage can end"));
+    apiPostMock.mockRejectedValue(new Error("every bout must end before the pool results can be confirmed"));
 
     renderButton("de1");
 
-    expect(await screen.findByText("every pool must end before the pool stage can end")).toBeInTheDocument();
+    expect(await screen.findByText("every bout must end before the pool results can be confirmed")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
   });
 });

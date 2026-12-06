@@ -5,8 +5,6 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { useToast } from "@/components/primitives/toast";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
-import type { PoolStage } from "@/types/pool-stage";
 import { errorMessage } from "@/utils/error-message";
 
 import { confirmPoolResults } from "../_services/confirm-pool-results";
@@ -15,8 +13,7 @@ import { PoolResultsConfirmedModal } from "./pool-results-confirmed-modal";
 interface ConfirmPoolResultsButtonProps {
   tournamentId: string;
   eventId: string;
-  poolStage: Pick<PoolStage, "id" | "status">;
-  pools: Pick<PoolBoard, "id" | "started_at" | "completed_at">[];
+  poolStageId: string;
   directEliminationId: string | null;
   places: number[];
   disabled: boolean;
@@ -25,8 +22,7 @@ interface ConfirmPoolResultsButtonProps {
 export function ConfirmPoolResultsButton({
   tournamentId,
   eventId,
-  poolStage,
-  pools,
+  poolStageId,
   directEliminationId,
   places,
   disabled,
@@ -39,11 +35,11 @@ export function ConfirmPoolResultsButton({
   function handleClick() {
     startTransition(async () => {
       try {
-        await confirmPoolResults(poolStage, pools);
+        await confirmPoolResults(poolStageId);
         setConfirmed(true);
       } catch (err) {
         toast({ description: errorMessage(err) });
-        // Some pools may have ended before the failure, and a retry must skip them.
+        // Refusal means the page was stale.
         router.refresh();
       }
     });

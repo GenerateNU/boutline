@@ -314,6 +314,10 @@ each with a referee.
     one pool.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
     completed.
+  - `POST /pool-stages/{id}/confirm`: admin only. Needs every pool to have a bout
+    and every bout ended (409 otherwise); fills the pools' and stage's missing
+    `started_at` / `completed_at` from the bouts and ends the stage. An ended stage
+    returns 200 unchanged, so a retry is safe.
 - Pool routes: CRUD (`POST` creates a batch of pools with their bouts, §11.2, and
   a duplicate `number` in the stage is a 409; `PATCH` changes the referee, number,
   strip and start time, and the pool's upcoming bouts follow (§11.1); delete is a
@@ -334,10 +338,12 @@ each with a referee.
 The direct-elimination (DE) stage is an event's knockout round. Today it is only
 a status; there are no bracket rows.
 
-`direct_eliminations`: `event_id` (no foreign key yet, §8.2), `status`,
-`started_at`, `completed_at`. CRUD plus `POST /direct-eliminations/{id}/start`
-(`upcoming → active`) and `/complete` (`active → ended`). Only `event_id` is
-editable, and not once ended.
+`direct_eliminations`: `event_id` (unique, so one per event; no foreign key yet,
+§8.2), `status`, `started_at`, `completed_at`. `POST` is idempotent per event: 201
+with the new one, 200 with the event's existing one whatever its status. `PATCH`
+to an event that already has one is a 409. CRUD plus
+`POST /direct-eliminations/{id}/start` (`upcoming → active`) and `/complete`
+(`active → ended`). Only `event_id` is editable, and not once ended.
 
 ### 2.8 Bouts
 
@@ -366,7 +372,8 @@ timed, on a strip.
 
 ### 2.9 Scoring
 
-**Status:** Completed. Server-side rules are §9.1.
+**Status:** Completed. The server refuses writes on non-active bouts; the rest of
+the server-side rules are §9.1.
 
 A scoring row is one touch awarded to a fencer in a bout. A touch is never
 deleted: undo marks it revoked, so the full history of a bout survives.
@@ -377,10 +384,10 @@ deleted: undo marks it revoked, so the full history of a bout survives.
 
 | Method | Path | |
 | --- | --- | --- |
-| POST | `/scoring` | award a touch |
+| POST | `/scoring` | award a touch; 409 unless the bout is `active` |
 | GET | `/scoring/{id}` | |
-| PATCH | `/scoring/{id}` | change points or competitor; 409 if revoked |
-| POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) |
+| PATCH | `/scoring/{id}` | change points or competitor; 409 if revoked or the bout isn't `active` |
+| POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) or the bout isn't `active` |
 | GET | `/scoring/match/{bout_id}?include_revoked` | live touches, paginated |
 | GET | `/scoring/match/{bout_id}/history` | every touch, newest first, with running `competitor_1_score` / `competitor_2_score`; revoked touches are listed but not counted; never paginated |
 
@@ -672,9 +679,8 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
 
     A second view (`?view=results`) shows the public Pool Results (§11.6). Admins
     get Confirm Pool Results, enabled once every bout in every pool has ended. It
-    starts and ends whatever pools (and the stage) haven't been, then ends the pool
-    stage. A confirmation then offers to draw the tableau with an Advance %, creating
-    the event's direct elimination first if it has none, and goes to the tableau.
+    confirms the pool stage (§2.6). A confirmation then offers to draw the tableau with an Advance %, creating the
+    event's direct elimination first if it has none, and goes to the tableau.
     Until the tableau is drawn, the same Advance % and Generate Tableau also sit
     under the search, above a note that the results are confirmed. Every Advance %
     field (here and in the Pools view's direct elimination) previews how many
@@ -1040,19 +1046,18 @@ URL must not change a result.
 
 ### 9.1 Server-side scoring rules
 
-**Status:** Planned. Issue: #179.
+**Status:** Partial. Issue: #179.
 
-- Reject touches, edits and revokes on bouts that are not `active` (409), and
-  touches for competitors outside the bout (400). Add the missing FK on
+- **Built:** touches, edits and revokes on bouts that are not `active` are refused
+  (409).
+- Reject touches for competitors outside the bout (400). Add the missing FK on
   `scorings.competitor_id`.
 - Refuse a touch, or a points edit, that would take a side past `points_to_win`.
 - Idempotency: a client-generated `request_id` on `POST /scoring` (unique per bout),
   so a retried touch is not double-counted.
 
-Today the server accepts touches on upcoming and ended bouts, and a touch revoked
-after the bout ends silently changes its result. Pool re-seat (§11.2) depends on
-this: it regenerates `upcoming` bouts, which fails on the scorings FK while they
-can hold touches.
+Touches already stored on `upcoming` bouts still block pool re-seat (§11.2) until
+the FK and cleanup land.
 
 ### 9.2 Bout result
 
@@ -1477,7 +1482,8 @@ depend on §9.5.
 
 - **Built:** an admin starts and ends pools and the stage by hand. A stage needs at
   least one pool to start and every pool completed to end. A pool needs a referee
-  and an active stage to start, and every bout ended to end.
+  and an active stage to start, and every bout ended to end. Confirming the stage
+  (§2.6) ends it and fills the pools' timestamps.
 - **Planned:** these run automatically. A pool starts with its first bout and ends
   with its last; the stage starts with its first pool and ends with its last. Each
   runs under the stage row lock in the transaction that ends the bout. The manual
@@ -1825,7 +1831,7 @@ ended bout without moving any status backwards.
 | --- | --- | --- | --- |
 | Tournament | `pending → active → ended` | `POST /tournaments/{id}/start`, `/complete` | Completed (§2.2); rules in §10.1 |
 | Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Planned (§10.2) |
-| PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
+| PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end`, `/confirm` (into `ended`) | Completed (§2.6); automatic in §11.4 |
 | Pool | no status; `started_at`, `completed_at` | `POST /pools/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
 | DirectElimination | `upcoming → active → ended` | `POST /direct-eliminations/{id}/start`, `/complete` | Completed (§2.7); completion in §12.4 |
 | Bout | `upcoming → active → ended` | `POST /bouts/{id}/start`, `/end` | Completed (§2.8); result in §9.2 |
