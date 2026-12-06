@@ -13,7 +13,13 @@ function ActiveFilterChips({ filters, className }: ActiveFilterChipsProps) {
   const { setFilters } = useTournamentFilters();
 
   return (
-    <FilterChips filters={filters} onRemove={(param) => setFilters({ [param]: undefined })} className={className} />
+    <FilterChips
+      filters={filters}
+      onRemove={(param) =>
+        setFilters(Object.fromEntries((Array.isArray(param) ? param : [param]).map((key) => [key, undefined])))
+      }
+      className={className}
+    />
   );
 }
 

@@ -4,6 +4,7 @@ import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { TournamentList } from "@/features/tournament/components/tournament-list";
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
+import { stateName } from "@/features/location/lib/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
@@ -26,14 +27,34 @@ async function TournamentBrowser({
   query,
   visibility,
 }: TournamentBrowserProps) {
-  const { status, date, search, tz, club, country } = parseTournamentFilters(query);
-  const filters = { query: search, status, visibility, date, timeZone: tz, club, country };
+  const { status, date, search, tz, club, country, state, near, radiusMi, nearLabel } =
+    parseTournamentFilters(query);
+  const filters = {
+    query: search,
+    status,
+    visibility,
+    date,
+    timeZone: tz,
+    club,
+    country,
+    state,
+    near,
+    radiusMi,
+  };
 
   const { data, total, limit } = await getTournaments(PAGE_SIZE, 0, filters);
 
   const activeFilters = [
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
+    { param: "state", name: "State", value: state && stateName(state) },
+    // A label means a searched place; its absence means the viewer's own
+    // position, so one optional param tells the two origins apart.
+    {
+      param: ["near", "radius_mi", "near_label"],
+      name: "Within",
+      value: near ? `${radiusMi} mi of ${nearLabel ?? "me"}` : undefined,
+    },
     { param: "club", name: "Club", value: club },
     { param: "country", name: "Country", value: country && countryName(country) },
   ];
