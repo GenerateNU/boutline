@@ -14,7 +14,7 @@ function EventRow({ event }: EventRowProps) {
   return (
     <EventLink
       event={event}
-      className="flex items-center gap-3 border-b border-outline py-3 pr-2 pl-4 transition-colors hover:bg-blue-lightest"
+      className="flex items-center gap-3 py-3 pr-2 pl-4 transition-colors hover:bg-blue-lightest"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <Text variant="caption">
