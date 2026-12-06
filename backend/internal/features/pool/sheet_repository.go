@@ -22,7 +22,7 @@ const poolSheetRefereeJoin = "LEFT JOIN users referees ON referees.id = pools.re
 const poolSheetFencersQuery = `
 SELECT m.pool_id, c.id AS competitor_id,
        row_number() OVER (PARTITION BY m.pool_id ORDER BY c.created_at, c.id) AS position,
-       c.first_name, c.last_name, c.team
+       c.first_name, c.last_name, COALESCE(c.primary_club, c.team) AS team
 FROM (
     SELECT pool_id, competitor_1_id AS competitor_id FROM bouts WHERE pool_id IN ?
     UNION

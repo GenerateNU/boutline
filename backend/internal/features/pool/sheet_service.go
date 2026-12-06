@@ -50,6 +50,10 @@ func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetL
 		if err != nil {
 			return err
 		}
+		// Only the first page's options are read.
+		if filter.Offset > 0 {
+			return nil
+		}
 		options, err = repo.ListPoolSheetOptions(ctx, filter)
 		if err != nil {
 			return fmt.Errorf("list pool sheet options: %w", err)

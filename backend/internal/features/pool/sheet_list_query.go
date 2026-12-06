@@ -14,6 +14,16 @@ const poolSheetFencerJoins = "JOIN bouts b ON b.pool_id = pools.id " +
 
 const poolSheetFencerName = "(c.first_name || ' ' || c.last_name)"
 
+// Same club as Pool Results shows.
+const poolSheetClub = "COALESCE(c.primary_club, NULLIF(c.team, ''))"
+
+// The fencer filter accepts "First Last", "Last First" and "Last, First".
+var poolSheetFencerNameForms = []string{
+	poolSheetFencerName,
+	"(c.last_name || ' ' || c.first_name)",
+	"(c.last_name || ', ' || c.first_name)",
+}
+
 const poolSheetTitle = "('Pool ' || pools.number || COALESCE(' · ' || pools.strip, ''))"
 
 // Natural order: Strip 2 before Strip 10. A cleared strip is stored as "", so it sorts as unassigned.
@@ -37,11 +47,11 @@ func applyPoolSheetFilters(query *gorm.DB, filter PoolSheetListFilter) *gorm.DB 
 		query = whereQMatches(query, filter.Q)
 	}
 	if filter.Fencer != "" {
-		fragment, args := utils.SubstringPredicate([]string{poolSheetFencerName}, filter.Fencer)
+		fragment, args := utils.SubstringPredicate(poolSheetFencerNameForms, filter.Fencer)
 		query = whereFencerExists(query, fragment, args)
 	}
 	if filter.Club != "" {
-		fragment, args := utils.SubstringPredicate([]string{"c.team"}, filter.Club)
+		fragment, args := utils.SubstringPredicate([]string{poolSheetClub}, filter.Club)
 		query = whereFencerExists(query, fragment, args)
 	}
 	if filter.Number != nil {
@@ -62,7 +72,7 @@ func whereFencerExists(query *gorm.DB, fragment string, args []any) *gorm.DB {
 // whereQMatches keeps pools whose title contains q or that have a fencer whose name or club is close to q.
 func whereQMatches(query *gorm.DB, q string) *gorm.DB {
 	nameFragment, nameArgs := utils.TrigramPredicate([]string{"c.first_name", "c.last_name"}, q)
-	teamFragment, teamArgs := utils.TrigramPredicate([]string{"c.team"}, q)
+	teamFragment, teamArgs := utils.TrigramPredicate([]string{poolSheetClub}, q)
 	titleFragment, titleArgs := utils.SubstringPredicate([]string{poolSheetTitle}, q)
 
 	args := append(append(nameArgs, teamArgs...), titleArgs...)
@@ -107,8 +117,8 @@ func (r *poolSheetRepository) ListPoolSheetOptions(ctx context.Context, filter P
 		return rows, fmt.Errorf("select pool fencers: %w", err)
 	}
 	// Distinct non-empty clubs across those pools, ascending.
-	err = scope().Joins(poolSheetFencerJoins).Where("c.team <> ''").Distinct().Order("c.team").
-		Pluck("c.team", &rows.Clubs).Error
+	err = scope().Joins(poolSheetFencerJoins).Where(poolSheetClub + " <> ''").Distinct().Order(poolSheetClub).
+		Pluck(poolSheetClub, &rows.Clubs).Error
 	if err != nil {
 		return rows, fmt.Errorf("select pool clubs: %w", err)
 	}

@@ -154,6 +154,32 @@ describe("PoolStageResults", () => {
     expect(screen.getByText("All 2 fencers shown")).toBeInTheDocument();
   });
 
+  it("offers filter options from the newly fetched page", async () => {
+    const initial: PoolStageResultList = {
+      ...list([CHEN]),
+      options: { statuses: ["pending"], pool_numbers: [1] },
+    };
+    apiRequestMock.mockResolvedValue(list([KOWALSKI]));
+    render(<PoolStageResults initial={initial} eventId="e1" />);
+
+    await search("kowal");
+    fireEvent.click(screen.getByRole("button", { name: "Filter pool results" }));
+
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    expect(within(sheet).getByRole("radio", { name: "Advanced" })).toBeInTheDocument();
+  });
+
+  it("renders a fencer once when a later page repeats them", async () => {
+    apiRequestMock.mockResolvedValueOnce(list([CHEN], 3)).mockResolvedValueOnce(list([CHEN, KOWALSKI], 3, 1));
+    render(<PoolStageResults initial={list([CHEN], 3)} eventId="e1" />);
+
+    await search("e");
+    await reachListEnd();
+
+    expect(rowTexts().map((row) => row[0])).toEqual(["1", "2"]);
+    expect(screen.getByText("All 2 fencers shown")).toBeInTheDocument();
+  });
+
   it("keeps the current rows, marked busy, while a new query loads", async () => {
     let resolve: (value: PoolStageResultList) => void = () => {};
     apiRequestMock.mockReturnValueOnce(new Promise((done) => (resolve = done)));

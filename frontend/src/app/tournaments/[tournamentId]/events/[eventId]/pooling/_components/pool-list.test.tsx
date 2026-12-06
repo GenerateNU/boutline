@@ -207,6 +207,20 @@ describe("PoolList query", () => {
     expect(screen.getByText("All 2 pools shown")).toBeInTheDocument();
   });
 
+  it("offers filter options from the newly fetched page", async () => {
+    apiRequestMock.mockResolvedValue({
+      ...list([POOL_3]),
+      options: { ...OPTIONS, fencers: ["Nia Fresh"] },
+    });
+    renderList();
+
+    fireEvent.change(searchbox(), { target: { value: "nia" } });
+    await waitFor(() => expect(titles()).toEqual(["Pool 3 · Strip 5"]));
+    act(() => searchbox().focus());
+
+    expect(suggestions("Fencers")).toEqual(["Nia Fresh"]);
+  });
+
   it("keeps the current pools, marked busy, while a new query loads", async () => {
     let resolve: (value: PoolBoardList) => void = () => {};
     apiRequestMock.mockReturnValueOnce(new Promise((done) => (resolve = done)));
@@ -317,13 +331,17 @@ describe("PoolList pinned pools", () => {
     await waitFor(() => expect(titles()).toEqual(["Pool 2 · Strip 4", "Pool 1 · Strip 3"]));
   });
 
-  it("shows nothing extra when the pinned request fails", async () => {
+  it("shows a retryable error when the pinned request fails, then the pinned pool", async () => {
     pinStored("pool-9");
-    apiRequestMock.mockRejectedValue(new Error("down"));
+    apiRequestMock.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(list([POOL_9]));
     renderList();
 
-    await waitFor(() => expect(apiRequestMock).toHaveBeenCalled());
-
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load your pinned pools.");
     expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(titles()).toEqual(["Pool 9 · Strip 9", "Pool 1 · Strip 3", "Pool 2 · Strip 4"]));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

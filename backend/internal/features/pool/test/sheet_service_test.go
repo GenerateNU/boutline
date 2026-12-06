@@ -409,6 +409,11 @@ func TestListPoolSheetsOptions(t *testing.T) {
 			want:  pool.PoolSheetListOptions{PoolNumbers: []int{3}, Fencers: []string{}, Clubs: []string{}},
 		},
 		{
+			name:  "are empty arrays past the first page",
+			input: &pool.PoolSheetListInput{EventID: sheetEventID.String(), Limit: 1, Offset: 1},
+			want:  pool.PoolSheetListOptions{PoolNumbers: []int{}, Fencers: []string{}, Clubs: []string{}},
+		},
+		{
 			name:  "are empty arrays for an unknown event",
 			input: &pool.PoolSheetListInput{EventID: uuid.NewString()},
 			want:  pool.PoolSheetListOptions{PoolNumbers: []int{}, Fencers: []string{}, Clubs: []string{}},

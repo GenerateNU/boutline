@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
+import { ListError } from "@/components/primitives/list-error";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import { toSearchParams } from "@/services/query-params";
@@ -25,7 +25,6 @@ import { RefetchingResults } from "./refetching-results";
 
 const SEARCH_DELAY_MS = 300;
 const NO_PARAMS_KEY = toSearchParams({}).toString();
-const IGNORE_END = () => {};
 
 interface PoolStageResultsProps {
   initial: PoolStageResultList;
@@ -47,17 +46,7 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
 
   let content: React.ReactNode;
   if (error) {
-    content = (
-      <InfiniteListEnd
-        loading={false}
-        hasMore={false}
-        error={error}
-        endRef={IGNORE_END}
-        retry={retry}
-        loadedMore={false}
-        endLabel=""
-      />
-    );
+    content = <ListError error={error} retry={retry} />;
   } else {
     content = (
       <RefetchingResults refetching={shown.stale} label="Loading pool results">
@@ -75,7 +64,7 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
   return (
     <div className="flex flex-col gap-4">
       <PoolStageResultsControls
-        options={initial.options}
+        options={shown.page.options}
         search={search}
         onSearchChange={setSearch}
         filters={filters}

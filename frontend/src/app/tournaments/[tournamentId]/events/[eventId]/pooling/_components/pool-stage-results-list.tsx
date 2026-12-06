@@ -6,7 +6,7 @@ import { QueryParams } from "@/services/query-params";
 
 import { listPoolStageResults } from "../_services/list-pool-stage-results";
 import { POOL_STAGE_RESULT_PAGE_SIZE } from "../_services/pool-stage-result-query";
-import { PoolStageResultList } from "../_types/pool-stage-result";
+import { PoolStageResult, PoolStageResultList } from "../_types/pool-stage-result";
 
 import { PoolStageResultsTable } from "./pool-stage-results-table";
 
@@ -17,11 +17,18 @@ interface PoolStageResultsListProps {
   params: QueryParams;
 }
 
+function withoutDuplicates(results: PoolStageResult[]): PoolStageResult[] {
+  const seen = new Set<string>();
+  return results.filter((result) => !seen.has(result.competitor_id) && seen.add(result.competitor_id));
+}
+
 export function PoolStageResultsList({ eventId, page, params }: PoolStageResultsListProps) {
-  const { items, ...end } = useInfiniteList(page.data, page.total, async (offset) => {
+  const { items: loaded, ...end } = useInfiniteList(page.data, page.total, async (offset) => {
     const { data } = await listPoolStageResults(eventId, params, POOL_STAGE_RESULT_PAGE_SIZE, offset);
     return data;
   });
+
+  const items = withoutDuplicates(loaded);
 
   return (
     <div className="flex flex-col gap-2">

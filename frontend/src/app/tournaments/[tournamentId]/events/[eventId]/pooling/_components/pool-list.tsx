@@ -1,7 +1,7 @@
 "use client";
 
-import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
-import type { PinnedEvent } from "@/features/pinning/types/pinning";
+import { ListError } from "@/components/primitives/list-error";
+import { PinnedEvent } from "@/features/pinning/types/pinning";
 import { PoolBoardList } from "@/features/pool/types/pool-board";
 
 import { usePinnedEventPools } from "../_hooks/use-pinned-event-pools";
@@ -25,12 +25,8 @@ interface PoolListProps {
   event: PinnedEvent;
 }
 
-const IGNORE_END = () => {};
-
 export function PoolList({ initial, poolingPath, event }: PoolListProps) {
   const { search, setSearch, filters, setFilters, debouncedSearch, params, queryKey } = usePoolFilters(event.eventId);
-  // Unfiltered, so stable.
-  const options = poolFilterOptions(initial.options);
   const seedParams = poolListParams(event.eventId, "", DEFAULT_POOL_FILTERS);
   const seedKey = poolQueryKey(seedParams);
   const { page, error, retry } = useFirstPage(queryKey, { key: seedKey, page: initial }, () =>
@@ -38,20 +34,11 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
   );
   const shown = useShownPage(queryKey, page, params, { key: seedKey, page: initial, params: seedParams });
   const pinned = usePinnedEventPools(event.eventId, params, queryKey);
+  const options = poolFilterOptions(shown.page.options);
 
   let results: React.ReactNode;
   if (error) {
-    results = (
-      <InfiniteListEnd
-        loading={false}
-        hasMore={false}
-        error={error}
-        endRef={IGNORE_END}
-        retry={retry}
-        loadedMore={false}
-        endLabel=""
-      />
-    );
+    results = <ListError error={error} retry={retry} />;
   } else {
     results = (
       <RefetchingResults refetching={shown.stale} label="Loading pools">
@@ -59,7 +46,7 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
           key={shown.key}
           page={shown.page}
           params={shown.params}
-          pinned={pinned}
+          pinned={pinned.pools}
           emptyMessage={noPoolsMessage(debouncedSearch, filters)}
           poolingPath={poolingPath}
           event={event}
@@ -77,6 +64,7 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
         <PoolFilterSheet filters={filters} options={options} onApply={setFilters} />
       </div>
       <PoolFilterChips filters={filters} onChange={setFilters} />
+      {pinned.error && !error && <ListError error="Couldn't load your pinned pools." retry={pinned.retry} />}
       {results}
     </div>
   );

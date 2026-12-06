@@ -94,7 +94,7 @@ type PoolSheetListBody struct {
 	Total   int64                `json:"total" doc:"Pools matching the filters, ignoring the page"`
 	Limit   int                  `json:"limit"`
 	Offset  int                  `json:"offset"`
-	Options PoolSheetListOptions `json:"options" doc:"Filter choices over the requested event or ids, ignoring the filters, sort and page"`
+	Options PoolSheetListOptions `json:"options" doc:"Filter choices over the requested event or ids, ignoring the filters, sort and page; empty past the first page"`
 }
 
 type PoolSheetListOutput struct {

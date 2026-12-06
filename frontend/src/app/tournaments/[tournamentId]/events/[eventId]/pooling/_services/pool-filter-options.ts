@@ -1,8 +1,8 @@
-import type { Suggestion } from "@/components/primitives/filter-search-field";
+import { Suggestion } from "@/components/primitives/filter-search-field";
 
 import { PoolSheetOptions } from "@/features/pool/types/pool-board";
 
-import type { PoolFilterOptions } from "../_types/pool-filters";
+import { PoolFilterOptions } from "../_types/pool-filters";
 
 export function poolFilterOptions({ pool_numbers, fencers, clubs }: PoolSheetOptions): PoolFilterOptions {
   return { fencers, clubs, poolNumbers: pool_numbers };

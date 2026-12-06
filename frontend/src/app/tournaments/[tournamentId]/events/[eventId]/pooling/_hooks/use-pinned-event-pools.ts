@@ -11,8 +11,14 @@ import { useFirstPage } from "./use-first-page";
 const NO_POOLS: PoolBoard[] = [];
 const NOT_LOADED = { key: "", page: NO_POOLS };
 
+interface PinnedEventPools {
+  pools: PoolBoard[];
+  error: string | null;
+  retry: () => void;
+}
+
 // Pinned pools matching the query.
-export function usePinnedEventPools(eventId: string, params: QueryParams, queryKey: string): PoolBoard[] {
+export function usePinnedEventPools(eventId: string, params: QueryParams, queryKey: string): PinnedEventPools {
   const { pinned } = usePinnedItems();
   // API caps ids per request.
   const ids = pinned.pools
@@ -20,7 +26,7 @@ export function usePinnedEventPools(eventId: string, params: QueryParams, queryK
     .map((pool) => pool.id)
     .slice(0, PAGE_LIMIT);
 
-  const { page, error } = useFirstPage<PoolBoard[]>(`${queryKey}|${ids.join(",")}`, NOT_LOADED, async () => {
+  const { page, error, retry } = useFirstPage<PoolBoard[]>(`${queryKey}|${ids.join(",")}`, NOT_LOADED, async () => {
     if (ids.length === 0) {
       return NO_POOLS;
     }
@@ -34,9 +40,6 @@ export function usePinnedEventPools(eventId: string, params: QueryParams, queryK
     setShown(page);
   }
 
-  // Old pins may not match the new query.
-  if (error) {
-    return NO_POOLS;
-  }
-  return page ?? shown;
+  // On error, drop the kept list: its pins may not match the new query.
+  return { pools: error ? NO_POOLS : (page ?? shown), error, retry };
 }

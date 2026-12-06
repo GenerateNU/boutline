@@ -1427,7 +1427,7 @@ Two reads share one standings function (`pool/standings.go`):
   - Filters (all optional, combined with AND): `q` (max 120 chars, trimmed): a pool
     matches when any of its fencers fuzzily matches by full name or club, or its
     title ("Pool 3 · Strip 2") contains `q`; `fencer` and `club` (substrings of a
-    fencer's full name, max 241 chars, and club, max 120); `status` (`upcoming`,
+    fencer's full name in "First Last", "Last First" or "Last, First" order, max 241 chars, and club, max 120); `status` (`upcoming`,
     `active`, `ended`: neither, started but not completed, completed); `number` (pool number, >= 1). `sort` is
     `number` (default), `start_time` or `strip` (natural order), the last two with
     missing values last. Unfiltered, the order is unchanged. Bad values answer 422;
@@ -1435,7 +1435,8 @@ Two reads share one standings function (`pool/standings.go`):
   - `total` counts the filtered pools. The response also carries `options`
     (`pool_numbers`, `fencers` as "First Last", `clubs`) over the pools `event_id` /
     `ids` select, ignoring the query, sort and page, so a screen can build its
-    filter choices and suggestions from one request.
+    filter choices and suggestions from one request. They are empty past the first
+    page (`offset` > 0). A fencer's club is their primary club, else their team, as on Pool Results.
   - It is a read-only view over `pools`, `bouts`, `scorings`, `competitors` and `users`,
     not a stored resource. It lives in the pool feature but reads those tables
     with its own SQL, because `bout` imports `pool` and `scoring` imports `bout`.
