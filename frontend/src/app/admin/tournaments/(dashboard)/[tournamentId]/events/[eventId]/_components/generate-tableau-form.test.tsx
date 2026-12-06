@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { apiPost } from "@/services/api-request";
+import { ApiError, apiPost } from "@/services/api-request";
+import { RequestTimeoutError } from "@/services/request-timeout-error";
 
 import { GenerateTableauForm } from "./generate-tableau-form";
 
@@ -9,7 +10,10 @@ const push = jest.fn();
 const TABLEAU_HREF = "/tournaments/t-1/events/e-1/tableau";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-jest.mock("../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
+jest.mock("../../../../../../../../services/api-request", () => ({
+  ...jest.requireActual("../../../../../../../../services/api-request"),
+  apiPost: jest.fn(),
+}));
 
 const apiPostMock = jest.mocked(apiPost);
 
@@ -117,6 +121,28 @@ describe("GenerateTableauForm", () => {
       "/direct-eliminations",
       "/direct-eliminations/new-de/generate",
     ]);
+  });
+
+  it("goes to the tableau when a retry after a timeout finds it drawn", async () => {
+    apiPostMock
+      .mockRejectedValueOnce(new RequestTimeoutError())
+      .mockRejectedValueOnce(new ApiError("the tableau has already been drawn", 409));
+
+    renderForm();
+    submit();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+    await waitFor(() => expect(push.mock.calls).toEqual([[TABLEAU_HREF]]));
+  });
+
+  it("shows a conflict that follows no timeout and stays put", async () => {
+    apiPostMock.mockRejectedValueOnce(new ApiError("the tableau has already been drawn", 409));
+
+    renderForm();
+    submit();
+
+    expect(await screen.findByText("the tableau has already been drawn")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it.each([

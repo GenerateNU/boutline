@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
+import { ApiError } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
@@ -45,6 +46,7 @@ function GenerateTableauForm({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const retryingAfterTimeout = timedOut;
     setTimedOut(false);
     startTransition(async () => {
       try {
@@ -53,7 +55,11 @@ function GenerateTableauForm({
         toast({ description: "Tableau drawn" });
         router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
       } catch (err) {
-        if (err instanceof RequestTimeoutError) {
+        // The timed-out draw went through.
+        const alreadyDrawn = retryingAfterTimeout && err instanceof ApiError && err.status === 409;
+        if (alreadyDrawn) {
+          router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
+        } else if (err instanceof RequestTimeoutError) {
           setTimedOut(true);
         } else {
           toast({ description: errorMessage(err) });

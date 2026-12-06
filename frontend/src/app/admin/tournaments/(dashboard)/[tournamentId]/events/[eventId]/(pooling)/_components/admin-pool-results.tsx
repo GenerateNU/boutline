@@ -18,18 +18,23 @@ interface AdminPoolResultsProps {
 // The public Pool Results view, plus Confirm Pool Results and the tableau draw for admins.
 // Results are corrected bout by bout on the pool pages, so there is no edit mode here.
 export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResultsProps) {
-  const [results, poolStage, role, pools, directElimination] = await Promise.all([
-    getPoolStageResults(eventId),
+  const [poolStage, role, pools, directElimination] = await Promise.all([
     getEventPoolStage(eventId),
     getTournamentRole(tournamentId),
     getEventPools(eventId),
     getEventDirectElimination(eventId),
   ]);
-  const drawn = directElimination ? await getTableauDrawn(eventId) : false;
+  // Ranked after the pools, so it counts every bout they saw ended.
+  const [results, drawn] = await Promise.all([
+    getPoolStageResults(eventId),
+    directElimination ? getTableauDrawn(eventId) : false,
+  ]);
   const places = results.map((result) => result.place);
   const directEliminationId = directElimination?.id ?? null;
+  const stagePools = pools.filter((pool) => pool.pool_stage_id === poolStage?.id);
   const boutsDone =
-    pools.length > 0 && pools.every((pool) => pool.bouts.length > 0 && pool.bouts.every((bout) => bout.status === "ended"));
+    stagePools.length > 0 &&
+    stagePools.every((pool) => pool.bouts.length > 0 && pool.bouts.every((bout) => bout.status === "ended"));
   const canManage = role === "admin" && poolStage !== null;
   const confirmed = poolStage?.status === "ended";
   const canDraw = canManage && confirmed && !drawn && (!directElimination || directElimination.status === "upcoming");
