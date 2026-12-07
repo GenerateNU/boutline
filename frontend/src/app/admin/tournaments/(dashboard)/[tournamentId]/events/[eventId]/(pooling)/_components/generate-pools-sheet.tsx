@@ -14,7 +14,7 @@ import { errorMessage } from "@/utils/error-message";
 import { createProposedPools } from "../_services/create-proposed-pools";
 import { ensurePoolStage } from "../_services/ensure-pool-stage";
 import { proposePools } from "../_services/propose-pools";
-import type { ProposedPool } from "../_types/proposed-pool";
+import { ProposedPool } from "../_types/proposed-pool";
 import { ProposedPoolGroup } from "./proposed-pool-group";
 
 const SKELETON_BLOCKS = [0, 1];
@@ -36,14 +36,26 @@ function GeneratePoolsSheet({ eventId, poolStageId, disabled }: GeneratePoolsShe
   const [timedOut, setTimedOut] = useState(false);
   const [pending, startTransition] = useTransition();
   const latestRequest = useRef(0);
+  const pendingStage = useRef<Promise<string> | null>(null);
 
   const stageId = poolStageId ?? createdStageId;
   const count = proposal?.length ?? 0;
 
+  // Openings share one in-flight stage creation, so reopening mid-request can't create a second stage.
+  async function createStageOnce(): Promise<string> {
+    pendingStage.current ??= ensurePoolStage(eventId, null);
+    try {
+      return await pendingStage.current;
+    } catch (err) {
+      pendingStage.current = null;
+      throw err;
+    }
+  }
+
   async function propose() {
     const request = ++latestRequest.current;
     try {
-      const id = await ensurePoolStage(eventId, stageId);
+      const id = stageId ?? (await createStageOnce());
       if (id !== stageId) {
         setCreatedStageId(id);
         router.refresh();

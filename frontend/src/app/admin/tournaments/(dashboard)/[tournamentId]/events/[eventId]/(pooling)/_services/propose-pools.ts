@@ -1,5 +1,5 @@
 import { apiRequest } from "@/services/api-request";
-import type { ProposedPool } from "../_types/proposed-pool";
+import { ProposedPool } from "../_types/proposed-pool";
 
 export async function proposePools(poolStageId: string): Promise<ProposedPool[]> {
   const { pools } = await apiRequest<{ pools: ProposedPool[] }>(

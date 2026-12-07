@@ -2,7 +2,7 @@ import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { RatingBadge } from "@/components/primitives/rating-badge";
 import { Text } from "@/components/primitives/text";
 
-import type { ProposedPool } from "../_types/proposed-pool";
+import { ProposedPool } from "../_types/proposed-pool";
 
 interface ProposedPoolGroupProps {
   pool: ProposedPool;

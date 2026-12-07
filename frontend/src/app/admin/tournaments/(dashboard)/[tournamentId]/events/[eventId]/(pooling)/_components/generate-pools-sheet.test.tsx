@@ -4,7 +4,7 @@ import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 
-import type { ProposedPool } from "../_types/proposed-pool";
+import { ProposedPool } from "../_types/proposed-pool";
 import { GeneratePoolsSheet } from "./generate-pools-sheet";
 
 const refresh = jest.fn();
@@ -16,15 +16,15 @@ const PROPOSAL: ProposedPool[] = [
   {
     number: 1,
     fencers: [
-      { competitor_id: "c1", first_name: "Ann", last_name: "Lee", rating: "A26", team: "Boston FC" },
-      { competitor_id: "c2", first_name: "Bob", last_name: "Ray", rating: "B25", team: "" },
-      { competitor_id: "c3", first_name: "Cy", last_name: "Poe", rating: "C24", team: "Salle X" },
+      { competitor_id: "c1", first_name: "Ann", last_name: "Lee", rating: "A", team: "Boston FC" },
+      { competitor_id: "c2", first_name: "Bob", last_name: "Ray", rating: "B", team: "" },
+      { competitor_id: "c3", first_name: "Cy", last_name: "Poe", rating: "C", team: "Salle X" },
     ],
   },
   {
     number: 2,
     fencers: [
-      { competitor_id: "c4", first_name: "Di", last_name: "Fox", rating: "D23", team: "Salle Y" },
+      { competitor_id: "c4", first_name: "Di", last_name: "Fox", rating: "D", team: "Salle Y" },
       { competitor_id: "c5", first_name: "Ed", last_name: "Kim", rating: "U", team: "Salle Z" },
     ],
   },
@@ -67,7 +67,7 @@ describe("GeneratePoolsSheet", () => {
     renderSheet();
 
     const pool1 = within(await screen.findByRole("list", { name: "Pool 1 fencers" })).getAllByRole("listitem");
-    expect(pool1.map((item) => item.textContent)).toEqual(["Ann LeeBoston FCA26", "Bob RayNo clubB25", "Cy PoeSalle XC24"]);
+    expect(pool1.map((item) => item.textContent)).toEqual(["Ann LeeBoston FCA", "Bob RayNo clubB", "Cy PoeSalle XC"]);
     expect(within(screen.getByRole("list", { name: "Pool 2 fencers" })).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Create 2 pools" })).toBeEnabled();
   });
@@ -123,6 +123,21 @@ describe("GeneratePoolsSheet", () => {
     expect(requestsTo("/pool-stages")).toHaveLength(1);
     expect(requestsTo("/pool-stages/new-stage/proposed-pools")).toHaveLength(1);
     expect(JSON.parse(requestsTo("/pools")[0][1]?.body as string).pools[0].pool_stage_id).toBe("new-stage");
+  });
+
+  it("creates one pool stage when reopened before the first creation returns", async () => {
+    let finish!: () => void;
+    mockApi({ "/pool-stages": () => new Promise((resolve) => (finish = () => resolve({ id: "new-stage" }))) });
+    renderSheet(null);
+    await screen.findByRole("dialog", { name: "Generate Pools" });
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Generate Pools" }));
+    await act(async () => finish());
+
+    expect(await screen.findByRole("button", { name: "Create 2 pools" })).toBeEnabled();
+    expect(requestsTo("/pool-stages")).toHaveLength(1);
   });
 
   it("can't be closed while the create is in flight", async () => {
