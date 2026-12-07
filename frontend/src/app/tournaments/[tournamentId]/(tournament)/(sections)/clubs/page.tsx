@@ -21,7 +21,7 @@ export default async function ClubsTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={basePath}
           label="Search clubs"
