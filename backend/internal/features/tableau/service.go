@@ -9,6 +9,7 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -26,12 +27,13 @@ type TableauService interface {
 }
 
 type tableauService struct {
-	repo   TableauRepository
-	events EventLookup
+	repo       TableauRepository
+	events     EventLookup
+	visibility tournamentuser.VisibilityLookup
 }
 
-func NewTableauService(repo TableauRepository, events EventLookup) TableauService {
-	return &tableauService{repo: repo, events: events}
+func NewTableauService(repo TableauRepository, events EventLookup, visibility tournamentuser.VisibilityLookup) TableauService {
+	return &tableauService{repo: repo, events: events, visibility: visibility}
 }
 
 type scoreKey struct {
@@ -45,8 +47,12 @@ func (s *tableauService) GetTableau(ctx context.Context, input *TableauInput) (*
 		return nil, errs.HumaError(err)
 	}
 
-	if _, err := s.events.GetEventByID(ctx, eventID); err != nil {
+	ev, err := s.events.GetEventByID(ctx, eventID)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, ev.TournamentID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get tableau: %w", err))
 	}
 
 	drawn, err := s.repo.GetLatestTableau(ctx, eventID)

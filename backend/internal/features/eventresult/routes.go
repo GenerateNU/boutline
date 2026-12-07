@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -15,6 +16,7 @@ func RegisterEventResultRoutes(api huma.API, params *types.ServiceParams) {
 	RegisterEventResultService(api, NewEventResultService(
 		NewEventResultRepository(params.DB),
 		event.NewEventRepository(params.DB),
+		tournamentuser.NewTournamentUserRepository(params.DB),
 	))
 }
 

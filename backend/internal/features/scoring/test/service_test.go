@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"boutline/internal/cache"
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/scoring"
@@ -134,7 +135,7 @@ func TestCreateScoring(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakeScoringRepository()
-			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).
+			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships(), NewTestMemberships()).
 				CreateScoring(callerCtx(t, tt.caller), tt.input)
 
 			if tt.wantCode != 0 {
@@ -164,7 +165,7 @@ func TestCreateScoringAssignsDistinctIDs(t *testing.T) {
 	creator := uuid.New().String()
 	competitor := uuid.New().String()
 	match := TestBoutID.String()
-	service := scoring.NewScoringService(NewFakeScoringRepository(), NewTestBouts(), NewTestMemberships())
+	service := scoring.NewScoringService(NewFakeScoringRepository(), NewTestBouts(), NewTestMemberships(), NewTestMemberships())
 	ctx := callerCtx(t, TestRefereeID)
 
 	first, err := service.CreateScoring(ctx, createInput(creator, competitor, match, 1))
@@ -182,7 +183,7 @@ func TestCreateScoringRejectsAnUnknownReference(t *testing.T) {
 	repo.Err = fmt.Errorf("create scoring: %w",
 		errs.Public("bout_id must reference an existing match", errs.ErrInvalidInput))
 
-	_, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).CreateScoring(
+	_, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships(), NewTestMemberships()).CreateScoring(
 		callerCtx(t, TestRefereeID),
 		createInput(uuid.New().String(), uuid.New().String(), TestBoutID.String(), 1))
 
@@ -194,8 +195,8 @@ func TestCreateScoringRejectsAnUnknownReference(t *testing.T) {
 func TestGetScoringByID(t *testing.T) {
 	t.Parallel()
 
-	stored := seeded(1, uuid.New())
-	service := scoring.NewScoringService(NewFakeScoringRepository(stored), NewFakeBoutLookup(), NewTestMemberships())
+	stored := seeded(1, TestBoutID)
+	service := scoring.NewScoringService(NewFakeScoringRepository(stored), NewTestBouts(), NewTestMemberships(), NewTestMemberships())
 
 	t.Run("returns the stored score", func(t *testing.T) {
 		t.Parallel()
@@ -222,8 +223,8 @@ func TestGetScoringByID(t *testing.T) {
 func TestListScoring(t *testing.T) {
 	t.Parallel()
 
-	match := uuid.New()
-	otherMatch := uuid.New()
+	match := TestBoutID
+	otherMatch := TestAdminBoutID
 
 	seed := []scoring.Scoring{
 		seeded(1, match),
@@ -279,7 +280,7 @@ func TestListScoring(t *testing.T) {
 		},
 		{
 			name:       "returns an empty list for a match with no scores",
-			input:      &scoring.ScoringListInput{BoutID: uuid.New().String()},
+			input:      &scoring.ScoringListInput{BoutID: TestEmptyBoutID.String()},
 			wantNoRows: true,
 		},
 		{
@@ -293,7 +294,7 @@ func TestListScoring(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := scoring.NewScoringService(NewFakeScoringRepository(seed...), NewFakeBoutLookup(), NewTestMemberships()).
+			out, err := scoring.NewScoringService(NewFakeScoringRepository(seed...), NewTestBouts(), NewTestMemberships(), NewTestMemberships()).
 				ListScoring(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -442,7 +443,7 @@ func TestUpdateScoringByID(t *testing.T) {
 				id = 999
 			}
 
-			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).
+			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships(), NewTestMemberships()).
 				UpdateScoringByID(callerCtx(t, tt.caller), &scoring.ScoringUpdateInput{ID: id, Body: tt.body})
 
 			if tt.wantCode != 0 {
@@ -535,7 +536,7 @@ func TestRevokeScoring(t *testing.T) {
 				id = 999
 			}
 
-			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).RevokeScoring(callerCtx(t, tt.caller),
+			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships(), NewTestMemberships()).RevokeScoring(callerCtx(t, tt.caller),
 				&scoring.ScoringRevokeInput{
 					ID:   id,
 					Body: scoring.ScoringRevokeBody{RevokedBy: tt.revokedBy},
@@ -570,7 +571,7 @@ func TestRevokedScoreDropsOutOfTheLiveList(t *testing.T) {
 	t.Parallel()
 
 	match := TestBoutID
-	service := scoring.NewScoringService(NewFakeScoringRepository(seeded(1, match)), NewTestBouts(), NewTestMemberships())
+	service := scoring.NewScoringService(NewFakeScoringRepository(seeded(1, match)), NewTestBouts(), NewTestMemberships(), NewTestMemberships())
 
 	_, err := service.RevokeScoring(callerCtx(t, TestRefereeID), &scoring.ScoringRevokeInput{
 		ID:   1,
@@ -595,8 +596,8 @@ func TestRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakeScoringRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := scoring.NewScoringService(repo, NewFakeBoutLookup(), NewTestMemberships()).
-		ListScoring(t.Context(), &scoring.ScoringListInput{BoutID: uuid.New().String()})
+	_, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships(), NewTestMemberships()).
+		ListScoring(t.Context(), &scoring.ScoringListInput{BoutID: TestBoutID.String()})
 
 	code, detail := apiError(t, err)
 	assert.Equal(t, http.StatusInternalServerError, code)
@@ -719,7 +720,7 @@ func TestGetScoringHistory(t *testing.T) {
 			bouts := NewFakeBoutLookup(match, lateSaved, emptyMatch)
 			bouts.Err = tt.lookupErr
 
-			out, err := scoring.NewScoringService(repo, bouts, NewTestMemberships()).
+			out, err := scoring.NewScoringService(repo, bouts, NewTestMemberships(), NewTestMemberships()).
 				GetScoringHistory(t.Context(), &scoring.ScoringHistoryInput{BoutID: tt.boutID})
 
 			if tt.wantCode != 0 {
@@ -741,5 +742,56 @@ func TestGetScoringHistory(t *testing.T) {
 			}
 			assert.Equal(t, tt.want, got)
 		})
+	}
+}
+
+func TestScoringReadsHideAHiddenTournament(t *testing.T) {
+	t.Parallel()
+
+	stored := seeded(1, TestBoutID)
+	history := scoring.Scoring{ID: 2, BoutID: TestBoutID, Points: 1, CreatedAt: time.Now()}
+
+	reads := map[string]func(ctx context.Context, service scoring.ScoringService) error{
+		"get by id": func(ctx context.Context, service scoring.ScoringService) error {
+			_, err := service.GetScoringByID(ctx, &scoring.ScoringIDInput{ID: stored.ID})
+			return err
+		},
+		"list": func(ctx context.Context, service scoring.ScoringService) error {
+			_, err := service.ListScoring(ctx, &scoring.ScoringListInput{BoutID: TestBoutID.String()})
+			return err
+		},
+		"history": func(ctx context.Context, service scoring.ScoringService) error {
+			_, err := service.GetScoringHistory(ctx, &scoring.ScoringHistoryInput{BoutID: TestBoutID.String()})
+			return err
+		},
+	}
+
+	for name, read := range reads {
+		for _, hidden := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s hidden=%t", name, hidden), func(t *testing.T) {
+				t.Parallel()
+
+				memberships := NewTestMemberships()
+				if hidden {
+					memberships.Hidden = map[uuid.UUID]bool{TestTournamentID: true}
+				}
+
+				// Warm the history cache before the read, as a visible viewer's poll would.
+				repo := scoring.NewCachedScoringRepository(NewFakeScoringRepository(stored, history), cache.NewFakeCache())
+				_, err := repo.ListScoringHistory(t.Context(), TestBoutID)
+				require.NoError(t, err)
+
+				err = read(t.Context(), scoring.NewScoringService(repo, NewTestBouts(), memberships, memberships))
+
+				if !hidden {
+					require.NoError(t, err)
+					return
+				}
+
+				code, detail := apiError(t, err)
+				assert.Equal(t, http.StatusNotFound, code)
+				assert.Equal(t, "not found", detail)
+			})
+		}
 	}
 }

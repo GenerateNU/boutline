@@ -42,6 +42,7 @@ func CreateApp(cfg *config.Configuration, db *gorm.DB, redisClient *redis.Client
 	// this must come before SetUpRoutes or no route would be protected.
 	tokens := user.NewUserTokenManager(cfg.JWTSecret, user.UserTokenTTL)
 	api.UseMiddleware(middlewares.NewAuthMiddleware(api, tokens, user.NewUserRepository(db)))
+	api.UseMiddleware(middlewares.NewUnlockedCodesMiddleware())
 
 	routers.SetUpRoutes(app, types.RouteParams{
 		API:       api,

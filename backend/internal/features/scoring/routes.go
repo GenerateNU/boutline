@@ -23,10 +23,13 @@ func RegisterScoringRoutes(api huma.API, params *types.ServiceParams) {
 		repo = NewCachedScoringRepository(repo, cache.NewRedisCache(params.Redis))
 	}
 
+	// One repository serves as both the membership (role) and visibility lookups.
+	tournamentUsers := tournamentuser.NewTournamentUserRepository(params.DB)
 	RegisterScoringService(api, NewScoringService(
 		repo,
 		bout.NewBoutRepository(params.DB),
-		tournamentuser.NewTournamentUserRepository(params.DB),
+		tournamentUsers,
+		tournamentUsers,
 	))
 }
 

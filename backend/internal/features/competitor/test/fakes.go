@@ -31,6 +31,17 @@ var testEventID = uuid.MustParse("11111111-1111-1111-1111-111111111111")
 // otherTestEventID is a second event of the test tournament, for tests that need competitors in different events.
 var otherTestEventID = uuid.MustParse("22222222-2222-2222-2222-222222222222")
 
+// newHiddenTournamentService is a service in which the caller may not read TestTournamentID.
+func newHiddenTournamentService(repo competitor.CompetitorRepository) competitor.CompetitorService {
+	memberships := tournamentusertest.NewFakeMembershipLookup()
+	memberships.Hidden = map[uuid.UUID]bool{TestTournamentID: true}
+
+	return competitor.NewCompetitorService(repo,
+		FakeEventLookup{testEventID: {ID: testEventID, TournamentID: TestTournamentID}},
+		FakeTournamentLookup{TestTournamentID: {ID: TestTournamentID, CreatedBy: TestCreatorID}},
+		memberships, memberships, FakeAthleteLinker{})
+}
+
 func NewTestService(repo competitor.CompetitorRepository) competitor.CompetitorService {
 	return NewTestServiceWithAthletes(repo, FakeAthleteLinker{})
 }
@@ -39,6 +50,18 @@ func NewTestServiceWithAthletes(
 	repo competitor.CompetitorRepository,
 	athletes competitor.AthleteLinker,
 ) competitor.CompetitorService {
+	memberships := tournamentusertest.NewFakeMembershipLookup(
+		tournamentuser.TournamentUser{
+			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
+		},
+		tournamentuser.TournamentUser{
+			UserID: TestRefereeID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleReferee,
+		},
+		tournamentuser.TournamentUser{
+			UserID: TestOtherAdminID, TournamentID: uuid.New(), Role: tournamentuser.TournamentUserRoleAdmin,
+		},
+	)
+
 	return competitor.NewCompetitorService(repo,
 		FakeEventLookup{
 			testEventID:      {ID: testEventID, TournamentID: TestTournamentID},
@@ -47,17 +70,8 @@ func NewTestServiceWithAthletes(
 		FakeTournamentLookup{
 			TestTournamentID: {ID: TestTournamentID, CreatedBy: TestCreatorID},
 		},
-		tournamentusertest.NewFakeMembershipLookup(
-			tournamentuser.TournamentUser{
-				UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
-			},
-			tournamentuser.TournamentUser{
-				UserID: TestRefereeID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleReferee,
-			},
-			tournamentuser.TournamentUser{
-				UserID: TestOtherAdminID, TournamentID: uuid.New(), Role: tournamentuser.TournamentUserRoleAdmin,
-			},
-		),
+		memberships,
+		memberships,
 		athletes)
 }
 

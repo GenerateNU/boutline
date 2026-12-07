@@ -10,6 +10,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/directelimination"
+	tournamentusertest "boutline/internal/features/tournamentuser/test"
 	"boutline/internal/session"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -148,8 +149,24 @@ func TestCreateDirectEliminationRequiresAdmin(t *testing.T) {
 func TestGetDirectEliminationByID(t *testing.T) {
 	t.Parallel()
 
-	stored := seededDirectElimination(uuid.New(), directelimination.DirectEliminationStatusUpcoming)
+	stored := seededDirectElimination(TestEventID, directelimination.DirectEliminationStatusUpcoming)
 	service := NewTestService(NewFakeDirectEliminationRepository(stored))
+
+	t.Run("reports a hidden tournament as not found", func(t *testing.T) {
+		t.Parallel()
+
+		repo := NewFakeDirectEliminationRepository(stored)
+		memberships := tournamentusertest.NewFakeMembershipLookup()
+		memberships.Hidden = map[uuid.UUID]bool{TestTournamentID: true}
+		hiding := directelimination.NewDirectEliminationService(repo, repo.Events, memberships, memberships)
+
+		out, err := hiding.GetDirectEliminationByID(t.Context(), idInput(stored.ID.String()))
+
+		code, detail := directEliminationAPIError(t, err)
+		assert.Equal(t, http.StatusNotFound, code)
+		assert.Equal(t, "not found", detail)
+		assert.Nil(t, out)
+	})
 
 	t.Run("returns the stored round", func(t *testing.T) {
 		t.Parallel()

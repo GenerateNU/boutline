@@ -17,6 +17,8 @@ var _ tournamentuser.MembershipLookup = (*FakeMembershipLookup)(nil)
 type FakeMembershipLookup struct {
 	Memberships []tournamentuser.TournamentUser
 	Err         error
+	// Hidden holds the tournaments the caller may not read.
+	Hidden map[uuid.UUID]bool
 }
 
 func NewFakeMembershipLookup(seed ...tournamentuser.TournamentUser) *FakeMembershipLookup {
@@ -38,4 +40,12 @@ func (f *FakeMembershipLookup) GetTournamentUser(
 	}
 
 	return nil, fmt.Errorf("select tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
+}
+
+func (f *FakeMembershipLookup) IsTournamentVisible(_ context.Context, tournamentID uuid.UUID) (bool, error) {
+	if f.Err != nil {
+		return false, f.Err
+	}
+
+	return !f.Hidden[tournamentID], nil
 }

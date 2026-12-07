@@ -47,14 +47,16 @@ type poolStageService struct {
 	repo        PoolStageRepository
 	events      EventLookup
 	memberships tournamentuser.MembershipLookup
+	visibility  tournamentuser.VisibilityLookup
 }
 
 func NewPoolStageService(
 	repo PoolStageRepository,
 	events EventLookup,
 	memberships tournamentuser.MembershipLookup,
+	visibility tournamentuser.VisibilityLookup,
 ) PoolStageService {
-	return &poolStageService{repo: repo, events: events, memberships: memberships}
+	return &poolStageService{repo: repo, events: events, memberships: memberships, visibility: visibility}
 }
 
 func (s *poolStageService) requireStageAdmin(ctx context.Context, id uuid.UUID) error {
@@ -122,6 +124,14 @@ func (s *poolStageService) GetPoolStageByID(
 
 	stage, err := s.repo.GetPoolStageByID(ctx, id)
 	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get pool stage: %w", err))
+	}
+
+	tournamentID, err := s.repo.GetPoolStageTournamentID(ctx, id)
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get pool stage tournament: %w", err))
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get pool stage: %w", err))
 	}
 

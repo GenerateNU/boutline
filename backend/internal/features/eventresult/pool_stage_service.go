@@ -7,6 +7,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/directelimination"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -17,12 +18,17 @@ type PoolStageResultService interface {
 }
 
 type poolStageResultService struct {
-	repo   EventResultRepository
-	events EventLookup
+	repo       EventResultRepository
+	events     EventLookup
+	visibility tournamentuser.VisibilityLookup
 }
 
-func NewPoolStageResultService(repo EventResultRepository, events EventLookup) PoolStageResultService {
-	return &poolStageResultService{repo: repo, events: events}
+func NewPoolStageResultService(
+	repo EventResultRepository,
+	events EventLookup,
+	visibility tournamentuser.VisibilityLookup,
+) PoolStageResultService {
+	return &poolStageResultService{repo: repo, events: events, visibility: visibility}
 }
 
 func (s *poolStageResultService) ListPoolStageResults(
@@ -39,8 +45,12 @@ func (s *poolStageResultService) ListPoolStageResults(
 	}
 	offset := max(input.Offset, 0)
 
-	if _, err := s.events.GetEventByID(ctx, eventID); err != nil {
+	ev, err := s.events.GetEventByID(ctx, eventID)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, ev.TournamentID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("list results: %w", err))
 	}
 
 	rows, err := s.rankLatestPoolStage(ctx, eventID)

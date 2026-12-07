@@ -29,7 +29,7 @@ func newTestAPI(t *testing.T, seed ...tournament.Tournament) humatest.TestAPI {
 	repo.Members = members
 
 	_, api := humatest.New(t)
-	tournament.RegisterTournamentService(api, tournament.NewTournamentService(repo, members))
+	tournament.RegisterTournamentService(api, tournament.NewTournamentService(repo, members, members))
 
 	return api
 }
@@ -441,7 +441,7 @@ func newMembershipTestAPI(t *testing.T, seed ...tournamentuser.TournamentUser) h
 
 	_, api := humatest.New(t)
 	tournament.RegisterTournamentService(api,
-		tournament.NewTournamentService(NewFakeTournamentRepository(tournaments...), NewFakeTournamentUserRepository(seed...)))
+		tournament.NewTournamentService(NewFakeTournamentRepository(tournaments...), NewFakeTournamentUserRepository(seed...), NewFakeTournamentUserRepository(seed...)))
 
 	return api
 }
@@ -1049,7 +1049,7 @@ func TestListEndpointMine(t *testing.T) {
 	repo := NewFakeTournamentRepository(refereed, theirs)
 	repo.Members = members
 	_, api := humatest.New(t)
-	tournament.RegisterTournamentService(api, tournament.NewTournamentService(repo, members))
+	tournament.RegisterTournamentService(api, tournament.NewTournamentService(repo, members, members))
 
 	tests := []struct {
 		name       string

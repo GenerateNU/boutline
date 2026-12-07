@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -212,7 +213,7 @@ func (r *tournamentRepository) updateByID(
 }
 
 func (r *tournamentRepository) ListTournaments(ctx context.Context, filter TournamentListFilter) ([]Tournament, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Tournament{})
+	query := r.db.WithContext(ctx).Model(&Tournament{}).Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id"))
 	if filter.Status != "" {
 		query = query.Where("status = ?", filter.Status)
 	}
@@ -272,7 +273,9 @@ func (r *tournamentRepository) ListTournamentCountries(
 	ctx context.Context,
 	filter TournamentCountryFilter,
 ) ([]TournamentCountryCount, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Tournament{}).Where("country IS NOT NULL AND country <> ''")
+	query := r.db.WithContext(ctx).Model(&Tournament{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id")).
+		Where("country IS NOT NULL AND country <> ''")
 	if filter.Visibility != "" {
 		query = query.Where("visibility = ?", filter.Visibility)
 	}

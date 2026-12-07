@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -100,7 +101,8 @@ func (r *eventRepository) GetEventByID(ctx context.Context, id uuid.UUID) (*Even
 }
 
 func (r *eventRepository) ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Event{})
+	query := r.db.WithContext(ctx).Model(&Event{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "events.tournament_id"))
 	if filter.TournamentID != nil {
 		query = query.Where("tournament_id = ?", *filter.TournamentID)
 	}

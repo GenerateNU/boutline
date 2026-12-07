@@ -31,6 +31,7 @@ func TestTableauEndpoint(t *testing.T) {
 	empty := newFixture(4)
 	undrawn := newFixture(4)
 	undrawn.repo.Tableaus = nil
+	hidden := newFixture(4, semi).hide()
 
 	tests := []struct {
 		name       string
@@ -41,6 +42,7 @@ func TestTableauEndpoint(t *testing.T) {
 	}{
 		{name: "bad id is rejected", fx: empty, id: "nope", wantStatus: http.StatusUnprocessableEntity},
 		{name: "unknown event is 404", fx: empty, id: uuid.NewString(), wantStatus: http.StatusNotFound},
+		{name: "hidden tournament is 404", fx: hidden, wantStatus: http.StatusNotFound},
 		{name: "undrawn serializes rounds as an empty array", fx: undrawn, wantStatus: http.StatusOK, wantRounds: `[]`},
 		{
 			name: "empty rounds serialize bouts as an empty array", fx: empty, wantStatus: http.StatusOK,

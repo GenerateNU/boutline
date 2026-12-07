@@ -13,10 +13,14 @@ import (
 const eventBasePath = "/api/v1/events"
 
 func RegisterEventRoutes(api huma.API, params *types.ServiceParams) {
+	// One repository serves as both the membership (role) and visibility lookups.
+	tournamentUsers := tournamentuser.NewTournamentUserRepository(params.DB)
+
 	RegisterEventService(api, NewEventService(
 		NewEventRepository(params.DB),
 		tournament.NewTournamentRepository(params.DB),
-		tournamentuser.NewTournamentUserRepository(params.DB),
+		tournamentUsers,
+		tournamentUsers,
 	))
 }
 

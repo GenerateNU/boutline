@@ -37,14 +37,16 @@ type eventService struct {
 	repo        EventRepository
 	tournaments TournamentLookup
 	memberships tournamentuser.MembershipLookup
+	visibility  tournamentuser.VisibilityLookup
 }
 
 func NewEventService(
 	repo EventRepository,
 	tournaments TournamentLookup,
 	memberships tournamentuser.MembershipLookup,
+	visibility tournamentuser.VisibilityLookup,
 ) EventService {
-	return &eventService{repo: repo, tournaments: tournaments, memberships: memberships}
+	return &eventService{repo: repo, tournaments: tournaments, memberships: memberships, visibility: visibility}
 }
 
 func (s *eventService) CreateEvent(ctx context.Context, input *EventCreateInput) (*EventOutput, error) {
@@ -96,6 +98,9 @@ func (s *eventService) GetEventByID(ctx context.Context, input *EventIDInput) (*
 
 	event, err := s.repo.GetEventByID(ctx, id)
 	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, event.TournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
 	}
 

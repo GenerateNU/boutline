@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -133,7 +134,9 @@ func (r *directEliminationRepository) ListDirectElimination(
 	ctx context.Context,
 	filter DirectEliminationListFilter,
 ) ([]DirectElimination, int64, error) {
-	query := r.db.WithContext(ctx).Model(&DirectElimination{})
+	query := r.db.WithContext(ctx).Model(&DirectElimination{}).Scopes(tournamentuser.VisibleTournament(
+		ctx, "(SELECT events.tournament_id FROM events WHERE events.id = direct_eliminations.event_id)",
+	))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)
 	}

@@ -70,7 +70,7 @@ func NewTestService(repo *FakeDirectEliminationRepository) directelimination.Dir
 		},
 	)
 
-	return directelimination.NewDirectEliminationService(repo, repo.Events, memberships)
+	return directelimination.NewDirectEliminationService(repo, repo.Events, memberships, memberships)
 }
 
 type FakeDirectEliminationRepository struct {

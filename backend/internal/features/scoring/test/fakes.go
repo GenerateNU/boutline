@@ -25,17 +25,19 @@ var (
 	TestTournamentID = uuid.New()
 	TestBoutID       = uuid.New()
 	TestAdminBoutID  = uuid.New()
+	TestEmptyBoutID  = uuid.New()
 	TestAdminID      = uuid.New()
 	TestRefereeID    = uuid.New()
 	TestOutsiderID   = uuid.New()
 )
 
 // NewTestBouts holds TestBoutID, refereed by TestRefereeID, and TestAdminBoutID,
-// refereed by TestAdminID.
+// refereed by TestAdminID, and TestEmptyBoutID, which no test seeds scores for.
 func NewTestBouts() *FakeBoutLookup {
 	return NewFakeBoutLookup(
 		bout.Bout{ID: TestBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID},
 		bout.Bout{ID: TestAdminBoutID, TournamentID: TestTournamentID, RefereeID: &TestAdminID},
+		bout.Bout{ID: TestEmptyBoutID, TournamentID: TestTournamentID},
 	)
 }
 

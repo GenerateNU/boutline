@@ -96,7 +96,7 @@ func TestTournamentListFiltersAgainstRealDatabase(t *testing.T) {
 					Route:   "/api/v1/tournaments",
 					Method:  testkit.GET,
 					Query:   tt.query,
-					Headers: authHeaders(t, searchTestUserID),
+					Headers: withHeaders(authHeaders(t, searchTestUserID), unlockCookie(winterClassicCode)),
 				}).
 				AssertStatus(http.StatusOK)
 
@@ -149,7 +149,7 @@ func TestListTournamentCountriesAgainstRealDatabase(t *testing.T) {
 			App:     app,
 			Route:   "/api/v1/countries",
 			Method:  testkit.GET,
-			Headers: authHeaders(t, searchTestUserID),
+			Headers: withHeaders(authHeaders(t, searchTestUserID), unlockCookie(winterClassicCode)),
 		}).
 		AssertStatus(http.StatusOK).
 		GetBody()

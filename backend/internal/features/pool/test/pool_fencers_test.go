@@ -42,7 +42,7 @@ func newReseatFixture(t *testing.T) *reseatFixture {
 	f.memberships = tournamentusertest.NewFakeMembershipLookup(tournamentuser.TournamentUser{
 		TournamentID: f.tournament, UserID: f.admin, Role: tournamentuser.TournamentUserRoleAdmin,
 	})
-	f.service = pool.NewPoolService(f.repo, f.lookup, f.memberships)
+	f.service = pool.NewPoolService(f.repo, f.lookup, f.memberships, f.memberships)
 
 	first := f.item(1, 1, 2, 3, 4)
 	first.Strip = ptr("Strip 1")

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -126,7 +127,8 @@ func (r *poolStageRepository) ListPoolStages(
 	ctx context.Context,
 	filter PoolStageListFilter,
 ) ([]PoolStage, int64, error) {
-	query := r.db.WithContext(ctx).Model(&PoolStage{})
+	query := r.db.WithContext(ctx).Model(&PoolStage{}).Scopes(tournamentuser.VisibleTournament(ctx,
+		"(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)"))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)
 	}

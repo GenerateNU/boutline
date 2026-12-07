@@ -1,6 +1,7 @@
 package tournament
 
 import (
+	"net/http"
 	"time"
 
 	"boutline/internal/features/tournamentuser"
@@ -70,6 +71,11 @@ type TournamentRoleResponse struct {
 
 type TournamentRoleOutput struct {
 	Body TournamentRoleResponse
+}
+
+type TournamentCodeOutput struct {
+	SetCookie http.Cookie `header:"Set-Cookie"`
+	Body      TournamentResponse
 }
 
 type TournamentCodeInput struct {

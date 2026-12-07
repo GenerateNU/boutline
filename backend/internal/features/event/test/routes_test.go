@@ -18,7 +18,7 @@ func newTestAPI(t *testing.T, tournaments *FakeTournamentLookup, seed ...event.E
 	t.Helper()
 
 	_, api := humatest.New(t)
-	event.RegisterEventService(api, event.NewEventService(NewFakeEventRepository(seed...), tournaments, NewTestMemberships()))
+	event.RegisterEventService(api, event.NewEventService(NewFakeEventRepository(seed...), tournaments, NewTestMemberships(), NewTestMemberships()))
 
 	return api
 }

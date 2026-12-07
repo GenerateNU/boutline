@@ -38,14 +38,16 @@ type scoringService struct {
 	repo        ScoringRepository
 	bouts       BoutLookup
 	memberships tournamentuser.MembershipLookup
+	visibility  tournamentuser.VisibilityLookup
 }
 
 func NewScoringService(
 	repo ScoringRepository,
 	bouts BoutLookup,
 	memberships tournamentuser.MembershipLookup,
+	visibility tournamentuser.VisibilityLookup,
 ) ScoringService {
-	return &scoringService{repo: repo, bouts: bouts, memberships: memberships}
+	return &scoringService{repo: repo, bouts: bouts, memberships: memberships, visibility: visibility}
 }
 
 // requireAssignedReferee loads the bout a score belongs to and checks the caller is its assigned referee.
@@ -56,6 +58,17 @@ func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid
 	}
 
 	return tournamentuser.RequireAssignedReferee(ctx, s.memberships, match.TournamentID, match.RefereeID)
+}
+
+// requireBoutVisible loads the bout so a missing one stays a 404 and a hidden
+// tournament is indistinguishable from it.
+func (s *scoringService) requireBoutVisible(ctx context.Context, boutID uuid.UUID) error {
+	match, err := s.bouts.GetBoutByID(ctx, boutID)
+	if err != nil {
+		return fmt.Errorf("get bout: %w", err)
+	}
+
+	return tournamentuser.RequireVisible(ctx, s.visibility, match.TournamentID)
 }
 
 func (s *scoringService) CreateScoring(
@@ -101,6 +114,9 @@ func (s *scoringService) GetScoringByID(
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
 	}
+	if err := s.requireBoutVisible(ctx, scoring.BoutID); err != nil {
+		return nil, errs.HumaError(err)
+	}
 
 	return &ScoringOutput{Body: newScoringResponse(*scoring)}, nil
 }
@@ -111,6 +127,10 @@ func (s *scoringService) ListScoring(
 ) (*ScoringListOutput, error) {
 	BoutID, err := utils.ParseUUID(input.BoutID, "bout_id")
 	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	if err := s.requireBoutVisible(ctx, BoutID); err != nil {
 		return nil, errs.HumaError(err)
 	}
 
@@ -232,6 +252,10 @@ func (s *scoringService) GetScoringHistory(
 
 	match, err := s.bouts.GetBoutByID(ctx, boutID)
 	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
+	}
+	// The history cache is keyed by bout, so this must run before it is read.
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, match.TournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 

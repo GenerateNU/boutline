@@ -14,11 +14,15 @@ import (
 const boutBasePath = "/api/v1/bouts"
 
 func RegisterBoutRoutes(api huma.API, params *types.ServiceParams) {
+	// One repository serves as both the membership (role) and visibility lookups.
+	tournamentUsers := tournamentuser.NewTournamentUserRepository(params.DB)
+
 	RegisterBoutService(api, NewBoutService(
 		NewBoutRepository(params.DB),
 		tournament.NewTournamentRepository(params.DB),
 		pool.NewPoolRepository(params.DB),
-		tournamentuser.NewTournamentUserRepository(params.DB),
+		tournamentUsers,
+		tournamentUsers,
 	))
 }
 

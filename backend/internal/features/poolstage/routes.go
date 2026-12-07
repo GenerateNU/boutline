@@ -13,10 +13,14 @@ import (
 const poolStageBasePath = "/api/v1/pool-stages"
 
 func RegisterPoolStageRoutes(api huma.API, params *types.ServiceParams) {
+	// One repository serves as both the membership (role) and visibility lookups.
+	tournamentUsers := tournamentuser.NewTournamentUserRepository(params.DB)
+
 	RegisterPoolStageService(api, NewPoolStageService(
 		NewPoolStageRepository(params.DB),
 		event.NewEventRepository(params.DB),
-		tournamentuser.NewTournamentUserRepository(params.DB),
+		tournamentUsers,
+		tournamentUsers,
 	))
 }
 

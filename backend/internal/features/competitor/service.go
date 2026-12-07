@@ -53,6 +53,7 @@ type competitorService struct {
 	events      EventLookup
 	tournaments TournamentLookup
 	memberships tournamentuser.MembershipLookup
+	visibility  tournamentuser.VisibilityLookup
 	athletes    AthleteLinker
 }
 
@@ -61,10 +62,11 @@ func NewCompetitorService(
 	events EventLookup,
 	tournaments TournamentLookup,
 	memberships tournamentuser.MembershipLookup,
+	visibility tournamentuser.VisibilityLookup,
 	athletes AthleteLinker,
 ) CompetitorService {
 	return &competitorService{
-		repo: repo, events: events, tournaments: tournaments, memberships: memberships, athletes: athletes,
+		repo: repo, events: events, tournaments: tournaments, memberships: memberships, visibility: visibility, athletes: athletes,
 	}
 }
 
@@ -192,6 +194,9 @@ func (s *competitorService) GetCompetitorByID(
 	}
 	competitor, err := s.repo.GetCompetitorByID(ctx, id)
 	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get competitor: %w", err))
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, competitor.TournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get competitor: %w", err))
 	}
 
@@ -443,6 +448,9 @@ func (s *competitorService) ListTeamsByTournament(
 	tournamentID, err := utils.ParseUUID(input.TournamentID, "tournament id")
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, tournamentID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
 	}
 	if _, err := s.tournaments.GetTournamentByID(ctx, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))

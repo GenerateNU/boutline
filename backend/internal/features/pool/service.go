@@ -54,14 +54,16 @@ type poolService struct {
 	repo        PoolRepository
 	poolStages  PoolStageLookup
 	memberships tournamentuser.MembershipLookup
+	visibility  tournamentuser.VisibilityLookup
 }
 
 func NewPoolService(
 	repo PoolRepository,
 	poolStages PoolStageLookup,
 	memberships tournamentuser.MembershipLookup,
+	visibility tournamentuser.VisibilityLookup,
 ) PoolService {
-	return &poolService{repo: repo, poolStages: poolStages, memberships: memberships}
+	return &poolService{repo: repo, poolStages: poolStages, memberships: memberships, visibility: visibility}
 }
 
 // requirePoolAdmin 404s a missing pool before refusing a caller who isn't an admin of its tournament.
@@ -143,6 +145,14 @@ func (s *poolService) GetPoolByID(ctx context.Context, input *PoolIDInput) (*Poo
 
 	pool, err := s.repo.GetPoolByID(ctx, id)
 	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get pool: %w", err))
+	}
+
+	tournamentID, err := s.repo.GetPoolTournamentID(ctx, id)
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get pool tournament: %w", err))
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get pool: %w", err))
 	}
 

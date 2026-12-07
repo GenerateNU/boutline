@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -211,7 +212,9 @@ func (r *poolRepository) ListPoolEntrants(
 }
 
 func (r *poolRepository) ListPools(ctx context.Context, filter PoolListFilter) ([]Pool, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Pool{})
+	query := r.db.WithContext(ctx).Model(&Pool{}).Scopes(tournamentuser.VisibleTournament(ctx,
+		"(SELECT events.tournament_id FROM pool_stages JOIN events ON events.id = pool_stages.event_id "+
+			"WHERE pool_stages.id = pools.pool_stage_id)"))
 	if filter.PoolStageID != nil {
 		query = query.Where("pool_stage_id = ?", *filter.PoolStageID)
 	}

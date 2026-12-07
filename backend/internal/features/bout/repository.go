@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/pool"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -203,7 +204,7 @@ func (r *boutRepository) GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, 
 }
 
 func (r *boutRepository) ListBouts(ctx context.Context, filter BoutListFilter) ([]Bout, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Bout{})
+	query := r.db.WithContext(ctx).Model(&Bout{}).Scopes(tournamentuser.VisibleTournament(ctx, "bouts.tournament_id"))
 	if filter.TournamentID != nil {
 		query = query.Where("tournament_id = ?", *filter.TournamentID)
 	}
@@ -327,7 +328,9 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 	db := r.db.WithContext(ctx)
 
 	var found int64
-	if err := db.Table("competitors").Where("id = ?", competitorID).Limit(1).Count(&found).Error; err != nil {
+	if err := db.Table("competitors").
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Where("id = ?", competitorID).Limit(1).Count(&found).Error; err != nil {
 		return nil, fmt.Errorf("check competitor %s: %w", competitorID, err)
 	}
 	if found == 0 {
