@@ -38,7 +38,7 @@ export function PoolPageSkeleton() {
   const { tournamentId, eventId } = useParams<{ tournamentId: string; eventId: string }>();
 
   return (
-    <div className="flex flex-col gap-6 font-manrope lg:w-fit">
+    <div className="flex flex-col gap-6 font-manrope">
       <span role="status" className="sr-only">
         Loading pool
       </span>
@@ -47,7 +47,7 @@ export function PoolPageSkeleton() {
           <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pooling`}>
             <span className="sr-only">Back to </span>Pooling
           </BackButton>
-          <Skeleton className="size-6 rounded-full" />
+          <Skeleton className="size-6 rounded-full lg:size-9" />
         </div>
         <div className="flex items-center gap-2.5">
           <Skeleton className="h-6 w-20 rounded-full" />
@@ -55,11 +55,12 @@ export function PoolPageSkeleton() {
           <Skeleton className="h-4 w-16" />
         </div>
       </div>
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[repeat(2,24rem)] lg:items-start">
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[24rem_minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
         <div>
           <PoolTableSkeleton />
           <BoutTapHint loading />
         </div>
+        <Skeleton className="hidden self-stretch rounded-[12px] lg:block" />
         <div className="overflow-hidden rounded-[12px] border border-outline bg-card">
           <table className="w-full border-collapse">
             <PoolStandingsHead />

@@ -28,9 +28,11 @@ still look like the earlier outlined set. Components use tokens, never raw color
   days on show stay whole and the next page's days fade in as it's dragged.
 - An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
   and Tableau leave it for a `px-10` margin, left-aligned with the search row at
-  phone length. Pools lays its cards in a three-column grid and the pool page in two
-  24rem columns, and its Pools / Pool Results tabs shrink to their labels (`px-4`)
-  rather than splitting the row. Pool Results keeps its search phone-width and
+  phone length. Pools lays its cards in a three-column grid. The pool page runs its
+  24rem bout grid, the bout column and the standings across to the right margin, the
+  bout column wider; it holds a dashed empty panel until a square is picked, so the
+  row keeps its balance, and the pin grows to `size-11.5`. Its Pools / Pool Results
+  tabs shrink to their labels (`px-4`) rather than splitting the row. Pool Results keeps its search phone-width and
   spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
   shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
   grid of 22rem cards.

@@ -21,7 +21,7 @@ export function PoolHeader({ pool, poolingPath, event }: PoolHeaderProps) {
         <BackButton href={poolingPath}>
           <span className="sr-only">Back to </span>Pooling
         </BackButton>
-        <PoolPinButton pool={pool} event={event} />
+        <PoolPinButton pool={pool} event={event} className="lg:size-11.5 lg:[&_svg]:size-7" />
       </div>
       <h2 className="sr-only">{poolTitle(pool)}</h2>
       <div className="flex items-center gap-2.5">
