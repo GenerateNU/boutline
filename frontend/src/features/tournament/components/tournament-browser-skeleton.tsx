@@ -13,6 +13,7 @@ import { stateName } from "@/features/location/lib/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
+import { toQuery } from "@/lib/search-params";
 
 const CARDS = Array.from({ length: 5 }, (_, index) => index);
 
@@ -21,7 +22,7 @@ const CARDS = Array.from({ length: 5 }, (_, index) => index);
 function TournamentBrowserSkeleton() {
   const searchParams = useSearchParams();
   const { status, date, search, club, state, near, radiusMi, nearLabel } =
-    parseTournamentFilters(Object.fromEntries(searchParams));
+    parseTournamentFilters(toQuery(searchParams));
   // Must match TournamentBrowser's chips exactly, or the row changes shape on load.
   const activeFilters = [
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },

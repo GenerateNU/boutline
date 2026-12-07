@@ -6,6 +6,7 @@ import { useLocationSearch } from "@/features/location/hooks/use-location-search
 import { DEFAULT_RADIUS_MI, parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 import { formatPoint } from "@/lib/coordinates";
 import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
+import { toQuery } from "@/lib/search-params";
 
 interface SearchedPlace {
   label: string;
@@ -57,7 +58,7 @@ function useLocationAnchor() {
 
   // Adopts a point already in the URL
   function adopt(searchParams: URLSearchParams) {
-    const { near, radiusMi, nearLabel } = parseTournamentFilters(Object.fromEntries(searchParams));
+    const { near, radiusMi, nearLabel } = parseTournamentFilters(toQuery(searchParams));
     if (near && nearLabel) {
       geo.reset();
       setSearched({ label: nearLabel, point: near });

@@ -98,6 +98,7 @@ function NewTournamentForm() {
   const [removalTitles, setRemovalTitles] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [locationResetKey, setLocationResetKey] = useState(0);
   const { tournamentSaving, savingEvents, removingEvents, errors, removeEventCard, saveUnsaved } = useDraftSaving({
     draft,
     setTournamentId,
@@ -186,6 +187,8 @@ function NewTournamentForm() {
     await Promise.all(ids.map((localId) => removeEventCard(localId)));
   }
 
+  // Remounting TournamentFields drops its location search state along with the draft,
+  // instead of leaving a typed query and suggestions stranded under a cleared field.
   function handleClear() {
     clear();
     setAttempted(false);
@@ -193,6 +196,7 @@ function NewTournamentForm() {
     setSelected(new Set());
     setSubmitError(null);
     setSaveFailed(false);
+    setLocationResetKey((key) => key + 1);
   }
 
   // The browser's required check accepts a field of spaces, and events are filled in
@@ -248,6 +252,7 @@ function NewTournamentForm() {
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", editing && selected.size > 0 && "pb-36")}>
       <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-6">
         <TournamentFields
+          key={locationResetKey}
           draft={draft}
           onField={handleField}
           onLocation={handleLocation}

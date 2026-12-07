@@ -397,4 +397,14 @@ describe("NewTournamentForm", () => {
     expect(within(screen.getByRole("list", { name: "Events" })).queryAllByRole("listitem")).toHaveLength(0);
     expect(storedDraft()).toMatchObject({ name: "", events: [] });
   });
+
+  it("drops the location search text with Clear All", () => {
+    saveDraft([filledEvent()]);
+    render(<NewTournamentForm />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Location" }), { target: { value: "Boston" } });
+    fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+
+    expect(screen.getByRole("searchbox", { name: "Location" })).toHaveValue("");
+  });
 });
