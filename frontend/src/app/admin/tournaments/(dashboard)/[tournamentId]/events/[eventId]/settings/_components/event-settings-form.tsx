@@ -26,6 +26,7 @@ import { SettingsCard } from "../../../../_components/settings-card";
 import { useSettingsDraft } from "../../../../_hooks/use-settings-draft";
 import { NONE, NONE_OPTION } from "../../../../constants";
 import { updateFrom, valuesFrom } from "../_lib/event-settings-values";
+import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
 import { LabelledButtonGroup } from "./labelled-button-group";
 
 const FORMAT_OPTIONS = [
@@ -83,7 +84,7 @@ export function EventSettingsForm({
       lockedNote="Events can only be edited before they start."
     >
       <SelectField
-        label="Type of Event"
+        label={EVENT_SETTINGS_LABELS.type}
         options={TYPE_CHOICES}
         value={values.type || NONE}
         onValueChange={(type) =>
@@ -92,31 +93,31 @@ export function EventSettingsForm({
       />
       <div className="grid grid-cols-2 gap-3">
         <DateField
-          label="Date"
+          label={EVENT_SETTINGS_LABELS.date}
           presentation="modal"
           value={values.date}
           onValueChange={(date) => change({ date })}
         />
         <TimeField
-          label="Time"
+          label={EVENT_SETTINGS_LABELS.time}
           value={values.time}
           onValueChange={(time) => change({ time })}
         />
       </div>
       <LabelledButtonGroup
-        label="Weapon"
+        label={EVENT_SETTINGS_LABELS.weapon}
         options={WEAPON_OPTIONS}
         value={values.weapon}
         onValueChange={(weapon) => change({ weapon: weapon as EventWeapon })}
       />
       <LabelledButtonGroup
-        label="Gender Mix"
+        label={EVENT_SETTINGS_LABELS.gender}
         options={GENDER_OPTIONS}
         value={values.gender}
         onValueChange={(gender) => change({ gender: gender as EventGender })}
       />
       <SelectField
-        label="Age Category"
+        label={EVENT_SETTINGS_LABELS.ageCategory}
         options={withCurrent(AGE_CHOICES, AGE_LABELS, values.ageCategory)}
         value={values.ageCategory || NONE}
         onValueChange={(ageCategory) =>
@@ -124,13 +125,13 @@ export function EventSettingsForm({
         }
       />
       <SelectField
-        label="Event Format"
+        label={EVENT_SETTINGS_LABELS.format}
         options={FORMAT_OPTIONS}
         value={event.format}
         disabled
       />
       <SelectField
-        label="Rating Level"
+        label={EVENT_SETTINGS_LABELS.ratingLimit}
         options={withCurrent(RATING_LIMIT_OPTIONS, RATING_LIMIT_LABELS, values.ratingLimit)}
         value={values.ratingLimit}
         onValueChange={(ratingLimit) =>
