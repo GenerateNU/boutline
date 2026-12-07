@@ -10,7 +10,7 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("../_services/tournament-setup-api", () => ({ deleteEvent: jest.fn() }));
 const mockDeleteEvent = jest.mocked(deleteEvent);
 
-const DRAFT_KEY = "account:tournament-creation-draft";
+const DRAFT_KEY = "account:tournament-creation-draft-v2";
 
 const FILLED_EVENT = {
   name: "Y14 Foil",

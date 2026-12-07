@@ -57,6 +57,20 @@ describe("useSearchSuggestions", () => {
     expect(result.current.suggestions).toEqual(["ab match"]);
   });
 
+  it("drops the previous suggestions as soon as the text changes", async () => {
+    const { result } = renderHook(() => useSearchSuggestions(async (term) => [term]));
+
+    act(() => result.current.change("bos"));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(result.current.suggestions).toEqual(["bos"]);
+
+    act(() => result.current.change("cam"));
+
+    expect(result.current.suggestions).toBeNull();
+  });
+
   it("empties the box and the suggestions on clear", async () => {
     const { result } = renderHook(() => useSearchSuggestions(async (term) => [term]));
 

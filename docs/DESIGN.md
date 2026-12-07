@@ -239,6 +239,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   with "N selected", an X that clears the selection, and the selection's actions
   passed in as children, two to a row with an odd last one full width
   (`SelectionBar`, used by the creation form and the dashboard Fencers tab).
+- **Location search:** results come from an external geocoder (Geoapify, over
+  OpenStreetMap data), so included in the component is attribution text toggled by an
+  "(i)" below it (`IconSwap` between `InfoOutlined` and `Info`, labelled
+  "Show data providers"). There is also a "Use my location" control with space for
+  text explaining lack of location permissions or browser support.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second

@@ -6,7 +6,18 @@ import { QueryParams } from "@/services/query-params";
 export function tournamentListParams(
   limit: number,
   offset: number,
-  { query, status, visibility, date, timeZone, club, country, mine }: TournamentListFilters,
+  {
+    query,
+    status,
+    visibility,
+    date,
+    timeZone,
+    club,
+    state,
+    near,
+    radiusMi,
+    mine,
+  }: TournamentListFilters,
 ): QueryParams {
   const range = date ? dayRange(date, timeZone) : undefined;
 
@@ -17,7 +28,9 @@ export function tournamentListParams(
     status,
     visibility,
     club,
-    country,
+    state,
+    near,
+    radius_mi: radiusMi,
     mine: mine ? "true" : undefined,
     start_from: range?.from.toISOString(),
     start_to: range?.to.toISOString(),

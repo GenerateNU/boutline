@@ -29,6 +29,8 @@ interface FilterSearchFieldProps
   extends Omit<React.ComponentProps<"input">, "type" | "children" | "onKeyDown">,
     SuggestionListProps {
   label: string;
+  labelEnd?: React.ReactNode;
+  belowLabel?: React.ReactNode;
   // Opt in to free text. Enter commits the trimmed box contents as the filter
   // value; omit it to keep the field pick-only.
   onCommitText?: (text: string) => void;
@@ -36,6 +38,8 @@ interface FilterSearchFieldProps
 
 function FilterSearchField({
   label,
+  labelEnd,
+  belowLabel,
   suggestions,
   failed,
   loading,
@@ -65,12 +69,16 @@ function FilterSearchField({
 
   return (
     <div data-slot="filter-search-field" className="flex flex-col gap-2">
-      <p className="text-sm text-obsidian">{label}</p>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-obsidian">{label}</p>
+        {labelEnd}
+      </div>
+      {belowLabel}
       <div className="relative">
         {/* The input is only a line tall; making the whole box its label lets a click anywhere in it focus the input. */}
         <label
           htmlFor={inputId}
-          className="flex cursor-text items-center gap-3 rounded-[12px] border border-outline bg-background px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-ring"
+          className="flex cursor-text items-center gap-3 rounded-[12px] border border-outline bg-background px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-ring has-aria-invalid:border-2 has-aria-invalid:border-red-dark has-aria-invalid:px-3.75 has-aria-invalid:py-2.75"
         >
           <Input
             type="search"

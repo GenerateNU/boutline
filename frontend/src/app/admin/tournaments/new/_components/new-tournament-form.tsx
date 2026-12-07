@@ -21,6 +21,7 @@ import {
   missingEventFields,
   missingTournamentFields,
 } from "../tournament-draft-helpers";
+import { DraftLocation } from "../_types/tournament-draft";
 import { EventRow } from "./event-row";
 import { TournamentFields } from "./tournament-fields";
 
@@ -33,6 +34,7 @@ function NewTournamentForm() {
   const {
     draft,
     setField,
+    setLocation,
     setTournamentId,
     setTournamentSaved,
     addEvent,
@@ -52,6 +54,7 @@ function NewTournamentForm() {
   const [removalTitles, setRemovalTitles] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [locationResetKey, setLocationResetKey] = useState(0);
   const { tournamentSaving, savingEvents, removingEvents, errors, removeEventCard, saveUnsaved } = useDraftSaving({
     draft,
     setTournamentId,
@@ -85,6 +88,13 @@ function NewTournamentForm() {
   // A tournament already sent by an earlier, partly failed Continue is sent again once edited.
   function handleField(field: TournamentField, value: string) {
     setField(field, value);
+    if (draft.saved) {
+      setTournamentSaved(false);
+    }
+  }
+
+  function handleLocation(location: DraftLocation | null) {
+    setLocation(location);
     if (draft.saved) {
       setTournamentSaved(false);
     }
@@ -133,6 +143,8 @@ function NewTournamentForm() {
     await Promise.all(ids.map((localId) => removeEventCard(localId)));
   }
 
+  // Remounting TournamentFields drops its location search state along with the draft,
+  // instead of leaving a typed query and suggestions stranded under a cleared field.
   function handleDiscard() {
     setConfirmingDiscard(false);
     clear();
@@ -141,6 +153,7 @@ function NewTournamentForm() {
     setSelected(new Set());
     setSubmitError(null);
     setSaveFailed(false);
+    setLocationResetKey((key) => key + 1);
   }
 
   // The browser's required check accepts a field of spaces, and events are filled in
@@ -195,7 +208,13 @@ function NewTournamentForm() {
   return (
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", editing && selected.size > 0 && "pb-36")}>
       <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-6">
-        <TournamentFields draft={draft} onField={handleField} attempted={attempted} />
+        <TournamentFields
+          key={locationResetKey}
+          draft={draft}
+          onField={handleField}
+          onLocation={handleLocation}
+          attempted={attempted}
+        />
 
         <Collapsible defaultOpen>
           <div className="relative flex items-center justify-between">
