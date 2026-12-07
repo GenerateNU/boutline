@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
+import { Text } from "@/components/primitives/text";
+import { useToast } from "@/components/primitives/toast";
 import { ApiError } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
@@ -25,10 +27,12 @@ const ACTIONS = {
 interface TournamentStatusActionProps {
   tournamentId: string;
   action: keyof typeof ACTIONS;
+  blockedReason?: string;
 }
 
-export function TournamentStatusAction({ tournamentId, action }: TournamentStatusActionProps) {
+export function TournamentStatusAction({ tournamentId, action, blockedReason }: TournamentStatusActionProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
@@ -57,14 +61,13 @@ export function TournamentStatusAction({ tournamentId, action }: TournamentStatu
         setOpen(false);
         router.refresh();
       } catch (err) {
-        if (err instanceof RequestTimeoutError) {
+        if (err instanceof ApiError && err.status === 409) {
+          toast({ description: errorMessage(err) });
+          router.refresh();
+        } else if (err instanceof RequestTimeoutError) {
           setTimedOut(true);
         } else {
           setError(errorMessage(err));
-        }
-        // A timed-out try or another admin may have moved it on already.
-        if (err instanceof ApiError && err.status === 409) {
-          router.refresh();
         }
       }
     });
@@ -72,13 +75,17 @@ export function TournamentStatusAction({ tournamentId, action }: TournamentStatu
 
   const message = timedOut ? REQUEST_TIMEOUT_MESSAGE : error;
 
-  return (
+  const modal = (
     <Modal
       open={open}
       onOpenChange={handleOpenChange}
       title={label}
       description={description}
-      trigger={<Button className="self-start">{label}</Button>}
+      trigger={
+        <Button className="self-start" disabled={Boolean(blockedReason)}>
+          {label}
+        </Button>
+      }
     >
       {message && (
         <p role="alert" className="text-sm text-red-dark">
@@ -94,5 +101,15 @@ export function TournamentStatusAction({ tournamentId, action }: TournamentStatu
         </Button>
       </ModalFooter>
     </Modal>
+  );
+
+  if (!blockedReason) {
+    return modal;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      {modal}
+      <Text variant="caption">{blockedReason}</Text>
+    </div>
   );
 }

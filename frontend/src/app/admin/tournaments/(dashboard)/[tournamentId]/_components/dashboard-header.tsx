@@ -13,9 +13,10 @@ interface DashboardHeaderProps {
   tournament: Tournament;
   dates: string | null;
   isAdmin: boolean;
+  hasEvents: boolean;
 }
 
-export function DashboardHeader({ tournament, dates, isAdmin }: DashboardHeaderProps) {
+export function DashboardHeader({ tournament, dates, isAdmin, hasEvents }: DashboardHeaderProps) {
   const location = tournamentLocation(tournament);
 
   return (
@@ -51,6 +52,9 @@ export function DashboardHeader({ tournament, dates, isAdmin }: DashboardHeaderP
           key={tournament.status}
           tournamentId={tournament.id}
           action={tournament.status === "pending" ? "start" : "complete"}
+          blockedReason={
+            tournament.status === "pending" && !hasEvents ? "Add an event before starting." : undefined
+          }
         />
       )}
     </header>

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
+import { Toaster } from "@/components/primitives/toast";
+import type { Tournament } from "@/features/tournament/types/tournament";
 import { ApiError } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 
@@ -13,6 +15,15 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 jest.mock("../_services/update-tournament-status", () => ({ updateTournamentStatus: jest.fn() }));
 
 const updateMock = jest.mocked(updateTournamentStatus);
+const TOURNAMENT = { id: "t1" } as Tournament;
+
+function renderAction(props: React.ComponentProps<typeof TournamentStatusAction>) {
+  render(
+    <Toaster>
+      <TournamentStatusAction {...props} />
+    </Toaster>,
+  );
+}
 
 function confirm(label: string) {
   fireEvent.click(screen.getByRole("button", { name: label }));
@@ -28,8 +39,8 @@ describe("TournamentStatusAction", () => {
     { action: "start" as const, label: "Start Tournament" },
     { action: "complete" as const, label: "Complete Tournament" },
   ])("posts $action after confirming, then refreshes", async ({ action, label }) => {
-    updateMock.mockResolvedValue({});
-    render(<TournamentStatusAction tournamentId="t1" action={action} />);
+    updateMock.mockResolvedValue(TOURNAMENT);
+    renderAction({ tournamentId: "t1", action });
 
     confirm(label);
 
@@ -39,9 +50,9 @@ describe("TournamentStatusAction", () => {
   });
 
   it("can't be dismissed while the request is pending", async () => {
-    let resolve: (value: unknown) => void = () => {};
+    let resolve: (value: Tournament) => void = () => {};
     updateMock.mockReturnValue(new Promise((settle) => (resolve = settle)));
-    render(<TournamentStatusAction tournamentId="t1" action="start" />);
+    renderAction({ tournamentId: "t1", action: "start" });
 
     confirm("Start Tournament");
 
@@ -51,27 +62,43 @@ describe("TournamentStatusAction", () => {
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    resolve({});
+    resolve(TOURNAMENT);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it.each([
-    { status: 409, refreshes: true },
-    { status: 400, refreshes: false },
-  ])("shows a $status error inline, keeps the modal open, refreshes: $refreshes", async ({ status, refreshes }) => {
-    updateMock.mockRejectedValue(new ApiError("Tournament already started", status));
-    render(<TournamentStatusAction tournamentId="t1" action="start" />);
+  it("shows other errors inline and keeps the modal open", async () => {
+    updateMock.mockRejectedValue(new ApiError("Something broke", 400));
+    renderAction({ tournamentId: "t1", action: "start" });
 
     confirm("Start Tournament");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Tournament already started");
-    expect(refresh).toHaveBeenCalledTimes(refreshes ? 1 : 0);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something broke");
+    expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  // The refresh remounts the action under the new status, so the message must outlive the modal.
+  it("toasts a 409 and refreshes", async () => {
+    updateMock.mockRejectedValue(new ApiError("only a pending tournament can be started", 409));
+    renderAction({ tournamentId: "t1", action: "start" });
+
+    confirm("Start Tournament");
+
+    expect(await screen.findByText("only a pending tournament can be started")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables the button and shows why when blocked", () => {
+    renderAction({ tournamentId: "t1", action: "start", blockedReason: "Add an event before starting." });
+
+    expect(screen.getByRole("button", { name: "Start Tournament" })).toBeDisabled();
+    expect(screen.getByText("Add an event before starting.")).toBeInTheDocument();
   });
 
   it("relabels submit Retry after a timeout", async () => {
     updateMock.mockRejectedValue(new RequestTimeoutError());
-    render(<TournamentStatusAction tournamentId="t1" action="complete" />);
+    renderAction({ tournamentId: "t1", action: "complete" });
 
     confirm("Complete Tournament");
 
@@ -81,7 +108,7 @@ describe("TournamentStatusAction", () => {
 
   it("refreshes when closed after a timeout, since the request may have gone through", async () => {
     updateMock.mockRejectedValue(new RequestTimeoutError());
-    render(<TournamentStatusAction tournamentId="t1" action="start" />);
+    renderAction({ tournamentId: "t1", action: "start" });
 
     confirm("Start Tournament");
     await screen.findByRole("alert");

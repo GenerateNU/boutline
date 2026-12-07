@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
 
+import { Toaster } from "@/components/primitives/toast";
 import type { Tournament } from "@/features/tournament/types/tournament";
 
 import { DashboardHeader } from "./dashboard-header";
@@ -55,7 +56,7 @@ describe("DashboardHeader", () => {
       absent: ["Oakland", "October 12"],
     },
   ])("renders $name", ({ tournament, dates, badge, present, absent }) => {
-    render(<DashboardHeader tournament={tournament} dates={dates} isAdmin={false} />);
+    render(<DashboardHeader tournament={tournament} dates={dates} isAdmin={false} hasEvents />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Northeastern Open");
     expect(screen.getByText("Tournament Management Dashboard")).toBeInTheDocument();
@@ -73,15 +74,31 @@ describe("DashboardHeader", () => {
   });
 
   it.each([
-    { status: "pending", isAdmin: true, button: "Start Tournament" },
-    { status: "active", isAdmin: true, button: "Complete Tournament" },
-    { status: "ended", isAdmin: true, button: null },
-    { status: "pending", isAdmin: false, button: null },
-    { status: "active", isAdmin: false, button: null },
-  ])("shows $button for $status when admin is $isAdmin", ({ status, isAdmin, button }) => {
-    render(<DashboardHeader tournament={{ ...TOURNAMENT, status } as Tournament} dates={null} isAdmin={isAdmin} />);
+    { status: "pending", isAdmin: true, hasEvents: true, button: "Start Tournament", enabled: true },
+    { status: "pending", isAdmin: true, hasEvents: false, button: "Start Tournament", enabled: false },
+    { status: "active", isAdmin: true, hasEvents: true, button: "Complete Tournament", enabled: true },
+    { status: "ended", isAdmin: true, hasEvents: true, button: null, enabled: false },
+    { status: "pending", isAdmin: false, hasEvents: true, button: null, enabled: false },
+    { status: "active", isAdmin: false, hasEvents: true, button: null, enabled: false },
+  ])(
+    "shows $button for $status when admin is $isAdmin and hasEvents is $hasEvents",
+    ({ status, isAdmin, hasEvents, button, enabled }) => {
+      render(
+        <Toaster>
+          <DashboardHeader
+            tournament={{ ...TOURNAMENT, status } as Tournament}
+            dates={null}
+            isAdmin={isAdmin}
+            hasEvents={hasEvents}
+          />
+        </Toaster>,
+      );
 
-    const buttons = screen.queryAllByRole("button", { name: /Tournament$/ });
-    expect(buttons.map((b) => b.textContent)).toEqual(button ? [button] : []);
-  });
+      const buttons = screen.queryAllByRole("button", { name: /Tournament$/ });
+      expect(buttons.map((b) => b.textContent)).toEqual(button ? [button] : []);
+      if (button) {
+        expect(buttons[0]).toHaveProperty("disabled", !enabled);
+      }
+    },
+  );
 });

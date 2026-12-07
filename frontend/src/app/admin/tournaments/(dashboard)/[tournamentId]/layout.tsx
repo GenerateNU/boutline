@@ -37,6 +37,7 @@ export default async function TournamentDashboardLayout({
           tournament={tournament}
           dates={formatEventDateRange(events, tournament.start_time)}
           isAdmin={role === "admin"}
+          hasEvents={events.length > 0}
         />
       </TabPageOnly>
       {/* An event draws its own tabs, so the tournament's row stays on its tab pages. */}

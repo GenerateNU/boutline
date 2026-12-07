@@ -692,8 +692,9 @@ The header shows the tournament's name, status (Completed, In Progress or
 Scheduled), date range (as on the Overview in §4.3) and location.
 Admins also get a Start Tournament button while it is Scheduled and a Complete
 Tournament button while it is In Progress (`POST /tournaments/{id}/start` and
-`/complete`, §2.3). Each opens a confirmation, and the status updates on success.
-Referees see neither, and nothing shows once it is Completed.
+`/complete`, §2.2). Each opens a confirmation, and the status updates on success.
+Start stays disabled until the tournament has an event. Referees see neither, and
+nothing shows once it is Completed.
 
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 
@@ -1227,6 +1228,9 @@ Fencing, adding staff, and checking fencers in on the day.
   result has them). Still missing: organizer contact, fees, description.
 - Starting a tournament requires at least one event. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.
+  Only the dashboard checks the first rule, and nothing checks the second yet: the
+  server accepts both transitions on status alone, and events can't reach `ended`
+  until §10.2 exists.
 
 ### 10.2 Event lifecycle
 
