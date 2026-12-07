@@ -31,9 +31,9 @@ function TableauView({ tableau, event }: TableauViewProps) {
   const { sentinelRef, stuck } = useIsStuck(STICKY_TOP);
   const keys = tableauDraftKeys(event.eventId);
   const [view, setView] = useState(() => loadingDraft<TableauViewMode>(keys.view, "bracket"));
-  // A linked ?q=, e.g. from the bout dialog, fills the search.
+  // A linked ?q=, e.g. from the bout dialog, fills the search unless something was typed while loading.
   const linkedQuery = useSearchParams().get("q") ?? "";
-  const [query, setQuery] = useState(() => loadingDraft(keys.query, linkedQuery));
+  const [query, setQuery] = useState(() => loadingDraft(keys.query, "") || linkedQuery);
   // A search typed while the tableau loaded, or linked, opens on its round, as if typed here.
   const [selectedRoundId, setSelectedRoundId] = useState(
     () => latestMatchingRoundId(tableau.rounds, query) ?? tableau.rounds[0]?.id ?? "",

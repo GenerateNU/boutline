@@ -2,11 +2,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
 import type { Tableau } from "../../_types/tableau";
+import TableauTabLoading from "../loading";
 import { TableauView } from "./tableau-view";
 
 let searchParams = new URLSearchParams();
 
 jest.mock("next/navigation", () => ({
+  useParams: () => ({ tournamentId: "t-1", eventId: "e-1" }),
   useSearchParams: () => searchParams,
 }));
 
@@ -128,6 +130,15 @@ describe("TableauView", () => {
     expect(screen.getByRole("textbox", { name: "Search fencers or clubs" })).toHaveValue("Luca Fencer");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("Semi-final 2")).toBeInTheDocument();
+  });
+
+  it("keeps a linked ?q= when the loading screen parked an empty search", () => {
+    render(<TableauTabLoading />);
+    searchParams = new URLSearchParams({ q: "Luca Fencer" });
+    renderView();
+    searchParams = new URLSearchParams();
+
+    expect(screen.getAllByRole("textbox", { name: "Search fencers or clubs" }).at(-1)).toHaveValue("Luca Fencer");
   });
 
   it("clears the search with the clear button", () => {
