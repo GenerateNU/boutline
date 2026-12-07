@@ -1,4 +1,3 @@
-import { PAGE_LIMIT } from "@/services/get-all-pages";
 import { QueryParams, toSearchParams } from "@/services/query-params";
 
 import { PoolFilters } from "../_types/pool-filters";
@@ -10,9 +9,6 @@ export const DEFAULT_POOL_FILTERS: PoolFilters = {
   poolNumber: null,
   sort: "number",
 };
-
-// An event's pools fit in one request.
-export const POOL_LIST_LIMIT = PAGE_LIMIT;
 
 export function hasActiveFilters(filters: PoolFilters): boolean {
   return (

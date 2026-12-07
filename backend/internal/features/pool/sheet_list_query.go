@@ -24,11 +24,11 @@ var poolSheetFencerNameForms = []string{
 	"(c.last_name || ', ' || c.first_name)",
 }
 
-const poolSheetTitle = "('Pool ' || pools.number || COALESCE(' · ' || pools.strip, ''))"
+const poolSheetTitle = "('Pool ' || pools.number || COALESCE(' · ' || NULLIF(pools.strip, ''), ''))"
 
 // Natural order: Strip 2 before Strip 10. A cleared strip is stored as "", so it sorts as unassigned.
-const poolSheetStripOrder = `NULLIF(pools.strip, '') IS NULL, substring(pools.strip from '^\D*'), ` +
-	`substring(pools.strip from '\d+')::numeric NULLS FIRST, pools.strip, pools.number, pools.id`
+const poolSheetStripOrder = `NULLIF(pools.strip, '') IS NULL, substring(pools.strip from '^[^0-9]*'), ` +
+	`substring(pools.strip from '[0-9]+')::numeric NULLS FIRST, pools.strip, pools.number, pools.id`
 
 // poolSheetScope picks the pools by event and ids, before any filter.
 func poolSheetScope(db *gorm.DB, filter PoolSheetListFilter) *gorm.DB {
@@ -117,7 +117,7 @@ func (r *poolSheetRepository) ListPoolSheetOptions(ctx context.Context, filter P
 		return rows, fmt.Errorf("select pool fencers: %w", err)
 	}
 	// Distinct non-empty clubs across those pools, ascending.
-	err = scope().Joins(poolSheetFencerJoins).Where(poolSheetClub + " <> ''").Distinct().Order(poolSheetClub).
+	err = scope().Joins(poolSheetFencerJoins).Where(poolSheetClub+" <> ''").Distinct().Order(poolSheetClub).
 		Pluck(poolSheetClub, &rows.Clubs).Error
 	if err != nil {
 		return rows, fmt.Errorf("select pool clubs: %w", err)

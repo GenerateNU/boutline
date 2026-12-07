@@ -107,8 +107,8 @@ func TestListPoolSheetsEndpoint(t *testing.T) {
 		{name: "rejects a zero number", query: "?event_id=" + sheetEventID.String() + "&number=0", wantStatus: http.StatusUnprocessableEntity},
 		{name: "rejects a negative number", query: "?event_id=" + sheetEventID.String() + "&number=-1", wantStatus: http.StatusUnprocessableEntity},
 		{name: "rejects a q over 120 characters", query: "?event_id=" + sheetEventID.String() + "&q=" + strings.Repeat("a", 121), wantStatus: http.StatusUnprocessableEntity},
-		{name: "accepts a fencer at the longest full name", query: "?event_id=" + sheetEventID.String() + "&fencer=" + strings.Repeat("a", 241), wantStatus: http.StatusOK},
-		{name: "rejects a fencer over 241 characters", query: "?event_id=" + sheetEventID.String() + "&fencer=" + strings.Repeat("a", 242), wantStatus: http.StatusUnprocessableEntity},
+		{name: "accepts a fencer at the longest full name", query: "?event_id=" + sheetEventID.String() + "&fencer=" + strings.Repeat("a", 242), wantStatus: http.StatusOK},
+		{name: "rejects a fencer over 242 characters", query: "?event_id=" + sheetEventID.String() + "&fencer=" + strings.Repeat("a", 243), wantStatus: http.StatusUnprocessableEntity},
 		{name: "rejects more than 100 ids", query: "?ids=" + sheetIDList(pool.PoolSheetMaxIDs+1), wantStatus: http.StatusBadRequest},
 		{name: "rejects a malformed event_id", query: "?event_id=nope", wantStatus: http.StatusBadRequest},
 	}

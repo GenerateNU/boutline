@@ -261,6 +261,15 @@ describe("PoolList empty states", () => {
 
     expect(screen.getByText("No pools yet.")).toBeInTheDocument();
   });
+
+  it("keeps the shown list's message while a new filter loads", () => {
+    apiRequestMock.mockReturnValue(new Promise(() => {}));
+    renderList(list([]));
+
+    applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" })));
+
+    expect(screen.getByText("No pools yet.")).toBeInTheDocument();
+  });
 });
 
 describe("PoolList pinned pools", () => {

@@ -1427,7 +1427,7 @@ Two reads share one standings function (`pool/standings.go`):
   - Filters (all optional, combined with AND): `q` (max 120 chars, trimmed): a pool
     matches when any of its fencers fuzzily matches by full name or club, or its
     title ("Pool 3 · Strip 2") contains `q`; `fencer` and `club` (substrings of a
-    fencer's full name in "First Last", "Last First" or "Last, First" order, max 241 chars, and club, max 120); `status` (`upcoming`,
+    fencer's full name in "First Last", "Last First" or "Last, First" order, max 242 chars, and club, max 120); `status` (`upcoming`,
     `active`, `ended`: neither, started but not completed, completed); `number` (pool number, >= 1). `sort` is
     `number` (default), `start_time` or `strip` (natural order), the last two with
     missing values last. Unfiltered, the order is unchanged. Bad values answer 422;
@@ -1512,8 +1512,8 @@ API, and the pool results read the stage results (§11.3).
   empty search lists the first five of each, so it shows what can be searched),
   filtered by fencer, club, status and pool number, and sorted by pool number,
   start time or strip. Search, filters and sort run on the server (§11.3), and the
-  list loads every matching pool in one request (up to the endpoint's 100), with
-  no infinite scroll (#438). The filter choices and suggestions come from the
+  list loads every matching pool at once, with no infinite scroll (#438): one
+  request for up to the endpoint's 100, and the remaining pages together past that. The filter choices and suggestions come from the
   response `options`. A pool can be pinned (§6.3), and pinned pools in the list
   lead it.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in

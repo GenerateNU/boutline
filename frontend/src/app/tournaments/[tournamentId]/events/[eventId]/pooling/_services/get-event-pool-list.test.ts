@@ -9,7 +9,7 @@ describe("getEventPoolList", () => {
     const list = { data: [], total: 0, limit: 100, offset: 0, options: { pool_numbers: [], fencers: [], clubs: [] } };
     jest.mocked(serverRequest).mockResolvedValue(list);
 
-    await expect(getEventPoolList("e1")).resolves.toBe(list);
+    await expect(getEventPoolList("e1")).resolves.toEqual(list);
 
     expect(serverRequest).toHaveBeenCalledWith("/pool-sheets", {
       params: { event_id: "e1", limit: 100, offset: 0 },

@@ -31,7 +31,12 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
   const { page, error, retry } = useFirstPage(queryKey, { key: seedKey, page: initial }, () =>
     listEventPools(params),
   );
-  const shown = useShownPage(queryKey, page, params, { key: seedKey, page: initial, params: seedParams });
+  const shown = useShownPage(
+    queryKey,
+    page,
+    { search: debouncedSearch, filters },
+    { key: seedKey, page: initial, query: { search: "", filters: DEFAULT_POOL_FILTERS } },
+  );
   const options = poolFilterOptions(shown.page.options);
 
   let results: React.ReactNode;
@@ -42,7 +47,7 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
       <RefetchingResults refetching={shown.stale} label="Loading pools">
         <PoolGrid
           pools={shown.page.data}
-          emptyMessage={noPoolsMessage(debouncedSearch, filters)}
+          emptyMessage={noPoolsMessage(shown.query.search, shown.query.filters)}
           poolingPath={poolingPath}
           event={event}
         />

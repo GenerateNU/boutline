@@ -37,7 +37,7 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
   const { page, error, retry } = useFirstPage(queryKey, { key: NO_PARAMS_KEY, page: initial }, () =>
     listPoolStageResults(eventId, params),
   );
-  const shown = useShownPage(queryKey, page, params, { key: NO_PARAMS_KEY, page: initial, params: {} });
+  const shown = useShownPage(queryKey, page, params, { key: NO_PARAMS_KEY, page: initial, query: {} });
   const filtered = shown.key !== NO_PARAMS_KEY;
 
   let content: React.ReactNode;
