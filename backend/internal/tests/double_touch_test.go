@@ -70,6 +70,8 @@ func TestDoubleTouchRefusedInFoil(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
 	poolID := createPool(t, app, 94)
 	boutRoute := createPoolBout(t, app, poolID)
+	sendAs(t, app, jordanLee, testkit.POST, boutRoute+"/start", nil, http.StatusOK)
+	t.Cleanup(func() { sendAs(t, app, jordanLee, testkit.POST, boutRoute+"/end", nil, http.StatusOK) })
 
 	testkit.New(t).
 		Request(testkit.Request{

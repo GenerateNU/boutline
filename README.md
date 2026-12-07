@@ -172,6 +172,8 @@ erDiagram
       bigint clock_elapsed_ms
       timestamptz clock_recorded_at
       text referee_mode
+      uuid advantage_competitor_id
+      timestamptz overtime_started_at
     }
     bouts }o--o| competitors : fk_bouts_competitor1
     bouts }o--o| competitors : fk_bouts_competitor2
