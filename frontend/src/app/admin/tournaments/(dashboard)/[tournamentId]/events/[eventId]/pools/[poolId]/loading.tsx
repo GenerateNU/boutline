@@ -26,11 +26,11 @@ export default function AdminPoolLoading() {
       <p role="status" className="sr-only">
         Loading pool
       </p>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <BackButton href={`/admin/tournaments/${tournamentId}/events/${eventId}`} aria-label="Back to Pools">
           Pools
         </BackButton>
-        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-7 w-48" />
       </div>
       <div className="flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
         <SearchBar

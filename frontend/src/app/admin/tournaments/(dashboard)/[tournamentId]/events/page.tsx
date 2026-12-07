@@ -1,8 +1,6 @@
 import { format } from "date-fns";
-import Link from "next/link";
 
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
-import { Button } from "@/components/primitives/button";
 import { Text } from "@/components/primitives/text";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
@@ -18,6 +16,7 @@ import { getTournamentRole } from "@/features/tournament/services/getTournamentR
 import { eventDay, eventDays, searchEvents } from "@/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
 
+import { EditModeLink } from "../_components/edit-mode-link";
 import { AdminEventCard } from "./_components/admin-event-card";
 
 // Ask for a single row because only the total is needed.
@@ -48,18 +47,6 @@ export default async function EventsTab({
   const canEdit = role === "admin";
   const editing = canEdit && readStringParam(query, "edit") === "1";
 
-  // Toggling edit mode keeps the search and filters; only `edit` changes.
-  const toggleParams = new URLSearchParams(
-    Object.entries(query).flatMap(([key, value]) =>
-      key === "edit" || value === undefined ? [] : [value].flat().map((v) => [key, v]),
-    ),
-  );
-  if (!editing) {
-    toggleParams.set("edit", "1");
-  }
-  const toggleQuery = toggleParams.toString();
-  const toggleHref = toggleQuery ? `${basePath}?${toggleQuery}` : basePath;
-
   const shownEvents = searchEvents(
     events.filter(
       (event) =>
@@ -73,22 +60,14 @@ export default async function EventsTab({
   );
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
-          <SearchForm action={basePath} label="Search events" placeholder="Search events" defaultValue={search} />
-          <EventFilterSheet eventDays={eventDays(events)} />
-        </div>
-        <ActiveFilterChips filters={chips} />
+    <div className="flex flex-col gap-4">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
+        <SearchForm action={basePath} label="Search events" placeholder="Search events" defaultValue={search} />
+        <EventFilterSheet eventDays={eventDays(events)} />
       </div>
+      <ActiveFilterChips filters={chips} />
 
-      {canEdit ? (
-        <Button asChild variant="outline" size="sm" className="self-start">
-          <Link href={toggleHref}>
-            {editing ? "Exit Edit Mode" : "Edit Mode"}
-          </Link>
-        </Button>
-      ) : null}
+      {canEdit && <EditModeLink editing={editing} path={basePath} searchParams={query} className="self-start" />}
 
       {shownEvents.length === 0 ? (
         <Text variant="muted">
@@ -97,7 +76,7 @@ export default async function EventsTab({
             : "No events match your search or filters."}
         </Text>
       ) : (
-        <ul className="flex flex-col gap-5 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
+        <ul className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {shownEvents.map((event) => (
             <li key={event.id}>
               <AdminEventCard

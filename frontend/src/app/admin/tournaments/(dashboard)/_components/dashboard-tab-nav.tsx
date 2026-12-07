@@ -11,7 +11,7 @@ export function DashboardTabNav() {
   const basePath = `/admin/tournaments/${tournamentId}`;
 
   return (
-    <div className="mx-auto w-full max-w-mobile px-4 lg:max-w-none lg:px-10">
+    <div className="mx-auto w-full max-w-mobile px-4 pb-10 lg:max-w-none lg:px-10">
       <NavigationBar
         aria-label="Tournament management sections"
         surface="light"

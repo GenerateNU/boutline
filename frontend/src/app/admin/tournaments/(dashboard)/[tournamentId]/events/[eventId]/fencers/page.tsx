@@ -54,7 +54,7 @@ export default async function AdminEventFencersTab({
   const emptyMessage = search ? `No fencers match “${search}”.` : filteredMessage;
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={basePath}
@@ -88,6 +88,6 @@ export default async function AdminEventFencersTab({
       ) : (
         <Text variant="muted">{emptyMessage}</Text>
       )}
-    </>
+    </div>
   );
 }
