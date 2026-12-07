@@ -11,16 +11,23 @@ describe("getEventResults", () => {
     fetchMock.mockReset();
   });
 
-  it("returns the first page of results", async () => {
-    const body = { data: [{ place: 1 }], total: 30, limit: 20, offset: 0 };
-    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => body });
+  it("returns every page of the event's results", async () => {
+    fetchMock.mockImplementation(async (url: URL) => {
+      const offset = Number(url.searchParams.get("offset"));
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: [{ competitor_id: `c${offset}` }], total: 101, limit: 100, offset }),
+      };
+    });
 
-    await expect(getEventResults("e1")).resolves.toEqual(body);
+    const results = await getEventResults("e1");
 
-    const url = new URL(fetchMock.mock.calls[0][0]);
-    expect(url.pathname).toBe("/api/v1/events/e1/results");
-    expect(url.searchParams.get("limit")).toBe("20");
-    expect(url.searchParams.get("offset")).toBe("0");
+    expect(results.map(({ competitor_id }) => competitor_id)).toEqual(["c0", "c100"]);
+    for (const [url] of fetchMock.mock.calls) {
+      expect(new URL(url).pathname).toBe("/api/v1/events/e1/results");
+      expect(new URL(url).searchParams.get("limit")).toBe("100");
+    }
   });
 
   it("throws when the backend responds with an error status", async () => {
