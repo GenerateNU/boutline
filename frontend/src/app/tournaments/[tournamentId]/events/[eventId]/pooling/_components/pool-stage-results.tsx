@@ -25,9 +25,11 @@ const NO_PARAMS_KEY = toSearchParams({}).toString();
 interface PoolStageResultsProps {
   initial: PoolStageResultList;
   eventId: string;
+  // Drawn between the controls and the table, for the admin dashboard's Confirm Pool Results.
+  actions?: React.ReactNode;
 }
 
-export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
+export function PoolStageResults({ initial, eventId, actions }: PoolStageResultsProps) {
   const keys = poolStageResultDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearch(eventId);
   const [filters, setFilters] = useState(() => loadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS));
@@ -66,6 +68,7 @@ export function PoolStageResults({ initial, eventId }: PoolStageResultsProps) {
         filters={filters}
         onFiltersChange={setFilters}
       />
+      {actions}
       {content}
     </div>
   );

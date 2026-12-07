@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
-import { DEFAULT_POOL_FILTERS } from "../_services/pool-list-query";
+import { useInitialPoolFilters } from "../_hooks/use-initial-pool-filters";
 import { poolDraftKeys } from "../pool-draft-helpers";
 
 import { PoolCardsSkeleton } from "./pool-cards-skeleton";
@@ -20,7 +20,7 @@ export function PoolsSkeleton() {
   const { eventId } = useParams<{ eventId: string }>();
   const keys = poolDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearchWhileLoading(eventId);
-  const [filters, setFilters] = useLoadingDraft(keys.filters, DEFAULT_POOL_FILTERS);
+  const [filters, setFilters] = useLoadingDraft(keys.filters, useInitialPoolFilters());
 
   return (
     <div className="flex flex-col gap-6 font-manrope">

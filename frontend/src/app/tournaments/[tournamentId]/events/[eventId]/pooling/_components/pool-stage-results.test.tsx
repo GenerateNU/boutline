@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
+import { Button } from "@/components/primitives/button";
 import { apiRequest } from "@/services/api-request";
 
 import { buildPoolStageResult } from "../_fixtures/build-pool-stage-result";
@@ -66,6 +67,15 @@ describe("PoolStageResults", () => {
       ["2", "", "2", "Eliminated", "1", "0.33", "8", "11", "-3"],
     ]);
     expect(apiRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("draws the actions it is given above the table", () => {
+    render(
+      <PoolStageResults initial={list([CHEN])} eventId="e1" actions={<Button>Confirm Pool Results</Button>} />,
+    );
+
+    const confirm = screen.getByRole("button", { name: "Confirm Pool Results" });
+    expect(confirm.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("takes the legend and filter choices from the options, not the rows", () => {

@@ -27,7 +27,7 @@ export function PoolGrid({ pools, emptyMessage, poolingPath, event }: PoolGridPr
         key: pool.id,
         label: poolTitle(pool),
         pin: { kind: "pool", item: { ...event, id: pool.id } },
-        node: <PoolCard pool={pool} poolingPath={poolingPath} event={event} />,
+        node: <PoolCard pool={pool} poolingPath={poolingPath} event={event} className="h-full" />,
       }))}
     />
   );

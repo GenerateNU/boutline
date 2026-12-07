@@ -26,16 +26,17 @@ still look like the earlier outlined set. Components use tokens, never raw color
   hidden, and fades out at the edge with more past it as the scroll hint. The date
   strip fades the same way, but over 0.75rem of padding past its visible page, so the
   days on show stay whole and the next page's days fade in as it's dragged.
-- An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
-  and Tableau leave it for a `px-10` margin, left-aligned with the search row at
-  phone length. Pools lays its cards in a three-column grid. The pool page runs its
+- A tabbed level's body is the centred mobile column (`EventTabBody`, `TournamentTabBody`), chosen per tab from the URL. From `lg`, a tab whose content spreads across cards leaves it for a `px-10` margin, with the back button and title on that margin's left edge and its search row kept at phone length; tabs that are a single list stay in the column. The tournament Overview lays its info card across the top, its details in one row, over Ongoing, Upcoming and Completed stacked full width, not in columns, so a short or empty section leaves no gap beside a long one. The tournament Events tab keeps its search and day strip at phone length over its time groups' card grid. The tournament Fencers tab keeps its search at phone length over full-width fencer rows, which move the club and country out from under the name into their own columns once the list is at least `@3xl` wide (a container query, so the same rows stay phone cards in the mobile column). The tournament Clubs tab keeps its search at phone length over a grid of club cards at least 20rem wide, and a club's page lays out like the Fencers tab, so every tournament tab now leaves the column.
+- An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools,
+  Tableau and Fencers leave it for a `px-10` margin, left-aligned with the search row
+  at phone length. Pools lays its cards in a three-column grid. The pool page runs its
   24rem bout grid, the bout column and the standings across to the right margin, the
   bout column wider; it holds a dashed empty panel until a square is picked, so the
   row keeps its balance, and the pin grows to `size-11.5`. Its Pools / Pool Results
   tabs shrink to their labels (`px-4`) rather than splitting the row. Pool Results keeps its search phone-width and
   spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
   shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
-  grid of 22rem cards.
+  grid of 22rem cards. Fencers lays out like the tournament Fencers tab.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
@@ -60,8 +61,10 @@ still look like the earlier outlined set. Components use tokens, never raw color
 ## Navigation
 
 - **Global nav** (every page): an obsidian bar with the slanted blue plate and the
-  BOUTLINE wordmark. Its menu slides a light sidebar in from the left with the
-  current route's item highlighted, closed by an X at its top left.
+  BOUTLINE wordmark. Its menu slides a sidebar in from the left with the current
+  route's item highlighted by a green bar, closed by an X at its top left. It is
+  light on public pages and obsidian with white items on admin pages, where a
+  logout icon also sits at the bar's right end.
 - **Tabs:** a full-width obsidian row directly under the global nav. From `lg` the
   row moves up into the global nav, right of the plate, with each tab as wide as its
   label, and the active tab's green underline spans the whole tab. The underline
@@ -70,11 +73,14 @@ still look like the earlier outlined set. Components use tokens, never raw color
   level's header. Each draws one back button, labelled with where it goes, in its
   place. `TabPageOnly` hides the level's header by URL depth, so a loading screen
   above the layout agrees.
-- **A nested level with its own tabs** (the admin event dashboard) replaces its
-  parent's tab row rather than stacking under it. Its tabs are a light in-page row
-  under its header: `text-sm` labels on a `border-outline` hairline, with the active
-  tab `font-semibold text-obsidian` over a 2px `accent-green` underline, which
-  slides to a newly chosen tab like the obsidian row's.
+- **Admin dashboards** (tournament and event) use a light in-page tab row under their
+  header instead of the obsidian row, and it stays in the page from `lg` too:
+  `text-sm` labels on a `border-outline` hairline, with the active tab
+  `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
+  a newly chosen tab like the obsidian row's (`NavigationBar` with
+  `surface="light"`). The event dashboard's row replaces the tournament's rather than
+  stacking under it. The pinned page uses the same row under its title, with its tabs
+  shrinking to their labels (`px-4`) from `lg` rather than splitting the wide page.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
@@ -107,7 +113,9 @@ A pinned item turns light blue, with its pin and rating badge in navy.
 Geist Sans; Geist Mono for aligned numbers. Hi-fi screens use Manrope
 (`font-manrope`), and the BOUTLINE wordmark uses Special Gothic Expanded One
 (`font-wordmark`). Body and controls `text-sm`, metadata
-`text-xs text-muted-foreground`, at most `font-medium`. Sizes from `text-2xl` up are
+`text-xs text-muted-foreground`, at most `font-medium`. Typed text in an `Input` or
+`Textarea` is `text-base` below `lg`, since iOS Safari zooms into any field under
+16px when it takes focus. Sizes from `text-2xl` up are
 reserved for scores, bout banners and the event page heading. Referee scores go up
 to `text-9xl`.
 
@@ -159,7 +167,7 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   instead of jumping. Filtering, paging and resizing don't slide.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
-  loaded.
+  loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
 
 ## Components
 
@@ -270,6 +278,24 @@ data changes when it lands. Controls that would act on unloaded data are disable
   starts the list over from its first page. While that page loads on the client, the
   list already shown stays, dimmed and unclickable, under the `InfiniteListEnd`
   spinner stuck below the search row; the skeleton is only for a first load.
+
+## Error states
+
+A fetch that fails while a page renders is caught as close to it as possible, so the
+navigation above it stays usable and only the failed part is fetched again.
+
+- The fallback is `LoadError`: a centred `text-destructive` `role="alert"` line naming
+  what didn't load ("Pool results couldn't load.") over an outline `sm` Try again
+  button, matching `InfiniteListEnd`'s failed page. It never shows the error's text,
+  which Next hides in production.
+- A tabbed area gets an `error.tsx` below the layout that draws its tabs (the event
+  dashboard's sits in `events/[eventId]`), so a failed tab keeps the header and tabs.
+- Views switched by a search param inside one page (the Pools tab's Pools and Pool
+  Results) each get their own `catchError` boundary, keyed by view, so a failed
+  view keeps the view switch and switching clears the error.
+- Try again calls the boundary's `retry()`, which re-fetches only what it wraps.
+- Actions after load (a button, a form) report failures in a toast or inline, as
+  above; they never throw to a boundary.
 
 ## Open questions
 

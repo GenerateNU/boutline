@@ -30,6 +30,8 @@ func apiError(t *testing.T, err error) (int, string) {
 
 func ptr[T any](v T) *T { return &v }
 
+const notActiveDetail = "scores can only change while the bout is active"
+
 const notAssignedDetail = "only the bout's assigned referee can start, score or end it"
 
 // callerCtx runs as caller; uuid.Nil means no signed-in caller.
@@ -67,6 +69,7 @@ func TestCreateScoring(t *testing.T) {
 		input      *scoring.ScoringCreateInput
 		wantPoints int
 		wantCode   int
+		wantDetail string
 	}{
 		{
 			name:       "stores the score with the given points",
@@ -87,9 +90,36 @@ func TestCreateScoring(t *testing.T) {
 			wantPoints: 1,
 		},
 		{
+			name:       "refuses a score on an upcoming bout",
+			caller:     TestRefereeID,
+			input:      createInput(creator, competitor, TestUpcomingBoutID.String(), 1),
+			wantCode:   http.StatusConflict,
+			wantDetail: notActiveDetail,
+		},
+		{
+			name:       "refuses a score on an ended bout",
+			caller:     TestRefereeID,
+			input:      createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			wantCode:   http.StatusConflict,
+			wantDetail: notActiveDetail,
+		},
+		{
 			name:     "refuses an admin who is not the bout's referee",
 			caller:   TestAdminID,
 			input:    createInput(creator, competitor, match, 1),
+			wantCode: http.StatusForbidden,
+		},
+		{
+			name:       "refuses an admin who is not the ended bout's referee before reporting it ended",
+			caller:     TestAdminID,
+			input:      createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			wantCode:   http.StatusForbidden,
+			wantDetail: notAssignedDetail,
+		},
+		{
+			name:     "refuses a caller outside the tournament on an ended bout",
+			caller:   TestOutsiderID,
+			input:    createInput(creator, competitor, TestEndedBoutID.String(), 1),
 			wantCode: http.StatusForbidden,
 		},
 		{
@@ -138,8 +168,11 @@ func TestCreateScoring(t *testing.T) {
 				CreateScoring(callerCtx(t, tt.caller), tt.input)
 
 			if tt.wantCode != 0 {
-				code, _ := apiError(t, err)
+				code, detail := apiError(t, err)
 				assert.Equal(t, tt.wantCode, code)
+				if tt.wantDetail != "" {
+					assert.Equal(t, tt.wantDetail, detail)
+				}
 				assert.Nil(t, out)
 				assert.Empty(t, repo.Scores)
 
@@ -390,11 +423,36 @@ func TestUpdateScoringByID(t *testing.T) {
 			wantDetail:  "score has been revoked and can no longer be edited",
 		},
 		{
+			name:        "reports a revoked score on an ended bout as revoked",
+			caller:      TestRefereeID,
+			bout:        TestEndedBoutID,
+			seedRevoked: true,
+			body:        scoring.ScoringUpdateBody{Points: ptr(2)},
+			wantCode:    http.StatusConflict,
+			wantDetail:  "score has been revoked and can no longer be edited",
+		},
+		{
 			name:         "reports an unknown id as not found",
 			caller:       TestRefereeID,
 			body:         scoring.ScoringUpdateBody{Points: ptr(2)},
 			useUnknownID: true,
 			wantCode:     http.StatusNotFound,
+		},
+		{
+			name:       "refuses to edit a score on an upcoming bout",
+			caller:     TestRefereeID,
+			bout:       TestUpcomingBoutID,
+			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantCode:   http.StatusConflict,
+			wantDetail: notActiveDetail,
+		},
+		{
+			name:       "refuses to edit a score on an ended bout",
+			caller:     TestRefereeID,
+			bout:       TestEndedBoutID,
+			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantCode:   http.StatusConflict,
+			wantDetail: notActiveDetail,
 		},
 		{
 			name:       "lets an admin edit a score on a bout they are assigned to",
@@ -409,6 +467,21 @@ func TestUpdateScoringByID(t *testing.T) {
 			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
 			wantCode:   http.StatusForbidden,
 			wantDetail: notAssignedDetail,
+		},
+		{
+			name:       "refuses an admin who is not the ended bout's referee before reporting it ended",
+			caller:     TestAdminID,
+			bout:       TestEndedBoutID,
+			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantCode:   http.StatusForbidden,
+			wantDetail: notAssignedDetail,
+		},
+		{
+			name:     "refuses a caller outside the tournament on an ended bout",
+			caller:   TestOutsiderID,
+			bout:     TestEndedBoutID,
+			body:     scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantCode: http.StatusForbidden,
 		},
 		{
 			name:     "refuses a request with no caller",
@@ -488,10 +561,27 @@ func TestRevokeScoring(t *testing.T) {
 		revokedBy    string
 		useUnknownID bool
 		wantCode     int
+		wantDetail   string
 	}{
 		{name: "marks the score as revoked", caller: TestRefereeID, revokedBy: referee},
 		{name: "lets an admin revoke a score on a bout they are assigned to", caller: TestAdminID, bout: TestAdminBoutID, revokedBy: referee},
+		{
+			name: "refuses to revoke a score on an upcoming bout", caller: TestRefereeID, bout: TestUpcomingBoutID,
+			revokedBy: referee, wantCode: http.StatusConflict, wantDetail: notActiveDetail,
+		},
+		{
+			name: "refuses to revoke a score on an ended bout", caller: TestRefereeID, bout: TestEndedBoutID,
+			revokedBy: referee, wantCode: http.StatusConflict, wantDetail: notActiveDetail,
+		},
 		{name: "refuses an admin who is not the bout's referee", caller: TestAdminID, revokedBy: referee, wantCode: http.StatusForbidden},
+		{
+			name: "refuses an admin who is not the ended bout's referee before reporting it ended", caller: TestAdminID, bout: TestEndedBoutID,
+			revokedBy: referee, wantCode: http.StatusForbidden, wantDetail: notAssignedDetail,
+		},
+		{
+			name: "refuses a caller outside the tournament on an ended bout", caller: TestOutsiderID, bout: TestEndedBoutID,
+			revokedBy: referee, wantCode: http.StatusForbidden,
+		},
 		{name: "refuses a request with no caller", revokedBy: referee, wantCode: http.StatusForbidden},
 		{name: "refuses a caller outside the tournament", caller: TestOutsiderID, revokedBy: referee, wantCode: http.StatusForbidden},
 		{
@@ -500,6 +590,11 @@ func TestRevokeScoring(t *testing.T) {
 			seedRevoked: true,
 			revokedBy:   referee,
 			wantCode:    http.StatusConflict,
+			wantDetail:  "score has already been revoked",
+		},
+		{
+			name: "reports a repeat revoke after the bout ended as already revoked", caller: TestRefereeID, bout: TestEndedBoutID,
+			seedRevoked: true, revokedBy: referee, wantCode: http.StatusConflict, wantDetail: "score has already been revoked",
 		},
 		{
 			name:      "rejects a revoked_by that is not a uuid",
@@ -542,8 +637,11 @@ func TestRevokeScoring(t *testing.T) {
 				})
 
 			if tt.wantCode != 0 {
-				code, _ := apiError(t, err)
+				code, detail := apiError(t, err)
 				assert.Equal(t, tt.wantCode, code)
+				if tt.wantDetail != "" {
+					assert.Equal(t, tt.wantDetail, detail)
+				}
 				assert.Nil(t, out)
 
 				if !tt.useUnknownID && !tt.seedRevoked {

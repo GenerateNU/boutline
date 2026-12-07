@@ -99,6 +99,18 @@ type EventListBody struct {
 	Offset int             `json:"offset"`
 }
 
+type CompetitorEventsInput struct {
+	ID string `path:"id" format:"uuid" doc:"Competitor ID"`
+}
+
+type CompetitorEventsBody struct {
+	Data []EventResponse `json:"data"`
+}
+
+type CompetitorEventsOutput struct {
+	Body CompetitorEventsBody
+}
+
 type EventListOutput struct {
 	Body EventListBody
 }

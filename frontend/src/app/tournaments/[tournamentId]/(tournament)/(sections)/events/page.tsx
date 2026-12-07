@@ -79,14 +79,14 @@ export default async function EventsTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm action={basePath} label="Search events" placeholder="Search events" defaultValue={search} />
         <EventFilterSheet />
       </div>
       <ActiveFilterChips filters={chips} />
 
       {selectedDay && (
-        <div className="flex items-center gap-1">
+        <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-1">
           <div className="min-w-0 flex-1">
             <WeekStrip
               surface="light"

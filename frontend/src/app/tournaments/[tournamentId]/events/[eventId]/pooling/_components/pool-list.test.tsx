@@ -6,6 +6,11 @@ import { apiRequest } from "@/services/api-request";
 
 import { PoolList } from "./pool-list";
 
+let searchParams = new URLSearchParams();
+
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => searchParams,
+}));
 jest.mock("../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
 const apiRequestMock = jest.mocked(apiRequest);
@@ -159,6 +164,19 @@ describe("PoolList query", () => {
 
     await waitFor(() => expect(titles()).toEqual(["Pool 3 · Strip 5"]));
     expect(paths()).toEqual([path]);
+  });
+
+  it("starts filtered to a fencer linked with ?fencer=", async () => {
+    searchParams = new URLSearchParams({ fencer: "Yan Wang" });
+    apiRequestMock.mockResolvedValue(list([POOL_1]));
+    renderList();
+    searchParams = new URLSearchParams();
+
+    await waitFor(() => expect(titles()).toEqual(["Pool 1 · Strip 3"]));
+    expect(paths()).toEqual(["/pool-sheets?event_id=e&fencer=Yan+Wang&limit=100&offset=0"]);
+    expect(within(screen.getByRole("list", { name: "Active filters" })).getByRole("listitem")).toHaveTextContent(
+      "Fencer: Yan Wang",
+    );
   });
 
   it("flags applied filters and returns to the unfiltered list on Clear All", async () => {

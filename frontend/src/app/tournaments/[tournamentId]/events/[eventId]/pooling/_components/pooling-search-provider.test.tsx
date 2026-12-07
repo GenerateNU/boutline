@@ -13,6 +13,9 @@ import { PoolStageResults } from "./pool-stage-results";
 import { PoolingSearchProvider } from "./pooling-search-provider";
 
 jest.mock("../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const apiRequestMock = jest.mocked(apiRequest);
 

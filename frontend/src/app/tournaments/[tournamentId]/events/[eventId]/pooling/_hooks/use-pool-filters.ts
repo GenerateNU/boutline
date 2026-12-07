@@ -5,7 +5,8 @@ import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 
 import { usePoolingSearch } from "../_components/pooling-search-provider";
 import { poolDraftKeys } from "../pool-draft-helpers";
-import { DEFAULT_POOL_FILTERS, poolListParams, poolQueryKey } from "../_services/pool-list-query";
+import { poolListParams, poolQueryKey } from "../_services/pool-list-query";
+import { useInitialPoolFilters } from "./use-initial-pool-filters";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -13,7 +14,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 export function usePoolFilters(eventId: string) {
   const keys = poolDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearch(eventId);
-  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, DEFAULT_POOL_FILTERS));
+  const initialFilters = useInitialPoolFilters();
+  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, initialFilters));
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
 
   const params = poolListParams(eventId, debouncedSearch, filters);

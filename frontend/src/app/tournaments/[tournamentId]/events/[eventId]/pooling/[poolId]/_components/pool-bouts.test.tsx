@@ -48,6 +48,18 @@ describe("PoolBouts", () => {
     expect(!!card()).toBe(selected);
   });
 
+  it.each([
+    { name: "a bout in this pool", boutId: pool.bouts[1].id, want: "Bout 2 of 3" },
+    { name: "an unknown bout", boutId: "missing", want: null },
+  ])("opens on $name linked with ?bout=", ({ boutId, want }) => {
+    render(
+      <PoolBouts pool={pool} fencersPath={fencersPath} boutsPath={boutsPath} canReferee={false} initialBoutId={boutId} />,
+    );
+
+    const region = card();
+    expect(region ? within(region).getByText(/^Bout \d of \d$/).textContent : null).toBe(want);
+  });
+
   it("selects both mirrored cells and shows the finished bout", () => {
     renderBouts();
     tap("Wang, Yan vs Lee, Caitlin");
