@@ -12,17 +12,12 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/event"
-	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/session"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 )
-
-type TournamentLookup interface {
-	GetTournamentByID(ctx context.Context, id uuid.UUID) (*tournament.Tournament, error)
-}
 
 type EventLookup interface {
 	GetEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
@@ -56,7 +51,6 @@ type CompetitorService interface {
 type competitorService struct {
 	repo        CompetitorRepository
 	events      EventLookup
-	tournaments TournamentLookup
 	memberships tournamentuser.MembershipLookup
 	visibility  tournamentuser.VisibilityLookup
 	athletes    AthleteLinker
@@ -65,13 +59,12 @@ type competitorService struct {
 func NewCompetitorService(
 	repo CompetitorRepository,
 	events EventLookup,
-	tournaments TournamentLookup,
 	memberships tournamentuser.MembershipLookup,
 	visibility tournamentuser.VisibilityLookup,
 	athletes AthleteLinker,
 ) CompetitorService {
 	return &competitorService{
-		repo: repo, events: events, tournaments: tournaments, memberships: memberships, visibility: visibility, athletes: athletes,
+		repo: repo, events: events, memberships: memberships, visibility: visibility, athletes: athletes,
 	}
 }
 
@@ -455,9 +448,6 @@ func (s *competitorService) ListTeamsByTournament(
 		return nil, errs.HumaError(err)
 	}
 	if err := tournamentuser.RequireVisible(ctx, s.visibility, tournamentID); err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
-	}
-	if _, err := s.tournaments.GetTournamentByID(ctx, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
 	}
 

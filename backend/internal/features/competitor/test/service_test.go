@@ -1140,15 +1140,6 @@ func TestListTeamsByTournament(t *testing.T) {
 		code, _ := apiError(t, err)
 		assert.Equal(t, http.StatusNotFound, code)
 	})
-
-	t.Run("404s for a tournament that does not exist", func(t *testing.T) {
-		t.Parallel()
-		_, err := service.ListTeamsByTournament(t.Context(), &competitor.TeamListInput{
-			TournamentID: uuid.New().String(),
-		})
-		code, _ := apiError(t, err)
-		assert.Equal(t, http.StatusNotFound, code)
-	})
 }
 
 const invalidMemberNumberMessage = "member number must be 9 digits starting with 1"

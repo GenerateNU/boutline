@@ -10,7 +10,6 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/competitor"
 	"boutline/internal/features/event"
-	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
@@ -41,7 +40,6 @@ func newHiddenTournamentService(repo competitor.CompetitorRepository) competitor
 
 	return competitor.NewCompetitorService(repo,
 		FakeEventLookup{testEventID: {ID: testEventID, TournamentID: TestTournamentID}},
-		FakeTournamentLookup{TestTournamentID: {ID: TestTournamentID, CreatedBy: TestCreatorID}},
 		memberships, memberships, FakeAthleteLinker{})
 }
 
@@ -70,9 +68,6 @@ func NewTestServiceWithAthletes(
 			testEventID:        {ID: testEventID, TournamentID: TestTournamentID},
 			otherTestEventID:   {ID: otherTestEventID, TournamentID: TestTournamentID},
 			foreignTestEventID: {ID: foreignTestEventID, TournamentID: uuid.New()},
-		},
-		FakeTournamentLookup{
-			TestTournamentID: {ID: TestTournamentID, CreatedBy: TestCreatorID},
 		},
 		memberships,
 		memberships,
@@ -467,21 +462,6 @@ func (f FakeEventLookup) GetEventByID(_ context.Context, id uuid.UUID) (*event.E
 	found, ok := f[id]
 	if !ok {
 		return nil, fmt.Errorf("select event %s: %w", id, errs.ErrNotFound)
-	}
-	return &found, nil
-}
-
-var _ competitor.TournamentLookup = FakeTournamentLookup(nil)
-
-type FakeTournamentLookup map[uuid.UUID]tournament.Tournament
-
-func (f FakeTournamentLookup) GetTournamentByID(
-	_ context.Context,
-	id uuid.UUID,
-) (*tournament.Tournament, error) {
-	found, ok := f[id]
-	if !ok {
-		return nil, fmt.Errorf("select tournament %s: %w", id, errs.ErrNotFound)
 	}
 	return &found, nil
 }

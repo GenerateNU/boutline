@@ -114,16 +114,16 @@ func (s *directEliminationService) GetDirectEliminationByID(
 		return nil, errs.HumaError(err)
 	}
 
-	tournamentID, err := s.repo.GetDirectEliminationTournamentID(ctx, id)
+	de, err := s.repo.GetDirectEliminationByID(ctx, id)
 	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
-	}
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
 	}
 
-	de, err := s.repo.GetDirectEliminationByID(ctx, id)
+	ev, err := s.events.GetEventByID(ctx, de.EventID)
 	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.visibility, ev.TournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
 	}
 

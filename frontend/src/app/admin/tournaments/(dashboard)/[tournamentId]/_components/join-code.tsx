@@ -6,11 +6,13 @@ import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
 
 import { Button } from "@/components/primitives/button";
 import { IconSwap } from "@/components/primitives/icon-swap";
+import { useToast } from "@/components/primitives/toast";
 
 const COPIED_MS = 2000;
 
 export function JoinCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -19,6 +21,7 @@ export function JoinCode({ code }: { code: string }) {
     try {
       await navigator.clipboard.writeText(code);
     } catch {
+      toast({ description: "Couldn't copy the join code" });
       return;
     }
     setCopied(true);
