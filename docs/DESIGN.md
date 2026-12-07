@@ -59,6 +59,10 @@ still look like the earlier outlined set. Components use tokens, never raw color
   search row first), keeping its search row at phone length, with the calendar
   moved up from the heading to sit beside the filter button as a framed toggle, and
   its date strip shows a week of days rather than five (`WeekStrip wide`).
+  `/admin/tournaments` leaves the column from `lg` for a `px-10` margin, with its
+  create card and status tabs at phone length over a 20rem card grid. The creation
+  form and its event page widen to a centered `max-w-4xl` column: fields in two
+  columns, event cards in a 20rem grid, their buttons at phone length.
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
   gutter) as the page scrolls, with the tableau's round buttons under it. Sticky
   controls over scrolling content get, only once stuck, a soft backdrop that fades
