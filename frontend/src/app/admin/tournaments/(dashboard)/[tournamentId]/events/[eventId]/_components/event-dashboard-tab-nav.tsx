@@ -2,7 +2,7 @@
 
 import { useParams, usePathname } from "next/navigation";
 
-import { DashboardTab } from "../../../../_components/dashboard-tab";
+import { NavigationBar } from "@/components/primitives/navigation/navigation-bar";
 
 // Reads the ids from the URL so the loading screen can draw it too.
 export function EventDashboardTabNav() {
@@ -13,11 +13,15 @@ export function EventDashboardTabNav() {
   const poolsActive = pathname === basePath || pathname.startsWith(`${basePath}/pools/`);
 
   return (
-    <nav aria-label="Event sections" className="flex border-b border-outline font-manrope">
-      <DashboardTab label="Pools" href={basePath} active={poolsActive} />
-      <DashboardTab label="Fencers" href={`${basePath}/fencers`} active={pathname.startsWith(`${basePath}/fencers`)} />
-      <DashboardTab label="Results" href={`${basePath}/results`} active={pathname.startsWith(`${basePath}/results`)} />
-      <DashboardTab label="Settings" href={`${basePath}/settings`} active={pathname.startsWith(`${basePath}/settings`)} />
-    </nav>
+    <NavigationBar
+      aria-label="Event sections"
+      surface="light"
+      items={[
+        { label: "Pools", href: basePath, active: poolsActive, replace: true },
+        { label: "Fencers", href: `${basePath}/fencers`, active: pathname.startsWith(`${basePath}/fencers`), replace: true },
+        { label: "Results", href: `${basePath}/results`, active: pathname.startsWith(`${basePath}/results`), replace: true },
+        { label: "Settings", href: `${basePath}/settings`, active: pathname.startsWith(`${basePath}/settings`), replace: true },
+      ]}
+    />
   );
 }

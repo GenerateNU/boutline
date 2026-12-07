@@ -74,8 +74,9 @@ still look like the earlier outlined set. Components use tokens, never raw color
   header instead of the obsidian row, and it stays in the page from `lg` too:
   `text-sm` labels on a `border-outline` hairline, with the active tab
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
-  a newly chosen tab like the obsidian row's. The event dashboard's row replaces the
-  tournament's rather than stacking under it.
+  a newly chosen tab like the obsidian row's (`NavigationBar` with
+  `surface="light"`). The event dashboard's row replaces the tournament's rather than
+  stacking under it.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the

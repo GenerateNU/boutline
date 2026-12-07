@@ -2,7 +2,7 @@
 
 import { useParams, usePathname } from "next/navigation";
 
-import { DashboardTab } from "./dashboard-tab";
+import { NavigationBar } from "@/components/primitives/navigation/navigation-bar";
 
 // Reads the id from the URL because the loading screen is rendered without route params.
 export function DashboardTabNav() {
@@ -12,12 +12,16 @@ export function DashboardTabNav() {
 
   return (
     <div className="mx-auto w-full max-w-mobile px-4">
-      <nav aria-label="Tournament management sections" className="flex border-b border-outline font-manrope">
-        <DashboardTab label="Fencers" href={basePath} active={pathname === basePath} />
-        <DashboardTab label="Referees" href={`${basePath}/referees`} active={pathname.startsWith(`${basePath}/referees`)} />
-        <DashboardTab label="Events" href={`${basePath}/events`} active={pathname.startsWith(`${basePath}/events`)} />
-        <DashboardTab label="Settings" href={`${basePath}/settings`} active={pathname.startsWith(`${basePath}/settings`)} />
-      </nav>
+      <NavigationBar
+        aria-label="Tournament management sections"
+        surface="light"
+        items={[
+          { label: "Fencers", href: basePath, active: pathname === basePath, replace: true },
+          { label: "Referees", href: `${basePath}/referees`, active: pathname.startsWith(`${basePath}/referees`), replace: true },
+          { label: "Events", href: `${basePath}/events`, active: pathname.startsWith(`${basePath}/events`), replace: true },
+          { label: "Settings", href: `${basePath}/settings`, active: pathname.startsWith(`${basePath}/settings`), replace: true },
+        ]}
+      />
     </div>
   );
 }
