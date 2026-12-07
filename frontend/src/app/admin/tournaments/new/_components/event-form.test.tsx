@@ -66,22 +66,14 @@ describe("EventForm", () => {
     }
   });
 
-  it.each([
-    { case: "a started but unfinished event stays and marks why", event: { name: "Y14 Foil" }, stays: true },
-    { case: "a blank event goes back", event: {}, stays: false },
-  ])("on Back, $case", ({ event: fields, stays }) => {
-    const event = { ...newEventDraft(), ...fields };
+  it("on Back, leaves an unfinished event in the draft", () => {
+    const event = { ...newEventDraft(), name: "Y14 Foil" };
     saveDraft(event);
     render(<EventForm eventId={event.id} />);
 
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
-
-    if (stays) {
-      expect(screen.getByRole("alert")).toHaveTextContent("Fill in the highlighted fields to add this event.");
-      expect(screen.getByRole("radiogroup", { name: "Weapon" })).toHaveAttribute("aria-invalid", "true");
-    } else {
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    }
+    expect(fireEvent.click(screen.getByRole("link", { name: "Back" }))).toBe(true);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(storedEvents()).toEqual([event]);
   });
 
   it("shows the header even when the event isn't in the draft", () => {

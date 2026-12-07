@@ -1299,8 +1299,8 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   the draft. Continue checks the event and goes back. Discard Event asks to
   confirm, then drops the event and goes back; one an earlier Continue already
   sent is deleted on the server first, and stays with an error if that fails.
-  Back from an event that was started but not finished marks its empty fields and
-  stays, so Discard Event is the way out of one.
+  Back always goes back, keeping an unfinished event in the draft for its card to
+  flag.
   An id that isn't in the draft says so and links back.
 - **Continue:** checks the tournament fields (marking empty ones), that there is
   at least one event, and that every unsent event is complete, naming any that

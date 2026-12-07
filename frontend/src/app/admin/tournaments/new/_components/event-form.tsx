@@ -13,7 +13,7 @@ import { errorMessage } from "@/utils/error-message";
 import { useTournamentDraft } from "../_hooks/use-tournament-draft";
 import { deleteEvent } from "../_services/tournament-setup-api";
 import { EventDraft } from "../_types/tournament-draft";
-import { isBlankEvent, missingEventFields } from "../tournament-draft-helpers";
+import { missingEventFields } from "../tournament-draft-helpers";
 import { EventFields } from "./event-fields";
 
 const FORM_PATH = "/admin/tournaments/new";
@@ -41,18 +41,9 @@ function EventForm({ eventId }: EventFormProps) {
   const [discarding, startDiscard] = useTransition();
   const event = draft.events.find((draftEvent) => draftEvent.id === eventId);
 
-  // A started but unfinished event can't be backed out of: mark its fields and stay.
-  // A blank one still goes back, and the tournament page drops it.
-  function handleBack(click: React.MouseEvent<HTMLAnchorElement>) {
-    if (event && !isBlankEvent(event) && missingEventFields(event).length > 0) {
-      click.preventDefault();
-      setAttempted(true);
-    }
-  }
-
   const header = (
     <>
-      <BackButton href={FORM_PATH} className="self-start" onClick={handleBack} />
+      <BackButton href={FORM_PATH} className="self-start" />
       <h1 className="text-xl font-medium text-brand">Create Event</h1>
     </>
   );
