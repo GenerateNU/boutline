@@ -75,7 +75,7 @@ func TestTournamentCodeLookupRemembersTheCode(t *testing.T) {
 				assert.Equal(t, "/", cookie.Path)
 				assert.True(t, cookie.HttpOnly)
 				assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
-				assert.False(t, cookie.Secure)
+				assert.True(t, cookie.Secure, "the test app runs outside dev")
 			}
 		})
 	}

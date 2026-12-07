@@ -52,14 +52,21 @@ type tournamentService struct {
 	repo           TournamentRepository
 	membershipRepo tournamentuser.TournamentUserRepository
 	visibility     tournamentuser.VisibilityLookup
+	secureCookies  bool
 }
 
 func NewTournamentService(
 	repo TournamentRepository,
 	membershipRepo tournamentuser.TournamentUserRepository,
 	visibility tournamentuser.VisibilityLookup,
+	secureCookies bool,
 ) TournamentService {
-	return &tournamentService{repo: repo, membershipRepo: membershipRepo, visibility: visibility}
+	return &tournamentService{
+		repo:           repo,
+		membershipRepo: membershipRepo,
+		visibility:     visibility,
+		secureCookies:  secureCookies,
+	}
 }
 
 func NormalizeTournamentCode(code string) string {
@@ -215,7 +222,7 @@ func (s *tournamentService) GetTournamentByCode(
 	}
 
 	return &TournamentCodeOutput{
-		SetCookie: session.UnlockCookies(ctx, tournament.Code, time.Now()),
+		SetCookie: session.UnlockCookies(ctx, tournament.Code, time.Now(), s.secureCookies),
 		Body:      NewTournamentResponse(*tournament),
 	}, nil
 }

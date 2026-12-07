@@ -48,3 +48,24 @@ func TestLoadJWTSecret(t *testing.T) {
 		})
 	}
 }
+
+func TestSecureCookies(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		environment string
+		want        bool
+	}{
+		{environment: "dev", want: false},
+		{environment: "test", want: true},
+		{environment: "production", want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.environment, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, (&Configuration{Environment: tt.environment}).SecureCookies())
+		})
+	}
+}

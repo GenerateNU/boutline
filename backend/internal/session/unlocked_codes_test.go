@@ -82,10 +82,12 @@ func TestUnlockCookies(t *testing.T) {
 		name    string
 		codes   []string
 		code    string
+		secure  bool
 		set     string
 		expired []string
 	}{
 		{name: "no earlier codes", code: "AAA", set: "AAA"},
+		{name: "secure outside dev", code: "AAA", secure: true, set: "AAA"},
 		{name: "code is uppercased", codes: []string{"BBB"}, code: "aaa", set: "AAA"},
 		{name: "a repeat under the cap expires nothing", codes: codeRange(session.MaxUnlockedCodes), code: "C5", set: "C5"},
 		{
@@ -93,6 +95,7 @@ func TestUnlockCookies(t *testing.T) {
 			codes:   codeRange(session.MaxUnlockedCodes + 1),
 			code:    "NEW",
 			set:     "NEW",
+			secure:  true,
 			expired: []string{fmt.Sprintf("C%d", session.MaxUnlockedCodes-1), fmt.Sprintf("C%d", session.MaxUnlockedCodes)},
 		},
 	}
@@ -101,7 +104,7 @@ func TestUnlockCookies(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cookies := session.UnlockCookies(session.WithUnlockedCodes(t.Context(), tt.codes), tt.code, now)
+			cookies := session.UnlockCookies(session.WithUnlockedCodes(t.Context(), tt.codes), tt.code, now, tt.secure)
 
 			assert.Equal(t, session.UnlockedCodeCookiePrefix+tt.set, cookies[0].Name)
 			assert.Equal(t, "1700000000000", cookies[0].Value)
@@ -118,7 +121,7 @@ func TestUnlockCookies(t *testing.T) {
 				assert.Equal(t, "/", cookie.Path)
 				assert.True(t, cookie.HttpOnly)
 				assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
-				assert.False(t, cookie.Secure)
+				assert.Equal(t, tt.secure, cookie.Secure)
 				assert.Equal(t, time.Time{}, cookie.Expires)
 			}
 		})

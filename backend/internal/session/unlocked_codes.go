@@ -71,9 +71,9 @@ func ParseUnlockedCodes(cookies []*http.Cookie) []string {
 
 // UnlockCookies marks code as the newest unlock and expires the oldest codes the
 // viewer holds past the cap.
-func UnlockCookies(ctx context.Context, code string, now time.Time) []http.Cookie {
+func UnlockCookies(ctx context.Context, code string, now time.Time, secure bool) []http.Cookie {
 	code = strings.ToUpper(code)
-	cookies := []http.Cookie{unlockedCodeCookie(code, strconv.FormatInt(now.UnixMilli(), 10), 0)}
+	cookies := []http.Cookie{unlockedCodeCookie(code, strconv.FormatInt(now.UnixMilli(), 10), 0, secure)}
 
 	kept := 1
 	for _, existing := range allUnlockedCodes(ctx) {
@@ -84,18 +84,19 @@ func UnlockCookies(ctx context.Context, code string, now time.Time) []http.Cooki
 			kept++
 			continue
 		}
-		cookies = append(cookies, unlockedCodeCookie(existing, "", -1))
+		cookies = append(cookies, unlockedCodeCookie(existing, "", -1, secure))
 	}
 	return cookies
 }
 
 // A session cookie that holds only a join code the viewer already knows.
-func unlockedCodeCookie(code, value string, maxAge int) http.Cookie {
+func unlockedCodeCookie(code, value string, maxAge int, secure bool) http.Cookie {
 	return http.Cookie{
 		Name:     UnlockedCodeCookiePrefix + code,
 		Value:    value,
 		Path:     "/",
 		MaxAge:   maxAge,
+		Secure:   secure,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	}
