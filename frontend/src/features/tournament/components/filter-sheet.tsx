@@ -62,15 +62,11 @@ function FilterSheet() {
         setFilters({
           status,
           club: clubField.submitValue(),
-          // Unlike Club, State has no free-text commit: only a picked code is valid.
           state: stateField.value || undefined,
           near: anchor.anchor?.point,
           // The radius means nothing without a point to measure from.
           radius_mi: anchor.anchor ? String(anchor.radius) : undefined,
-          near_label: anchor.searchedLabel || undefined,
-          // Intentionally clearing stale params from the old gazetteer-based filters.
-          place: undefined,
-          country: undefined,
+          near_label: anchor.searchedLabel || undefined
         });
         setOpen(false);
       }}

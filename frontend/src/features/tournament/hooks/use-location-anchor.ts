@@ -55,8 +55,7 @@ function useLocationAnchor() {
     });
   }
 
-  // Adopts a point already in the URL, through the same parser the tournament
-  // list applies, so the sheet can't show a radius or point the list rejected.
+  // Adopts a point already in the URL
   function adopt(searchParams: URLSearchParams) {
     const { near, radiusMi, nearLabel } = parseTournamentFilters(Object.fromEntries(searchParams));
     if (near && nearLabel) {
