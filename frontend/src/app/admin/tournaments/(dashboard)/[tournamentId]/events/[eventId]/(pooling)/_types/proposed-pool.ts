@@ -3,6 +3,7 @@ export interface ProposedFencer {
   first_name: string;
   last_name: string;
   rating: string;
+  rating_year: number | null;
   team: string;
 }
 

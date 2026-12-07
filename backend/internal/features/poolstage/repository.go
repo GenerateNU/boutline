@@ -11,10 +11,11 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type PoolStageRepository interface {
-	CreatePoolStage(ctx context.Context, stage *PoolStage) error
+	CreatePoolStage(ctx context.Context, stage *PoolStage) (created bool, err error)
 	GetPoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error)
 	GetPoolStageTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListPoolStages(ctx context.Context, filter PoolStageListFilter) ([]PoolStage, int64, error)
@@ -26,7 +27,7 @@ type PoolStageRepository interface {
 	ListCheckedInEventCompetitors(ctx context.Context, eventID uuid.UUID) ([]PoolStageCompetitor, error)
 }
 
-const poolStageCompetitorColumns = "id, event_id, first_name, last_name, rating, team, checked_in_at"
+const poolStageCompetitorColumns = "id, event_id, first_name, last_name, rating, rating_year, team, checked_in_at"
 
 type PoolStageUpdate struct {
 	MaxCompetitorPerPool *int
@@ -80,12 +81,31 @@ func NewPoolStageRepository(db *gorm.DB) PoolStageRepository {
 	return &poolStageRepository{db: db}
 }
 
-func (r *poolStageRepository) CreatePoolStage(ctx context.Context, stage *PoolStage) error {
-	if err := r.db.WithContext(ctx).Create(stage).Error; err != nil {
-		return translatePoolStageWriteError("create pool stage", err)
+func (r *poolStageRepository) CreatePoolStage(ctx context.Context, stage *PoolStage) (bool, error) {
+	// DoNothing waits out a competing insert, so the read below sees its row.
+	result := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "event_id"}}, DoNothing: true}).
+		Create(stage)
+	if result.Error != nil {
+		return false, translatePoolStageWriteError("create pool stage", result.Error)
 	}
 
-	return nil
+	if result.RowsAffected > 0 {
+		return true, nil
+	}
+
+	var existing PoolStage
+	if err := r.db.WithContext(ctx).Where("event_id = ?", stage.EventID).Take(&existing).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// A delete committed between the conflicting insert and this read.
+			return false, fmt.Errorf("select existing pool stage: %w",
+				errs.Public("the pool stage changed while it was being created; try again", errs.ErrConflict))
+		}
+		return false, fmt.Errorf("select existing pool stage: %w", err)
+	}
+	*stage = existing
+
+	return false, nil
 }
 
 func (r *poolStageRepository) GetPoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error) {

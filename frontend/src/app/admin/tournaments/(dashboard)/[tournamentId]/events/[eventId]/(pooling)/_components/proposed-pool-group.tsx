@@ -1,6 +1,7 @@
 import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { RatingBadge } from "@/components/primitives/rating-badge";
 import { Text } from "@/components/primitives/text";
+import { ratingLabel } from "@/features/competitor/lib/rating-label";
 
 import { ProposedPool } from "../_types/proposed-pool";
 
@@ -21,7 +22,7 @@ function ProposedPoolGroup({ pool }: ProposedPoolGroupProps) {
               <Text variant="subtitle">{`${fencer.first_name} ${fencer.last_name}`}</Text>
               <Text variant="caption">{fencer.team || "No club"}</Text>
             </div>
-            <RatingBadge tone="subtle">{fencer.rating}</RatingBadge>
+            <RatingBadge tone="subtle">{ratingLabel(fencer.rating, fencer.rating_year)}</RatingBadge>
           </li>
         ))}
       </ol>

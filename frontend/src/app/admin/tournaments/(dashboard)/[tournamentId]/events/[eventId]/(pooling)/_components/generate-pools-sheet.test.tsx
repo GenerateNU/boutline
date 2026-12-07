@@ -16,16 +16,16 @@ const PROPOSAL: ProposedPool[] = [
   {
     number: 1,
     fencers: [
-      { competitor_id: "c1", first_name: "Ann", last_name: "Lee", rating: "A", team: "Boston FC" },
-      { competitor_id: "c2", first_name: "Bob", last_name: "Ray", rating: "B", team: "" },
-      { competitor_id: "c3", first_name: "Cy", last_name: "Poe", rating: "C", team: "Salle X" },
+      { competitor_id: "c1", first_name: "Ann", last_name: "Lee", rating: "A", rating_year: 26, team: "Boston FC" },
+      { competitor_id: "c2", first_name: "Bob", last_name: "Ray", rating: "B", rating_year: 5, team: "" },
+      { competitor_id: "c3", first_name: "Cy", last_name: "Poe", rating: "C", rating_year: 24, team: "Salle X" },
     ],
   },
   {
     number: 2,
     fencers: [
-      { competitor_id: "c4", first_name: "Di", last_name: "Fox", rating: "D", team: "Salle Y" },
-      { competitor_id: "c5", first_name: "Ed", last_name: "Kim", rating: "U", team: "Salle Z" },
+      { competitor_id: "c4", first_name: "Di", last_name: "Fox", rating: "D", rating_year: 23, team: "Salle Y" },
+      { competitor_id: "c5", first_name: "Ed", last_name: "Kim", rating: "U", rating_year: null, team: "Salle Z" },
     ],
   },
 ];
@@ -67,7 +67,7 @@ describe("GeneratePoolsSheet", () => {
     renderSheet();
 
     const pool1 = within(await screen.findByRole("list", { name: "Pool 1 fencers" })).getAllByRole("listitem");
-    expect(pool1.map((item) => item.textContent)).toEqual(["Ann LeeBoston FCA", "Bob RayNo clubB", "Cy PoeSalle XC"]);
+    expect(pool1.map((item) => item.textContent)).toEqual(["Ann LeeBoston FCA26", "Bob RayNo clubB05", "Cy PoeSalle XC24"]);
     expect(within(screen.getByRole("list", { name: "Pool 2 fencers" })).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Create 2 pools" })).toBeEnabled();
   });

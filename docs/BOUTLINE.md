@@ -310,12 +310,13 @@ chapter 11.
 A pool stage is an event's round-robin round. A pool is one group of fencers in it,
 each with a referee.
 
-- `pool_stages`: `event_id`, `max_competitor_per_pool` (≥ 4), `status`,
-  `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
+- `pool_stages`: `event_id` (unique, so one per event), `max_competitor_per_pool`
+  (≥ 4), `status`, `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
   `start_time` (scheduled), `started_at`, `completed_at` (§11.1). `bouts.pool_id`
   links a pool's bouts to it.
-- Pool stage routes: CRUD (edit and delete only while `upcoming`; delete is a 409
-  once a pool has bouts), plus:
+- Pool stage routes: CRUD (`POST` is idempotent per event: 201 with the new one,
+  200 with the event's existing one whatever its status; edit and delete only
+  while `upcoming`; delete is a 409 once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
     one pool.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
@@ -1394,7 +1395,7 @@ proposal in that sheet before it's created.
 1. **Propose** (Partial): `POST /pool-stages/{id}/proposed-pools` takes
    an optional `{competitor_ids}` and returns
    `{pools: [{number, fencers: [{competitor_id, first_name, last_name, rating,
-   team}]}]}` without saving anything, each pool's fencers in seed order. The
+   rating_year, team}]}]}` without saving anything, each pool's fencers in seed order. The
    stage must exist (404), be `upcoming` and have no pools yet (409); existing
    pools are changed by re-seating. Omitted, `competitor_ids` defaults to the
    event's checked-in fencers; a supplied list is 4 to 1,000 (422 otherwise), and

@@ -26,6 +26,7 @@ func RegisterPoolStageService(api huma.API, service PoolStageService) {
 		Method:        http.MethodPost,
 		Path:          poolStageBasePath,
 		Summary:       "Create a pool stage",
+		Description:   "Idempotent per event: returns the event's existing pool stage with 200.",
 		Tags:          []string{"Pool Stages"},
 		DefaultStatus: http.StatusCreated,
 	}, service.CreatePoolStage)

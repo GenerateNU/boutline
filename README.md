@@ -249,7 +249,7 @@ erDiagram
       timestamptz created_at
       timestamptz updated_at
     }
-    pool_stages }o--o| events : fk_pool_stages_event
+    pool_stages |o--o| events : fk_pool_stages_event
     pools {
       uuid id PK
       uuid pool_stage_id FK
