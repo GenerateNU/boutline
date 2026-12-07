@@ -74,7 +74,7 @@ type TournamentRoleOutput struct {
 }
 
 type TournamentCodeOutput struct {
-	SetCookie http.Cookie `header:"Set-Cookie"`
+	SetCookie []http.Cookie `header:"Set-Cookie"`
 	Body      TournamentResponse
 }
 

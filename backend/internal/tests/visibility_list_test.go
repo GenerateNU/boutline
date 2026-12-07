@@ -3,7 +3,6 @@ package tests
 import (
 	"encoding/json"
 	"net/http"
-	"strings"
 	"testing"
 
 	"boutline/internal/tests/testkit"
@@ -30,7 +29,7 @@ func TestListReadsHideUnlistedTournaments(t *testing.T) {
 	}{
 		{"staff member", staff, true},
 		{"unlocked with the code", unlockCookie(f.code), true},
-		{"unlocked with a lowercase code among junk", unlockCookie(strings.ToLower(f.code) + ".zz--junk.!!"), true},
+		{"unlocked among junk cookies", junkUnlockCookies(f.code), true},
 		{"anonymous", nil, false},
 		{"unlocked with another tournament's code", unlockCookie(otherCode), false},
 	}

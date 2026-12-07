@@ -3,6 +3,7 @@ package session_test
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
@@ -19,22 +20,39 @@ func codeRange(n int) []string {
 	return codes
 }
 
+func unlockCookie(code string, at int64) *http.Cookie {
+	return &http.Cookie{Name: session.UnlockedCodeCookiePrefix + code, Value: strconv.FormatInt(at, 10)}
+}
+
 func TestParseUnlockedCodes(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name  string
-		value string
-		want  []string
+		name    string
+		cookies []*http.Cookie
+		want    []string
 	}{
-		{name: "empty", value: "", want: nil},
-		{name: "junk parts", value: "W9TXH3..!!. ,AB2CDE.THISCODEISWAYTOOLONG", want: []string{"W9TXH3"}},
-		{name: "lowercase and spaces", value: " w9txh3 .ab2cde", want: []string{"W9TXH3", "AB2CDE"}},
-		{name: "duplicates keep the first", value: "AAA.BBB.aaa.CCC.BBB", want: []string{"AAA", "BBB", "CCC"}},
+		{name: "no cookies", want: nil},
 		{
-			name:  "stops at the cap",
-			value: "C0.C1.C2.C3.C4.C5.C6.C7.C8.C9.C10.C11.C12.C13.C14.C15.C16.C17.C18.C19.C20.C21",
-			want:  codeRange(session.MaxUnlockedCodes),
+			name:    "newest first",
+			cookies: []*http.Cookie{unlockCookie("AAA", 1), unlockCookie("CCC", 3), unlockCookie("BBB", 2)},
+			want:    []string{"CCC", "BBB", "AAA"},
+		},
+		{
+			name: "junk is dropped",
+			cookies: []*http.Cookie{
+				{Name: "boutline_session", Value: "1"},
+				{Name: session.UnlockedCodeCookiePrefix + "w9txh3", Value: "1"},
+				{Name: session.UnlockedCodeCookiePrefix + "THISCODEISWAYTOOLONG", Value: "1"},
+				{Name: session.UnlockedCodeCookiePrefix + "AB2CDE", Value: "soon"},
+				unlockCookie("W9TXH3", 1),
+			},
+			want: []string{"W9TXH3"},
+		},
+		{
+			name:    "a repeated code keeps its newest time",
+			cookies: []*http.Cookie{unlockCookie("AAA", 1), unlockCookie("BBB", 2), unlockCookie("AAA", 3)},
+			want:    []string{"AAA", "BBB"},
 		},
 	}
 
@@ -42,28 +60,40 @@ func TestParseUnlockedCodes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, session.ParseUnlockedCodes(tt.value))
+			assert.Equal(t, tt.want, session.ParseUnlockedCodes(tt.cookies))
 		})
 	}
 }
 
-func TestRememberUnlockedCode(t *testing.T) {
+func TestUnlockedCodesFromStopsAtTheCap(t *testing.T) {
 	t.Parallel()
+
+	ctx := session.WithUnlockedCodes(t.Context(), codeRange(session.MaxUnlockedCodes+2))
+
+	assert.Equal(t, codeRange(session.MaxUnlockedCodes), session.UnlockedCodesFrom(ctx))
+}
+
+func TestUnlockCookies(t *testing.T) {
+	t.Parallel()
+
+	now := time.UnixMilli(1_700_000_000_000)
 
 	tests := []struct {
-		name  string
-		codes []string
-		code  string
-		want  []string
+		name    string
+		codes   []string
+		code    string
+		set     string
+		expired []string
 	}{
-		{name: "new code goes first", codes: []string{"AAA", "BBB"}, code: "CCC", want: []string{"CCC", "AAA", "BBB"}},
-		{name: "repeat moves to the front", codes: []string{"AAA", "BBB", "CCC"}, code: "CCC", want: []string{"CCC", "AAA", "BBB"}},
-		{name: "code is uppercased", codes: []string{"AAA"}, code: "aaa", want: []string{"AAA"}},
+		{name: "no earlier codes", code: "AAA", set: "AAA"},
+		{name: "code is uppercased", codes: []string{"BBB"}, code: "aaa", set: "AAA"},
+		{name: "a repeat under the cap expires nothing", codes: codeRange(session.MaxUnlockedCodes), code: "C5", set: "C5"},
 		{
-			name:  "cap drops the oldest",
-			codes: codeRange(session.MaxUnlockedCodes),
-			code:  "NEW",
-			want:  append([]string{"NEW"}, codeRange(session.MaxUnlockedCodes-1)...),
+			name:    "the oldest past the cap expire",
+			codes:   codeRange(session.MaxUnlockedCodes + 1),
+			code:    "NEW",
+			set:     "NEW",
+			expired: []string{fmt.Sprintf("C%d", session.MaxUnlockedCodes-1), fmt.Sprintf("C%d", session.MaxUnlockedCodes)},
 		},
 	}
 
@@ -71,25 +101,26 @@ func TestRememberUnlockedCode(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			input := append([]string(nil), tt.codes...)
+			cookies := session.UnlockCookies(session.WithUnlockedCodes(t.Context(), tt.codes), tt.code, now)
 
-			assert.Equal(t, tt.want, session.RememberUnlockedCode(tt.codes, tt.code))
-			assert.Equal(t, input, tt.codes)
+			assert.Equal(t, session.UnlockedCodeCookiePrefix+tt.set, cookies[0].Name)
+			assert.Equal(t, "1700000000000", cookies[0].Value)
+			assert.Zero(t, cookies[0].MaxAge)
+
+			var expired []string
+			for _, cookie := range cookies[1:] {
+				assert.Negative(t, cookie.MaxAge)
+				expired = append(expired, cookie.Name[len(session.UnlockedCodeCookiePrefix):])
+			}
+			assert.Equal(t, tt.expired, expired)
+
+			for _, cookie := range cookies {
+				assert.Equal(t, "/", cookie.Path)
+				assert.True(t, cookie.HttpOnly)
+				assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
+				assert.False(t, cookie.Secure)
+				assert.Equal(t, time.Time{}, cookie.Expires)
+			}
 		})
 	}
-}
-
-func TestNewUnlockedCodesCookie(t *testing.T) {
-	t.Parallel()
-
-	cookie := session.NewUnlockedCodesCookie([]string{"W9TXH3", "AB2CDE"})
-
-	assert.Equal(t, "boutline_unlocked_tournaments", cookie.Name)
-	assert.Equal(t, "W9TXH3.AB2CDE", cookie.Value)
-	assert.Equal(t, "/", cookie.Path)
-	assert.True(t, cookie.HttpOnly)
-	assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
-	assert.Zero(t, cookie.MaxAge)
-	assert.Equal(t, time.Time{}, cookie.Expires)
-	assert.False(t, cookie.Secure)
 }

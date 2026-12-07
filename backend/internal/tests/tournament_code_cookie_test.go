@@ -17,22 +17,29 @@ func TestTournamentCodeLookupRemembersTheCode(t *testing.T) {
 	f := insertVisibilityFixture(t, db, "private", randomJoinCode(), insertVisibilityStaff(t, db), "ZZ")
 	other := randomJoinCode()
 
+	held := make([]string, session.MaxUnlockedCodes)
+	for i := range held {
+		held[i] = randomJoinCode()
+	}
+
 	tests := []struct {
-		name       string
-		code       string
-		headers    map[string]string
-		status     int
-		wantCookie string
+		name        string
+		code        string
+		headers     map[string]string
+		status      int
+		wantExpired []string
 	}{
-		{name: "lowercase code with no cookie", code: strings.ToLower(f.code), status: http.StatusOK, wantCookie: f.code},
-		{name: "stored code in its own case", code: f.code, status: http.StatusOK, wantCookie: f.code},
+		{name: "lowercase code with no cookie", code: strings.ToLower(f.code), status: http.StatusOK},
+		{name: "stored code in its own case", code: f.code, status: http.StatusOK},
 		{
-			name: "an earlier code moves behind the new one", code: f.code, headers: unlockCookie(other),
-			status: http.StatusOK, wantCookie: f.code + "." + other,
+			// Leaving other codes' cookies alone is what lets concurrent unlocks all land.
+			name: "an earlier code is left untouched", code: f.code, headers: unlockCookie(other),
+			status: http.StatusOK,
 		},
+		{name: "a repeated code is set again", code: f.code, headers: unlockCookie(f.code, other), status: http.StatusOK},
 		{
-			name: "a repeated code moves to the front without duplicating", code: f.code, headers: unlockCookie(other, f.code),
-			status: http.StatusOK, wantCookie: f.code + "." + other,
+			name: "the oldest code expires at the cap", code: f.code, headers: unlockCookie(held...),
+			status: http.StatusOK, wantExpired: held[:1],
 		},
 		{name: "unknown code", code: randomJoinCode(), headers: unlockCookie(other), status: http.StatusNotFound},
 	}
@@ -43,21 +50,33 @@ func TestTournamentCodeLookupRemembersTheCode(t *testing.T) {
 				Request(testkit.Request{App: app, Route: "/api/v1/tournaments/code/" + tt.code, Headers: tt.headers}).
 				AssertStatus(tt.status)
 
-			cookie := result.Cookie(session.UnlockedCodesCookieName)
-			if tt.wantCookie == "" {
-				assert.Nil(t, cookie)
+			cookies := result.Cookies()
+			if tt.status != http.StatusOK {
+				assert.Empty(t, cookies)
 				return
 			}
 
 			result.AssertField("id", f.tournamentID.String())
-			require.NotNil(t, cookie, "no %s cookie was set", session.UnlockedCodesCookieName)
-			assert.Equal(t, tt.wantCookie, cookie.Value)
-			assert.Equal(t, "/", cookie.Path)
-			assert.True(t, cookie.HttpOnly)
-			assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
-			assert.False(t, cookie.Secure)
-			assert.Zero(t, cookie.MaxAge)
-			assert.True(t, cookie.Expires.IsZero(), "cookie must outlive the session only through the browser, not an expiry")
+			require.NotEmpty(t, cookies)
+			set := cookies[0]
+			assert.Equal(t, session.UnlockedCodeCookiePrefix+f.code, set.Name)
+			assert.NotEmpty(t, set.Value)
+			assert.Zero(t, set.MaxAge)
+			assert.True(t, set.Expires.IsZero(), "cookie must outlive the session only through the browser, not an expiry")
+
+			var expired []string
+			for _, cookie := range cookies[1:] {
+				assert.Negative(t, cookie.MaxAge)
+				expired = append(expired, strings.TrimPrefix(cookie.Name, session.UnlockedCodeCookiePrefix))
+			}
+			assert.Equal(t, tt.wantExpired, expired)
+
+			for _, cookie := range cookies {
+				assert.Equal(t, "/", cookie.Path)
+				assert.True(t, cookie.HttpOnly)
+				assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
+				assert.False(t, cookie.Secure)
+			}
 		})
 	}
 }

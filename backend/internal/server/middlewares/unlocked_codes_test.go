@@ -29,10 +29,14 @@ func TestUnlockedCodesMiddleware(t *testing.T) {
 		want   string
 	}{
 		{name: "no cookie", want: `{"codes":[]}`},
-		{name: "cookie", cookie: "boutline_unlocked_tournaments=w9txh3.AB2CDE", want: `{"codes":["W9TXH3","AB2CDE"]}`},
+		{
+			name:   "cookies newest first",
+			cookie: "boutline_unlocked_code_W9TXH3=1; boutline_unlocked_code_AB2CDE=2",
+			want:   `{"codes":["AB2CDE","W9TXH3"]}`,
+		},
 		{
 			name:   "malformed unrelated cookie beside a valid one",
-			cookie: "bad name=x; boutline_unlocked_tournaments=W9TXH3",
+			cookie: "bad name=x; boutline_unlocked_code_W9TXH3=1",
 			want:   `{"codes":["W9TXH3"]}`,
 		},
 	}

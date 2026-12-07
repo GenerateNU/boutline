@@ -2,6 +2,7 @@ package tests
 
 import (
 	"math/rand/v2"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -42,8 +43,19 @@ func randomJoinCode() string {
 	return string(code)
 }
 
+// unlockCookie unlocks codes oldest first, so the last code is the newest.
 func unlockCookie(codes ...string) map[string]string {
-	return map[string]string{"Cookie": session.UnlockedCodesCookieName + "=" + strings.Join(codes, ".")}
+	pairs := make([]string, len(codes))
+	for i, code := range codes {
+		pairs[i] = session.UnlockedCodeCookiePrefix + code + "=" + strconv.Itoa(i+1)
+	}
+	return map[string]string{"Cookie": strings.Join(pairs, "; ")}
+}
+
+func junkUnlockCookies(code string) map[string]string {
+	prefix := session.UnlockedCodeCookiePrefix
+	return map[string]string{"Cookie": "bad name=x; " + prefix + "zz=1; " + prefix + "OTHER=soon; " +
+		prefix + code + "=1"}
 }
 
 func withHeaders(maps ...map[string]string) map[string]string {

@@ -141,6 +141,10 @@ func (tb *IntegrationTestBuilder) Cookie(name string) *http.Cookie {
 	return nil
 }
 
+func (tb *IntegrationTestBuilder) Cookies() []*http.Cookie {
+	return tb.response.Cookies()
+}
+
 func (tb *IntegrationTestBuilder) GetBody() map[string]any {
 	return tb.body
 }

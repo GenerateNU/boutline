@@ -214,10 +214,8 @@ func (s *tournamentService) GetTournamentByCode(
 		return nil, errs.HumaError(fmt.Errorf("get tournament by code: %w", err))
 	}
 
-	codes := session.RememberUnlockedCode(session.UnlockedCodesFrom(ctx), tournament.Code)
-
 	return &TournamentCodeOutput{
-		SetCookie: session.NewUnlockedCodesCookie(codes),
+		SetCookie: session.UnlockCookies(ctx, tournament.Code, time.Now()),
 		Body:      NewTournamentResponse(*tournament),
 	}, nil
 }

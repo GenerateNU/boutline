@@ -3,7 +3,6 @@ package tests
 import (
 	"net/http"
 	"strconv"
-	"strings"
 	"testing"
 
 	"boutline/internal/tests/testkit"
@@ -26,7 +25,7 @@ func TestSingleReadsHideUnlistedTournaments(t *testing.T) {
 	}{
 		{"staff member", staff, http.StatusOK},
 		{"unlocked with the code", unlockCookie(f.code), http.StatusOK},
-		{"unlocked with a lowercase code among junk", unlockCookie(strings.ToLower(f.code) + ".zz--junk.!!"), http.StatusOK},
+		{"unlocked among junk cookies", junkUnlockCookies(f.code), http.StatusOK},
 		{"anonymous", nil, http.StatusNotFound},
 		{"unlocked with another tournament's code", unlockCookie(otherCode), http.StatusNotFound},
 	}

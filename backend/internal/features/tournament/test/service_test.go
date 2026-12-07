@@ -285,23 +285,22 @@ func TestGetTournamentByCodeSetsTheUnlockedCookie(t *testing.T) {
 	}
 
 	tests := []struct {
-		name     string
-		existing []string
-		input    string
-		want     []string
+		name        string
+		existing    []string
+		input       string
+		wantExpired []string
 	}{
-		{name: "no existing codes", input: stored.Code, want: []string{stored.Code}},
+		{name: "no existing codes", input: stored.Code},
 		{
-			name:     "an already unlocked code moves to the front without a duplicate",
+			name:     "an already unlocked code is set again without touching the others",
 			existing: []string{"AAAAAA", stored.Code, "BBBBBB"},
 			input:    strings.ToLower(stored.Code),
-			want:     []string{stored.Code, "AAAAAA", "BBBBBB"},
 		},
 		{
-			name:     "the oldest code is dropped at the cap",
-			existing: others(session.MaxUnlockedCodes),
-			input:    stored.Code,
-			want:     append([]string{stored.Code}, others(session.MaxUnlockedCodes-1)...),
+			name:        "the oldest code expires at the cap",
+			existing:    others(session.MaxUnlockedCodes),
+			input:       stored.Code,
+			wantExpired: []string{session.UnlockedCodeCookiePrefix + others(session.MaxUnlockedCodes)[session.MaxUnlockedCodes-1]},
 		},
 	}
 
@@ -313,13 +312,17 @@ func TestGetTournamentByCodeSetsTheUnlockedCookie(t *testing.T) {
 			out, err := service.GetTournamentByCode(ctx, &tournament.TournamentCodeInput{Code: tt.input})
 
 			require.NoError(t, err)
-			cookie := out.SetCookie
-			assert.Equal(t, session.UnlockedCodesCookieName, cookie.Name)
-			assert.Equal(t, tt.want, session.ParseUnlockedCodes(cookie.Value))
-			assert.True(t, cookie.HttpOnly)
-			assert.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
-			assert.Equal(t, "/", cookie.Path)
-			assert.Zero(t, cookie.MaxAge)
+			require.NotEmpty(t, out.SetCookie)
+			set := out.SetCookie[0]
+			assert.Equal(t, session.UnlockedCodeCookiePrefix+stored.Code, set.Name)
+			assert.Zero(t, set.MaxAge)
+
+			var expired []string
+			for _, cookie := range out.SetCookie[1:] {
+				assert.Negative(t, cookie.MaxAge)
+				expired = append(expired, cookie.Name)
+			}
+			assert.Equal(t, tt.wantExpired, expired)
 		})
 	}
 }
