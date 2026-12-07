@@ -10,7 +10,7 @@ import { EMPTY_TOURNAMENT_DRAFT, isBlankEvent, newEventDraft } from "../tourname
 // two-step form stored a different shape there, and reading it would crash this form.
 const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft`;
 
-type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId">;
+export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId">;
 
 // The whole creation form, events included, kept in sessionStorage
 // so a reload doesn't lose it. Every change goes through an updater so it

@@ -200,7 +200,7 @@ for sharing it privately.
   `created_by` (user), `start_time`, `started_at`, `completed_at`, `city`
   (free text, optional; the creation form stores its Location here), `country`
   (ISO 3166-1 alpha-2 such as `US`, optional), `venue` (free text, optional),
-  `sanctioning_authority` (`askfred` | `usa_fencing` | `fie` | `other`, optional).
+  `sanctioning_authority` (`asa` | `usfa` | `usacfc` | `ncaa` | `njsiaa`, optional).
 - **Join code:** six characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, which
   leaves out the look-alikes 0/O and 1/I/L. Generated with `crypto/rand` and
   retried up to five times on collision. Lookup is case-insensitive and trims
@@ -212,7 +212,7 @@ for sharing it privately.
 | GET | `/tournaments?q&status&visibility&start_from&start_to&club&country&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, exact country code, and a club (any competitor whose primary or secondary club matches exactly). `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
 | GET | `/tournaments/{id}` | |
 | GET | `/tournaments/code/{code}` | open by code |
-| PATCH | `/tournaments/{id}` | name, visibility, start_time, city, country, venue, sanctioning_authority (an empty string clears city, country or venue); 409 once ended |
+| PATCH | `/tournaments/{id}` | name, visibility, start_time, city, country, venue, sanctioning_authority (an empty string clears city, country, venue or sanctioning_authority); 409 once ended |
 | GET | `/countries?visibility&limit&offset` | the countries that have tournaments, with a count each, sorted by code |
 | POST | `/tournaments/{id}/start` | `pending → active` |
 | POST | `/tournaments/{id}/complete` | `active → ended` |
@@ -249,8 +249,16 @@ event runs its own pools and tableau.
 `pool_then_direct_elimination`, set by the server), `status` (`upcoming` | `active`
 | `ended`), `start_time`, `started_at`, `completed_at`, and the attributes in §8.5:
 `type`, `weapon`, `gender`, `age_category`, `rating_limit` (each optional, so older
-events stay valid) and `qualifier` (boolean, default false). `POST /events` and
-`PATCH /events/{id}` accept the six attributes; the responses return them.
+events stay valid) and `qualifier` (boolean, default false). `rating_limit` is one of
+`open`, `div_1a`, `c_and_above`, `b_and_under`, `c_and_under`, `d_and_under`,
+`e_and_under` or `unrated`. `age_category` is a USA Fencing age category: `u9`,
+`y10`, `u11`, `y12`, `u13`, `y14`, `senior`, `u15`, `cadet`, `junior`, `u23`,
+`cadet_u16`, `u17`, `u18`, `veteran` (40+), `veteran_40`, `veteran_40_59`,
+`veteran_abc`, `veteran_50`, `grand_veteran`, `veteran_60` or `veteran_70`; `y8` and
+`open` predate that list and stay valid. `POST /events` and `PATCH /events/{id}` accept the six
+attributes; the responses return them. `PATCH /events/{id}` also takes `clear`, a
+list of `type`, `age_category` and `rating_limit` to set back to empty; a field can't
+be both set and cleared in one request.
 
 `POST /events` (tournament must exist), `GET /events?tournament_id&status`,
 `GET /events/{id}`, `PATCH /events/{id}` and `DELETE /events/{id}` (both only while
@@ -673,7 +681,11 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
   below, or to the public results once the event has ended. Admins get Edit Mode,
   where each card offers delete after a confirmation; only upcoming events can be
   deleted (§2.4).
-- **Settings** (Planned): a placeholder until a ticket defines what it shows.
+- **Settings:** the tournament's name, location, venue, sanctioning authority, and
+  start date and time. An admin can edit them until the tournament ends
+  (`PATCH /tournaments/{id}`, §2.2); a blank location or venue, or an authority of
+  None, clears it. Like the
+  creation form (§10.6), the date and time are the admin's local time. Issue: #352.
 - **Event dashboard** (`/admin/tournaments/[id]/events/[eventId]`): nested under
   Events, it replaces the tournament's tabs with its own. The header shows the
   event's name, status, start time and competitor count. Tabs:
@@ -727,7 +739,10 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     fencer's page. Placings are computed from the bouts and can't be changed by
     hand. Ratings show with their year
     (e.g. A26) once results include it (waiting on backend).
-  - **Settings** (Planned): a placeholder until its ticket lands.
+  - **Settings:** the event's type, date and time, weapon, gender, age category,
+    format and rating level. An admin can edit them while the event is `upcoming`
+    (`PATCH /events/{id}`, §2.4), and setting type or age category back to None
+    clears it. Format is read-only, and a started event's settings are read-only.
 
 ---
 
@@ -1161,7 +1176,7 @@ Fencing, adding staff, and checking fencers in on the day.
 
 **Status:** Partial.
 
-- Built: venue and sanctioning authority (askFRED, USA Fencing, FIE, Other). The
+- Built: venue and sanctioning authority (ASA, USFA, USACFC, NCAA, NJSIAA, or none). The
   form's Location is stored in `city`. Still missing: organizer contact, fees,
   description. They replace the hardcoded "City, Country" and "TBC" in §4.2 and
   §4.3.
@@ -1305,6 +1320,7 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   the draft; each server id is written to the draft as soon as it arrives, so the
   next Continue sends only what failed. Editing a sent tournament or event marks it
   to be sent again. The form is disabled while anything saves.
+- Authority is optional: None, or one of the authorities in §2.2.
 - The form sends the location as `city`, the date and time as the admin's local
   time converted to an instant, and a blank rating as `U`.
 - **Draft:** the whole form, events included, is kept in sessionStorage, so a

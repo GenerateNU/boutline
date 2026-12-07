@@ -17,7 +17,7 @@ type TournamentResponse struct {
 	City                 *string                            `json:"city" doc:"Where the tournament is held, if set"`
 	Country              *string                            `json:"country" doc:"ISO 3166-1 alpha-2 code, uppercase; null when unset"`
 	Venue                *string                            `json:"venue" doc:"Venue name, if set"`
-	SanctioningAuthority *TournamentSanctioningAuthority    `json:"sanctioning_authority" enum:"askfred,usa_fencing,fie,other" doc:"Body that sanctions the tournament; null when unset"`
+	SanctioningAuthority *TournamentSanctioningAuthority    `json:"sanctioning_authority" enum:"asa,usfa,usacfc,ncaa,njsiaa" doc:"Body that sanctions the tournament; null when unset"`
 	StartTime            *time.Time                         `json:"start_time" doc:"Scheduled start, if one was set"`
 	StartedAt            *time.Time                         `json:"started_at" doc:"When the tournament actually went active"`
 	CompletedAt          *time.Time                         `json:"completed_at"`
@@ -53,7 +53,7 @@ type TournamentCreateBody struct {
 	City                 string                          `json:"city,omitempty" maxLength:"120"`
 	Country              string                          `json:"country,omitempty" pattern:"^[A-Z]{2}$" doc:"ISO 3166-1 alpha-2, uppercase"`
 	Venue                string                          `json:"venue,omitempty" maxLength:"120"`
-	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other"`
+	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:",asa,usfa,usacfc,ncaa,njsiaa" doc:"an empty string means none"`
 }
 
 type TournamentCreateInput struct {
@@ -83,7 +83,7 @@ type TournamentUpdateBody struct {
 	City                 *string                         `json:"city,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
 	Country              *string                         `json:"country,omitempty" pattern:"^([A-Z]{2})?$" doc:"ISO 3166-1 alpha-2; send an empty string to clear it"`
 	Venue                *string                         `json:"venue,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
-	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other" doc:"New sanctioning authority"`
+	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:",asa,usfa,usacfc,ncaa,njsiaa" doc:"send an empty string to clear it"`
 }
 
 type TournamentUpdateInput struct {

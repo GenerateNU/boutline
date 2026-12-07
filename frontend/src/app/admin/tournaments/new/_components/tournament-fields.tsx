@@ -8,13 +8,14 @@ import { TextField } from "@/components/primitives/text-field";
 import { TimeField } from "@/components/primitives/time-field";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
 
+import { TournamentField } from "../_hooks/use-tournament-draft";
 import { TournamentDraft } from "../_types/tournament-draft";
 import { missingTournamentFields, RequiredTournamentField } from "../tournament-draft-helpers";
 import { AUTHORITIES } from "../tournament-request-helpers";
 
 interface TournamentFieldsProps {
   draft: TournamentDraft;
-  onField: (field: RequiredTournamentField, value: string) => void;
+  onField: (field: TournamentField, value: string) => void;
   // True once Continue has failed, so empty fields stay marked from then on.
   attempted: boolean;
 }
@@ -75,9 +76,7 @@ function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) 
         label="Authority"
         options={AUTHORITIES}
         value={draft.authority}
-        {...invalidProps("authority")}
         onValueChange={(authority) => onField("authority", authority)}
-        required
       />
 
       {invalid.size > 0 ? (

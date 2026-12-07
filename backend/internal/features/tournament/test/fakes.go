@@ -232,6 +232,9 @@ func (f *FakeTournamentRepository) UpdateTournamentByID(
 	}
 	if update.SanctioningAuthority != nil {
 		stored.SanctioningAuthority = update.SanctioningAuthority
+		if *update.SanctioningAuthority == "" {
+			stored.SanctioningAuthority = nil
+		}
 	}
 
 	f.save(id, stored)
