@@ -132,13 +132,20 @@ describe("TableauView", () => {
     expect(screen.getByText("Semi-final 2")).toBeInTheDocument();
   });
 
-  it("keeps a linked ?q= when the loading screen parked an empty search", () => {
-    render(<TableauTabLoading />);
+  it.each([
+    { name: "keeps a linked ?q= the loading screen left alone", typed: undefined, want: "Luca Fencer" },
+    { name: "keeps a search cleared while loading", typed: "", want: "" },
+    { name: "keeps a search typed while loading", typed: "maya", want: "maya" },
+  ])("$name", ({ typed, want }) => {
     searchParams = new URLSearchParams({ q: "Luca Fencer" });
+    render(<TableauTabLoading />);
+    if (typed !== undefined) {
+      fireEvent.change(screen.getByRole("textbox", { name: "Search fencers or clubs" }), { target: { value: typed } });
+    }
     renderView();
     searchParams = new URLSearchParams();
 
-    expect(screen.getAllByRole("textbox", { name: "Search fencers or clubs" }).at(-1)).toHaveValue("Luca Fencer");
+    expect(screen.getAllByRole("textbox", { name: "Search fencers or clubs" }).at(-1)).toHaveValue(want);
   });
 
   it("clears the search with the clear button", () => {
