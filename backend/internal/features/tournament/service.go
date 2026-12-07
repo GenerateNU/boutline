@@ -82,7 +82,11 @@ func (s *tournamentService) CreateTournament(
 		return nil, errs.HumaError(errs.Public("name must not be blank", errs.ErrInvalidInput))
 	}
 
-	if authority := input.Body.SanctioningAuthority; authority != nil && !authority.IsValid() {
+	authority := input.Body.SanctioningAuthority
+	if authority != nil && *authority == "" {
+		authority = nil
+	}
+	if authority != nil && !authority.IsValid() {
 		return nil, errs.HumaError(errs.Public(
 			fmt.Sprintf("unknown sanctioning_authority %q", *authority), errs.ErrInvalidInput))
 	}
@@ -110,7 +114,7 @@ func (s *tournamentService) CreateTournament(
 		City:                 optionalText(strings.TrimSpace(input.Body.City)),
 		Country:              optionalText(input.Body.Country),
 		Venue:                optionalText(strings.TrimSpace(input.Body.Venue)),
-		SanctioningAuthority: input.Body.SanctioningAuthority,
+		SanctioningAuthority: authority,
 		// tournament_users is the only record of who administers a tournament,
 		// so the creator's admin row goes in with the tournament. The transaction
 		// is gorm's: tournamentRepository.CreateTournament's one Create call
@@ -387,7 +391,7 @@ func tournamentUpdateFrom(body TournamentUpdateBody) (TournamentUpdate, error) {
 	}
 
 	if body.SanctioningAuthority != nil {
-		if !body.SanctioningAuthority.IsValid() {
+		if *body.SanctioningAuthority != "" && !body.SanctioningAuthority.IsValid() {
 			return update, errs.Public(
 				fmt.Sprintf("unknown sanctioning_authority %q", *body.SanctioningAuthority), errs.ErrInvalidInput)
 		}

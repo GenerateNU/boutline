@@ -956,6 +956,7 @@ func TestVenueAndAuthorityEndpoints(t *testing.T) {
 
 	stored := seeded("stored", tournament.TournamentStatusPending)
 	stored.Venue = ptr("Old Gym")
+	stored.SanctioningAuthority = ptr(tournament.TournamentSanctioningAuthorityASA)
 	path := "/api/v1/tournaments/" + stored.ID.String()
 
 	tests := []struct {
@@ -970,9 +971,9 @@ func TestVenueAndAuthorityEndpoints(t *testing.T) {
 			name:       "create echoes venue and authority",
 			method:     http.MethodPost,
 			path:       "/api/v1/tournaments",
-			body:       map[string]any{"name": "n", "venue": " Main Hall ", "sanctioning_authority": "usa_fencing"},
+			body:       map[string]any{"name": "n", "venue": " Main Hall ", "sanctioning_authority": "usfa"},
 			wantStatus: http.StatusCreated,
-			wantFields: map[string]any{"venue": "Main Hall", "sanctioning_authority": "usa_fencing"},
+			wantFields: map[string]any{"venue": "Main Hall", "sanctioning_authority": "usfa"},
 		},
 		{
 			name:       "create without them returns nulls",
@@ -981,6 +982,21 @@ func TestVenueAndAuthorityEndpoints(t *testing.T) {
 			body:       map[string]any{"name": "n"},
 			wantStatus: http.StatusCreated,
 			wantFields: map[string]any{"venue": nil, "sanctioning_authority": nil},
+		},
+		{
+			name:       "create accepts an empty authority as none",
+			method:     http.MethodPost,
+			path:       "/api/v1/tournaments",
+			body:       map[string]any{"name": "n", "sanctioning_authority": ""},
+			wantStatus: http.StatusCreated,
+			wantFields: map[string]any{"sanctioning_authority": nil},
+		},
+		{
+			name:       "create rejects a retired authority",
+			method:     http.MethodPost,
+			path:       "/api/v1/tournaments",
+			body:       map[string]any{"name": "n", "sanctioning_authority": "usa_fencing"},
+			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
 			name:       "create rejects an authority outside the enum",
@@ -1000,9 +1016,17 @@ func TestVenueAndAuthorityEndpoints(t *testing.T) {
 			name:       "patch sets the authority and keeps the venue",
 			method:     http.MethodPatch,
 			path:       path,
-			body:       map[string]any{"sanctioning_authority": "fie"},
+			body:       map[string]any{"sanctioning_authority": "ncaa"},
 			wantStatus: http.StatusOK,
-			wantFields: map[string]any{"venue": "Old Gym", "sanctioning_authority": "fie"},
+			wantFields: map[string]any{"venue": "Old Gym", "sanctioning_authority": "ncaa"},
+		},
+		{
+			name:       "patch with an empty authority clears it",
+			method:     http.MethodPatch,
+			path:       path,
+			body:       map[string]any{"sanctioning_authority": ""},
+			wantStatus: http.StatusOK,
+			wantFields: map[string]any{"venue": "Old Gym", "sanctioning_authority": nil},
 		},
 		{
 			name:       "patch with an empty venue clears it",

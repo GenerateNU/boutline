@@ -1,3 +1,4 @@
+import { SANCTIONING_AUTHORITY_OPTIONS } from "@/features/tournament/lib/sanctioning-authorities";
 import { TournamentVisibility } from "@/features/tournament/types/tournament";
 
 import { EventDraft, TournamentDraft } from "./_types/tournament-draft";
@@ -6,10 +7,8 @@ import { EventRequest, TournamentRequest } from "./_types/tournament-requests";
 // The form keeps display labels; these map each label to what the API accepts.
 // Weapon and gender mix come from the shared event options, which already hold API values.
 export const AUTHORITY_VALUES: Record<string, string> = {
-  askFRED: "askfred",
-  "USA Fencing": "usa_fencing",
-  FIE: "fie",
-  Other: "other",
+  None: "",
+  ...Object.fromEntries(SANCTIONING_AUTHORITY_OPTIONS.map(({ label, value }) => [label, value])),
 };
 export const EVENT_TYPE_VALUES: Record<string, string> = { Individual: "individual" };
 export const AGE_CATEGORY_VALUES: Record<string, string> = {

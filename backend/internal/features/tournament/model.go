@@ -32,17 +32,19 @@ const (
 type TournamentSanctioningAuthority string
 
 const (
-	TournamentSanctioningAuthorityAskFred    TournamentSanctioningAuthority = "askfred"
-	TournamentSanctioningAuthorityUSAFencing TournamentSanctioningAuthority = "usa_fencing"
-	TournamentSanctioningAuthorityFIE        TournamentSanctioningAuthority = "fie"
-	TournamentSanctioningAuthorityOther      TournamentSanctioningAuthority = "other"
+	TournamentSanctioningAuthorityASA    TournamentSanctioningAuthority = "asa"
+	TournamentSanctioningAuthorityUSFA   TournamentSanctioningAuthority = "usfa"
+	TournamentSanctioningAuthorityUSACFC TournamentSanctioningAuthority = "usacfc"
+	TournamentSanctioningAuthorityNCAA   TournamentSanctioningAuthority = "ncaa"
+	TournamentSanctioningAuthorityNJSIAA TournamentSanctioningAuthority = "njsiaa"
 )
 
 func (a TournamentSanctioningAuthority) IsValid() bool {
-	return a == TournamentSanctioningAuthorityAskFred ||
-		a == TournamentSanctioningAuthorityUSAFencing ||
-		a == TournamentSanctioningAuthorityFIE ||
-		a == TournamentSanctioningAuthorityOther
+	return a == TournamentSanctioningAuthorityASA ||
+		a == TournamentSanctioningAuthorityUSFA ||
+		a == TournamentSanctioningAuthorityUSACFC ||
+		a == TournamentSanctioningAuthorityNCAA ||
+		a == TournamentSanctioningAuthorityNJSIAA
 }
 
 // Deletion is left out on purpose, and it is under consideration. If we
@@ -57,7 +59,7 @@ type Tournament struct {
 	City                 *string                         `gorm:"type:text"`
 	Country              *string                         `gorm:"type:text;index"`
 	Venue                *string                         `gorm:"type:text"`
-	SanctioningAuthority *TournamentSanctioningAuthority `gorm:"type:text;check:chk_tournaments_sanctioning_authority,sanctioning_authority IN ('askfred','usa_fencing','fie','other')"`
+	SanctioningAuthority *TournamentSanctioningAuthority `gorm:"type:text;check:chk_tournaments_sanctioning_authority,sanctioning_authority IN ('asa','usfa','usacfc','ncaa','njsiaa')"`
 	StartTime            *time.Time
 	StartedAt            *time.Time
 	CompletedAt          *time.Time

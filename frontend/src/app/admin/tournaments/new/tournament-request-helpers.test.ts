@@ -9,7 +9,10 @@ describe("localStartTime", () => {
 });
 
 describe("tournamentRequest", () => {
-  it.each([["askFRED", "askfred"]])("sends authority %s as %s", (authority, wire) => {
+  it.each([
+    ["USFA - United States Fencing Association", "usfa"],
+    ["None", ""],
+  ])("sends authority %s as %s", (authority, wire) => {
     const draft = {
       name: " Open ",
       location: " Boston, MA ",

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 import { PinnedItemsView } from "@/features/pinning/components/pinned-items-view";
@@ -94,10 +94,12 @@ function storedPins(): PinnedItems {
   return JSON.parse(window.sessionStorage.getItem(PINNED_STORAGE_KEY) ?? "{}");
 }
 
-// Unpins through the confirmation.
+// Unpins through the confirmation. Unpinning refetches the remaining pins without
+// changing what's shown, so the macrotask lets that refetch settle inside act.
 async function unpin(button: string) {
   fireEvent.click(await screen.findByRole("button", { name: button }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unpin" }));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 describe("PinnedItemsView", () => {
