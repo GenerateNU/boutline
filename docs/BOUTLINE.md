@@ -744,7 +744,9 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     - Generate pools, under the same conditions as Add Pools and only while the
       event has no pools: Generate Pools opens a sheet that creates the pool stage
       if there is none, proposes pools from the event's checked-in fencers (§11.2)
-      and lists each pool's fencers in seed order with rating and club. Create N
+      and lists each pool's fencers in seed order with rating and club. It shows
+      how many of the event's fencers are checked in, and with fewer than 4 it asks
+      for check-ins instead of proposing. Create N
       pools saves them all in one request. Still to do: adjusting the proposal in
       the sheet before it's created.
     - Edit a pool's number, strip and fencers. Changing the fencers re-seats the

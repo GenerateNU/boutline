@@ -1,5 +1,6 @@
 import { Section } from "@/components/primitives/section";
 import { Text } from "@/components/primitives/text";
+import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import { MAX_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
 import { getEventPools } from "@/features/pool/services/get-event-pools";
@@ -21,11 +22,13 @@ interface AdminPoolsProps {
 }
 
 export async function AdminPools({ tournamentId, eventId, editRequested }: AdminPoolsProps) {
-  const [poolStage, role, pools, tournament] = await Promise.all([
+  const [poolStage, role, pools, tournament, competitors] = await Promise.all([
     getEventPoolStage(eventId),
     getTournamentRole(tournamentId),
     getEventPools(eventId),
     getTournament(tournamentId),
+    // Only the counts are read.
+    getCompetitors(tournamentId, 1, 0, { eventId }),
   ]);
   // The layout lets referees in to look; the backend refuses them anyway, so this only hides buttons they can't use.
   const canManage = role === "admin";
@@ -59,6 +62,8 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
                   <GeneratePoolsSheet
                     eventId={eventId}
                     poolStageId={poolStage?.id ?? null}
+                    checkedInCount={competitors.checkedIn}
+                    fencerCount={competitors.total}
                     disabled={addBlockedReason !== null}
                   />
                 )}

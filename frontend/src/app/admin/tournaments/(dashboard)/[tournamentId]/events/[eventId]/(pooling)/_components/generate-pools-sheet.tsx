@@ -6,7 +6,9 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/primitives/button";
 import { Sheet } from "@/components/primitives/sheet";
 import { Skeleton } from "@/components/primitives/skeleton";
+import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
+import { MIN_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
 import { pluralize } from "@/lib/pluralize";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
@@ -22,10 +24,12 @@ const SKELETON_BLOCKS = [0, 1];
 interface GeneratePoolsSheetProps {
   eventId: string;
   poolStageId: string | null;
+  checkedInCount: number;
+  fencerCount: number;
   disabled?: boolean;
 }
 
-function GeneratePoolsSheet({ eventId, poolStageId, disabled }: GeneratePoolsSheetProps) {
+function GeneratePoolsSheet({ eventId, poolStageId, checkedInCount, fencerCount, disabled }: GeneratePoolsSheetProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -40,6 +44,8 @@ function GeneratePoolsSheet({ eventId, poolStageId, disabled }: GeneratePoolsShe
 
   const stageId = poolStageId ?? createdStageId;
   const count = proposal?.length ?? 0;
+  const tooFewCheckedIn = checkedInCount < MIN_FENCERS_PER_POOL;
+  const checkedInText = `${checkedInCount}/${fencerCount} ${pluralize(fencerCount, "fencer")} checked in`;
 
   // Openings share one in-flight stage creation, so reopening mid-request can't create a second stage.
   async function createStageOnce(): Promise<string> {
@@ -79,7 +85,9 @@ function GeneratePoolsSheet({ eventId, poolStageId, disabled }: GeneratePoolsShe
       setProposal(null);
       setProposeError(null);
       setTimedOut(false);
-      void propose();
+      if (!tooFewCheckedIn) {
+        void propose();
+      }
     }
   }
 
@@ -117,22 +125,28 @@ function GeneratePoolsSheet({ eventId, poolStageId, disabled }: GeneratePoolsShe
       }
     >
       <div className="flex flex-col gap-4">
-        {proposeError ? (
-          <p role="alert" className="text-sm text-red-dark">
-            {proposeError}
-          </p>
-        ) : proposal === null ? (
-          <>
-            <p role="status" className="sr-only">
-              Loading proposed pools…
+        <Text variant="muted">
+          {tooFewCheckedIn
+            ? `${checkedInText}. Check in at least ${MIN_FENCERS_PER_POOL} on the Fencers tab to generate pools.`
+            : checkedInText}
+        </Text>
+        {!tooFewCheckedIn &&
+          (proposeError ? (
+            <p role="alert" className="text-sm text-red-dark">
+              {proposeError}
             </p>
-            {SKELETON_BLOCKS.map((block) => (
-              <Skeleton key={block} className="h-40 rounded-[12px]" />
-            ))}
-          </>
-        ) : (
-          proposal.map((pool) => <ProposedPoolGroup key={pool.number} pool={pool} />)
-        )}
+          ) : proposal === null ? (
+            <>
+              <p role="status" className="sr-only">
+                Loading proposed pools…
+              </p>
+              {SKELETON_BLOCKS.map((block) => (
+                <Skeleton key={block} className="h-40 rounded-[12px]" />
+              ))}
+            </>
+          ) : (
+            proposal.map((pool) => <ProposedPoolGroup key={pool.number} pool={pool} />)
+          ))}
         {timedOut && (
           <p role="alert" className="text-sm text-red-dark">
             {REQUEST_TIMEOUT_MESSAGE}

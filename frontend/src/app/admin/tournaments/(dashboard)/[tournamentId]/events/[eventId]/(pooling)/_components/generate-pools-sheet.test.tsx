@@ -43,10 +43,15 @@ function mockApi(overrides: Record<string, () => Promise<unknown>> = {}) {
   });
 }
 
-function renderSheet(poolStageId: string | null = "s1") {
+function renderSheet(poolStageId: string | null = "s1", checkedInCount = 5) {
   render(
     <Toaster>
-      <GeneratePoolsSheet eventId="e1" poolStageId={poolStageId} />
+      <GeneratePoolsSheet
+        eventId="e1"
+        poolStageId={poolStageId}
+        checkedInCount={checkedInCount}
+        fencerCount={12}
+      />
     </Toaster>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Generate Pools" }));
@@ -69,6 +74,7 @@ describe("GeneratePoolsSheet", () => {
     const pool1 = within(await screen.findByRole("list", { name: "Pool 1 fencers" })).getAllByRole("listitem");
     expect(pool1.map((item) => item.textContent)).toEqual(["Ann LeeBoston FCA26", "Bob RayNo clubB05", "Cy PoeSalle XC24"]);
     expect(within(screen.getByRole("list", { name: "Pool 2 fencers" })).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("5/12 fencers checked in")).toBeVisible();
     expect(screen.getByRole("button", { name: "Create 2 pools" })).toBeEnabled();
   });
 
@@ -98,6 +104,18 @@ describe("GeneratePoolsSheet", () => {
     const dialog = await screen.findByRole("dialog", { name: "Generate Pools" });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(message);
     expect(within(dialog).getByRole("button", { name: "Create 0 pools" })).toBeDisabled();
+  });
+
+  it.each([
+    [0, "0/12 fencers checked in. Check in at least 4 on the Fencers tab to generate pools."],
+    [3, "3/12 fencers checked in. Check in at least 4 on the Fencers tab to generate pools."],
+  ])("asks for check-ins instead of proposing with %i checked in", async (checkedInCount, countText) => {
+    renderSheet(null, checkedInCount);
+
+    const dialog = await screen.findByRole("dialog", { name: "Generate Pools" });
+    expect(within(dialog).getByText(countText)).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Create 0 pools" })).toBeDisabled();
+    expect(apiRequest).not.toHaveBeenCalled();
   });
 
   it("offers Retry after the create times out", async () => {
