@@ -1,11 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { deleteEvent } from "../_services/tournament-setup-api";
 import { EventDraft } from "../_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "../tournament-draft-helpers";
 import { EventForm } from "./event-form";
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock("../_services/tournament-setup-api", () => ({ deleteEvent: jest.fn() }));
+const mockDeleteEvent = jest.mocked(deleteEvent);
 
 const DRAFT_KEY = "account:tournament-creation-draft";
 
@@ -88,15 +91,34 @@ describe("EventForm", () => {
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/admin/tournaments/new");
   });
 
-  it("empties the event's fields with Clear All, keeping it in the draft", () => {
-    const event = { ...newEventDraft(), ...FILLED_EVENT };
+  it.each([
+    { case: "an unsent event", eventId: undefined },
+    { case: "an event already sent to the server", eventId: "e-1" },
+  ])("discards $case after confirming and goes back", async ({ eventId }) => {
+    mockDeleteEvent.mockResolvedValue(undefined);
+    const event = { ...newEventDraft(), name: "Y14 Foil", eventId };
     saveDraft(event);
     render(<EventForm eventId={event.id} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard Event" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("");
-    expect(storedEvents()).toEqual([expect.objectContaining({ id: event.id, name: "", weapon: "" })]);
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/new"));
+    expect(storedEvents()).toEqual([]);
+  });
+
+  it("keeps a sent event and says why when the server delete fails", async () => {
+    mockDeleteEvent.mockRejectedValue(new Error("Network down"));
+    const event = { ...newEventDraft(), name: "Y14 Foil", eventId: "e-1" };
+    saveDraft(event);
+    render(<EventForm eventId={event.id} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard Event" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't discard this event: Network down");
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(storedEvents()).toEqual([expect.objectContaining({ id: event.id, name: "Y14 Foil" })]);
   });
 
   it("says so when the event isn't in the draft", () => {

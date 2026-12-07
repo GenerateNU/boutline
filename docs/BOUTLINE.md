@@ -1296,9 +1296,11 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   and keeps it with an error under its card if that fails.
 - **Event page (`/admin/tournaments/new/event?id=`):** the attributes in §8.5 for
   one draft event, with Weapon and Gender Mix as chip rows. Edits go straight into
-  the draft. Continue checks the event and goes back; Clear All empties its fields.
+  the draft. Continue checks the event and goes back. Discard Event asks to
+  confirm, then drops the event and goes back; one an earlier Continue already
+  sent is deleted on the server first, and stays with an error if that fails.
   Back from an event that was started but not finished marks its empty fields and
-  stays; after Clear All it goes back and the empty event is dropped.
+  stays, so Discard Event is the way out of one.
   An id that isn't in the draft says so and links back.
 - **Continue:** checks the tournament fields (marking empty ones), that there is
   at least one event, and that every unsent event is complete, naming any that
