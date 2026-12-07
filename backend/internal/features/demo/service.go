@@ -15,11 +15,7 @@ import (
 // A taken join code is retried with a fresh one, as tournament create does.
 const maxCodeAttempts = 5
 
-// Only seeded demo accounts or the caller can be made referee, so no one is enrolled unasked.
-const (
-	demoAccountDomain = "@boutline.dev"
-	refereeRefusal    = "the referee must be your own account or an existing @boutline.dev demo account"
-)
+const refereeRefusal = "the referee must be your own account or a seeded demo account"
 
 type DemoService interface {
 	CreateScenario(ctx context.Context, input *ScenarioInput) (*ScenarioOutput, error)
@@ -49,7 +45,7 @@ func (s *demoService) CreateScenario(ctx context.Context, input *ScenarioInput) 
 		return nil, errs.HumaError(fmt.Errorf("find referee: %w", err))
 	}
 	// One answer for unknown and off-limits emails, so it can't probe accounts.
-	allowed := err == nil && (strings.HasSuffix(email, demoAccountDomain) || refereeID == adminID)
+	allowed := err == nil && (demoRefereeEmails[email] || refereeID == adminID)
 	if !allowed {
 		return nil, errs.HumaError(errs.Public(refereeRefusal, errs.ErrInvalidInput))
 	}

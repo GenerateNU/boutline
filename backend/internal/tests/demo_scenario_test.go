@@ -155,5 +155,5 @@ func TestDemoScenarioRefusals(t *testing.T) {
 
 	body := send(t, app, testkit.POST, demoRoute,
 		map[string]any{"scenario": "created", "referee_email": "nobody@boutline.dev"}, http.StatusBadRequest)
-	assert.Equal(t, "the referee must be your own account or an existing @boutline.dev demo account", body["detail"])
+	assert.Equal(t, "the referee must be your own account or a seeded demo account", body["detail"])
 }

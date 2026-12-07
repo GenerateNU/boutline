@@ -178,7 +178,7 @@ the referee Autoplay control).
 **`POST /api/v1/demo/scenarios`** takes `{scenario, referee_email?}` and returns 201 with
 `{tournament_id, event_id, code, name, referee_email, focus: {pool_id?, bout_id?}}`.
 `scenario` is one of the following; an unknown value is a 422. `referee_email` defaults to
-`jordan.lee@boutline.dev` and is trimmed and lower-cased. It must be the caller's own account or an existing `@boutline.dev` demo account, so no one is enrolled unasked; anything else is the same 400, which doesn't say whether the account exists.
+`jordan.lee@boutline.dev` and is trimmed and lower-cased. It must be the caller's own account or one of the five seeded sign-in accounts (§1.3), so no one is enrolled unasked; anything else is the same 400, which doesn't say whether the account exists.
 
 | Scenario | Frozen at | Focus |
 | --- | --- | --- |

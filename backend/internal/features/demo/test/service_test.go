@@ -26,7 +26,7 @@ func apiError(t *testing.T, err error) (int, string) {
 	return model.Status, model.Detail
 }
 
-const refereeRefusal = "the referee must be your own account or an existing @boutline.dev demo account"
+const refereeRefusal = "the referee must be your own account or a seeded demo account"
 
 func input(scenario demo.Scenario, email string) *demo.ScenarioInput {
 	return &demo.ScenarioInput{Body: demo.ScenarioBody{Scenario: scenario, RefereeEmail: email}}
@@ -66,13 +66,13 @@ func TestCreateScenario(t *testing.T) {
 			wantTries: 1,
 		},
 		{
-			name:       "an unknown demo email is a bad request",
+			name:       "an unknown email in the demo domain is a bad request",
 			input:      input(demo.ScenarioCreated, "nobody@boutline.dev"),
 			wantStatus: http.StatusBadRequest,
 			wantDetail: refereeRefusal,
 		},
 		{
-			name:       "someone else's account outside the demo domain is refused the same way",
+			name:       "someone else's account that isn't a seeded demo account is refused the same way",
 			input:      input(demo.ScenarioCreated, TestOutsiderEmail),
 			wantStatus: http.StatusBadRequest,
 			wantDetail: refereeRefusal,
