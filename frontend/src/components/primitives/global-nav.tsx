@@ -28,15 +28,18 @@ function sidebarItemClassName(selected = false) {
   );
 }
 
-function GlobalNav() {
+interface GlobalNavProps {
+  signedIn: boolean;
+}
+
+function GlobalNav({ signedIn }: GlobalNavProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const onAdmin = pathname.startsWith("/admin");
   const creating = pathname.startsWith("/admin/tournaments/new");
 
-  const links = onAdmin
+  const links = signedIn
     ? [
         { href: "/admin/tournaments/new", label: "Create Tournament", icon: AddOutlined, selected: creating },
         {
@@ -44,6 +47,12 @@ function GlobalNav() {
           label: "Manage Tournaments",
           icon: KeyOutlined,
           selected: pathname.startsWith("/admin/tournaments") && !creating,
+        },
+        {
+          href: "/tournaments",
+          label: "View Tournaments",
+          icon: SearchOutlined,
+          selected: pathname.startsWith("/tournaments"),
         },
         { href: "/settings", label: "Admin Settings", icon: ScoreboardOutlined, selected: false },
       ]
@@ -61,11 +70,11 @@ function GlobalNav() {
     <>
       <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <Navbar
-          homeHref={onAdmin ? "/admin/tournaments" : "/tournaments"}
+          homeHref={signedIn ? "/admin/tournaments" : "/tournaments"}
           menuRef={menuButton}
           wrapMenuButton={(button) => <Dialog.Trigger asChild>{button}</Dialog.Trigger>}
         >
-          {onAdmin && (
+          {signedIn && (
             <LogoutDialog>
               <Button
                 variant="text"
@@ -117,7 +126,7 @@ function GlobalNav() {
                     </Link>
                   </Dialog.Close>
                 ))}
-                {!onAdmin && (
+                {!signedIn && (
                   <Button
                     variant="text"
                     onClick={() => {
@@ -132,7 +141,7 @@ function GlobalNav() {
                 )}
               </nav>
             </div>
-            {onAdmin ? (
+            {signedIn ? (
               <LogoutDialog onLoggedOut={() => setMenuOpen(false)}>
                 <Button
                   variant="text"

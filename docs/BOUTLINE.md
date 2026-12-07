@@ -465,9 +465,9 @@ different roles in different tournaments.
   first and last name, which the backend requires. Failures show an error. On
   success it returns to `?next=` (validated so it can only point inside the
   site), else `/admin/tournaments`.
-- **Log out:** on `/admin` pages a logout button at the global nav's top right, or
-  Logout in its menu, asks for confirmation, then clears the session and goes to
-  `/login`.
+- **Log out:** while signed in, on any page, a logout button at the global nav's
+  top right, or Logout in its menu, asks for confirmation, then clears the session
+  and goes to `/login`.
 - The `login` and `signup` Server Actions call the backend and store the token in
   an httpOnly, `sameSite=lax` cookie (`boutline_session`) with the token's
   lifetime, so page scripts never see it.
@@ -500,11 +500,11 @@ from the venue floor.
 **Status:** Completed.
 
 - **Global nav** (every page): the BOUTLINE brand and a menu with Admin Login,
-  Search Tournaments, Find Private Tournament, and Settings. On admin pages the menu
-  holds Create Tournament, Manage Tournaments, Admin Settings (`/settings` until an
-  admin page exists) and Logout instead. The brand leads to
-  `/tournaments`, or to `/admin/tournaments` from an admin page; the landing page is
-  reached by its URL or the 404 link.
+  Search Tournaments, Find Private Tournament, and Settings. While signed in, on any
+  page, the menu holds Create Tournament, Manage Tournaments, View Tournaments,
+  Admin Settings (`/settings` until an admin page exists) and Logout instead. The
+  brand leads to `/tournaments`, or to `/admin/tournaments` while signed in; the
+  landing page is reached by its URL or the 404 link.
 - **`/settings`**: Profile, Accessibility and Language, Privacy Policy and Help.
   None has a page yet, so the rows are labels only.
 - **Tabs:** the tournament page, the event page and the admin tournament dashboard
