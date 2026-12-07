@@ -17,6 +17,7 @@ type EventRepository interface {
 	CreateEvent(ctx context.Context, event *Event) error
 	GetEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
 	ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error)
+	ListCompetitorEvents(ctx context.Context, competitorID uuid.UUID) ([]Event, error)
 	UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error
 	DeleteEventByID(ctx context.Context, id uuid.UUID) error
 }
@@ -126,6 +127,41 @@ func (r *eventRepository) ListEvents(ctx context.Context, filter EventListFilter
 	}
 
 	return events, total, nil
+}
+
+// ListCompetitorEvents finds the events of every entry the competitor's person has in
+// its tournament. Entries are one row per event, so the person is matched on name,
+// birthdate and gender. Earliest start first, unscheduled events last.
+func (r *eventRepository) ListCompetitorEvents(ctx context.Context, competitorID uuid.UUID) ([]Event, error) {
+	db := r.db.WithContext(ctx)
+
+	var found int64
+	if err := db.Table("competitors").Where("id = ?", competitorID).
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Limit(1).Count(&found).Error; err != nil {
+		return nil, fmt.Errorf("check competitor %s: %w", competitorID, err)
+	}
+	if found == 0 {
+		return nil, fmt.Errorf("select competitor %s: %w", competitorID, errs.ErrNotFound)
+	}
+
+	// Event ids of the tournament's entries that share the competitor's name, birthdate and gender.
+	entered := db.Table("competitors AS c").
+		Select("c.event_id").
+		Joins("JOIN competitors me ON me.id = ?", competitorID).
+		Where(`c.tournament_id = me.tournament_id AND c.birthdate = me.birthdate AND c.gender = me.gender
+			AND lower(c.first_name) = lower(me.first_name) AND lower(c.last_name) = lower(me.last_name)`)
+
+	events := []Event{}
+	err := db.Model(&Event{}).
+		Where("id IN (?)", entered).
+		Order("start_time IS NULL, start_time, name, id").
+		Find(&events).Error
+	if err != nil {
+		return nil, fmt.Errorf("select events for competitor %s: %w", competitorID, err)
+	}
+
+	return events, nil
 }
 
 func (r *eventRepository) UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error {

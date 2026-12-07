@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 
 import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
@@ -34,7 +34,9 @@ function BracketColumnSkeleton({ slots }: BracketColumnSkeletonProps) {
 export default function TableauTabLoading() {
   const { eventId } = useParams<{ eventId: string }>();
   const keys = tableauDraftKeys(eventId);
-  const [query, setQuery] = useLoadingDraft(keys.query, "");
+  const linkedQuery = useSearchParams().get("q") ?? "";
+  // Null until typed in, so the page tells an untouched search from one cleared here.
+  const [typedQuery, setTypedQuery] = useLoadingDraft<string | null>(keys.query, null);
   const [view, setView] = useLoadingDraft<TableauViewMode>(keys.view, "bracket");
 
   return (
@@ -44,8 +46,8 @@ export default function TableauTabLoading() {
       </span>
       <div className="pb-4">
         <TableauToolbar
-          query={query}
-          onQueryChange={setQuery}
+          query={typedQuery ?? linkedQuery}
+          onQueryChange={setTypedQuery}
           view={view}
           onViewChange={setView}
           pin={<Skeleton className="size-11.5 rounded-[12px]" />}

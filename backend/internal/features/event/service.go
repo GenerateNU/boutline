@@ -29,6 +29,7 @@ type EventService interface {
 	CreateEvent(ctx context.Context, input *EventCreateInput) (*EventOutput, error)
 	GetEventByID(ctx context.Context, input *EventIDInput) (*EventOutput, error)
 	ListEvents(ctx context.Context, input *EventListInput) (*EventListOutput, error)
+	ListCompetitorEvents(ctx context.Context, input *CompetitorEventsInput) (*CompetitorEventsOutput, error)
 	UpdateEventByID(ctx context.Context, input *EventUpdateInput) (*EventOutput, error)
 	DeleteEventByID(ctx context.Context, input *EventIDInput) (*struct{}, error)
 }
@@ -150,6 +151,28 @@ func (s *eventService) ListEvents(ctx context.Context, input *EventListInput) (*
 		Limit:  limit,
 		Offset: offset,
 	}}, nil
+}
+
+func (s *eventService) ListCompetitorEvents(
+	ctx context.Context,
+	input *CompetitorEventsInput,
+) (*CompetitorEventsOutput, error) {
+	competitorID, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	events, err := s.repo.ListCompetitorEvents(ctx, competitorID)
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("list competitor events: %w", err))
+	}
+
+	data := make([]EventResponse, 0, len(events))
+	for _, listed := range events {
+		data = append(data, newEventResponse(listed))
+	}
+
+	return &CompetitorEventsOutput{Body: CompetitorEventsBody{Data: data}}, nil
 }
 
 func (s *eventService) UpdateEventByID(ctx context.Context, input *EventUpdateInput) (*EventOutput, error) {

@@ -21,7 +21,7 @@ export function PoolStageResultsSkeleton() {
   const [filters, setFilters] = useLoadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS);
 
   return (
-    <div className="flex max-w-[calc(var(--container-mobile)-2rem)] flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <span role="status" className="sr-only">
         Loading pool results
       </span>

@@ -11,7 +11,6 @@ export default async function TableauTab({ params }: TableauTabProps) {
     <TableauView
       tableau={tableau}
       event={{ tournamentId, eventId }}
-      boutBasePath={`/tournaments/${tournamentId}/events/${eventId}/bout`}
     />
   );
 }

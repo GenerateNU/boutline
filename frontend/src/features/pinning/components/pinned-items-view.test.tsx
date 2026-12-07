@@ -27,26 +27,10 @@ const POOL_TWO = buildPool({
   ],
 });
 
-function annBout(id: string, opponent: string, status: string, score: number | null, opponentScore: number | null) {
-  const [first, last] = opponent.split(" ");
-  return {
-    id,
-    status,
-    pool_id: "pool-1",
-    pool_number: 1,
-    round_size: null,
-    slot: 1,
-    opponent: { id: `${id}-opp`, first_name: first, last_name: last },
-    score,
-    opponent_score: opponentScore,
-  };
-}
-
-// Ann's bouts as the backend returns them, already from her side.
-const ANN_BOUTS = [
-  annBout("b1", "First Last", "ended", 5, 3),
-  annBout("b2", "Gail Hart", "active", 2, 1),
-  annBout("b3", "Hugo Ito", "upcoming", null, null),
+// Ann's events, earliest first, as GET /competitors/{id}/events returns them.
+const ANN_EVENTS = [
+  { id: "e2", tournament_id: "t1", name: "Womens Epee", status: "ended", start_time: "2026-12-05T13:30:00Z" },
+  { id: "e1", tournament_id: "t1", name: "Mens Foil", status: "active", start_time: "2026-12-06T09:00:00Z" },
 ];
 
 const EVENT_NAMES = { e1: "Mens Foil", e2: "Womens Epee" };
@@ -85,8 +69,8 @@ function mockApi(failing?: RegExp) {
       throw new Error("Network down");
     }
     const ids = searchParams.get("ids")?.split(",") ?? [];
-    if (pathname.endsWith("/competitors/ann-smith/bouts")) {
-      return respond({ data: ANN_BOUTS });
+    if (pathname.endsWith("/competitors/ann-smith/events")) {
+      return respond({ data: ANN_EVENTS });
     }
     if (pathname.endsWith("/bouts")) {
       return respond({ data: [] });
@@ -108,6 +92,12 @@ function seed(pinned: Partial<PinnedItems>) {
 
 function storedPins(): PinnedItems {
   return JSON.parse(window.sessionStorage.getItem(PINNED_STORAGE_KEY) ?? "{}");
+}
+
+// Unpins through the confirmation.
+async function unpin(button: string) {
+  fireEvent.click(await screen.findByRole("button", { name: button }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unpin" }));
 }
 
 function openTab(name: string) {
@@ -149,56 +139,26 @@ describe("PinnedItemsView", () => {
     expect(screen.getByText("No pinned tableaus yet")).toBeInTheDocument();
   });
 
-  it("opens a pinned fencer's pools and bouts in a dialog", async () => {
+  it("opens a pinned fencer's events in the Fencers tab's dialog", async () => {
     seed({ fencerIds: ["ann-smith"] });
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
 
     fireEvent.click(await screen.findByRole("button", { name: /^Ann Smith/ }));
 
     const dialog = await screen.findByRole("dialog", { name: "Ann Smith" });
-    expect(await within(dialog).findByRole("heading", { name: "Pool 1 · Strip 1" })).toBeInTheDocument();
-    const bouts = within(dialog).getByRole("list", { name: "Bouts" });
-    expect(within(bouts).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Pool 1 · vs First Last5–3",
-      "Pool 1 · vs Gail Hart2–1 · In Progress",
-      "Pool 1 · vs Hugo ItoUpcoming",
+    const rows = await within(dialog).findAllByRole("link");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Dec 5 · 1:30 PMWomens EpeeCompleted",
+      "Dec 6 · 9:00 AMMens FoilIn Progress",
     ]);
-    expect(within(dialog).getByRole("link", { name: /Open fencer details/ })).toHaveAttribute(
-      "href",
-      "/tournaments/t1/events/e1/fencers/ann-smith",
-    );
+    expect(rows[1]).toHaveAttribute("href", "/tournaments/t1/events/e1/pooling?fencer=Ann%20Smith");
   });
 
-  it("requests a fencer's bouts only when their dialog opens", async () => {
-    seed({ fencerIds: ["ann-smith", "cara-smith"] });
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-    const boutRequests = () =>
-      (global.fetch as jest.Mock).mock.calls.filter(([url]) => String(url).includes("/bouts"));
-
-    const card = await screen.findByRole("button", { name: /^Ann Smith/ });
-    expect(boutRequests()).toHaveLength(0);
-
-    fireEvent.click(card);
-    await screen.findByRole("dialog", { name: "Ann Smith" });
-    await waitFor(() => expect(boutRequests()).toHaveLength(1));
-  });
-
-  it("lists no bouts under the cards, only in the dialog", async () => {
-    seed({ fencerIds: ["cara-smith"] });
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-
-    fireEvent.click(await screen.findByRole("button", { name: /^Cara Smith/ }));
-
-    const dialog = await screen.findByRole("dialog", { name: "Cara Smith" });
-    expect(await within(dialog).findByText("No bouts yet")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("list", { name: "Bouts" })).not.toBeInTheDocument();
-  });
-
-  it("tapping the pin unpins the fencer", async () => {
+  it("unpins the fencer once the unpin is confirmed", async () => {
     seed({ fencerIds: ["ann-smith"] });
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Unpin Ann Smith" }));
+    await unpin("Unpin Ann Smith");
 
     expect(await screen.findByText("No pinned fencers yet")).toBeInTheDocument();
     expect(storedPins().fencerIds).toEqual([]);
@@ -278,14 +238,42 @@ describe("PinnedItemsView", () => {
     { kind: "club", field: "clubs", button: "Unpin Alpha FC", empty: "No pinned clubs yet" },
     { kind: "pool", field: "pools", button: "Unpin Pool 1 · Strip 1", empty: "No pinned pools yet" },
     { kind: "tableau", field: "tableaus", button: "Unpin Mens Foil", empty: "No pinned tableaus yet" },
-  ] as const)("tapping the pin unpins the $kind", async ({ field, button, empty }) => {
+  ] as const)("unpins the $kind once the unpin is confirmed", async ({ field, button, empty }) => {
     seed({ [field]: ALL_PINS[field] });
     render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: button }));
+    await unpin(button);
 
     expect(await screen.findByText(empty)).toBeInTheDocument();
     expect(storedPins()[field].map((item) => item.tournamentId)).toEqual(["t2"]);
+  });
+
+  it.each([
+    { kind: "fencer", pins: { fencerIds: ["ann-smith"] }, button: "Unpin Ann Smith", title: "Unpin Ann Smith?" },
+    { kind: "club", pins: { clubs: ALL_PINS.clubs }, button: "Unpin Alpha FC", title: "Unpin Alpha FC?" },
+    {
+      kind: "pool",
+      pins: { pools: ALL_PINS.pools },
+      button: "Unpin Pool 1 · Strip 1",
+      title: "Unpin Pool 1 · Strip 1?",
+    },
+    {
+      kind: "tableau",
+      pins: { tableaus: ALL_PINS.tableaus },
+      button: "Unpin Mens Foil",
+      title: "Unpin Mens Foil tableau?",
+    },
+  ])("asks before unpinning the $kind and keeps it on Cancel", async ({ pins, button, title }) => {
+    seed(pins);
+    render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: button }));
+    const dialog = screen.getByRole("dialog", { name: title });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: button })).toBeInTheDocument();
+    expect(storedPins()).toEqual({ ...NO_PINS, ...pins });
   });
 
   it.each([
@@ -339,8 +327,8 @@ describe("PinnedItemsView", () => {
     expect(screen.getByRole("button", { name: "Unpin Mens Foil" })).toBeInTheDocument();
   });
 
-  it("keeps the fencer cards and shows the error in the dialog when bouts fail to load", async () => {
-    mockApi(/\/bouts$/);
+  it("keeps the fencer cards and shows the error in the dialog when events fail to load", async () => {
+    mockApi(/\/events$/);
     seed({ fencerIds: ["ann-smith"] });
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
 

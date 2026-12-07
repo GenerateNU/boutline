@@ -257,6 +257,12 @@ events stay valid) and `qualifier` (boolean, default false). `POST /events` and
 `upcoming`; delete cascades to pool stages, but see §8.2). Events have no
 transitions yet.
 
+`GET /competitors/{id}/events` (public, unpaginated) lists the events a competitor's
+fencer is entered in within its tournament: every event with a competitor row
+sharing their name (case-insensitive), birthdate and gender, since entries are one
+row per event (§8.4). Earliest start first, unscheduled last; 404 for an unknown
+competitor.
+
 ### 2.5 Competitors and clubs
 
 **Status:** Completed (CRUD). One competitor per event is §8.4.
@@ -279,6 +285,17 @@ are not a table of their own; a club is the set of distinct `team` values.
   (string or null).
 - `DELETE /competitors/{id}`: tournament admins only (§7.2); 409 once the
   competitor has fenced a bout.
+- Batch endpoints, all `POST`, admin of the body's `tournamentId` only (403
+  otherwise), 1 to 5000 items per request: `/competitors/batch-check-in`
+  (`{tournamentId, ids, checkedIn}`), `/competitors/batch-delete`
+  (`{tournamentId, ids}`) and `/competitors/batch-create`
+  (`{tournamentId, competitors}`, each item shaped like `POST /competitors`). They
+  apply what can be applied: the response is 200 with `succeeded` ids and `failed`
+  `{id, message}` (create: `created` in request order and `failed` `{index,
+  message}`), even when every item fails. Each item is atomic on its own, with no
+  shared transaction. An id that is unknown or in another tournament fails as
+  "competitor not found"; a fencer who has fenced a bout can't be deleted; a
+  duplicate member number or an event outside the tournament fails only that item.
 - `GET /tournaments/{id}/teams?q`: the tournament's clubs with a fencer count each,
   fuzzy-searchable, leaving out fencers with no club.
 - `GET /clubs?q&limit&offset`: every club across all tournaments, built from
@@ -475,7 +492,9 @@ from the venue floor.
 **Status:** Completed.
 
 - **Global nav** (every page): the BOUTLINE brand and a menu with Admin Login,
-  Search Tournaments, Find Private Tournament, and Settings. The brand leads to
+  Search Tournaments, Find Private Tournament, and Settings. On admin pages the menu
+  holds Create Tournament, Manage Tournaments, Admin Settings (`/settings` until an
+  admin page exists) and Logout instead. The brand leads to
   `/tournaments`, or to `/admin/tournaments` from an admin page; the landing page is
   reached by its URL or the 404 link.
 - **`/settings`**: Profile, Accessibility and Language, Privacy Policy and Help.
@@ -530,11 +549,14 @@ back to `/tournaments`. An unknown ID is a 404.
   (venue, city, country), the organizer, then the Ongoing, Upcoming and Completed
   events with their start times. Missing values show as "TBC" placeholders, and the
   organizer contact always does, since none is stored.
-- **Fencers:** a searchable list of the tournament's fencers from
+- **Fencers:** a searchable, infinitely scrolling list of the tournament's fencers from
   `GET /competitors?tournament_id=&q&team&weapon&ageCategory&rating&gender`,
-  filterable by Club, Weapon, Age Category, Rating and Gender, inside the
-  "Check in:" card (§10.5). The card grows with the page, with no scrollbar of its
-  own, and loads the next page as its end scrolls into view.
+  filterable by Club, Weapon, Age Category, Rating and Gender. Each row shows the
+  fencer's name, club, country and rating with a pin. Tapping a row opens the
+  fencer dialog instead of a page: their name, club and country over the events
+  they're entered in, each with its start day and time and status, linking to the
+  event's Pools tab filtered to the fencer (`?fencer=`, §11.6). The dialog loads
+  on open, behind a skeleton, from `GET /competitors/{id}/events` (§2.4).
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
@@ -543,13 +565,15 @@ back to `/tournaments`. An unknown ID is a 404.
   filters are placeholders.
 - **Club page** (`/tournaments/{id}/clubs/{name}`): the club's name and fencer count
   over its fencers from `GET /competitors?tournament_id=&team=&exactTeam=true`,
-  searchable and filterable like the Fencers tab except by Club. A name with no
+  searchable and filterable like the Fencers tab except by Club, with the same rows
+  and fencer dialog. A name with no
   fencers in the tournament is a 404.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
   with its competitor count. Searchable, and filterable by weapon, age category,
   gender, status and type. The day comes only from the day strip and calendar,
   which offer only days that have events after filtering; the calendar disables
-  every other day. A `?date=` without events opens on the first event day from
+  every other day. The strip shows four days at a time; with four or fewer event
+  days it drops its arrows and the calendar button. A `?date=` without events opens on the first event day from
   today on instead, or the last one once they're all past.
 - Fencer and club rows have a pin button that does nothing until pinning lands
   (§6.3).
@@ -559,14 +583,22 @@ back to `/tournaments`. An unknown ID is a 404.
 **Status:** Partial.
 
 Tabs: Pools · Tableau · Fencers · Results (routes `pooling`, `tableau`, `fencers`,
-`results`). The page opens on Pools. These replace the tournament's tabs rather
+`results`). Results appears only once the event's tableau has started (its direct
+elimination is `active` or `ended`); before that the tab is hidden and `/results` is
+a 404. The page opens on Pools. These replace the tournament's tabs rather
 than stacking under them, under the event's name and a link back to the
 tournament. An event not in the tournament is a 404.
 
-- **Fencers** (Completed): the event's own competitors (§8.4) in the "Check in:"
-  card (§10.5), searchable by name and filterable by Club, Rating and Gender. Weapon
-  and Age Category are uniform across an event, so they aren't filters here. Rows link to a fencer page, which
-  is placeholder text.
+- **Fencers** (Completed): the event's own competitors (§8.4), searchable by name
+  and filterable by Club, Rating and Gender. Weapon and Age Category are uniform
+  across an event, so they aren't filters here. Everyone, admins included, gets the
+  Fencers tab's rows (§4.3); check-in lives on the dashboard (§10.5). A row opens a
+  bout dialog, loaded on open behind a skeleton: the fencer's active bout, else their next upcoming one
+  (`GET /competitors/{id}/bouts`), with the event name, the bout's status, its pool
+  number (or tableau round) and strip (`GET /bouts/{id}`), and a "Go to bout" link
+  to the pool page with that bout selected (`?bout=`), or to the Tableau tab with the
+  fencer's name in its search (`?q=`), which jumps to their latest round. A
+  fencer with no bouts left shows "No upcoming bouts".
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
 - **Results** (Placeholder): static text. Replaced in §13.3.
@@ -617,8 +649,16 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
   Referees. Admins can add a referee, found by name or email and optionally
   placed on a pool or bout, assign, reassign or unassign a referee (§10.3), and,
   in Edit Mode, remove one after a confirmation.
-- **Fencers:** the public Fencers tab's list (§4.3), plus Edit Mode for admins.
-  Its "Add fencers" button is disabled until a ticket defines that flow.
+- **Fencers:** a searchable, infinitely scrolling list of the tournament's fencers,
+  filtered by a sheet (Club, Rating, Gender, Birth date, Division, Check in) with
+  the applied filters shown as chips. Inside the "Check in:" card ("N/M checked in",
+  §10.5), each fencer shows name, rating, club and Present or Absent. Admins get
+  Add Fencers: enter one fencer by hand with an Event picker, or upload a CSV and
+  review it before it's saved (§10.4). Edit Mode adds a checkbox to each row and a
+  bottom selection bar that marks the selected fencers Present or Absent, or
+  removes them after a confirmation, each in a single batch request (§2.5);
+  fencers who have fenced a bout can't be removed, and the toast names the
+  fencers that failed.
 - **Events:** every event in the tournament in schedule order, searchable by name
   and filtered with the public Events tab's sheet (§4.3) plus its date. Each card
   shows the start time, competitor count and status, and links to the event dashboard
@@ -659,7 +699,7 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     status (present or absent), club, rating, gender, birth date and division. Admins can add a fencer (first
     and last name, gender, birth date and division required, as the API needs
     them; club and rating optional, rating defaults to U), or upload a
-    registration CSV that adds each complete row to the event. In edit mode they can
+    registration CSV, reviewed before it's saved (§10.4). In edit mode they can
     edit a fencer's name, check-in status (present or absent), club, rating, gender,
     birth date and division, or delete a fencer after a confirmation
     (`DELETE /competitors/{id}`); one who has fenced a bout can't be deleted.
@@ -752,11 +792,8 @@ listed on the pinned view.
 `/pinned` is "View Pins", with tabs All / Fencers / Clubs / Pools / Tableaus and a
 Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
 
-- **Fencers:** each pinned fencer's card. Tapping it opens a dialog with everything
-  they're in, loaded when it opens: their pool and tableau bouts from
-  `GET /competitors/{id}/bouts` (§2.8), each showing its stage, the opponent and the
-  score, or "Upcoming", then those pools' grids (`GET /pool-sheets?ids=`), and a link
-  to their fencer page. The page itself requests no bouts.
+- **Fencers:** each pinned fencer's card. Tapping it opens the Fencers tab's fencer
+  dialog (§4.3), listing the events they're entered in.
 - **Clubs:** rows linking to the club's fencer filter.
 - **Pools:** full pool cards under their event's name, loaded live with
   `GET /pool-sheets?ids=` (§11.3), sorted by event then pool number.
@@ -764,9 +801,12 @@ Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
   Tableau tab.
 - Event names come from one server-side `GET /events?tournament_id=` for the page's
   tournament.
-- Every item's pin unpins it.
+- Every item's pin opens a confirmation, and only its Unpin button unpins the item
+  (#432). Pins elsewhere still toggle in one tap.
 - Every tournament page except the referee screen has a floating pin button
-  linking to `/pinned?tournamentId=…`, which Back returns to.
+  linking to `/pinned?tournamentId=…&from=…`; Back returns to the page (path and
+  query) the button was pressed on, or to the tournament if `from` is missing or not a
+  same-site path.
 
 Pins are stored for every tournament together, so the page shows only the pins of
 the tournament in `?tournamentId=` (the floating button always passes it), or
@@ -1088,8 +1128,8 @@ creating the tournament and its events, importing fencers from askFRED or USA
 Fencing, adding staff, and checking fencers in on the day.
 
 **Done when:**
-- An organizer can create a tournament with its events, fencers and staff from the
-  creation form.
+- An organizer can create a tournament with its events and admins from the creation
+  form, and add its fencers and referees from the dashboard.
 - They can check fencers in and start the tournament, all against the real API.
 
 ### 10.1 Tournament fields and lifecycle
@@ -1160,26 +1200,35 @@ adding, removing and assigning pools need (§7.2). The rest is planned.
 
 ### 10.4 Import
 
-**Status:** Partial. Issues: #80, #84, #85.
+**Status:** Completed. Issues: #80, #84, #85, #208.
 
-The admin drops an askFRED or USA Fencing export onto the creation form, reviews a
-preview, and commits it. That creates one competitor row per event entered, with
-name, club and rating.
+The admin drops an askFRED or USA Fencing export into Add Fencers, on the tournament
+dashboard or an event's dashboard (§4.6), reviews it, and commits it. That creates
+one competitor row per event entered, with name, club and rating.
 
 - **Built:** the parser (`frontend/src/lib/competitor-import/`). It maps headers,
   checks ratings and birthdates, finds duplicates by member number, and caps
   uploads at 2 MiB and 5000 rows, with tests.
-- **Off the creation form for now (#348):** adding fencers is moving to its own
-  page, so the dropzone below and the fencer cards are built but not shown, and
-  events are created without fencers.
 - **Sample:** the dropzone says it takes only `.csv` and opens a
   sample CSV in a dialog, whose Download Sample CSV button saves it as
   `sample-competitors.csv`. The sample is the valid rows of #80's example upload
   (`example-competitor-import.ts`), and a parser test keeps every row of it valid.
-- **Autofill:** the dropzone runs the parser and sorts valid rows into events by
-  their Event column. Rejected files and parse errors show inline.
-- **Planned:** submit commits the fencers with `POST /competitors` and reports
-  created and skipped counts (#208).
+- **Events:** rows join events by their Event column, matched by name ignoring case.
+  On an event's dashboard every row joins that event. Duplicates are per event, so
+  one member number can enter two events in one upload. Rejected files and parse
+  errors show inline.
+- **Review:** rows are grouped by event under a summary line. A card with a problem
+  says "Missing …", "Missing event", "No event named …", "Already in …" or "Listed
+  twice for …". A fencer is the same one as an existing or listed fencer in that
+  event when the member numbers match, or, without a member number, when the first
+  name, last name and birth date match. Cards can be edited or removed, and "Add N
+  fencers" stays blocked while anything is flagged.
+- **Commit:** "Add N fencers" sends every row in one
+  `POST /competitors/batch-create` (§2.5) and reports how many were added and
+  skipped. Failed rows stay in the review with their per-item error. If the request
+  fails without a response, the save may still have gone through, so the button
+  becomes "Check what was added": it re-reads the events, which flags any fencer
+  already added as "Already in …" before anything can be sent again.
 
 ### 10.5 Check-in
 
@@ -1191,11 +1240,11 @@ clears it, admin only (§2.5). `GET /competitors` filters by `eventId`, and
 `GET /tournaments/{id}/role` tells the frontend whether to show admin controls
 (§2.3).
 
-The public Fencers tabs (§4.3, §4.4) and the management
-dashboard's Fencers tab (§4.6) show a "Check in:" card above the list with an
-"N checked in" count: each fencer is marked Present or Absent. On the dashboard and the event tab,
-admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges
-into checkboxes, blank until checked. The count covers every fencer matching the
+Check-in happens only on the management dashboard's Fencers tabs (§4.6); the public
+spectator screens show no admin controls, whoever is signed in. The dashboard shows
+"N/M checked in", with each fencer marked Present or Absent. Its Edit Mode
+("Exit Edit Mode" leaves it) selects rows, and a bottom bar marks the
+selection Present or Absent with one `POST /competitors/batch-check-in` (§2.5). The count covers every fencer matching the
 search and filters, not just the ones loaded: `GET /competitors` returns it as
 `checkedIn` next to `total`.
 
@@ -1239,8 +1288,8 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   account than the one that owned it (an expired session skips logout). The same
   account signing back in keeps its draft. Clear All on the tournament page empties
   it.
-- **Fencers:** not on this form for now (§10.4). The draft still holds each
-  event's fencers, and saving an event still sends any it has.
+- **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
+  form no longer holds or sends them.
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds
   on the server but fails on the network can be duplicated by the retry.
 - **Planned:** adding staff and showing the competitor and staff counts on the
@@ -1457,7 +1506,8 @@ API, and the pool results read the stage results (§11.3).
   link to the pool page. Pools can be searched by fencer or club name (focusing the
   empty search lists the first five of each, so it shows what can be searched),
   filtered by fencer, club, status and pool number, and sorted by pool number,
-  start time or strip. A pool can be pinned (§6.3), and pinned pools always lead the list.
+  start time or strip. A `?fencer=` link (from the fencer dialog, §4.3) opens it
+  with that fencer's filter applied. A pool can be pinned (§6.3), and pinned pools always lead the list.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in
   the stage ranking with their place, club, status, V, V/M and TS. It can be
   searched by fencer or club name and filtered by status and pool number. It shares
@@ -1465,7 +1515,9 @@ API, and the pool results read the stage results (§11.3).
   keeps what was typed and leaving the tab clears it; each view's filters are its own.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
-  the grid shows that bout: its fencers, scores, winner, status and strip. For the
+  the grid shows that bout: its fencers, scores, winner, status and strip; a
+  `?bout=` link (from the event Fencers tab's bout dialog, §4.4) opens with that
+  bout shown. For the
   tournament's staff (any role from `GET /tournaments/{id}/role`) it links to that
   bout's referee screen (§5.1).
 - Club short codes and fencer country are not shown yet, since the data has neither.
@@ -1593,10 +1645,13 @@ once the event's pool stage has ended:
   Positions without a bout (byes, rounds not yet created) show as "TBA". A row of
   round buttons follows the bracket as it scrolls, and picking one scrolls the
   bracket to that round (#168). A list view of the selected round and a name/club
-  search sit alongside the bracket.
+  search sit alongside the bracket. A `?q=` link (from the event Fencers tab's bout dialog,
+  §4.4) opens with that search filled in, on the round it matches.
 - Each bracket bout shows its location ("TBA Location" when it has none) and a
   pin toggle that stores the bout in `boutIds` (§6.1). TBA positions have no bout
   to pin, so their pin is disabled (#337).
+- Bout cards, in the bracket and the list, don't open anything when clicked
+  (#424).
 
 ---
 
@@ -1628,7 +1683,8 @@ Admins export placings in askFRED / USA Fencing format.
 **Status:** Planned.
 
 The Results tab (static today) shows the table, and the tournament overview links
-each ended event's podium.
+each ended event's podium. The tab appears only once the event's tableau has started
+(§4.4), since it shows tableau placements.
 
 ---
 

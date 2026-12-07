@@ -12,7 +12,7 @@ import { getTournamentRole } from "@/features/tournament/services/getTournamentR
 import { readStringParam } from "@/lib/search-params";
 
 import { DirectEliminationSection } from "../_components/direct-elimination-section";
-import { EditModeLink } from "../_components/edit-mode-link";
+import { EditModeLink } from "../../../_components/edit-mode-link";
 import { AddPoolSheet } from "./_components/add-pool-sheet";
 import { AdminPoolList } from "./_components/admin-pool-list";
 

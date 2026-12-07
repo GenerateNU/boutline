@@ -31,6 +31,9 @@ var testEventID = uuid.MustParse("11111111-1111-1111-1111-111111111111")
 // otherTestEventID is a second event of the test tournament, for tests that need competitors in different events.
 var otherTestEventID = uuid.MustParse("22222222-2222-2222-2222-222222222222")
 
+// foreignTestEventID is an event of a different tournament, for tests that need an event the caller cannot use.
+var foreignTestEventID = uuid.MustParse("33333333-3333-3333-3333-333333333333")
+
 // newHiddenTournamentService is a service in which the caller may not read TestTournamentID.
 func newHiddenTournamentService(repo competitor.CompetitorRepository) competitor.CompetitorService {
 	memberships := tournamentusertest.NewFakeMembershipLookup()
@@ -64,8 +67,9 @@ func NewTestServiceWithAthletes(
 
 	return competitor.NewCompetitorService(repo,
 		FakeEventLookup{
-			testEventID:      {ID: testEventID, TournamentID: TestTournamentID},
-			otherTestEventID: {ID: otherTestEventID, TournamentID: TestTournamentID},
+			testEventID:        {ID: testEventID, TournamentID: TestTournamentID},
+			otherTestEventID:   {ID: otherTestEventID, TournamentID: TestTournamentID},
+			foreignTestEventID: {ID: foreignTestEventID, TournamentID: uuid.New()},
 		},
 		FakeTournamentLookup{
 			TestTournamentID: {ID: TestTournamentID, CreatedBy: TestCreatorID},
@@ -100,8 +104,9 @@ var _ competitor.CompetitorRepository = (*FakeCompetitorRepository)(nil)
 
 type FakeCompetitorRepository struct {
 	Competitors map[uuid.UUID]competitor.Competitor
-	Err         error // when set, every method fails with it
-	DeleteErr   error // when set, only DeleteCompetitor fails with it, after Err is checked
+	Err         error              // when set, every method fails with it
+	DeleteErr   error              // when set, only DeleteCompetitor fails with it, after Err is checked
+	Fenced      map[uuid.UUID]bool // competitors DeleteCompetitor refuses with errs.ErrConflict
 }
 
 func NewFakeCompetitorRepository(seed ...competitor.Competitor) *FakeCompetitorRepository {
@@ -390,7 +395,49 @@ func (f *FakeCompetitorRepository) DeleteCompetitor(_ context.Context, id uuid.U
 	if _, ok := f.Competitors[id]; !ok {
 		return fmt.Errorf("delete competitor %s: %w", id, errs.ErrNotFound)
 	}
+	if f.Fenced[id] {
+		return fmt.Errorf("delete competitor %s: %w", id, errs.ErrConflict)
+	}
 	delete(f.Competitors, id)
+	return nil
+}
+
+func (f *FakeCompetitorRepository) ListCompetitorIDsInTournament(
+	_ context.Context,
+	tournamentID uuid.UUID,
+	ids []uuid.UUID,
+) ([]uuid.UUID, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	found := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if stored, ok := f.Competitors[id]; ok && stored.TournamentID == tournamentID {
+			found = append(found, id)
+		}
+	}
+	return found, nil
+}
+
+func (f *FakeCompetitorRepository) SetCompetitorsCheckedInAt(
+	_ context.Context,
+	ids []uuid.UUID,
+	checkedInAt time.Time,
+) error {
+	if f.Err != nil {
+		return f.Err
+	}
+	for _, id := range ids {
+		stored, ok := f.Competitors[id]
+		if !ok {
+			continue
+		}
+		stored.CheckedInAt = nil
+		if !checkedInAt.IsZero() {
+			stored.CheckedInAt = &checkedInAt
+		}
+		f.Competitors[id] = stored
+	}
 	return nil
 }
 

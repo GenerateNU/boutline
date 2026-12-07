@@ -1,5 +1,5 @@
-import { FencerDraft, EventDraft, TournamentDraft } from "./_types/tournament-draft";
-import { CompetitorRequest, EventRequest, TournamentRequest } from "./_types/tournament-requests";
+import { EventDraft, TournamentDraft } from "./_types/tournament-draft";
+import { EventRequest, TournamentRequest } from "./_types/tournament-requests";
 
 // The form keeps display labels; these map each label to what the API accepts.
 // Weapon and gender mix come from the shared event options, which already hold API values.
@@ -61,20 +61,5 @@ export function eventRequest(event: EventDraft): EventRequest {
     age_category: AGE_CATEGORY_VALUES[event.ageCategory],
     rating_limit: RATING_LEVEL_VALUES[event.ratingLevel],
     qualifier: QUALIFIER_VALUES[event.qualifier],
-  };
-}
-
-export function competitorRequest(fencer: FencerDraft): CompetitorRequest {
-  return {
-    firstName: fencer.firstName.trim(),
-    lastName: fencer.lastName.trim(),
-    gender: fencer.gender,
-    birthdate: fencer.birthdate,
-    division: fencer.division.trim(),
-    rating: fencer.rating || "U",
-    // The parser keeps four-digit years; the API takes the last two.
-    ratingYear: fencer.ratingYear === undefined ? undefined : fencer.ratingYear % 100,
-    primaryClub: fencer.club.trim(),
-    memberNumber: fencer.memberNumber.trim(),
   };
 }

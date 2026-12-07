@@ -6,7 +6,7 @@ import { SegmentedButton, SegmentedButtonItem } from "@/components/primitives/se
 
 const CHIP_CLASS_NAME = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
-  "flex-none rounded-lg first:border-l data-[state=on]:bg-blue-lighter data-[state=on]:text-blue",
+  "flex-none rounded-lg first:border-l data-[state=on]:border-blue data-[state=on]:bg-blue data-[state=on]:text-white data-[state=on]:hover:bg-blue-dark",
   // An invalid group borders each chip like an invalid form field.
   "group-aria-invalid/chip-group:border-2 group-aria-invalid/chip-group:border-red-dark group-aria-invalid/chip-group:px-2.75",
 );

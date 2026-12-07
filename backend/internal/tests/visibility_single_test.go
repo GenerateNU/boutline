@@ -37,6 +37,7 @@ func TestSingleReadsHideUnlistedTournaments(t *testing.T) {
 		{"tournament teams", "/tournaments/" + f.tournamentID.String() + "/teams"},
 		{"competitor", "/competitors/" + f.competitorID.String()},
 		{"competitor bouts", "/competitors/" + f.competitorID.String() + "/bouts"},
+		{"competitor events", "/competitors/" + f.competitorID.String() + "/events"},
 		{"bout", "/bouts/" + f.boutID.String()},
 		{"scoring", "/scoring/" + strconv.FormatInt(f.scoringID, 10)},
 		{"scoring by match", "/scoring/match/" + f.boutID.String()},

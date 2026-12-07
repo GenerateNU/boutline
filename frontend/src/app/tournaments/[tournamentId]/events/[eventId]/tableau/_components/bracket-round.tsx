@@ -18,7 +18,6 @@ interface BracketRoundProps {
   // Changes on each round button pick, replaying the column's highlight.
   highlightKey?: number;
   query: string;
-  boutBasePath: string;
   ref: Ref<HTMLDivElement>;
 }
 
@@ -30,7 +29,6 @@ function BracketRound({
   isLast,
   highlightKey,
   query,
-  boutBasePath,
   ref,
 }: BracketRoundProps) {
   // A bout goes in the slot matching its number; a slot is empty for a bye or until its bout exists.
@@ -64,7 +62,6 @@ function BracketRound({
           slots={group}
           pullPair={isFirst}
           query={query}
-          boutBasePath={boutBasePath}
         />
       ))}
     </div>

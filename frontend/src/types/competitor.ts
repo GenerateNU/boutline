@@ -12,6 +12,12 @@ export interface Competitor {
   gender: string;
   birthdate: string;
   division: string;
+  memberNumber?: string | null;
+}
+
+export interface CompetitorBatchResult {
+  succeeded: string[];
+  failed: { id: string; message: string }[];
 }
 
 export interface Team {

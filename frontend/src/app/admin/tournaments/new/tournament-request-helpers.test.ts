@@ -1,11 +1,10 @@
 import { EventDraft } from "./_types/tournament-draft";
-import { newEventDraft, newFencerDraft } from "./tournament-draft-helpers";
+import { newEventDraft } from "./tournament-draft-helpers";
 import {
   AGE_CATEGORIES,
   AGE_CATEGORY_VALUES,
   AUTHORITIES,
   AUTHORITY_VALUES,
-  competitorRequest,
   eventRequest,
   localStartTime,
   QUALIFIER_OPTIONS,
@@ -89,50 +88,5 @@ describe("eventRequest", () => {
     { patch: { qualifier: "Yes" }, key: "qualifier", wire: true },
   ])("sends $patch as $key=$wire", ({ patch, key, wire }) => {
     expect(eventRequest({ ...FILLED, ...patch })).toMatchObject({ [key]: wire });
-  });
-});
-
-describe("competitorRequest", () => {
-  const FENCER = {
-    ...newFencerDraft(),
-    firstName: " Ada ",
-    lastName: "Lovelace",
-    gender: "F",
-    birthdate: "2011-03-14",
-    division: "New England",
-    club: " Salle ",
-    memberNumber: "100200",
-    country: "USA",
-  };
-
-  it.each([
-    {
-      name: "renames club, trims, and drops country",
-      patch: { rating: "C" as const, ratingYear: 2024 },
-      want: { rating: "C", ratingYear: 24, primaryClub: "Salle" },
-    },
-    {
-      name: "sends a blank rating as unrated with no year",
-      patch: { rating: "" as const, ratingYear: undefined },
-      want: { rating: "U", ratingYear: undefined, primaryClub: "Salle" },
-    },
-    {
-      name: "sends a blank club as an empty string",
-      patch: { rating: "U" as const, club: "  " },
-      want: { rating: "U", primaryClub: "" },
-    },
-  ])("$name", ({ patch, want }) => {
-    const request = competitorRequest({ ...FENCER, ...patch });
-
-    expect(request).toMatchObject({
-      firstName: "Ada",
-      lastName: "Lovelace",
-      gender: "F",
-      birthdate: "2011-03-14",
-      division: "New England",
-      memberNumber: "100200",
-      ...want,
-    });
-    expect(request).not.toHaveProperty("country");
   });
 });

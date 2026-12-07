@@ -172,3 +172,33 @@ describe("parseCompetitorImport rejects the whole file", () => {
     await expect(parseCompetitorImport(file)).rejects.toThrow(message);
   });
 });
+
+describe("parseCompetitorImport duplicates are per event", () => {
+  const header = "First Name,Last Name,Member #,Event\n";
+
+  it.each([
+    {
+      name: "same member number in two events",
+      file: `${header}Lee,Kiefer,1,Foil\nLee,Kiefer,1,Epee\n`,
+      statuses: ["valid", "valid"],
+      duplicateOf: [undefined, undefined],
+    },
+    {
+      name: "same member number in one event spelled differently",
+      file: `${header}Lee,Kiefer,1,Y14 Foil\nLee,Kiefer,1, y14 foil \n`,
+      statuses: ["valid", "duplicate"],
+      duplicateOf: [undefined, 2],
+    },
+    {
+      name: "an invalid row doesn't block a later valid one",
+      file: "First Name,Last Name,Member #,Event,Rating\nLee,Kiefer,1,Foil,Z\nLee,Kiefer,1,Foil,U\n",
+      statuses: ["invalid", "valid"],
+      duplicateOf: [undefined, undefined],
+    },
+  ])("$name", async ({ file, statuses, duplicateOf }) => {
+    const { rows } = await parseCompetitorImport(csv(file));
+
+    expect(rows.map((row) => row.status)).toEqual(statuses);
+    expect(rows.map((row) => row.duplicateOf)).toEqual(duplicateOf);
+  });
+});

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -44,6 +46,9 @@ type CompetitorService interface {
 	ListCompetitors(ctx context.Context, input *CompetitorListInput) (*CompetitorListOutput, error)
 	UpdateCompetitorByID(ctx context.Context, input *CompetitorUpdateInput) (*CompetitorOutput, error)
 	DeleteCompetitor(ctx context.Context, input *CompetitorIDInput) (*struct{}, error)
+	CheckInCompetitors(ctx context.Context, input *CompetitorCheckInBatchInput) (*CompetitorIDBatchOutput, error)
+	DeleteCompetitors(ctx context.Context, input *CompetitorDeleteBatchInput) (*CompetitorIDBatchOutput, error)
+	CreateCompetitors(ctx context.Context, input *CompetitorCreateBatchInput) (*CompetitorCreateBatchOutput, error)
 	ListTeamsByTournament(ctx context.Context, input *TeamListInput) (*TeamListOutput, error)
 	ListClubs(ctx context.Context, input *ClubListInput) (*TeamListOutput, error)
 }
@@ -438,7 +443,7 @@ func (s *competitorService) DeleteCompetitor(
 
 // requireTournamentAdmin requires the caller to be an admin of the competitor's tournament.
 func (s *competitorService) requireTournamentAdmin(ctx context.Context, stored *Competitor) error {
-	return tournamentuser.RequireRole(ctx, s.memberships, stored.TournamentID, tournamentuser.TournamentUserRoleAdmin)
+	return tournamentuser.RequireAdmin(ctx, s.memberships, stored.TournamentID)
 }
 
 func (s *competitorService) ListTeamsByTournament(
@@ -513,4 +518,180 @@ func page(limit, offset int) (int, int) {
 	}
 
 	return utils.Clamp(limit, CompetitorMinPageSize, CompetitorMaxPageSize), max(offset, 0)
+}
+
+// Logs an unexpected item error, since the client only sees a generic message for it.
+func batchItemFailureMessage(ctx context.Context, err error) string {
+	if errs.StatusFor(err) == http.StatusInternalServerError {
+		slog.ErrorContext(ctx, "batch competitor item", "err", err)
+	}
+	return errs.ClientMessage(err)
+}
+
+// Requested ids outside the tournament come back as failures, not errors.
+func (s *competitorService) splitBatchIDs(
+	ctx context.Context,
+	tournamentID uuid.UUID,
+	rawIDs []string,
+) ([]uuid.UUID, []CompetitorIDFailure, error) {
+	requested := make([]uuid.UUID, 0, len(rawIDs))
+	for _, raw := range rawIDs {
+		id, err := utils.ParseUUID(raw, "competitor id")
+		if err != nil {
+			return nil, nil, err
+		}
+		requested = append(requested, id)
+	}
+
+	found, err := s.repo.ListCompetitorIDsInTournament(ctx, tournamentID, requested)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list competitors in tournament: %w", err)
+	}
+
+	foundInOrder := make([]uuid.UUID, 0, len(found))
+	failed := make([]CompetitorIDFailure, 0)
+	for _, id := range requested {
+		if slices.Contains(found, id) {
+			foundInOrder = append(foundInOrder, id)
+			continue
+		}
+		failed = append(failed, CompetitorIDFailure{ID: id.String(), Message: "competitor not found"})
+	}
+	return foundInOrder, failed, nil
+}
+
+func (s *competitorService) CheckInCompetitors(
+	ctx context.Context,
+	input *CompetitorCheckInBatchInput,
+) (*CompetitorIDBatchOutput, error) {
+	tournamentID, err := utils.ParseUUID(input.Body.TournamentID, "tournamentId")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireAdmin(ctx, s.memberships, tournamentID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("check in competitors: %w", err))
+	}
+	found, failed, err := s.splitBatchIDs(ctx, tournamentID, input.Body.IDs)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	succeeded := make([]string, 0, len(found))
+	if len(found) == 0 {
+		return &CompetitorIDBatchOutput{Body: CompetitorIDBatchResult{Succeeded: succeeded, Failed: failed}}, nil
+	}
+	checkedInAt := time.Time{}
+	if input.Body.CheckedIn {
+		checkedInAt = time.Now().UTC()
+	}
+	if err := s.repo.SetCompetitorsCheckedInAt(ctx, found, checkedInAt); err != nil {
+		return nil, errs.HumaError(err)
+	}
+	for _, id := range found {
+		succeeded = append(succeeded, id.String())
+	}
+	return &CompetitorIDBatchOutput{Body: CompetitorIDBatchResult{Succeeded: succeeded, Failed: failed}}, nil
+}
+
+func (s *competitorService) DeleteCompetitors(
+	ctx context.Context,
+	input *CompetitorDeleteBatchInput,
+) (*CompetitorIDBatchOutput, error) {
+	tournamentID, err := utils.ParseUUID(input.Body.TournamentID, "tournamentId")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireAdmin(ctx, s.memberships, tournamentID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("delete competitors: %w", err))
+	}
+	found, failed, err := s.splitBatchIDs(ctx, tournamentID, input.Body.IDs)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	succeeded := make([]string, 0, len(found))
+	for _, id := range found {
+		err := s.repo.DeleteCompetitor(ctx, id)
+		if err == nil {
+			succeeded = append(succeeded, id.String())
+			continue
+		}
+		failed = append(failed, CompetitorIDFailure{ID: id.String(), Message: batchDeleteFailureMessage(ctx, err)})
+	}
+	return &CompetitorIDBatchOutput{Body: CompetitorIDBatchResult{Succeeded: succeeded, Failed: failed}}, nil
+}
+
+func batchDeleteFailureMessage(ctx context.Context, err error) string {
+	switch {
+	case errors.Is(err, errs.ErrConflict):
+		return "a competitor who has fenced a bout cannot be deleted"
+	case errors.Is(err, errs.ErrNotFound):
+		return "competitor not found"
+	default:
+		return batchItemFailureMessage(ctx, err)
+	}
+}
+
+func (s *competitorService) CreateCompetitors(
+	ctx context.Context,
+	input *CompetitorCreateBatchInput,
+) (*CompetitorCreateBatchOutput, error) {
+	tournamentID, err := utils.ParseUUID(input.Body.TournamentID, "tournamentId")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireAdmin(ctx, s.memberships, tournamentID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("create competitors: %w", err))
+	}
+
+	showMemberNumber := memberNumberVisible(ctx)
+	eventInTournament := make(map[uuid.UUID]bool)
+	created := make([]CompetitorResponse, 0, len(input.Body.Competitors))
+	failed := make([]CompetitorIndexFailure, 0)
+	for index, body := range input.Body.Competitors {
+		competitor, err := s.createBatchItem(ctx, tournamentID, body, eventInTournament)
+		if err != nil {
+			failed = append(failed, CompetitorIndexFailure{Index: index, Message: batchItemFailureMessage(ctx, err)})
+			continue
+		}
+		created = append(created, newCompetitorResponse(*competitor, showMemberNumber))
+	}
+	return &CompetitorCreateBatchOutput{Body: CompetitorCreateBatchResult{Created: created, Failed: failed}}, nil
+}
+
+func (s *competitorService) createBatchItem(
+	ctx context.Context,
+	tournamentID uuid.UUID,
+	body CompetitorCreateBody,
+	eventInTournament map[uuid.UUID]bool,
+) (*Competitor, error) {
+	competitor, err := competitorFromCreate(body)
+	if err != nil {
+		return nil, err
+	}
+
+	inTournament, cached := eventInTournament[competitor.EventID]
+	if !cached {
+		owningEvent, err := s.events.GetEventByID(ctx, competitor.EventID)
+		if err != nil && !errors.Is(err, errs.ErrNotFound) {
+			return nil, fmt.Errorf("get event: %w", err)
+		}
+		inTournament = err == nil && owningEvent.TournamentID == tournamentID
+		eventInTournament[competitor.EventID] = inTournament
+	}
+	if !inTournament {
+		return nil, errs.Public("event not found", errs.ErrNotFound)
+	}
+
+	competitor.TournamentID = tournamentID
+	if callerID, ok := session.UserIDFrom(ctx); ok {
+		competitor.UserID = &callerID
+	}
+	if err := s.repo.CreateCompetitor(ctx, competitor); err != nil {
+		return nil, err
+	}
+	if competitor.MemberNumber != nil {
+		competitor.AthleteID = s.linkAthlete(ctx, competitor.ID, *competitor.MemberNumber)
+	}
+	return competitor, nil
 }
