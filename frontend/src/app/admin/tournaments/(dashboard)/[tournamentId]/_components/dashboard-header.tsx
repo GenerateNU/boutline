@@ -5,6 +5,8 @@ import { BackButton } from "@/components/primitives/back-button";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
 import type { Tournament } from "@/features/tournament/types/tournament";
 
+import { JoinCode } from "./join-code";
+
 interface DashboardHeaderProps {
   tournament: Tournament;
   dates: string | null;
@@ -39,6 +41,7 @@ export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
           )}
         </div>
       )}
+      <JoinCode code={tournament.code} />
     </header>
   );
 }

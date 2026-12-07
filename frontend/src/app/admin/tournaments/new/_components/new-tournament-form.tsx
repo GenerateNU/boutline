@@ -128,7 +128,7 @@ function NewTournamentForm() {
   }, [removeBlankEvents]);
 
   // A tournament already sent by an earlier, partly failed Continue is sent again once edited.
-  function handleField(field: RequiredTournamentField, value: string) {
+  function handleField(field: RequiredTournamentField | "visibility", value: string) {
     setField(field, value);
     if (draft.saved) {
       setTournamentSaved(false);

@@ -1,5 +1,6 @@
 import { ApiError } from "./api-request";
 import { serverRequest } from "./server-request";
+import { visitorCredentials } from "./visitor-credentials";
 
 const fetchMock = jest.fn();
 
@@ -53,5 +54,26 @@ describe("serverRequest", () => {
     await serverRequest("/tournaments/t1/role", { token });
 
     expect(fetchMock.mock.calls[0][1].headers).toEqual(headers);
+  });
+
+  it("forwards the visitor's credentials when no token is given", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    const credentials = { Authorization: "Bearer tok", Cookie: "boutline_session=tok" };
+    jest.mocked(visitorCredentials).mockResolvedValueOnce(credentials);
+
+    await serverRequest("/tournaments/t1");
+
+    expect(fetchMock.mock.calls[0][1].headers).toEqual(credentials);
+  });
+
+  it("sends only the bearer header for an explicit token", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    const credentials = jest.mocked(visitorCredentials);
+    credentials.mockClear();
+
+    await serverRequest("/auth/me", { token: "tok" });
+
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer tok" });
+    expect(credentials).not.toHaveBeenCalled();
   });
 });

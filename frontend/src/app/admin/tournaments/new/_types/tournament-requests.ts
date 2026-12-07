@@ -1,9 +1,12 @@
+import { TournamentVisibility } from "@/features/tournament/types/tournament";
+
 export interface TournamentRequest {
   name: string;
   city: string;
   venue: string;
   start_time: string;
   sanctioning_authority: string;
+  visibility: TournamentVisibility;
 }
 
 export interface EventRequest {

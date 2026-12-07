@@ -41,6 +41,10 @@ describe("getEvent", () => {
     fetchMock.mockImplementation(
       (_url: URL, init: RequestInit) =>
         new Promise((_resolve, reject) => {
+          // serverRequest awaits the visitor's cookies first, so the signal can already be aborted by now.
+          if (init.signal?.aborted) {
+            reject(init.signal.reason);
+          }
           init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
         }),
     );

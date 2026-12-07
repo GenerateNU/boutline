@@ -258,6 +258,7 @@ describe("NewTournamentForm", () => {
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
     expect(requests()).toEqual(["POST /api/v1/tournaments", "POST /api/v1/events"]);
+    expect(apiCalls[0].body).toMatchObject({ visibility: "private" });
     expect(apiCalls[1].body).toMatchObject({ tournament_id: "id-1", weapon: "foil", gender: "female" });
     // Still filled in while the dashboard loads, so nothing flashes blank.
     expect(screen.getByRole("textbox", { name: "Name of Tournament" })).toHaveValue("Northeastern Open");
@@ -308,6 +309,18 @@ describe("NewTournamentForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save the tournament details: Server exploded");
     expect(requests()).toEqual(["POST /api/v1/tournaments"]);
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("sends the visibility the admin picks, starting from private", async () => {
+    saveDraft([filledEvent()]);
+    render(<NewTournamentForm />);
+
+    expect(screen.getByRole("radio", { name: "Private" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Public" }));
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalled());
+    expect(apiCalls[0].body).toMatchObject({ visibility: "public" });
   });
 
   it("sends a tournament saved by an earlier Continue again once it's edited", async () => {

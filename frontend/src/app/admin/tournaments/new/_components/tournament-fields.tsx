@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { DateField } from "@/components/primitives/date-field";
 import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
@@ -10,11 +11,11 @@ import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-
 
 import { TournamentDraft } from "../_types/tournament-draft";
 import { missingTournamentFields, RequiredTournamentField } from "../tournament-draft-helpers";
-import { AUTHORITIES } from "../tournament-request-helpers";
+import { AUTHORITIES, VISIBILITY_OPTIONS } from "../tournament-request-helpers";
 
 interface TournamentFieldsProps {
   draft: TournamentDraft;
-  onField: (field: RequiredTournamentField, value: string) => void;
+  onField: (field: RequiredTournamentField | "visibility", value: string) => void;
   // True once Continue has failed, so empty fields stay marked from then on.
   attempted: boolean;
 }
@@ -79,6 +80,13 @@ function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) 
         onValueChange={(authority) => onField("authority", authority)}
         required
       />
+      <ChipGroup
+        label="Visibility"
+        value={draft.visibility ?? "private"}
+        onValueChange={(visibility) => visibility && onField("visibility", visibility)}
+      >
+        <ChipGroupOptions options={VISIBILITY_OPTIONS} />
+      </ChipGroup>
 
       {invalid.size > 0 ? (
         <p id={errorId} role="alert" className="text-xs text-red-dark">

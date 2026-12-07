@@ -1,11 +1,13 @@
 import { ApiError, problemMessage } from "@/services/api-request";
 import { QueryParams, toSearchParams } from "@/services/query-params";
+import { visitorCredentials } from "@/services/visitor-credentials";
 
 const API_PROXY_TARGET = process.env.API_PROXY_TARGET ?? "http://localhost:8000";
 
 interface ServerRequestOptions {
   params?: QueryParams;
-  // The /api proxy adds the session header for browser calls; a server fetch sends the token itself.
+  // Omitted, the request carries the visitor's own session and unlocked tournaments. The proxy
+  // runs outside a request scope, so it passes its token explicitly.
   token?: string;
   signal?: AbortSignal;
 }
@@ -24,9 +26,10 @@ export async function serverRequest<T>(
   const url = serverURL(path);
   url.search = toSearchParams(params).toString();
 
+  const headers = token ? { Authorization: `Bearer ${token}` } : await visitorCredentials();
   const response = await fetch(url, {
     cache: "no-store",
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    headers: Object.keys(headers).length > 0 ? headers : undefined,
     signal,
   });
   if (!response.ok) {

@@ -54,6 +54,7 @@ describe("DashboardHeader", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Northeastern Open");
     expect(screen.getByText("Tournament Management Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("ABC123")).toBeInTheDocument();
     expect(screen.getByText(badge)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All tournaments" })).toHaveAttribute(
       "href",

@@ -211,7 +211,7 @@ for sharing it privately.
 | POST | `/tournaments` | create; the code is server-generated |
 | GET | `/tournaments?q&status&visibility&start_from&start_to&club&country&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, exact country code, and a club (any competitor whose primary or secondary club matches exactly). `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
 | GET | `/tournaments/{id}` | |
-| GET | `/tournaments/code/{code}` | open by code |
+| GET | `/tournaments/code/{code}` | open by code; also unlocks the tournament for this browser session by adding its code to the `boutline_unlocked_tournaments` cookie (§7.3) |
 | PATCH | `/tournaments/{id}` | name, visibility, start_time, city, country, venue, sanctioning_authority (an empty string clears city, country or venue); 409 once ended |
 | GET | `/countries?visibility&limit&offset` | the countries that have tournaments, with a count each, sorted by code |
 | POST | `/tournaments/{id}/start` | `pending → active` |
@@ -508,7 +508,8 @@ from the venue floor.
   event) keep their level's tabs, and lead back with a button labelled with where
   it goes.
 - **Find Private Tournament:** a dialog that takes the six-character code, looks it
-  up with `GET /tournaments/code/{code}`, and opens the tournament.
+  up with `GET /tournaments/code/{code}`, and opens the tournament. The tournament
+  stays open to that browser until it closes (§7.3).
 - **`/`**: the landing page, with two calls to action: Find a tournament
   (`/tournaments`) and Run your tournament (`/admin`). Its ongoing events and
   sample pool are placeholder data.
@@ -519,8 +520,10 @@ from the venue floor.
 
 **Status:** Partial.
 
-- A list of public tournaments with a status (Upcoming / Active / Ended), empty
-  states, and infinite scroll: 36 at first, then 36 more as the end scrolls into view.
+- A list of the tournaments the viewer can see (§7.3): every public one, plus any
+  private one they're staff on or unlocked with its code. Each shows a status
+  (Upcoming / Active / Ended); the list has empty states and infinite scroll: 36 at
+  first, then 36 more as the end scrolls into view.
 - **Search:** by name (`?q=`). It works without JavaScript.
 - **Dates:** a strip of days and a calendar pick one day (`?date=`), filtering by
   `start_time`. A picked day lists only tournaments starting that day, grouped by
@@ -632,7 +635,8 @@ are hidden, and the backend refuses those writes anyway. Signed-out visitors are
 redirected to login by the proxy (§3.3).
 
 The header shows the tournament's name, status (Completed, In Progress or
-Scheduled), date range (as on the Overview in §4.3) and location.
+Scheduled), date range (as on the Overview in §4.3), location, and the join code
+with a button that copies it, so staff can share a private tournament.
 
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 
@@ -883,17 +887,36 @@ an admin still need that row backfilled, which is its own ticket.
 
 ### 7.3 Visibility
 
-**Status:** Planned. Issues: #46, #187.
+**Status:** Completed. Issues: #46, #187.
 
-- Private tournaments are readable only by staff or by someone holding the code.
-  The public list already asks for `visibility=public` (§4.2), but the API
-  serves private tournaments to anyone who asks.
-- The check covers every read that returns tournament data, not just the
-  tournament routes. `/events`, `/competitors`, `/bouts`, `/scoring/…` and the pool
-  and DE routes are top level and don't require a tournament filter. Today
-  `GET /competitors?q=` searches every tournament at once.
-- Holding the code is remembered in a cookie listing the tournament IDs the viewer
-  unlocked.
+Private tournaments keep casual events from being widely discovered; the join code
+is a sharing link, not a strong secret.
+
+- A read of tournament data succeeds only when the tournament is public, the
+  caller holds a `tournament_users` row in it (any role), or the viewer unlocked
+  it with its code. `tournamentuser.VisibleTournament` (a query scope) and
+  `RequireVisible` hold the rule in one place.
+- A single resource in a hidden tournament is a 404, the same as one that doesn't
+  exist. Lists and searches leave hidden tournaments out, totals included:
+  `/tournaments` (`mine=true` too), `/countries`, `/events`, `/competitors` (so
+  `?q=` searches only visible tournaments), `/clubs`, `/bouts`, `/pool-stages`,
+  `/pools`, `/pool-sheets`, `/direct-eliminations` and `/users/{id}/tournaments`.
+- Single reads covered: the tournament, its users and teams, a competitor with its
+  bouts and events, a bout, scoring (by id, by match, and the cached history), an event and
+  its tableau, results and pool-stage results, a pool stage, pool, pool sheet and
+  direct elimination.
+- Not covered: `/tournaments/{id}/role` (null for anyone off the staff), the user
+  and auth routes, `/healthcheck`, `/seed`, and the athlete reads, which already
+  show only public, ended tournaments.
+- **Unlock cookie:** `GET /tournaments/code/{code}` adds the code to
+  `boutline_unlocked_tournaments`. It holds uppercase codes joined by `.`, newest
+  first, without duplicates, at most 20. It is a session cookie (`HttpOnly`,
+  `SameSite=Lax`, `Path=/`, no expiry), so the unlock lasts until the browser
+  closes. A middleware reads it on every request; malformed entries are dropped.
+- Server-rendered pages forward the visitor's session and cookies to the API, so
+  staff and code holders see private tournaments there too.
+- Writes are unchanged: a signed-in caller off the staff still gets 403 on a
+  private tournament.
 
 ### 7.4 Rate limits
 
@@ -1136,8 +1159,9 @@ Fencing, adding staff, and checking fencers in on the day.
 
 **Status:** Partial.
 
-- Built: venue and sanctioning authority (askFRED, USA Fencing, FIE, Other). The
-  form's Location is stored in `city`. Still missing: organizer contact, fees,
+- Built: venue, sanctioning authority (askFRED, USA Fencing, FIE, Other) and
+  visibility (Private or Public, default Private; §7.3). The form's Location is
+  stored in `city`. Still missing: organizer contact, fees,
   description. They replace the hardcoded "City, Country" and "TBC" in §4.2 and
   §4.3.
 - Starting a tournament requires at least one event. Completing it requires every
@@ -1281,7 +1305,9 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   next Continue sends only what failed. Editing a sent tournament or event marks it
   to be sent again. The form is disabled while anything saves.
 - The form sends the location as `city`, the date and time as the admin's local
-  time converted to an instant, and a blank rating as `U`.
+  time converted to an instant, a blank rating as `U`, and `visibility` from a
+  Private/Public choice that starts on Private. A draft saved before the choice
+  existed sends Private.
 - **Draft:** the whole form, events included, is kept in sessionStorage, so a
   reload or the trip to the event page doesn't lose it. Its key starts with
   `account:`, so logging out clears it, and so does signing in as a different

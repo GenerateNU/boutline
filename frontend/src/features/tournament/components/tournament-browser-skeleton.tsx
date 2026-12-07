@@ -46,7 +46,7 @@ function TournamentBrowserSkeleton() {
             placeholder="Search tournaments and clubs"
             defaultValue={search}
           />
-          <FilterSheet visibility="public" />
+          <FilterSheet />
           <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
         </div>
 

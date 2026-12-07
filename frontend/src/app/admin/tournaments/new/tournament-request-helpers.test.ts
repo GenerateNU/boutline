@@ -1,5 +1,5 @@
 import { EventDraft } from "./_types/tournament-draft";
-import { newEventDraft } from "./tournament-draft-helpers";
+import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "./tournament-draft-helpers";
 import {
   AGE_CATEGORIES,
   AGE_CATEGORY_VALUES,
@@ -53,7 +53,16 @@ describe("tournamentRequest", () => {
       venue: "Cabot",
       start_time: localStartTime("2026-11-20", "09:00"),
       sanctioning_authority: wire,
+      visibility: "private",
     });
+  });
+
+  it.each([
+    { name: "the default draft", draft: EMPTY_TOURNAMENT_DRAFT, want: "private" },
+    { name: "a public draft", draft: { ...EMPTY_TOURNAMENT_DRAFT, visibility: "public" as const }, want: "public" },
+    { name: "a draft saved before visibility existed", draft: { ...EMPTY_TOURNAMENT_DRAFT, visibility: undefined }, want: "private" },
+  ])("sends $want for $name", ({ draft, want }) => {
+    expect(tournamentRequest({ ...draft, date: "2026-11-20", time: "09:00", authority: "FIE" }).visibility).toBe(want);
   });
 });
 
