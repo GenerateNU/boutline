@@ -584,10 +584,11 @@ a 404. The page opens on Pools. These replace the tournament's tabs rather
 than stacking under them, under the event's name and a link back to the
 tournament. An event not in the tournament is a 404.
 
-- **Fencers** (Completed): the event's own competitors (§8.4) in the "Check in:"
-  card (§10.5), searchable by name and filterable by Club, Rating and Gender. Weapon
-  and Age Category are uniform across an event, so they aren't filters here. Rows link to a fencer page, which
-  is placeholder text.
+- **Fencers** (Completed): the event's own competitors (§8.4), searchable by name
+  and filterable by Club, Rating and Gender. Weapon and Age Category are uniform
+  across an event, so they aren't filters here. Tournament admins see them in the
+  "Check in:" card (§10.5); everyone else gets the Fencers tab's rows and fencer
+  dialog (§4.3).
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
 - **Results** (Placeholder): static text. Replaced in §13.3.
@@ -1229,10 +1230,10 @@ clears it, admin only (§2.5). `GET /competitors` filters by `eventId`, and
 `GET /tournaments/{id}/role` tells the frontend whether to show admin controls
 (§2.3).
 
-The public event Fencers tab (§4.4) shows a "Check in:" card with an
-"N checked in" count, and the management dashboard's Fencers tabs (§4.6) show
-"N/M checked in": each fencer is marked Present or Absent. On the public event tab,
-admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges into
+On the public event Fencers tab (§4.4), tournament admins, and only they, see a
+"Check in:" card with an "N checked in" count, and the management dashboard's
+Fencers tabs (§4.6) show "N/M checked in": each fencer is marked Present or Absent.
+On the public event tab, admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges into
 checkboxes, blank until checked, each saving instantly. On the dashboard, Edit Mode
 ("Exit Edit Mode" leaves it) instead selects rows, and a bottom bar marks the
 selection Present or Absent with one `POST /competitors/batch-check-in` (§2.5). The count covers every fencer matching the

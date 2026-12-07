@@ -28,7 +28,7 @@ interface FencerBrowserProps {
   eventId?: string;
   // Set on a club's page, which lists only that club's fencers and so offers no Club filter.
   club?: string;
-  // Admins get an Edit Mode button (?edit=1) that turns check-in into checkboxes.
+  // Admins get the check-in card, with an Edit Mode button (?edit=1) that turns it into checkboxes.
   canEdit?: boolean;
 }
 
@@ -124,9 +124,9 @@ async function FencerBrowser({
         </div>
       )}
 
-      {/* Check-in belongs to an event; tournament-wide lists are for spectators. */}
+      {/* Check-in is admin only. */}
       {data.length > 0 &&
-        (eventId ? (
+        (canEdit ? (
           <CheckInCard
             competitors={data}
             checkedInTotal={checkedIn}
