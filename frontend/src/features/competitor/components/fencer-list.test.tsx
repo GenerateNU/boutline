@@ -58,12 +58,12 @@ const EVENTS = [
   event("foil", "Cadet Men's Foil", "upcoming", "2026-12-06T08:00:00Z"),
 ];
 
-// Yan's entries by birthdate, then each event by id.
+// Yan's entries by birthdate, and the tournament's events.
 function mockApi(path: string) {
   if (path.startsWith("/competitors")) {
     return Promise.resolve({ data: [YAN_SABRE, YAN_EPEE, YANG_FOIL], total: 3, checkedIn: 0, limit: 100, offset: 0 });
   }
-  return Promise.resolve(EVENTS.find(({ id }) => path === `/events/${id}`));
+  return Promise.resolve({ data: EVENTS, total: EVENTS.length, limit: 100, offset: 0 });
 }
 
 function renderList() {
@@ -118,6 +118,20 @@ describe("FencerList", () => {
       "Dec 6 · 1:30 PMCadet Men's SabreIn Progress",
     ]);
     expect(rows[1]).toHaveAttribute("href", "/tournaments/t1/events/sabre/pooling?fencer=Yan%20Wang");
+  });
+
+  it.each([
+    { name: "events", renderTab: renderList, status: "Loading events" },
+    { name: "next bout", renderTab: renderEventList, status: "Loading bout" },
+  ])("shows a skeleton while the fencer's $name load", async ({ renderTab, status }) => {
+    apiRequestMock.mockReturnValue(new Promise(() => {}));
+    renderTab();
+
+    fireEvent.click(screen.getByRole("button", { name: /^yan wang/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Yan Wang" });
+    expect(within(dialog).getByRole("status")).toHaveTextContent(status);
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("shows the error when the fencer's events can't load", async () => {

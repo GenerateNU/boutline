@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 
 import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
 import { Button } from "@/components/primitives/button";
-import { Loading } from "@/components/primitives/loading";
 import { Modal } from "@/components/primitives/modal";
+import { Skeleton } from "@/components/primitives/skeleton";
 import { StatTile } from "@/components/primitives/stat-tile";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { Text } from "@/components/primitives/text";
@@ -16,6 +16,35 @@ import { getNextFencerBout, NextFencerBout } from "@/features/competitor/service
 import { tableauRoundName } from "@/lib/tableau-round-name";
 import { Competitor } from "@/types/competitor";
 import { errorMessage } from "@/utils/error-message";
+
+interface FencerBoutSkeletonProps {
+  eventName: string;
+}
+
+// The event name is known up front; the bout's status, tiles and link wait for it.
+function FencerBoutSkeleton({ eventName }: FencerBoutSkeletonProps) {
+  return (
+    <>
+      <span role="status" className="sr-only">
+        Loading bout
+      </span>
+      <div className="flex items-center gap-3">
+        <Text variant="caption" className="min-w-0 truncate uppercase">
+          {eventName}
+        </Text>
+        <Skeleton className="h-6 w-20 shrink-0 rounded-full" />
+      </div>
+      <div aria-hidden className="grid grid-cols-2 gap-3">
+        <Skeleton className="h-18 rounded-[12px]" />
+        <Skeleton className="h-18 rounded-[12px]" />
+      </div>
+      <Button className="w-full" disabled>
+        Go to bout
+        <ArrowForwardOutlined aria-hidden />
+      </Button>
+    </>
+  );
+}
 
 interface FencerBoutState {
   fencerId: string;
@@ -74,7 +103,7 @@ function FencerBoutDialog({ eventPath, eventName, fencer, open, onOpenChange }: 
         </span>
       }
     >
-      {!settled && <Loading className="py-4" />}
+      {!settled && <FencerBoutSkeleton eventName={eventName} />}
       {settled?.error && (
         <p role="alert" className="text-sm text-red-dark">
           {settled.error}
