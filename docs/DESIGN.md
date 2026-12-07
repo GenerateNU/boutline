@@ -178,7 +178,7 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   slides its moved items to their new spots over 250ms (`useReorderAnimation`)
   instead of jumping. Filtering, paging and resizing don't slide.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
-- A one-time choice's confirm sleeve (see Components) slides in from the option's
+- A one-time choice's confirm sleeve (see Components) slides in from the control's
   right edge, right to left, over 200ms. Moving the arming to another option slides
   the old sleeve back out to the right, left to right, as the new one slides in. It's
   a `translate` transition, so both directions come from one rule; under reduced
@@ -225,11 +225,14 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - **Sheet:** the `rounded-t-3xl` bottom-anchored container with a `text-xl` title and
   close (X) header. From `lg` it opens as a centred `rounded-3xl` modal instead,
   popping in like `Modal`. The filter sheet and the create forms build on it.
-- **One-time choice:** an option that can't be undone (how to referee a bout)
-  confirms on the same control. The first tap arms it: a navy `blue` sleeve covers
-  the whole option with "Tap again to confirm" and "This can't be changed." in
-  white, and the second tap, on the sleeve, commits. The option clips the sleeve, so
-  the option never changes size. Tapping another option moves the arming to it.
+- **One-time choice:** an action that can't be undone (how to referee a bout, ending
+  a bout) confirms on the same control with `ConfirmSleeve`. The first tap arms it: a
+  navy `blue` sleeve covers the whole control with a white title ("Tap again to
+  confirm", "Tap again to end the bout") and a muted line saying what it commits to
+  ("This can't be changed.", the result), and the second tap, on the sleeve, commits.
+  The control clips the sleeve, so it never changes size. Tapping another option
+  moves the arming to it; tapping elsewhere, or a change to what it would commit,
+  disarms it.
 - **Filter sheet:** a `Sheet`, so a bottom sheet on phones and a modal from `lg`. Its search sections are a label
   above a `FilterSearchField`, whose suggestions show in a `Dropdown` of
   `DropdownOption` rows while typing, floating over the sections below rather than

@@ -10,12 +10,12 @@ interface PhaseControlsProps {
   phase: ScoringPhase;
   canUndo: boolean;
   endBlocker: string | null;
-  earlyResult: string | null;
+  endResult: string;
   onEnd: () => void;
   onUndo: () => void;
 }
 
-export function PhaseControls({ phase, canUndo, endBlocker, earlyResult, onEnd, onUndo }: PhaseControlsProps) {
+export function PhaseControls({ phase, canUndo, endBlocker, endResult, onEnd, onUndo }: PhaseControlsProps) {
   const undoButton = (
     <Button
       variant="outline"
@@ -34,7 +34,12 @@ export function PhaseControls({ phase, canUndo, endBlocker, earlyResult, onEnd, 
       return (
         <>
           {undoButton}
-          <EndBoutButton blocker={endBlocker} earlyResult={earlyResult} onEnd={onEnd} />
+          <EndBoutButton
+            blocker={endBlocker}
+            result={endResult}
+            decided={phase.kind === "decided"}
+            onEnd={onEnd}
+          />
         </>
       );
     case "not-started":

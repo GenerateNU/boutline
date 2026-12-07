@@ -92,13 +92,10 @@ export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
   const tied = tally.scores[0] === tally.scores[1];
   const canStartOvertime = phase.kind === "scoring" && !inOvertime && tied;
   const overtimeHint = overtimeBlocker({ scores: tally.scores, timed: keepingTime, timeUp });
-  let earlyResult: string | null = null;
-  if (phase.kind === "scoring") {
-    earlyResult =
-      inOvertime && tied && advantageId
-        ? `${nameOf(advantageId)} wins on priority, ${leading} - ${trailing}.`
-        : `${nameOf(leader)} wins ${leading} - ${trailing}.`;
-  }
+  const endResult =
+    inOvertime && tied && advantageId
+      ? `${nameOf(advantageId)} wins on priority, ${leading} - ${trailing}.`
+      : `${nameOf(leader)} wins ${leading} - ${trailing}.`;
   const overtimeBanner =
     inOvertime && advantageId && (phase.kind === "scoring" || phase.kind === "decided") ? (
       <AdvantageBanner advantageName={nameOf(advantageId)} />
@@ -179,7 +176,7 @@ export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
           phase={phase}
           canUndo={canUndo}
           endBlocker={blocker}
-          earlyResult={earlyResult}
+          endResult={endResult}
           onEnd={() => {
             clock.stop();
             end();

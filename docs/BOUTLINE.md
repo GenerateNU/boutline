@@ -774,7 +774,8 @@ so it is built to survive double taps, slow networks and failed requests.
 
 Refereeing starts only from the admin pool page (§4.6), which any of the tournament's
 staff can open; the spectator Pools tab and bout page don't link here. The screen's
-back button leads to the admin event's Pools tab.
+back button leads to the bout's pool on the admin dashboard, or to the admin event's
+Pools tab for a bout outside the pool stage.
 
 **Choosing how to referee.** On the admin pool page, a bout's Start Match (or
 Continue Match) reads the bout first. If its referee has already
@@ -820,15 +821,17 @@ saved) shows the clock only if its clock has run.
   back before the bout ends.
 - **Double touch.** In an épée bout (the weapon comes from the event in the screen's URL) a full-width "Double touch" button sits between the score panels and Undo while scoring. It goes through the queue like other actions and stops the clock. At a tie one touch from `points_to_win` it is disabled with "Annulled at 4 - 4: both fencers can't win." under it. One Undo takes back both points, score history shows one "Double touch" row, and the admin audit log labels it "Double touch".
 - **Ending.** Reaching `points_to_win` closes scoring but doesn't end the bout:
-  the referee taps End bout, which stops the clock and calls
-  `POST /bouts/{id}/end`. A failed end shows the error and leaves End bout to try
-  again.
+  the referee taps End bout. Ending can't be undone, so it confirms on the same
+  button like the referee-mode choice: the first tap arms it with "Tap again to end
+  the bout" and who wins ("{winner} wins A - B."), and the second stops the clock and
+  calls `POST /bouts/{id}/end`. Tapping elsewhere, or a touch that changes the
+  result, disarms it. A failed end shows the error and leaves End bout to try again.
 - **Ending at time.** Short of `points_to_win`, End bout is there too: without the
   clock it's available any time, since the referee keeps time elsewhere; with the
   clock, only once it reads 0:00. It's never available while tied (a tie goes to
-  overtime: "A tied bout can't end. Start overtime."), and it first asks "End the bout?" with "{leader} wins A–B". The side
-  ahead wins.
-- **Overtime.** At a tied score the referee can start overtime: untimed, at any tied moment while scoring; timed, once the clock reads 0:00. A popup asks "Start overtime?" ("Tied {a} - {a}. Advantage is drawn at random, and overtime can't be undone.") and the server draws who has advantage (§2.8). The clock resets to 1:00. The first touch or red card decides. End bout at 0:00 (timed) or any time (untimed) with no overtime score gives the win to the advantage fencer, after "{ADV} wins on priority, {a} - {a}.". Overtime can't be undone.
+  overtime: "A tied bout can't end. Start overtime."). It confirms the same way,
+  naming the side ahead, who wins.
+- **Overtime.** At a tied score the referee can start overtime: untimed, at any tied moment while scoring; timed, once the clock reads 0:00. A popup asks "Start overtime?" ("Tied {a} - {a}. Advantage is drawn at random, and overtime can't be undone.") and the server draws who has advantage (§2.8). The clock resets to 1:00. The first touch or red card decides. End bout at 0:00 (timed) or any time (untimed) with no overtime score gives the win to the advantage fencer; its confirmation reads "{ADV} wins on priority, {a} - {a}.". Overtime can't be undone.
 - **In overtime.** No double touches: the button is disabled with "No double touches in overtime: the next touch decides the bout." Touches from before overtime can't be undone, so Undo only takes back overtime touches, and undoing the winning overtime touch returns to overtime.
 - **Recovery.** Any failed request shows an error, then reloads the bout, touches
   and history from the server, which wins.

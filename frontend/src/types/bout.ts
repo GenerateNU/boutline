@@ -7,6 +7,7 @@ export type RefereeMode = "timed" | "untimed" | "result";
 export interface Bout {
   id: string;
   referee_id: string | null;
+  pool_id: string | null;
   competitor_1_id: string;
   competitor_2_id: string;
   points_to_win: number;

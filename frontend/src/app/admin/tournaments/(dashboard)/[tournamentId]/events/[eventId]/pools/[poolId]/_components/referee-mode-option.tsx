@@ -1,6 +1,5 @@
-import { cn } from "cn";
-
 import { Button } from "@/components/primitives/button";
+import { ConfirmSleeve } from "@/components/primitives/confirm-sleeve";
 
 interface RefereeModeOptionProps {
   icon: React.ReactNode;
@@ -28,16 +27,7 @@ export function RefereeModeOption({ icon, title, description, armed, disabled, o
           {description}
         </span>
       </span>
-      <span
-        aria-hidden={!armed}
-        className={cn(
-          "absolute inset-0 flex flex-col justify-center gap-0.5 bg-blue px-4 text-white transition-[translate] duration-200 ease-in-out motion-reduce:transition-none",
-          armed ? "translate-x-0" : "translate-x-full",
-        )}
-      >
-        <span className="text-base font-semibold">Tap again to confirm</span>
-        <span className="text-sm text-white/80">This can&apos;t be changed.</span>
-      </span>
+      <ConfirmSleeve armed={armed} title="Tap again to confirm" detail="This can't be changed." />
     </Button>
   );
 }
