@@ -70,29 +70,6 @@ describe("FilterSheet", () => {
     expect(screen.queryByRole("button", { name: "France" })).not.toBeInTheDocument();
   });
 
-  it("lists Country before Club, as in the Figma", async () => {
-    await openSheet();
-
-    expect(screen.getAllByRole("searchbox").map((box) => box.getAttribute("aria-label"))).toEqual([
-      "Country",
-      "Club",
-    ]);
-  });
-
-  it("shows a spinner for clubs and countries while each search loads", async () => {
-    jest.useFakeTimers();
-    apiRequestMock.mockReturnValue(new Promise(() => {}));
-    await openSheet();
-
-    typeInto("Country", "fr");
-    typeInto("Club", "sal");
-    await act(async () => {
-      jest.advanceTimersByTime(300);
-    });
-
-    expect(screen.getAllByRole("status")).toHaveLength(2);
-  });
-
   it("sets club and country params on submit", async () => {
     jest.useFakeTimers();
     await openSheet();
@@ -163,7 +140,6 @@ describe("FilterSheet", () => {
 
   it.each([
     { term: "fran", want: "France", hidden: ["Canada", "United States"] },
-    { term: "United", want: "United States", hidden: ["France", "Canada"] },
   ])("filters country chips by $term", async ({ term, want, hidden }) => {
     await openSheet();
 

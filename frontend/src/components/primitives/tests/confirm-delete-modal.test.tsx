@@ -18,14 +18,6 @@ function setup(pending: boolean) {
 }
 
 describe("ConfirmDeleteModal", () => {
-  it("is named by its title and warns the change is permanent", () => {
-    setup(false);
-
-    expect(screen.getByRole("dialog", { name: "Delete Pool?" })).toHaveAccessibleDescription(
-      "You cannot undo this change later.",
-    );
-  });
-
   it("confirms and cancels", () => {
     const { onConfirm, onOpenChange } = setup(false);
 

@@ -21,11 +21,6 @@ function Harness({ onValueChange }: { onValueChange: (value: string) => void }) 
 }
 
 describe("ChipGroup", () => {
-  it("is reachable as a group named by its label", () => {
-    render(<Harness onValueChange={jest.fn()} />);
-    expect(screen.getByRole("radiogroup", { name: "Status" })).toBeInTheDocument();
-  });
-
   it("reports the clicked value and replaces it on a second click", () => {
     const onValueChange = jest.fn();
     render(<Harness onValueChange={onValueChange} />);

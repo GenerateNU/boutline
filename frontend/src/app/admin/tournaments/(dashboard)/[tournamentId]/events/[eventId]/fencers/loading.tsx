@@ -19,7 +19,7 @@ export default function AdminEventFencersLoading() {
       <p role="status" className="sr-only">
         Loading fencers
       </p>
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={pathname}
           label="Search fencers"
@@ -37,10 +37,10 @@ export default function AdminEventFencersLoading() {
           Edit Mode
         </Button>
       </div>
-      <ul aria-hidden className="flex flex-col gap-3">
+      <ul aria-hidden className="@container flex flex-col gap-3">
         {FENCER_ROWS.map((index) => (
           <li key={index}>
-            <ListCardSkeleton badge />
+            <ListCardSkeleton badge details />
           </li>
         ))}
       </ul>

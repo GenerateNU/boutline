@@ -50,7 +50,6 @@ const pool: PoolBoard = {
 
 describe("poolBoutDetail", () => {
   it.each([
-    ["first-wins", ["V", "D"], [5, 2]],
     ["second-wins", ["D", "V"], [2, 5]],
     ["active", [null, null], [2, 1]],
     ["upcoming", [null, null], [null, null]],

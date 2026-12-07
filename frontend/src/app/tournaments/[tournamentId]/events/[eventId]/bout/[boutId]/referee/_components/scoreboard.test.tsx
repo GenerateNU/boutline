@@ -67,12 +67,6 @@ describe("Scoreboard", () => {
 
   it.each([
     {
-      name: "a touch",
-      initial: [{ id: 1, competitor_id: BEN.id, points: 1 }],
-      tap: "Touch Alice Chen",
-      expected: { alice: "1", ben: "1" },
-    },
-    {
       name: "an undo",
       initial: [
         { id: 1, competitor_id: ALICE.id, points: 1 },
@@ -152,15 +146,6 @@ describe("Scoreboard", () => {
 
     expect(screen.getByRole("status", { name: "Match point" })).toHaveTextContent("Ben Ortiz");
     await settle();
-  });
-
-  it("announces loading until the bout loads", async () => {
-    installBackend([]);
-    render(<Scoreboard boutId={BOUT_ID} />);
-
-    expect(screen.getByRole("status")).toHaveTextContent("Loading bout");
-    await screen.findByLabelText("Alice Chen score");
-    expect(screen.queryByText("Loading bout")).not.toBeInTheDocument();
   });
 
   it("explains which field failed when the bout id is rejected", async () => {

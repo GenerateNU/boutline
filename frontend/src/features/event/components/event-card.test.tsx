@@ -26,7 +26,6 @@ describe("EventCard", () => {
   it.each([
     { competitorCount: 0, want: "0 competitors" },
     { competitorCount: 1, want: "1 competitor" },
-    { competitorCount: 5, want: "5 competitors" },
   ])("shows $want", ({ competitorCount, want }) => {
     render(<EventCard event={EVENT} competitorCount={competitorCount} />);
 

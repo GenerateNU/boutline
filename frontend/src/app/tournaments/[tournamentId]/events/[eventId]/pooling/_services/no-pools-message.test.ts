@@ -1,4 +1,4 @@
-import { defaultPoolFilters } from "./apply-pool-filters";
+import { DEFAULT_POOL_FILTERS } from "./pool-list-query";
 import { noPoolsMessage } from "./no-pools-message";
 
 describe("noPoolsMessage", () => {
@@ -8,6 +8,6 @@ describe("noPoolsMessage", () => {
     { case: "filters only", search: "  ", status: "ended" as const, expected: "No pools match these filters." },
     { case: "neither", search: "", status: null, expected: "No pools yet." },
   ])("returns the message for $case", ({ search, status, expected }) => {
-    expect(noPoolsMessage(search, { ...defaultPoolFilters, status })).toBe(expected);
+    expect(noPoolsMessage(search, { ...DEFAULT_POOL_FILTERS, status })).toBe(expected);
   });
 });

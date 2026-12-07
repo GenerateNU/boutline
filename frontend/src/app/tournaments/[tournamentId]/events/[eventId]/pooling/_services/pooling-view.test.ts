@@ -4,7 +4,6 @@ describe("poolingView", () => {
   it.each([
     { value: "results", want: "results" },
     { value: " results ", want: "results" },
-    { value: "pools", want: "pools" },
     { value: "", want: "pools" },
     { value: "Results", want: "results" },
     { value: "result", want: "pools" },

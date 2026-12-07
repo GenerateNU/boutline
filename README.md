@@ -303,6 +303,9 @@ erDiagram
       text country
       text venue
       text sanctioning_authority
+      double_precision latitude
+      double_precision longitude
+      text state_code
     }
     tournaments }o--o| users : fk_users_created_tournaments
     users {

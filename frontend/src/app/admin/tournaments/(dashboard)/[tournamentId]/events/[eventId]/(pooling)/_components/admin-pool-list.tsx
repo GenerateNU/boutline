@@ -52,7 +52,7 @@ function AdminPoolList({ pools, editing, poolsPath, tournamentId, eventId, maxFe
 
   return (
     <>
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-4 lg:grid lg:grid-cols-3">
         {sorted.map((pool) => (
           <li key={pool.id}>
             <AdminPoolCard

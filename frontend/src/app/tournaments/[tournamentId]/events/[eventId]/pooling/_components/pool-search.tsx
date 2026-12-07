@@ -9,11 +9,15 @@ import { SearchBar } from "@/components/primitives/search-bar";
 
 import { poolSearchSuggestions } from "../_services/pool-search-suggestions";
 import { Suggestion } from "@/components/primitives/filter-search-field";
-import type { PoolFilterOptions } from "../_types/pool-filters";
+import type { PoolFilterOptions, PoolFilters } from "../_types/pool-filters";
+
+export type PoolSearchPick = keyof Pick<PoolFilters, "fencer" | "club">;
 
 interface PoolSearchProps {
   value: string;
   onChange: (value: string) => void;
+  // A picked suggestion becomes that filter rather than search text.
+  onPick: (filter: PoolSearchPick, value: string) => void;
   options: PoolFilterOptions;
 }
 
@@ -36,17 +40,17 @@ function SuggestionGroup({ title, icon, suggestions, onPick }: SuggestionGroupPr
   );
 }
 
-export function PoolSearch({ value, onChange, options }: PoolSearchProps) {
+export function PoolSearch({ value, onChange, onPick, options }: PoolSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dismissed, setDismissed] = useState(false);
   const { fencers, clubs } = poolSearchSuggestions(options, value);
   const groups = [
-    { title: "Fencers", icon: <PersonOutlined aria-hidden />, suggestions: fencers },
-    { title: "Clubs", icon: <GroupOutlined aria-hidden />, suggestions: clubs },
+    { filter: "fencer" as const, title: "Fencers", icon: <PersonOutlined aria-hidden />, suggestions: fencers },
+    { filter: "club" as const, title: "Clubs", icon: <GroupOutlined aria-hidden />, suggestions: clubs },
   ].filter(({ suggestions }) => suggestions.length > 0);
 
-  function pick(suggestion: string) {
-    onChange(suggestion);
+  function pick(filter: PoolSearchPick, suggestion: string) {
+    onPick(filter, suggestion);
     // A pointer pick leaves focus in the input (the results swallow mousedown), so blurring
     // closes the list and drops the phone keyboard. A keyboard pick has focus on the option,
     // so focus goes back to the input with the list held shut until the next keystroke.
@@ -75,13 +79,13 @@ export function PoolSearch({ value, onChange, options }: PoolSearchProps) {
     >
       {groups.length > 0 && (
         <Dropdown>
-          {groups.map(({ title, icon, suggestions }) => (
+          {groups.map(({ filter, title, icon, suggestions }) => (
             <SuggestionGroup
               key={title}
               title={title}
               icon={icon}
               suggestions={suggestions}
-              onPick={pick}
+              onPick={(suggestion) => pick(filter, suggestion)}
             />
           ))}
         </Dropdown>

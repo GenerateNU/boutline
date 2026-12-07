@@ -12,7 +12,8 @@ import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import ScoreboardOutlined from "@mui/icons-material/ScoreboardOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
-import { useRef, useState } from "react";
+import SpaceDashboardOutlined from "@mui/icons-material/SpaceDashboardOutlined";
+import { Fragment, useRef, useState } from "react";
 import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/primitives/button";
@@ -28,44 +29,49 @@ function sidebarItemClassName(selected = false) {
   );
 }
 
-function GlobalNav() {
+interface GlobalNavProps {
+  signedIn: boolean;
+}
+
+function GlobalNav({ signedIn }: GlobalNavProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const onAdmin = pathname.startsWith("/admin");
   const creating = pathname.startsWith("/admin/tournaments/new");
 
-  const links = onAdmin
+  const searchLink = {
+    href: "/tournaments",
+    label: "Search Tournaments",
+    icon: SearchOutlined,
+    selected: pathname.startsWith("/tournaments"),
+  };
+  const links = signedIn
     ? [
         { href: "/admin/tournaments/new", label: "Create Tournament", icon: AddOutlined, selected: creating },
         {
           href: "/admin/tournaments",
           label: "Manage Tournaments",
-          icon: KeyOutlined,
+          icon: SpaceDashboardOutlined,
           selected: pathname.startsWith("/admin/tournaments") && !creating,
         },
+        searchLink,
         { href: "/settings", label: "Admin Settings", icon: ScoreboardOutlined, selected: false },
       ]
     : [
         { href: "/login", label: "Admin Login", icon: AccountCircleOutlined, selected: pathname === "/login" },
-        {
-          href: "/tournaments",
-          label: "Search Tournaments",
-          icon: SearchOutlined,
-          selected: pathname.startsWith("/tournaments"),
-        },
+        searchLink,
       ];
 
   return (
     <>
       <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <Navbar
-          homeHref={onAdmin ? "/admin/tournaments" : "/tournaments"}
+          homeHref={signedIn ? "/admin/tournaments" : "/tournaments"}
           menuRef={menuButton}
           wrapMenuButton={(button) => <Dialog.Trigger asChild>{button}</Dialog.Trigger>}
         >
-          {onAdmin && (
+          {signedIn && (
             <LogoutDialog>
               <Button
                 variant="text"
@@ -106,33 +112,35 @@ function GlobalNav() {
               </div>
               <nav aria-label="Main" className="flex flex-col gap-3 px-6">
                 {links.map(({ href, label, icon: Icon, selected }) => (
-                  <Dialog.Close key={href} asChild>
-                    <Link
-                      href={href}
-                      aria-current={pathname === href ? "page" : undefined}
-                      className={sidebarItemClassName(selected)}
-                    >
-                      <Icon aria-hidden />
-                      {label}
-                    </Link>
-                  </Dialog.Close>
+                  <Fragment key={href}>
+                    <Dialog.Close asChild>
+                      <Link
+                        href={href}
+                        aria-current={pathname === href ? "page" : undefined}
+                        className={sidebarItemClassName(selected)}
+                      >
+                        <Icon aria-hidden />
+                        {label}
+                      </Link>
+                    </Dialog.Close>
+                    {href === searchLink.href && (
+                      <Button
+                        variant="text"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setCodeOpen(true);
+                        }}
+                        className={sidebarItemClassName()}
+                      >
+                        <KeyOutlined aria-hidden />
+                        Find Private Tournament
+                      </Button>
+                    )}
+                  </Fragment>
                 ))}
-                {!onAdmin && (
-                  <Button
-                    variant="text"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setCodeOpen(true);
-                    }}
-                    className={sidebarItemClassName()}
-                  >
-                    <KeyOutlined aria-hidden />
-                    Find Private Tournament
-                  </Button>
-                )}
               </nav>
             </div>
-            {onAdmin ? (
+            {signedIn ? (
               <LogoutDialog onLoggedOut={() => setMenuOpen(false)}>
                 <Button
                   variant="text"

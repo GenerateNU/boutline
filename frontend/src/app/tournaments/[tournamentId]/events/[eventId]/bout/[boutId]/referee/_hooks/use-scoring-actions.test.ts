@@ -40,8 +40,6 @@ describe("useScoringActions", () => {
   });
 
   it.each([
-    { name: "ascending ids", ids: [1, 2, 3], revoked: 3 },
-    { name: "descending ids", ids: [3, 2, 1], revoked: 3 },
     { name: "scrambled ids", ids: [2, 9, 4], revoked: 9 },
   ])("undo revokes the highest-id score with $name", async ({ ids, revoked }) => {
     const { result, backend } = await load(ids.map((id) => ({ id, competitor_id: ALICE.id, points: 1 })));

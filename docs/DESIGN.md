@@ -28,13 +28,23 @@ still look like the earlier outlined set. Components use tokens, never raw color
   days on show stay whole and the next page's days fade in as it's dragged.
 - A tabbed level's body is the centred mobile column (`EventTabBody`, `TournamentTabBody`), chosen per tab from the URL. From `lg`, a tab whose content spreads across cards leaves it for a `px-10` margin, with the back button and title on that margin's left edge and its search row kept at phone length; tabs that are a single list stay in the column. The tournament Overview lays its info card across the top, its details in one row, over Ongoing, Upcoming and Completed stacked full width, not in columns, so a short or empty section leaves no gap beside a long one. The tournament Events tab keeps its search and day strip at phone length over its time groups' card grid. The tournament Fencers tab keeps its search at phone length over full-width fencer rows, which move the club and country out from under the name into their own columns once the list is at least `@3xl` wide (a container query, so the same rows stay phone cards in the mobile column). The tournament Clubs tab keeps its search at phone length over a grid of club cards at least 20rem wide, and a club's page lays out like the Fencers tab, so every tournament tab now leaves the column.
 - An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools,
-  Tableau and Fencers leave it for a `px-10` margin, left-aligned with the search row at
-  phone length. Pools lays its cards in a three-column grid and the pool page in two
-  24rem columns, and its Pools / Pool Results tabs shrink to their labels (`px-4`)
-  rather than splitting the row. Pool Results keeps its search phone-width and
+  Tableau and Fencers leave it for a `px-10` margin, left-aligned with the search row
+  at phone length. Pools lays its cards in a three-column grid. The pool page runs its
+  24rem bout grid, the bout column and the standings across to the right margin, the
+  bout column wider; it holds a dashed empty panel until a square is picked, so the
+  row keeps its balance, and the pin grows to `size-11.5`. Its Pools / Pool Results
+  tabs shrink to their labels (`px-4`) rather than splitting the row. Pool Results keeps its search phone-width and
   spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
   shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
   grid of 22rem cards. Fencers lays out like the tournament Fencers tab.
+- The admin tournament and event dashboards leave the mobile column on every tab
+  from `lg`: header, tab row and body all sit on a `px-10` margin, search rows and
+  forms stay at phone length, and the light tab row's tabs shrink to their labels
+  (`px-4`). Events and Referees lay their cards in a grid of cards at least 20rem
+  wide (Events' cards fill their row so the View buttons line up; Referees' keep
+  their own height as they expand), Pools in three columns, a pool's bouts in a grid
+  of cards at least 22rem wide, and the Fencers check-in list and an event's
+  Fencers move the club into its own column once the list is at least `@3xl` wide.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
@@ -49,6 +59,10 @@ still look like the earlier outlined set. Components use tokens, never raw color
   search row first), keeping its search row at phone length, with the calendar
   moved up from the heading to sit beside the filter button as a framed toggle, and
   its date strip shows a week of days rather than five (`WeekStrip wide`).
+  `/admin/tournaments` leaves the column from `lg` for a `px-10` margin, with its
+  create card and status tabs at phone length over a 20rem card grid. The creation
+  form and its event page widen to a centered `max-w-4xl` column: fields in two
+  columns, event cards in a 20rem grid, their buttons at phone length.
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
   gutter) as the page scrolls, with the tableau's round buttons under it. Sticky
   controls over scrolling content get, only once stuck, a soft backdrop that fades
@@ -61,8 +75,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - **Global nav** (every page): an obsidian bar with the slanted blue plate and the
   BOUTLINE wordmark. Its menu slides a sidebar in from the left with the current
   route's item highlighted by a green bar, closed by an X at its top left. It is
-  light on public pages and obsidian with white items on admin pages, where a
-  logout icon also sits at the bar's right end.
+  light on public pages and obsidian with white items on admin pages. While signed
+  in, a logout icon also sits at the bar's right end.
 - **Tabs:** a full-width obsidian row directly under the global nav. From `lg` the
   row moves up into the global nav, right of the plate, with each tab as wide as its
   label, and the active tab's green underline spans the whole tab. The underline
@@ -73,12 +87,15 @@ still look like the earlier outlined set. Components use tokens, never raw color
   above the layout agrees.
 - **Admin dashboards** (tournament and event) use a light in-page tab row under their
   header instead of the obsidian row, and it stays in the page from `lg` too:
-  `text-sm` labels on a `border-outline` hairline, with the active tab
+  `text-sm` labels on a `border-outline` hairline (each as wide as its label from `lg`), with the active tab
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
   a newly chosen tab like the obsidian row's (`NavigationBar` with
   `surface="light"`). The event dashboard's row replaces the tournament's rather than
-  stacking under it. The pinned page uses the same row under its title, with its tabs
-  shrinking to their labels (`px-4`) from `lg` rather than splitting the wide page.
+  stacking under it. Both levels space alike: the header sits 1rem under the navbar with
+  1.5rem under it, and the tab's body starts 2.5rem under the row. Both headers use
+  `Text` `caption` for the label and meta and `title` for the name. The pinned page
+  uses the same row under its title, with its tabs shrinking to their labels (`px-4`)
+  from `lg` rather than splitting the wide page.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
@@ -189,7 +206,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   `aria-invalid`, which gives each of its chips that 2px `border-red-dark`.
   - Select is Radix Select, its menu capped at `max-h-80` and scrolling past that.
   - The date field opens the calendar in a Radix Popover on the picked day (or
-    today) and shows `MMM d, yyyy`.
+    today) and shows `MMM d, yyyy`. With `presentation="modal"` it opens a
+    "Calendar" modal over the darkened page instead, and the pick only lands on
+    Choose Date (the dashboard Settings forms use this).
   - The time field is a Select of 15-minute slots shown as `h:mm a` behind a clock
     icon, holding the `HH:mm` a native time input would; an off-grid value is added
     to the list.
@@ -273,7 +292,9 @@ data changes when it lands. Controls that would act on unloaded data are disable
   still. A failed page shows its error with a Try again button that asks for the
   same rows again. A list that scrolled past its first page ends in a caption
   ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
-  starts the list over from its first page.
+  starts the list over from its first page. While that page loads on the client, the
+  list already shown stays, dimmed and unclickable, under the `InfiniteListEnd`
+  spinner stuck below the search row; the skeleton is only for a first load.
 
 ## Error states
 
@@ -296,4 +317,4 @@ navigation above it stays usable and only the failed part is fetched again.
 ## Open questions
 
 - Dark mode, and whether `selected` stays blue.
-- Desktop layouts for the organizer console, which may outgrow 440px.
+- Desktop layouts for the admin tournament list and the creation form.

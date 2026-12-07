@@ -48,6 +48,19 @@ const REQUIRED_EVENT_FIELDS = [
 
 export type RequiredEventField = (typeof REQUIRED_EVENT_FIELDS)[number];
 
+export const EVENT_FIELD_LABELS: Record<RequiredEventField, string> = {
+  name: "Event name",
+  type: "Type of event",
+  date: "Date",
+  time: "Time",
+  weapon: "Weapon",
+  genderMix: "Gender Mix",
+  ageCategory: "Age Category",
+  ratingLevel: "Rating Level",
+  format: "Event Format",
+  qualifier: "Qualifier",
+};
+
 export function missingEventFields(event: EventDraft): RequiredEventField[] {
   return REQUIRED_EVENT_FIELDS.filter((field) => event[field].trim() === "");
 }
@@ -59,7 +72,7 @@ export function isBlankEvent(event: EventDraft) {
   return untouched && !event.eventId;
 }
 
-const REQUIRED_TOURNAMENT_FIELDS = ["name", "location", "venue", "date", "time", "authority"] as const;
+const REQUIRED_TOURNAMENT_FIELDS = ["name", "location", "venue", "date", "time"] as const;
 
 export type RequiredTournamentField = (typeof REQUIRED_TOURNAMENT_FIELDS)[number];
 

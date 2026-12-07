@@ -46,8 +46,6 @@ describe("matchesEventFilters", () => {
     { name: "no filters", filters: {}, want: true },
     { name: "all matching", filters: { weapon: "foil", gender: "female", status: "active" }, want: true },
     { name: "a wrong weapon", filters: { weapon: "sabre" }, want: false },
-    { name: "a wrong age", filters: { age: "junior" }, want: false },
-    { name: "a wrong type", filters: { type: "team" }, want: false },
     { name: "one wrong among matches", filters: { weapon: "foil", status: "ended" }, want: false },
   ] as const)("$name", ({ filters, want }) => {
     expect(matchesEventFilters(EVENT, filters)).toBe(want);

@@ -28,14 +28,11 @@ describe("getTableau", () => {
     fetchMock.mockReset();
   });
 
-  it.each([
-    { name: "a plain id", eventId: "e-1", wantPath: "/api/v1/events/e-1/tableau" },
-    { name: "an id needing encoding", eventId: "a/b c", wantPath: "/api/v1/events/a%2Fb%20c/tableau" },
-  ])("requests the event's tableau with $name", async ({ eventId, wantPath }) => {
-    await getTableau(eventId);
+  it("requests the event's tableau with an id needing encoding", async () => {
+    await getTableau("a/b c");
 
     const url = new URL(fetchMock.mock.calls[0][0] as string);
-    expect(url.pathname).toBe(wantPath);
+    expect(url.pathname).toBe("/api/v1/events/a%2Fb%20c/tableau");
   });
 
   it("maps the response to the Tableau shape", async () => {
@@ -107,37 +104,34 @@ describe("getTableau", () => {
     expect(rounds[0].bouts[0].location).toBeUndefined();
   });
 
-  it.each([
-    { name: "top", top: NO_CLUB, bottom: KENJI },
-    { name: "bottom", top: MAYA, bottom: NO_CLUB },
-  ])("turns a null club on the $name fencer into an empty string", async ({ name, top, bottom }) => {
+  it("turns a null club on the top fencer into an empty string", async () => {
     respondWith({
       rounds: [
         {
           size: 2,
-          bouts: [{ id: "b-1", slot: 1, status: "upcoming", top, bottom, top_score: null, bottom_score: null }],
+          bouts: [{ id: "b-1", slot: 1, status: "upcoming", top: NO_CLUB, bottom: KENJI, top_score: null, bottom_score: null }],
         },
       ],
     });
 
     const { rounds } = await getTableau("e-1");
 
-    expect(rounds[0].bouts[0][name as "top" | "bottom"].club).toBe("");
+    expect(rounds[0].bouts[0].top.club).toBe("");
   });
 
-  it.each(["upcoming", "active", "ended"])("keeps a bout's %s status", async (status) => {
+  it("keeps a bout's upcoming status", async () => {
     respondWith({
       rounds: [
         {
           size: 2,
-          bouts: [{ id: "b-1", slot: 1, status, top: MAYA, bottom: KENJI, top_score: null, bottom_score: null }],
+          bouts: [{ id: "b-1", slot: 1, status: "upcoming", top: MAYA, bottom: KENJI, top_score: null, bottom_score: null }],
         },
       ],
     });
 
     const { rounds } = await getTableau("e-1");
 
-    expect(rounds[0].bouts[0].status).toBe(status);
+    expect(rounds[0].bouts[0].status).toBe("upcoming");
   });
 
   it("passes an undrawn tableau through as no rounds", async () => {

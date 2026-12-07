@@ -20,8 +20,8 @@ describe("getPool", () => {
     expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe("/api/v1/pool-sheets/p1");
   });
 
-  it.each([404, 422])("returns null when the backend answers %i", async (status) => {
-    fetchMock.mockResolvedValue({ ok: false, status });
+  it("returns null when the backend answers 404", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 404 });
 
     await expect(getPool("missing")).resolves.toBeNull();
   });

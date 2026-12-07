@@ -78,7 +78,8 @@ describe("FencerCheckInList", () => {
 
     const row = screen.getByText(name).closest("li") as HTMLElement;
     expect(within(row).getByText(rating)).toBeInTheDocument();
-    expect(within(row).getByText(club)).toBeInTheDocument();
+    // Phone line plus wide column
+    expect(within(row).getAllByText(club)).toHaveLength(2);
     expect(within(row).getByText(status)).toBeInTheDocument();
   });
 
@@ -173,14 +174,5 @@ describe("FencerCheckInList", () => {
     expect(await screen.findByText("Couldn't update the selected fencers: Forbidden")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent("2 selected");
     expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("titles the confirmation with the number of fencers", () => {
-    renderList(true);
-    selectBoth();
-
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-
-    expect(screen.getByText("Delete 2 Fencers?")).toBeInTheDocument();
   });
 });

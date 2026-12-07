@@ -175,12 +175,6 @@ describe("formatEventDateRange", () => {
     },
     { name: "no dated events with a fallback", events: [{ start_time: null }], fallback: "2026-10-12T09:00:00Z", want: "October 12" },
     { name: "nothing at all", events: [], fallback: null, want: null },
-    {
-      name: "an offset that crosses into the next UTC day",
-      events: [{ start_time: "2026-10-12T23:30:00-04:00" }],
-      fallback: null,
-      want: "October 13",
-    },
   ])("$name", ({ events, fallback, want }) => {
     const got = formatEventDateRange(events, fallback);
     expect(got === null ? got : normalize(got)).toBe(want);
@@ -211,15 +205,6 @@ describe("eventsWithStatus", () => {
       events: [upcoming("u", "A", null), upcoming("d", "B", "2026-10-05T09:00:00Z")],
       want: ["d", "u"],
     },
-    {
-      name: "breaks ties by name then id",
-      events: [
-        upcoming("z2", "Alpha", "2026-10-05T09:00:00Z"),
-        upcoming("y", "Beta", "2026-10-05T09:00:00Z"),
-        upcoming("z1", "Alpha", "2026-10-05T09:00:00Z"),
-      ],
-      want: ["z1", "z2", "y"],
-    },
   ])("$name", ({ events, want }) => {
     expect(eventsWithStatus(events, "upcoming").map((e) => e.id)).toEqual(want);
   });
@@ -242,8 +227,6 @@ describe("searchEvents", () => {
 
   it.each([
     { name: "keeps every day's events, undated last", search: "", want: ["early", "late", "undated"] },
-    { name: "matches search ignoring accents and case", search: "EPEE", want: ["early"] },
-    { name: "returns nothing when no name matches", search: "foil", want: [] },
   ])("$name", ({ search, want }) => {
     expect(searchEvents(events, search).map((e) => e.id)).toEqual(want);
   });

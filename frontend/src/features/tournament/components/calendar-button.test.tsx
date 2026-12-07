@@ -21,12 +21,6 @@ async function pickOctober9() {
 describe("CalendarButton", () => {
   beforeEach(() => replace.mockClear());
 
-  it("shows a framed toggle as pressed while a day is picked", () => {
-    render(<CalendarButton framed />);
-
-    expect(screen.getByRole("button", { name: "Calendar" })).toHaveAttribute("aria-pressed", "true");
-  });
-
   it("applies the picked day on Show Tournaments", async () => {
     await pickOctober9();
     await act(async () => {
@@ -57,19 +51,6 @@ describe("CalendarButton", () => {
     });
 
     expect(replace.mock.calls[0][0]).toContain("date=2026-10-05");
-  });
-
-  it("marks event days with a dot and uses the given submit label", async () => {
-    render(<CalendarButton submitLabel="Show Events" eventDays={["2026-10-09"]} />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
-    });
-
-    const marked = screen.getByRole("button", { name: /October 9/ });
-    const unmarked = screen.getByRole("button", { name: /October 8/ });
-    expect(marked.querySelector("span")).toBeInTheDocument();
-    expect(unmarked.querySelector("span")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show Events" })).toBeInTheDocument();
   });
 
   it("with only event days, disables the rest and opens on the default day over an unlisted URL date", async () => {

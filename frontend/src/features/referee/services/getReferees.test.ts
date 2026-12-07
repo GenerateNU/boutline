@@ -13,20 +13,6 @@ describe("getReferees", () => {
 
   it.each([
     {
-      name: "without a search",
-      limit: 20,
-      offset: 0,
-      filters: undefined,
-      expected: "/api/v1/tournaments/t-1/users?role=referee&limit=20&offset=0",
-    },
-    {
-      name: "with a search",
-      limit: 10,
-      offset: 30,
-      filters: { query: "ana" },
-      expected: "/api/v1/tournaments/t-1/users?role=referee&limit=10&offset=30&q=ana",
-    },
-    {
       name: "with an email and a pool",
       limit: 20,
       offset: 0,

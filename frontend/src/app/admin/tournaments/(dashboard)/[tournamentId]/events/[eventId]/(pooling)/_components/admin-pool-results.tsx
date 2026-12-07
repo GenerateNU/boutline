@@ -28,7 +28,7 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
     getPoolStageResults(eventId),
     directElimination ? getTableauDrawn(eventId) : false,
   ]);
-  const places = results.map((result) => result.place);
+  const places = results.data.map((result) => result.place);
   const directEliminationId = directElimination?.id ?? null;
   const stagePools = pools.filter((pool) => pool.pool_stage_id === poolStage?.id);
   const boutsDone =
@@ -69,5 +69,5 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
     );
   }
 
-  return <PoolStageResults results={results} eventId={eventId} actions={actions} />;
+  return <PoolStageResults initial={results} eventId={eventId} actions={actions} />;
 }

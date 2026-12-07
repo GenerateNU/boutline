@@ -22,7 +22,7 @@ export default async function EventDashboardLayout({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col pt-4">
       <TabPageOnly
         basePath={`/admin/tournaments/${tournamentId}/events/${eventId}`}
         fallback={<h1 className="sr-only">{event.name}</h1>}
@@ -30,7 +30,7 @@ export default async function EventDashboardLayout({
         <EventDashboardHeader event={event} competitorCount={competitors.total} />
       </TabPageOnly>
       <EventDashboardTabNav />
-      {children}
+      <div className="pt-10">{children}</div>
     </div>
   );
 }
