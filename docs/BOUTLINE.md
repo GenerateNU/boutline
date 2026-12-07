@@ -1283,8 +1283,8 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
 
 - **Tournament page:** the tournament fields (§10.1), then a collapsible Create
   Events section listing one card per event by name ("Event 2" until it has one),
-  then Clear All and Continue. Add Events adds a blank event to the draft and opens
-  it on the event page; it stays available in edit mode. An unsent card still
+  then Discard Tournament and Continue. Add Events adds a blank event to the draft
+  and opens it on the event page; it stays available in edit mode. An unsent card still
   missing required fields shows a red "Missing: ..." list of them. Edit Mode
   (disabled until there's an event) turns on edit mode, where each card gets a
   checkbox and a pencil that reopens its event, until
@@ -1317,8 +1317,8 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   reload or the trip to the event page doesn't lose it. Its key starts with
   `account:`, so logging out clears it, and so does signing in as a different
   account than the one that owned it (an expired session skips logout). The same
-  account signing back in keeps its draft. Clear All on the tournament page empties
-  it.
+  account signing back in keeps its draft. Discard Tournament on the tournament
+  page asks to confirm, then empties it, events included.
 - **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
   form no longer holds or sends them.
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds

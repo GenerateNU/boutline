@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
+import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { SelectionBar } from "@/components/primitives/selection-bar";
 import { Text } from "@/components/primitives/text";
@@ -47,6 +48,7 @@ function NewTournamentForm() {
   // Local ids of the events checked in edit mode.
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   // Captured when the confirmation opens, so its title doesn't change while it fades out.
   const [removalTitles, setRemovalTitles] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -132,7 +134,8 @@ function NewTournamentForm() {
     await Promise.all(ids.map((localId) => removeEventCard(localId)));
   }
 
-  function handleClear() {
+  function handleDiscard() {
+    setConfirmingDiscard(false);
     clear();
     setAttempted(false);
     setEditing(false);
@@ -262,8 +265,14 @@ function NewTournamentForm() {
             {submitMessage}
           </p>
         ) : null}
-        <Button type="button" variant="tonal" className="w-full" disabled={isSaving} onClick={handleClear}>
-          Clear All
+        <Button
+          type="button"
+          variant="tonal"
+          className="w-full"
+          disabled={isSaving}
+          onClick={() => setConfirmingDiscard(true)}
+        >
+          Discard Tournament
         </Button>
         <Button type="submit" className="w-full" disabled={isSaving}>
           Continue
@@ -293,6 +302,14 @@ function NewTournamentForm() {
           </Button>
         </ModalFooter>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title="Discard Tournament?"
+        pending={false}
+        onConfirm={handleDiscard}
+      />
     </form>
   );
 }
