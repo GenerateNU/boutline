@@ -103,6 +103,23 @@ describe("PoolList search suggestions", () => {
     expect(suggestions("Fencers")).toEqual(fencers);
     expect(suggestions("Clubs")).toEqual(clubs);
   });
+
+  it.each([
+    { group: "Fencers", query: "zoe", pick: "Zoe Kim", pill: "Fencer: Zoe Kim", path: "fencer=Zoe+Kim" },
+    { group: "Clubs", query: "mit", pick: "MIT Fencing", pill: "Club: MIT Fencing", path: "club=MIT+Fencing" },
+  ])("applies a picked $group suggestion as a pill and clears the search", async ({ group, query, pick, pill, path }) => {
+    apiRequestMock.mockResolvedValue(list([POOL_3]));
+    renderList();
+    act(() => searchbox().focus());
+    fireEvent.change(searchbox(), { target: { value: query } });
+
+    fireEvent.click(within(screen.getByRole("region", { name: group })).getByRole("button", { name: pick }));
+
+    expect(searchbox()).toHaveValue("");
+    expect(within(screen.getByRole("list", { name: "Active filters" })).getByRole("listitem")).toHaveTextContent(pill);
+    await waitFor(() => expect(titles()).toEqual(["Pool 3 · Strip 5"]));
+    expect(paths()).toEqual([`/pool-sheets?event_id=e&${path}&limit=100&offset=0`]);
+  });
 });
 
 describe("PoolList query", () => {

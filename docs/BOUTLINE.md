@@ -1546,7 +1546,8 @@ API, and the pool results read the stage results (§11.3).
 - **Pool list:** the event's pools from `GET /pool-sheets?event_id=…`, each showing
   either its V/D grid or its standings (place, fencer, V, V/M, TS, TR, Ind), with a
   link to the pool page. Pools can be searched by fencer or club name (focusing the
-  empty search lists the first five of each, so it shows what can be searched),
+  empty search lists the first five of each, so it shows what can be searched; picking
+  one applies it as that fencer or club filter and clears the search),
   filtered by fencer, club, status and pool number, and sorted by pool number,
   start time or strip. A `?fencer=` link (from the fencer dialog, §4.3) opens it
   with that fencer's filter applied. Search, filters and sort run on the server

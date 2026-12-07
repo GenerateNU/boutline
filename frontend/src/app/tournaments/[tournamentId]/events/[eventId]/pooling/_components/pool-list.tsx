@@ -60,7 +60,15 @@ export function PoolList({ initial, poolingPath, event }: PoolListProps) {
       {/* The mobile column minus its gutters, so the search is as long as on a phone. It
           sticks while the page scrolls down the pools, like the tableau's search and rounds. */}
       <div className="sticky top-4 z-20 flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
-        <PoolSearch value={search} onChange={setSearch} options={options} />
+        <PoolSearch
+          value={search}
+          onChange={setSearch}
+          onPick={(filter, value) => {
+            setFilters({ ...filters, [filter]: value });
+            setSearch("");
+          }}
+          options={options}
+        />
         <PoolFilterSheet filters={filters} options={options} onApply={setFilters} />
       </div>
       <PoolFilterChips filters={filters} onChange={setFilters} />

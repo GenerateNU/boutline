@@ -28,7 +28,15 @@ export function PoolsSkeleton() {
         Loading pools
       </span>
       <div className="flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
-        <PoolSearch value={search} onChange={setSearch} options={NO_OPTIONS} />
+        <PoolSearch
+          value={search}
+          onChange={setSearch}
+          onPick={(filter, value) => {
+            setFilters({ ...filters, [filter]: value });
+            setSearch("");
+          }}
+          options={NO_OPTIONS}
+        />
         <PoolFilterSheet filters={filters} options={NO_OPTIONS} onApply={setFilters} />
       </div>
       <PoolFilterChips filters={filters} onChange={setFilters} />

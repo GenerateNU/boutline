@@ -16,7 +16,9 @@ export function usePoolFilters(eventId: string) {
   const [search, setSearch] = usePoolingSearch(eventId);
   const initialFilters = useInitialPoolFilters();
   const [filters, setFilters] = useState(() => loadingDraft(keys.filters, initialFilters));
-  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const settledSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  // Clearing applies at once, so a picked suggestion fetches without the old text.
+  const debouncedSearch = search.trim() === "" ? "" : settledSearch;
 
   const params = poolListParams(eventId, debouncedSearch, filters);
   return { search, setSearch, filters, setFilters, debouncedSearch, params, queryKey: poolQueryKey(params) };
