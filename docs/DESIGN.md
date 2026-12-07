@@ -28,10 +28,12 @@ still look like the earlier outlined set. Components use tokens, never raw color
   days on show stay whole and the next page's days fade in as it's dragged.
 - A tabbed level's body is the centred mobile column (`EventTabBody`, `TournamentTabBody`), chosen per tab from the URL. From `lg`, a tab whose content spreads across cards leaves it for a `px-10` margin, with the back button and title on that margin's left edge and its search row kept at phone length; tabs that are a single list stay in the column. The tournament Overview lays its info card across the top, its details in one row, over Ongoing, Upcoming and Completed stacked full width, not in columns, so a short or empty section leaves no gap beside a long one. The tournament Events tab keeps its search and day strip at phone length over its time groups' card grid. The tournament Fencers tab keeps its search at phone length over full-width fencer rows, which move the club and country out from under the name into their own columns once the list is at least `@3xl` wide (a container query, so the same rows stay phone cards in the mobile column). The tournament Clubs tab keeps its search at phone length over a grid of club cards at least 20rem wide, and a club's page lays out like the Fencers tab, so every tournament tab now leaves the column.
 - An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools,
-  Tableau and Fencers leave it for a `px-10` margin, left-aligned with the search row at
-  phone length. Pools lays its cards in a three-column grid and the pool page in two
-  24rem columns, and its Pools / Pool Results tabs shrink to their labels (`px-4`)
-  rather than splitting the row. Pool Results keeps its search phone-width and
+  Tableau and Fencers leave it for a `px-10` margin, left-aligned with the search row
+  at phone length. Pools lays its cards in a three-column grid. The pool page runs its
+  24rem bout grid, the bout column and the standings across to the right margin, the
+  bout column wider; it holds a dashed empty panel until a square is picked, so the
+  row keeps its balance, and the pin grows to `size-11.5`. Its Pools / Pool Results
+  tabs shrink to their labels (`px-4`) rather than splitting the row. Pool Results keeps its search phone-width and
   spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
   shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
   grid of 22rem cards. Fencers lays out like the tournament Fencers tab.
@@ -273,7 +275,9 @@ data changes when it lands. Controls that would act on unloaded data are disable
   still. A failed page shows its error with a Try again button that asks for the
   same rows again. A list that scrolled past its first page ends in a caption
   ("All 60 fencers shown"); one that never paged ends plainly. A search or filter
-  starts the list over from its first page.
+  starts the list over from its first page. While that page loads on the client, the
+  list already shown stays, dimmed and unclickable, under the `InfiniteListEnd`
+  spinner stuck below the search row; the skeleton is only for a first load.
 
 ## Error states
 

@@ -333,7 +333,7 @@ each with a referee.
   - `POST /pools/{id}/end`: needs every bout in the pool ended; writes
     `completed_at`.
 - Pool sheet routes (§11.3): `GET /pool-sheets` (by `event_id`, `ids` or both,
-  paginated) and `GET /pool-sheets/{id}`, read-only and public.
+  paginated, filterable and sortable, §11.3) and `GET /pool-sheets/{id}`, read-only and public.
 - `poolstage.GenerateSeed` already implements pool seeding (§11.2), with tests, but
   no route calls it.
 
@@ -1465,6 +1465,19 @@ Two reads share one standings function (`pool/standings.go`):
   Referees tab uses to warn before replacing one (§10.3). This is what the Pools tab and
   the pool screen read (§11.6). The list takes `event_id`, `ids` (up to 100 pools,
   which may span events, for pinned pools, §6), or both, and is paginated.
+  - Filters (all optional, combined with AND): `q` (max 120 chars, trimmed): a pool
+    matches when any of its fencers fuzzily matches by full name or club, or its
+    title ("Pool 3 · Strip 2") contains `q`; `fencer` and `club` (substrings of a
+    fencer's full name in "First Last", "Last First" or "Last, First" order, max 242 chars, and club, max 120); `status` (`upcoming`,
+    `active`, `ended`: neither, started but not completed, completed); `number` (pool number, >= 1). `sort` is
+    `number` (default), `start_time` or `strip` (natural order), the last two with
+    missing values last. Unfiltered, the order is unchanged. Bad values answer 422;
+    the existing 400s are unchanged.
+  - `total` counts the filtered pools. The response also carries `options`
+    (`pool_numbers`, `fencers` as "First Last", `clubs`) over the pools `event_id` /
+    `ids` select, ignoring the query, sort and page, so a screen can build its
+    filter choices and suggestions from one request. They are empty past the first
+    page (`offset` > 0). A fencer's club is their primary club, else their team, as on Pool Results.
   - It is a read-only view over `pools`, `bouts`, `scorings`, `competitors` and `users`,
     not a stored resource. It lives in the pool feature but reads those tables
     with its own SQL, because `bout` imports `pool` and `scoring` imports `bout`.
@@ -1476,10 +1489,18 @@ Two reads share one standings function (`pool/standings.go`):
   overall ranking of the event's latest pool stage, computed from ended bouts:
   each fencer's place (shared when tied), standing, club, pool number and status.
   The status is `pending` until the tableau is drawn, then `advanced` for fencers
-  with a DE entry and `eliminated` for the rest. It is paginated, returns an empty
-  list for an event with no pool stage, and not found for an unknown event. It
-  lives in the event result feature beside the final classification. Each pool's
-  grid comes from the pool sheet.
+  with a DE entry and `eliminated` for the rest. It returns every matching fencer
+  in one response, unpaginated on purpose: a live ranking shifts between page
+  requests, so offset pages repeat or skip fencers. It returns an empty list for
+  an event with no pool stage, and not found for an unknown event (a non-UUID id
+  is 422). It takes `q` (max 120 chars, trimmed; fuzzy match on fencer full name
+  or club), `status` (`pending`, `advanced`, `eliminated`) and `pool` (number,
+  >= 1); a bad value answers 422. The whole stage is ranked first and then
+  filtered, so `place` stays the overall stage place. The response also carries
+  `options`: `statuses` present across the whole stage (pending, advanced,
+  eliminated order) and `pool_numbers` (distinct, ascending), ignoring the query;
+  both are never null. It lives in the event result feature beside the final
+  classification. Each pool's grid comes from the pool sheet.
 
 | Column | Meaning |
 | --- | --- |
@@ -1524,21 +1545,28 @@ results, stored on the DE entry (§12.1).
 
 ### 11.6 Pooling tab and pool screen
 
-**Status:** Partial. Issue: #127. The pool list and pool page read the pool sheets
+**Status:** Partial. Issues: #127, #438. The pool list and pool page read the pool sheets
 API, and the pool results read the stage results (§11.3).
 
 - **Pool list:** the event's pools from `GET /pool-sheets?event_id=…`, each showing
   either its V/D grid or its standings (place, fencer, V, V/M, TS, TR, Ind), with a
   link to the pool page. Pools can be searched by fencer or club name (focusing the
-  empty search lists the first five of each, so it shows what can be searched),
+  empty search lists the first five of each, so it shows what can be searched; picking
+  one applies it as that fencer or club filter and clears the search),
   filtered by fencer, club, status and pool number, and sorted by pool number,
   start time or strip. A `?fencer=` link (from the fencer dialog, §4.3) opens it
-  with that fencer's filter applied. A pool can be pinned (§6.3), and pinned pools always lead the list.
+  with that fencer's filter applied. Search, filters and sort run on the server
+  (§11.3), and the list loads every matching pool at once, with no infinite scroll
+  (#438): one request for up to the endpoint's 100, and the remaining pages together
+  past that. The filter choices and suggestions come from the response `options`. A
+  pool can be pinned (§6.3), and pinned pools in the list lead it.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in
   the stage ranking with their place, club, status, V, V/M and TS. It can be
-  searched by fencer or club name and filtered by status and pool number. It shares
-  its search with the pool list while the Pools tab is open, so switching views
-  keeps what was typed and leaving the tab clears it; each view's filters are its own.
+  searched by fencer or club name and filtered by status and pool number, all on
+  the server (§11.3), and loads every matching fencer in one request (#438); the
+  legend and filter choices come from the response `options`. It shares its search
+  with the pool list while the Pools tab is open, so switching views keeps what was
+  typed and leaving the tab clears it; each view's filters are its own.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
   the grid shows that bout: its fencers, scores, winner, status and strip; a

@@ -7,7 +7,7 @@ import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
-import { defaultPoolFilters, hasActiveFilters } from "../_services/apply-pool-filters";
+import { DEFAULT_POOL_FILTERS, hasActiveFilters } from "../_services/pool-list-query";
 import { matchingSuggestions } from "../_services/pool-filter-options";
 import { poolStatusLabels } from "../_services/pool-status-labels";
 import type { PoolStatus } from "@/features/pool/types/pool-board";
@@ -51,7 +51,7 @@ export function PoolFilterSheet({ filters, options, onApply }: PoolFilterSheetPr
       description="Narrow the pool list"
       submitLabel="Show pools"
       onReset={() => {
-        setDraft(defaultPoolFilters);
+        setDraft(DEFAULT_POOL_FILTERS);
         setFencerQuery("");
         setClubQuery("");
       }}
