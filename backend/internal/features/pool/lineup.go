@@ -2,10 +2,10 @@ package pool
 
 import "github.com/google/uuid"
 
-// newPoolLineup builds every bout a pool's fencers fence, ready to insert. Fencers
+// NewPoolLineup builds every bout a pool's fencers fence, ready to insert. Fencers
 // take grid positions in the order given, which Propose (§11.2) returns in seed
 // order and an admin may adjust.
-func newPoolLineup(
+func NewPoolLineup(
 	pool Pool,
 	fencers []uuid.UUID,
 	tournamentID uuid.UUID,

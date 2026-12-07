@@ -4,6 +4,7 @@ import (
 	"boutline/internal/features/athlete"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/competitor"
+	"boutline/internal/features/demo"
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/eventresult"
@@ -43,6 +44,9 @@ func SetUpRoutes(app *fiber.App, routeParams types.RouteParams) {
 	poolstage.RegisterPoolStageConfirmRoutes(routeParams.API, routeParams.ServiceParams)
 	pool.RegisterPoolRoutes(routeParams.API, routeParams.ServiceParams)
 	pool.RegisterPoolSheetRoutes(routeParams.API, routeParams.ServiceParams)
+	if demo.RoutesEnabled {
+		demo.RegisterDemoRoutes(routeParams.API, routeParams.ServiceParams)
+	}
 
 	// Fiber owns anything Huma did not claim, so the catch-all stays here.
 	setUpNotFoundHandler(app)

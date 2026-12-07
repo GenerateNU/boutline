@@ -138,7 +138,7 @@ func (s *tournamentService) CreateTournament(
 
 func (s *tournamentService) createWithGeneratedCode(ctx context.Context, tournament *Tournament) error {
 	for range tournamentCodeMaxAttempts {
-		code, err := generateTournamentCode()
+		code, err := GenerateTournamentCode()
 		if err != nil {
 			return fmt.Errorf("generate tournament code: %w", err)
 		}
@@ -156,7 +156,7 @@ func (s *tournamentService) createWithGeneratedCode(ctx context.Context, tournam
 	return fmt.Errorf("create tournament: exhausted %d code attempts", tournamentCodeMaxAttempts)
 }
 
-func generateTournamentCode() (string, error) {
+func GenerateTournamentCode() (string, error) {
 	limit := big.NewInt(int64(len(tournamentCodeAlphabet)))
 
 	code := make([]byte, TournamentCodeLength)

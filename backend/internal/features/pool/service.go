@@ -114,7 +114,7 @@ func (s *poolService) CreatePools(ctx context.Context, input *PoolCreateInput) (
 
 		lineups = make([]PoolLineup, 0, len(requests))
 		for _, request := range requests {
-			lineups = append(lineups, newPoolLineup(
+			lineups = append(lineups, NewPoolLineup(
 				request.pool, request.fencers, stage.TournamentID, input.Body.PointsToWin, input.Body.TimeLimitSeconds))
 		}
 
