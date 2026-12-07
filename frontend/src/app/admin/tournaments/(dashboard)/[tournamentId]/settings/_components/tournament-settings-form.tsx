@@ -41,6 +41,7 @@ export function TournamentSettingsForm({ tournament, canManage }: TournamentSett
     >
       <TextField
         label={TOURNAMENT_SETTINGS_LABELS.name}
+        required
         value={values.name}
         onChange={(input) => change({ name: input.target.value })}
       />
