@@ -37,7 +37,7 @@ export function PoolList({ pools, poolingPath, event }: PoolListProps) {
             key: pool.id,
             label: poolTitle(pool),
             pin: { kind: "pool", item: { ...event, id: pool.id } },
-            node: <PoolCard pool={pool} poolingPath={poolingPath} event={event} />,
+            node: <PoolCard pool={pool} poolingPath={poolingPath} event={event} className="h-full" />,
           }))}
         />
       ) : (

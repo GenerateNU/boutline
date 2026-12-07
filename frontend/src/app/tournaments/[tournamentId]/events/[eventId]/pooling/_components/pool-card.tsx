@@ -25,12 +25,13 @@ interface PoolCardProps {
   event: PinnedEvent;
   // Overrides the pin toggle.
   onTogglePin?: () => void;
+  className?: string;
 }
 
 export const VIEW_ITEM_CLASS =
   "h-9 border-blue bg-card py-0 text-blue data-[state=on]:bg-blue data-[state=on]:text-white";
 
-export function PoolCard({ pool, poolingPath, event, onTogglePin }: PoolCardProps) {
+export function PoolCard({ pool, poolingPath, event, onTogglePin, className }: PoolCardProps) {
   const { isPinned } = usePinnedItems();
   const [view, setView] = useState<PoolView>("bouts");
   const title = poolTitle(pool);
@@ -41,6 +42,7 @@ export function PoolCard({ pool, poolingPath, event, onTogglePin }: PoolCardProp
       className={cn(
         "flex flex-col gap-4 rounded-[12px] border p-4 shadow-sm transition-colors duration-250 ease-in-out",
         pinned ? "border-blue-light bg-blue-lightest" : "border-outline bg-card",
+        className,
       )}
     >
       <div className="flex items-center gap-2">
@@ -73,7 +75,8 @@ export function PoolCard({ pool, poolingPath, event, onTogglePin }: PoolCardProp
       ) : (
         <PoolStandingsTable pool={pool} />
       )}
-      <Button asChild variant="outline" className="w-full">
+      {/* Level across a stretched row. */}
+      <Button asChild variant="outline" className="mt-auto w-full">
         <Link href={`${poolingPath}/${pool.id}`}>View pool</Link>
       </Button>
     </article>
