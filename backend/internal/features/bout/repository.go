@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/pool"
+	"boutline/internal/features/poolstage"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -290,13 +291,22 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 	return nil
 }
 
+// errPoolStageConfirmed doesn't wrap errs.ErrConflict, which DeleteBoutByID reads as "active".
+var errPoolStageConfirmed = errors.New("pool stage confirmed")
+
 func (r *boutRepository) DeleteBoutByID(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// Waits out a pool stage confirm, which holds this row for update, so it never misses a pool's last bout.
-		err := tx.Exec(`SELECT 1 FROM pool_stages s JOIN pools p ON p.pool_stage_id = s.id
-			JOIN bouts b ON b.pool_id = p.id WHERE b.id = ? FOR SHARE OF s`, id).Error
+		// Waits out a pool stage confirm, which holds this row for update.
+		var stage struct {
+			Status poolstage.PoolStageStatus
+		}
+		err := tx.Raw(`SELECT s.status FROM pool_stages s JOIN pools p ON p.pool_stage_id = s.id
+			JOIN bouts b ON b.pool_id = p.id WHERE b.id = ? FOR SHARE OF s`, id).Scan(&stage).Error
 		if err != nil {
 			return fmt.Errorf("lock pool stage of bout %s: %w", id, err)
+		}
+		if stage.Status == poolstage.PoolStageStatusEnded {
+			return fmt.Errorf("delete bout %s: %w", id, errPoolStageConfirmed)
 		}
 
 		result := tx.Where("id = ? AND status IN ?", id, BoutDeletableStatuses()).Delete(&Bout{})

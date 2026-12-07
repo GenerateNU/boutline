@@ -6,7 +6,6 @@ import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
-import { ApiError } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
@@ -45,11 +44,8 @@ function GenerateTableauForm({
     onPendingChange?.(pending);
   }, [pending, onPendingChange]);
 
-  // A 409 on retry is only success if the timed-out draw actually went through.
-  async function drawnByTimedOutRequest(err: unknown) {
-    if (!(err instanceof ApiError && err.status === 409)) {
-      return false;
-    }
+  // A failed retry is still a success if the timed-out draw went through.
+  async function drawnByTimedOutRequest() {
     try {
       return await checkTableauDrawn(eventId);
     } catch {
@@ -68,7 +64,7 @@ function GenerateTableauForm({
         toast({ description: "Tableau drawn" });
         router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
       } catch (err) {
-        if (retryingAfterTimeout && (await drawnByTimedOutRequest(err))) {
+        if (retryingAfterTimeout && (await drawnByTimedOutRequest())) {
           router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
         } else if (err instanceof RequestTimeoutError) {
           setTimedOut(true);

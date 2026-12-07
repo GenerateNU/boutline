@@ -48,8 +48,7 @@ func (r *confirmRepository) GetPoolStageByID(ctx context.Context, id uuid.UUID) 
 	return NewPoolStageRepository(r.db).GetPoolStageByID(ctx, id)
 }
 
-// WithLockedPoolStage runs fn in one transaction holding the pool stage row lock; fn must
-// read through the repository it gets, since another connection could starve the pool.
+// fn must use the repo it gets; another connection could starve the pool.
 func (r *confirmRepository) WithLockedPoolStage(
 	ctx context.Context,
 	id uuid.UUID,

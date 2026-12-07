@@ -1,5 +1,4 @@
-// Mirrors the backend's tableau cut (directelimination.advancing): the quota rounds up, and
-// everyone tied with the last qualifier advances too. `places` is the stage ranking, best first.
+// Mirrors directelimination.advancing: quota rounds up, ties at the cut advance.
 export function advancingCount(places: number[], advancePercent: number): number {
   const quota = Math.ceil((places.length * advancePercent) / 100);
   if (quota === 0) {

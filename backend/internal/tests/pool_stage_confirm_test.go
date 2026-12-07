@@ -278,3 +278,16 @@ func TestPoolBoutDeleteWaitsForConfirmLock(t *testing.T) {
 	require.NoError(t, lock.Commit().Error)
 	require.NoError(t, <-deleted)
 }
+
+func TestPoolBoutDeleteRefusedAfterConfirm(t *testing.T) {
+	app, _, db := testkit.GetDBAndCacheTestApp(t)
+	fixture := insertConfirmFixture(t, db)
+
+	confirmStage(t, app, fixture.stageID, http.StatusOK)
+	body := send(t, app, testkit.DELETE, "/api/v1/bouts/"+fixture.boutIDs[3].String(), nil, http.StatusConflict)
+
+	assert.Contains(t, body["detail"], "pool results are confirmed")
+	var count int64
+	require.NoError(t, db.Raw("SELECT count(*) FROM bouts WHERE id = ?", fixture.boutIDs[3]).Scan(&count).Error)
+	assert.Equal(t, int64(1), count)
+}

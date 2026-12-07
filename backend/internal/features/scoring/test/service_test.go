@@ -423,6 +423,15 @@ func TestUpdateScoringByID(t *testing.T) {
 			wantDetail:  "score has been revoked and can no longer be edited",
 		},
 		{
+			name:        "reports a revoked score on an ended bout as revoked",
+			caller:      TestRefereeID,
+			bout:        TestEndedBoutID,
+			seedRevoked: true,
+			body:        scoring.ScoringUpdateBody{Points: ptr(2)},
+			wantCode:    http.StatusConflict,
+			wantDetail:  "score has been revoked and can no longer be edited",
+		},
+		{
 			name:         "reports an unknown id as not found",
 			caller:       TestRefereeID,
 			body:         scoring.ScoringUpdateBody{Points: ptr(2)},
@@ -581,6 +590,11 @@ func TestRevokeScoring(t *testing.T) {
 			seedRevoked: true,
 			revokedBy:   referee,
 			wantCode:    http.StatusConflict,
+			wantDetail:  "score has already been revoked",
+		},
+		{
+			name: "reports a repeat revoke after the bout ended as already revoked", caller: TestRefereeID, bout: TestEndedBoutID,
+			seedRevoked: true, revokedBy: referee, wantCode: http.StatusConflict, wantDetail: "score has already been revoked",
 		},
 		{
 			name:      "rejects a revoked_by that is not a uuid",

@@ -127,10 +127,12 @@ describe("GenerateTableauForm", () => {
     ]);
   });
 
-  it("goes to the tableau when a retry after a timeout finds it drawn", async () => {
-    apiPostMock
-      .mockRejectedValueOnce(new RequestTimeoutError())
-      .mockRejectedValueOnce(new ApiError("the tableau has already been drawn", 409));
+  it.each([
+    { name: "a conflict", error: new ApiError("the tableau has already been drawn", 409) },
+    { name: "a refusal", error: new ApiError("the direct elimination must be upcoming", 422) },
+    { name: "a network error", error: new Error("offline") },
+  ])("goes to the tableau when a retry after a timeout fails with $name but finds it drawn", async ({ error }) => {
+    apiPostMock.mockRejectedValueOnce(new RequestTimeoutError()).mockRejectedValueOnce(error);
     checkTableauDrawnMock.mockResolvedValue(true);
 
     renderForm();

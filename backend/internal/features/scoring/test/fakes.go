@@ -32,8 +32,7 @@ var (
 	TestOutsiderID     = uuid.New()
 )
 
-// NewTestBouts holds the active TestBoutID, refereed by TestRefereeID, and TestAdminBoutID,
-// refereed by TestAdminID, plus an upcoming and an ended bout, also refereed by TestRefereeID.
+// Only TestAdminBoutID is refereed by TestAdminID; the rest by TestRefereeID.
 func NewTestBouts() *FakeBoutLookup {
 	return NewFakeBoutLookup(
 		bout.Bout{ID: TestBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive},

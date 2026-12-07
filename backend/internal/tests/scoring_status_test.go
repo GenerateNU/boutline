@@ -24,8 +24,7 @@ type scoringStatusFixture struct {
 	competitorID   uuid.UUID
 }
 
-// insertScoringStatusFixture builds a tournament of the test's own where Alex is
-// admin and referee of three standalone bouts: upcoming, active and ended.
+// Alex refs an upcoming, an active and an ended bout.
 func insertScoringStatusFixture(t *testing.T, db *gorm.DB) scoringStatusFixture {
 	t.Helper()
 
