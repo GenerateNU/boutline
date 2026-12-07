@@ -6,7 +6,6 @@ import { TournamentList } from "@/features/tournament/components/tournament-list
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
 import { stateName } from "@/features/location/lib/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
-import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 import { getTournaments } from "@/features/tournament/services/getTournaments";
@@ -27,7 +26,7 @@ async function TournamentBrowser({
   query,
   visibility,
 }: TournamentBrowserProps) {
-  const { status, date, search, tz, club, country, state, near, radiusMi, nearLabel } =
+  const { status, date, search, tz, club, state, near, radiusMi, nearLabel } =
     parseTournamentFilters(query);
   const filters = {
     query: search,
@@ -36,7 +35,6 @@ async function TournamentBrowser({
     date,
     timeZone: tz,
     club,
-    country,
     state,
     near,
     radiusMi,
@@ -48,15 +46,13 @@ async function TournamentBrowser({
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
     { param: "state", name: "State", value: state && stateName(state) },
-    // A label means a searched place; its absence means the viewer's own
-    // position, so one optional param tells the two origins apart.
+    // An absent label means the viewer's own position, not a searched place.
     {
       param: ["near", "radius_mi", "near_label"],
       name: "Within",
       value: near ? `${radiusMi} mi of ${nearLabel ?? "me"}` : undefined,
     },
     { param: "club", name: "Club", value: club },
-    { param: "country", name: "Country", value: country && countryName(country) },
   ];
 
   return (
@@ -71,7 +67,7 @@ async function TournamentBrowser({
           placeholder="Search tournaments and clubs"
           defaultValue={search}
         />
-        <FilterSheet visibility={visibility} />
+        <FilterSheet />
         <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
       </div>
 

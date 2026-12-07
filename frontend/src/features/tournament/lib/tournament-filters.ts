@@ -5,21 +5,16 @@ import { type SearchParams, readStringParam } from "@/lib/search-params";
 const STATUSES: TournamentStatus[] = ["pending", "active", "ended"];
 const MAX_CLUB_LENGTH = 120;
 export const TOURNAMENT_PAGE_SIZE = 20;
-export const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/;
 
 const STATE_CODE_PATTERN = /^[A-Za-z]{2}$/;
 const NEAR_PATTERN = /^(-?\d+(\.\d+)?),(-?\d+(\.\d+)?)$/;
-// A whole state's worth of outskirts, and a radius small enough to be useless
-// around a city centre, are both left off the slider on purpose.
 export const MIN_RADIUS_MI = 10;
 export const MAX_RADIUS_MI = 500;
 export const DEFAULT_RADIUS_MI = 50;
-// Display only, so it is capped and never influences which rows come back.
+// Display only.
 const MAX_NEAR_LABEL_LENGTH = 120;
 
-// A point the API would reject is dropped rather than sent, since a 422 would
-// break the page. The radius is meaningless without one, so it goes too, and
-// the label with it.
+// Drops a point, and the radius and label with it, that the API would reject.
 function parseProximity(query: SearchParams) {
   const unset = { near: undefined, radiusMi: undefined, nearLabel: undefined };
 
@@ -54,8 +49,6 @@ export function parseTournamentFilters(query: SearchParams) {
   const day = parseDateParam(readStringParam(query, "date") || undefined);
   const tz = readStringParam(query, "tz") || undefined;
   const club = readStringParam(query, "club");
-  const country = readStringParam(query, "country");
-
   const state = readStringParam(query, "state");
 
   return {
@@ -67,7 +60,6 @@ export function parseTournamentFilters(query: SearchParams) {
     tz,
     // Values the backend would reject are dropped, since a 422 would break the page.
     club: club && club.length <= MAX_CLUB_LENGTH ? club : undefined,
-    country: COUNTRY_CODE_PATTERN.test(country) ? country : undefined,
     state: STATE_CODE_PATTERN.test(state) ? state.toUpperCase() : undefined,
   };
 }

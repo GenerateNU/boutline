@@ -7,8 +7,7 @@ import { NewTournamentForm } from "./new-tournament-form";
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-// "-v2": location went from a plain string to a DraftLocation object, so an
-// in-flight draft under the old key would crash this form reading it.
+// Must match useTournamentDraft's key ("-v2" since 2026-12-06).
 const DRAFT_KEY = "account:tournament-creation-draft-v2";
 
 const BOSTON_LOCATION = { label: "Boston, MA", latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" };

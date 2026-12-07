@@ -29,12 +29,9 @@ interface FilterSearchFieldProps
   extends Omit<React.ComponentProps<"input">, "type" | "children" | "onKeyDown">,
     SuggestionListProps {
   label: string;
-  // Rendered right-aligned on the label's baseline, e.g. a provider-credits toggle.
   labelEnd?: React.ReactNode;
-  // Rendered between the label row and the input box, e.g. toggled provider credits.
   belowLabel?: React.ReactNode;
-  // Opt in to free text. Enter commits the trimmed box contents as the filter
-  // value; omit it to keep the field pick-only.
+  // Opt in to free text: Enter commits the trimmed box contents as the filter value.
   onCommitText?: (text: string) => void;
 }
 

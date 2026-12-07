@@ -63,8 +63,7 @@ function TournamentFields({ draft, onField, onLocation, attempted }: TournamentF
         onChange={(change) => onField("name", change.target.value)}
         required
       />
-      {/* LocationField has no aria-invalid prop of its own; "location" still
-          joins the invalid set below so the form's summary error covers it. */}
+      {/* No aria-invalid here, but "location" still joins the invalid set below. */}
       <div className="flex flex-col gap-1">
         <LocationField
           query={location.query}

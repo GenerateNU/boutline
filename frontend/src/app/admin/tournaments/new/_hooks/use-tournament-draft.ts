@@ -6,10 +6,8 @@ import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import { DraftLocation, EventDraft, TournamentDraft } from "../_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, isBlankEvent, newEventDraft } from "../tournament-draft-helpers";
 
-// Account-scoped, so logging out clears it. Not "tournament-draft": the old
-// two-step form stored a different shape there, and reading it would crash this form.
-// "-v2": location went from a plain string to a DraftLocation object, so an
-// in-flight draft under the old key would crash this form reading it.
+// Account-scoped so logging out clears it; "-v2" (2026-12-06) because location
+// became a DraftLocation object, and an old draft under that key would crash this form.
 const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft-v2`;
 
 export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId" | "location">;

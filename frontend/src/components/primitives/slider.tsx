@@ -18,9 +18,7 @@ function Slider({
   value,
   defaultValue,
   onValueChange,
-  // Radix puts role="slider" on the thumb, so the name and the disabled state
-  // have to go there too — it marks the thumb data-disabled only, which styles
-  // it without announcing it.
+  // Radix puts role="slider" on the thumb, so aria-label and disabled go there too.
   "aria-label": ariaLabel,
   disabled,
   ...props

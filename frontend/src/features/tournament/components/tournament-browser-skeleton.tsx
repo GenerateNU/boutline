@@ -11,7 +11,6 @@ import { TournamentCardSkeleton } from "@/features/tournament/components/tournam
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
 import { stateName } from "@/features/location/lib/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
-import { countryName } from "@/features/tournament/lib/country-name";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 
@@ -21,10 +20,9 @@ const CARDS = Array.from({ length: 5 }, (_, index) => index);
 // The date strip isn't drawn here: the page renders the real one above this.
 function TournamentBrowserSkeleton() {
   const searchParams = useSearchParams();
-  const { status, date, search, club, country, state, near, radiusMi, nearLabel } =
+  const { status, date, search, club, state, near, radiusMi, nearLabel } =
     parseTournamentFilters(Object.fromEntries(searchParams));
-  // Must match TournamentBrowser's chips exactly, or the row changes shape when
-  // the real results arrive.
+  // Must match TournamentBrowser's chips exactly, or the row changes shape on load.
   const activeFilters = [
     { param: "date", name: "Date", value: date && formatDateLabel(date, "MMM d") },
     { param: "status", name: "Status", value: status && statusLabels[status] },
@@ -35,7 +33,6 @@ function TournamentBrowserSkeleton() {
       value: near ? `${radiusMi} mi of ${nearLabel ?? "me"}` : undefined,
     },
     { param: "club", name: "Club", value: club },
-    { param: "country", name: "Country", value: country && countryName(country) },
   ];
 
   return (
@@ -54,7 +51,7 @@ function TournamentBrowserSkeleton() {
             placeholder="Search tournaments and clubs"
             defaultValue={search}
           />
-          <FilterSheet visibility="public" />
+          <FilterSheet />
           <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
         </div>
 

@@ -33,7 +33,6 @@ export interface TournamentListFilters {
   date?: string;
   timeZone?: string;
   club?: string;
-  country?: string;
   state?: string;
   // "latitude,longitude" to measure a radius from.
   near?: string;
