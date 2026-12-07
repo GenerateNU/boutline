@@ -50,6 +50,17 @@ describe("GlobalNav", () => {
     }
   });
 
+  it.each([
+    { pathname: "/admin/tournaments/t1", shown: true },
+    { pathname: "/tournaments", shown: false },
+  ])("shows the navbar's logout button on $pathname: $shown", ({ pathname, shown }) => {
+    mockPathname = pathname;
+
+    render(<GlobalNav />);
+
+    expect(screen.queryByRole("button", { name: "Log out" }) !== null).toBe(shown);
+  });
+
   it("closes the admin drawer once logout succeeds", async () => {
     mockPathname = "/admin/tournaments";
 
