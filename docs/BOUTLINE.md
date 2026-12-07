@@ -569,8 +569,8 @@ back to `/tournaments`. An unknown ID is a 404.
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
   each opens its club page, as does picking a club from a search's suggestions.
-  Clubs store no location yet, and the clubs API only searches by name, so its other
-  filters are placeholders.
+  Clubs store no location yet, and the clubs API only searches by name, so the tab
+  has no filters.
 - **Club page** (`/tournaments/{id}/clubs/{name}`): the club's name and fencer count
   over its fencers from `GET /competitors?tournament_id=&team=&exactTeam=true`,
   searchable and filterable like the Fencers tab except by Club, with the same rows
