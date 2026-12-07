@@ -230,7 +230,10 @@ function NewTournamentForm() {
                   {editing ? "Exit Edit Mode" : "Edit Mode"}
                 </Button>
               </div>
-              <ul aria-label="Events" className="flex flex-col gap-3">
+              <ul
+                aria-label="Events"
+                className="flex flex-col gap-3 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-4"
+              >
                 {listedEvents.map((draftEvent, index) => (
                   <EventRow
                     key={draftEvent.id}
@@ -256,7 +259,7 @@ function NewTournamentForm() {
         </Collapsible>
       </fieldset>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:max-w-mobile">
         {submitMessage ? (
           <p role="alert" className="text-xs text-red-dark">
             {submitMessage}

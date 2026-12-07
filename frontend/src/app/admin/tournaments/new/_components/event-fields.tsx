@@ -38,7 +38,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 lg:grid lg:max-w-4xl lg:grid-cols-2 lg:gap-x-6">
       <TextField
         label={EVENT_FIELD_LABELS.name}
         placeholder="Y14 Women's Foil"
@@ -121,7 +121,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
       />
 
       {invalid.size > 0 ? (
-        <p id={errorId} role="alert" className="text-xs text-red-dark">
+        <p id={errorId} role="alert" className="text-xs text-red-dark lg:col-span-2">
           Fill in the highlighted fields to add this event.
         </p>
       ) : null}
