@@ -116,19 +116,25 @@ func (s *drawService) draw(
 		entries = append(entries, DrawEntry{DirectEliminationID: id, CompetitorID: competitorID, Seed: i + 1})
 	}
 
-	drawBouts := make([]DrawBout, 0, len(draw.FirstRound))
-	for _, pairing := range draw.FirstRound {
-		drawBouts = append(drawBouts, DrawBout{
-			TournamentID:        de.TournamentID,
-			DirectEliminationID: id,
-			RoundSize:           draw.Size,
-			Slot:                pairing.Slot,
-			Competitor1ID:       pairing.Top,
-			Competitor2ID:       pairing.Bottom,
-			PointsToWin:         orDefault(body.PointsToWin, defaultDrawPointsToWin),
-			TimeLimitSeconds:    orDefault(body.TimeLimitSeconds, defaultDrawTimeLimitSec),
-			Status:              drawBoutStatusUpcoming,
-		})
+	drawBouts := make([]DrawBout, 0, len(draw.FirstRound)+len(draw.SecondRound))
+	rounds := []struct {
+		size     int
+		pairings []TableauPairing
+	}{{draw.Size, draw.FirstRound}, {draw.Size / 2, draw.SecondRound}}
+	for _, round := range rounds {
+		for _, pairing := range round.pairings {
+			drawBouts = append(drawBouts, DrawBout{
+				TournamentID:        de.TournamentID,
+				DirectEliminationID: id,
+				RoundSize:           round.size,
+				Slot:                pairing.Slot,
+				Competitor1ID:       pairing.Top,
+				Competitor2ID:       pairing.Bottom,
+				PointsToWin:         orDefault(body.PointsToWin, defaultDrawPointsToWin),
+				TimeLimitSeconds:    orDefault(body.TimeLimitSeconds, defaultDrawTimeLimitSec),
+				Status:              drawBoutStatusUpcoming,
+			})
+		}
 	}
 
 	if err := repo.CreateDraw(ctx, entries, drawBouts); err != nil {

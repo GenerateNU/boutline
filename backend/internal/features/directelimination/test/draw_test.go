@@ -194,3 +194,28 @@ func TestDrawTableauErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestDrawTableauSecondRound(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		fencers int
+		want    []directelimination.TableauPairing
+	}{
+		{"5 fencers seat the two bye seeds against each other", 5, pairs([3]int{2, 2, 3})},
+		{"8 fencers have no bye-versus-bye bout", 8, nil},
+		{"12 fencers have no bye-versus-bye bout", 12, nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := directelimination.DrawTableau(distinctRanking(tt.fencers), 100, fixedRNG())
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got.SecondRound)
+		})
+	}
+}

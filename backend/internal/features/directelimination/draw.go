@@ -16,11 +16,13 @@ type TableauPairing struct {
 }
 
 // TableauDraw is the seeded field and its first round. Seeds[i] holds seed i+1,
-// and FirstRound omits byes: a seed with no opponent skips the round.
+// and FirstRound omits byes: a seed with no opponent skips the round. SecondRound
+// holds the bouts between two bye seeds, which no first-round bout feeds.
 type TableauDraw struct {
-	Size       int
-	Seeds      []uuid.UUID
-	FirstRound []TableauPairing
+	Size        int
+	Seeds       []uuid.UUID
+	FirstRound  []TableauPairing
+	SecondRound []TableauPairing
 }
 
 // DrawTableau cuts a pool-stage ranking to the advancing fencers, seeds them,
@@ -45,12 +47,23 @@ func DrawTableau(ranking []pool.StageRank, advancePercent int, rng *rand.Rand) (
 		seeds[i] = rank.CompetitorID
 	}
 
+	size := bracketSize(len(seeds))
+
+	return TableauDraw{
+		Size:        size,
+		Seeds:       seeds,
+		FirstRound:  firstRound(seeds, size),
+		SecondRound: secondRound(seeds, size),
+	}, nil
+}
+
+func bracketSize(fencers int) int {
 	size := 2
-	for size < len(seeds) {
+	for size < fencers {
 		size *= 2
 	}
 
-	return TableauDraw{Size: size, Seeds: seeds, FirstRound: firstRound(seeds, size)}, nil
+	return size
 }
 
 // advancing rounds the quota up so a fraction of a fencer never costs anyone a
@@ -80,6 +93,22 @@ func firstRound(seeds []uuid.UUID, size int) []TableauPairing {
 			continue
 		}
 		pairings = append(pairings, TableauPairing{Slot: slot, Top: seeds[top-1], Bottom: seeds[bottom-1]})
+	}
+
+	return pairings
+}
+
+func secondRound(seeds []uuid.UUID, size int) []TableauPairing {
+	if size < 4 {
+		return nil
+	}
+
+	var pairings []TableauPairing
+	for slot := 1; slot <= size/2; slot += 2 {
+		pairing, ok := NextRoundPairing(seeds, size, slot, nil)
+		if ok {
+			pairings = append(pairings, pairing)
+		}
 	}
 
 	return pairings

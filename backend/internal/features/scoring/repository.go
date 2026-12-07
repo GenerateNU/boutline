@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 
 	"github.com/google/uuid"
@@ -270,30 +271,32 @@ func (r *scoringRepository) HasLiveCard(ctx context.Context, boutID, competitorI
 // makes it match no row, and nothing is written.
 func (r *scoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		result := tx.Model(&bout.Bout{}).
-			Where("id = ? AND status IN ?", boutID, []bout.BoutStatus{bout.BoutStatusUpcoming, bout.BoutStatusActive}).
-			Where("overtime_started_at IS NULL").
-			Where("NOT EXISTS (SELECT 1 FROM scorings WHERE scorings.bout_id = bouts.id AND scorings.revoked_at IS NULL)").
-			Updates(map[string]any{
-				"status":       bout.BoutStatusEnded,
-				"started_at":   gorm.Expr("COALESCE(started_at, ?)", endedAt),
-				"completed_at": endedAt,
-			})
-		if result.Error != nil {
-			return fmt.Errorf("end bout %s: %w", boutID, result.Error)
-		}
-		if result.RowsAffected == 0 {
-			return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
-		}
+		return directelimination.EndBoutTx(tx, boutID, endedAt, func(tx *gorm.DB) error {
+			result := tx.Model(&bout.Bout{}).
+				Where("id = ? AND status IN ?", boutID, []bout.BoutStatus{bout.BoutStatusUpcoming, bout.BoutStatusActive}).
+				Where("overtime_started_at IS NULL").
+				Where("NOT EXISTS (SELECT 1 FROM scorings WHERE scorings.bout_id = bouts.id AND scorings.revoked_at IS NULL)").
+				Updates(map[string]any{
+					"status":       bout.BoutStatusEnded,
+					"started_at":   gorm.Expr("COALESCE(started_at, ?)", endedAt),
+					"completed_at": endedAt,
+				})
+			if result.Error != nil {
+				return fmt.Errorf("end bout %s: %w", boutID, result.Error)
+			}
+			if result.RowsAffected == 0 {
+				return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
+			}
 
-		if len(scores) == 0 {
+			if len(scores) == 0 {
+				return nil
+			}
+			if err := tx.Create(&scores).Error; err != nil {
+				return fmt.Errorf("create result scorings for match %s: %w", boutID, err)
+			}
+
 			return nil
-		}
-		if err := tx.Create(&scores).Error; err != nil {
-			return fmt.Errorf("create result scorings for match %s: %w", boutID, err)
-		}
-
-		return nil
+		})
 	})
 }
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/session"
@@ -462,11 +463,11 @@ func (s *boutService) EndBout(ctx context.Context, input *BoutIDInput) (*BoutOut
 	}
 
 	completedAt := time.Now().UTC()
-	err = s.repo.TransitionBoutByID(ctx, id, BoutTransition{
-		To:          BoutStatusEnded,
-		CompletedAt: &completedAt,
-		From:        []BoutStatus{BoutStatusActive},
-	})
+	err = s.repo.EndBoutByID(ctx, id, completedAt)
+	if errors.Is(err, directelimination.ErrTableauBoutTied) {
+		return nil, errs.HumaError(fmt.Errorf("end bout: %w",
+			errs.Public("a tableau bout can't end tied; start overtime first", errs.ErrConflict)))
+	}
 
 	return s.afterUpdate(ctx, id, err, "only an active bout can be ended")
 }

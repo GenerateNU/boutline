@@ -21,6 +21,7 @@ type DirectEliminationRepository interface {
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
 	UpdateDirectEliminationByID(ctx context.Context, id uuid.UUID, edit DirectEliminationEdit) error
 	TransitionDirectEliminationByID(ctx context.Context, id uuid.UUID, transition DirectEliminationTransition) error
+	CompleteDirectEliminationByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error
 	DeleteDirectEliminationByID(ctx context.Context, id uuid.UUID) error
 }
 
@@ -39,19 +40,15 @@ func (e DirectEliminationEdit) columns() map[string]any {
 }
 
 type DirectEliminationTransition struct {
-	To          DirectEliminationStatus
-	StartedAt   *time.Time
-	CompletedAt *time.Time
-	From        []DirectEliminationStatus
+	To        DirectEliminationStatus
+	StartedAt *time.Time
+	From      []DirectEliminationStatus
 }
 
 func (t DirectEliminationTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
 	if t.StartedAt != nil {
 		columns["started_at"] = *t.StartedAt
-	}
-	if t.CompletedAt != nil {
-		columns["completed_at"] = *t.CompletedAt
 	}
 
 	return columns
@@ -190,6 +187,36 @@ func (r *directEliminationRepository) TransitionDirectEliminationByID(
 	transition DirectEliminationTransition,
 ) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+// CompleteDirectEliminationByID ends the round and its event once the final has ended.
+func (r *directEliminationRepository) CompleteDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		eventID, status, err := lockDirectEliminationTx(tx, id)
+		if err != nil {
+			return err
+		}
+		if status == DirectEliminationStatusEnded {
+			return fmt.Errorf("complete direct elimination %s: %w", id, errs.ErrConflict)
+		}
+
+		var finalEnded bool
+		err = tx.Raw(`SELECT EXISTS (SELECT 1 FROM bouts
+			WHERE direct_elimination_id = ? AND round_size = 2 AND status = ?)`, id, drawBoutStatusEnded).
+			Scan(&finalEnded).Error
+		if err != nil {
+			return fmt.Errorf("check final of direct elimination %s: %w", id, err)
+		}
+		if !finalEnded {
+			return fmt.Errorf("complete direct elimination %s: %w", id, ErrFinalNotEnded)
+		}
+
+		return completeDirectEliminationTx(tx, id, eventID, completedAt)
+	})
 }
 
 // updateByID applies columns only while the row is in one of allowedStatuses,

@@ -3,12 +3,14 @@ package test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/tournament"
 	"boutline/internal/session"
 
@@ -825,6 +827,21 @@ func TestEndBout(t *testing.T) {
 		code, detail := apiError(t, err)
 		assert.Equal(t, http.StatusConflict, code)
 		assert.Equal(t, "only an active bout can be ended", detail)
+	})
+
+	t.Run("refuses to end a tied tableau bout", func(t *testing.T) {
+		t.Parallel()
+
+		stored := seededBout(bout.BoutStatusActive, uuid.New())
+		repo := NewFakeBoutRepository(stored)
+		repo.EndErr = fmt.Errorf("end bout: %w", directelimination.ErrTableauBoutTied)
+
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
+			EndBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
+
+		code, detail := apiError(t, err)
+		assert.Equal(t, http.StatusConflict, code)
+		assert.Equal(t, "a tableau bout can't end tied; start overtime first", detail)
 	})
 
 	t.Run("reports an unknown id as not found", func(t *testing.T) {

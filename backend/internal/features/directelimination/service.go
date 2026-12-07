@@ -271,13 +271,13 @@ func (s *directEliminationService) CompleteDirectElimination(
 
 	completedAt := time.Now().UTC()
 
-	err = s.repo.TransitionDirectEliminationByID(ctx, id, DirectEliminationTransition{
-		To:          DirectEliminationStatusEnded,
-		CompletedAt: &completedAt,
-		From:        []DirectEliminationStatus{DirectEliminationStatusActive},
-	})
+	err = s.repo.CompleteDirectEliminationByID(ctx, id, completedAt)
+	if errors.Is(err, ErrFinalNotEnded) {
+		return nil, errs.HumaError(fmt.Errorf("complete direct elimination: %w",
+			errs.Public("the final hasn't ended", errs.ErrConflict)))
+	}
 
-	return s.afterUpdate(ctx, id, err, "only an active direct elimination round can be completed")
+	return s.afterUpdate(ctx, id, err, "the direct elimination has already ended")
 }
 
 func (s *directEliminationService) afterUpdate(

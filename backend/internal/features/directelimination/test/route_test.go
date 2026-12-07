@@ -420,16 +420,17 @@ func TestDirectEliminationLifecycleEndpoints(t *testing.T) {
 	t.Parallel()
 
 	stored := seededDirectElimination(TestEventID, directelimination.DirectEliminationStatusUpcoming)
-	api := newDirectEliminationTestAPI(t, stored)
+	repo := NewFakeDirectEliminationRepository(stored)
+	_, api := humatest.New(t)
+	directelimination.RegisterDirectEliminationService(api, NewTestService(repo))
 	base := directEliminationsPath + "/" + stored.ID.String()
 	admin := ctxAs(t, TestAdminID)
 	otherEvent := map[string]any{"event_id": TestSecondEventID.String()}
 
-	// Completing before starting is refused.
+	// Completing before the final has ended is refused.
 	early := api.PostCtx(admin, base+"/complete")
 	require.Equal(t, http.StatusConflict, early.Code, "body: %s", early.Body)
-	assert.Equal(t, "only an active direct elimination round can be completed",
-		decodeDirectEliminationBody(t, early.Body.Bytes())["detail"])
+	assert.Equal(t, "the final hasn't ended", decodeDirectEliminationBody(t, early.Body.Bytes())["detail"])
 
 	started := api.PostCtx(admin, base+"/start")
 	require.Equal(t, http.StatusOK, started.Code, "body: %s", started.Body)
@@ -448,6 +449,7 @@ func TestDirectEliminationLifecycleEndpoints(t *testing.T) {
 	editActive := api.PatchCtx(admin, base, otherEvent)
 	require.Equal(t, http.StatusOK, editActive.Code, "body: %s", editActive.Body)
 
+	repo.FinalEnded = map[uuid.UUID]bool{stored.ID: true}
 	completed := api.PostCtx(admin, base+"/complete")
 	require.Equal(t, http.StatusOK, completed.Code, "body: %s", completed.Body)
 

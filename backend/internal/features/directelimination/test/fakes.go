@@ -76,7 +76,8 @@ func NewTestService(repo *FakeDirectEliminationRepository) directelimination.Dir
 type FakeDirectEliminationRepository struct {
 	DirectEliminations map[uuid.UUID]directelimination.DirectElimination
 	Events             *FakeEventLookup
-	Err                error // when set, every method fails with it
+	FinalEnded         map[uuid.UUID]bool // direct elimination id -> its final has ended
+	Err                error              // when set, every method fails with it
 }
 
 func NewFakeDirectEliminationRepository(
@@ -218,10 +219,27 @@ func (f *FakeDirectEliminationRepository) TransitionDirectEliminationByID(
 	if transition.StartedAt != nil {
 		stored.StartedAt = transition.StartedAt
 	}
-	if transition.CompletedAt != nil {
-		stored.CompletedAt = transition.CompletedAt
+
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeDirectEliminationRepository) CompleteDirectEliminationByID(
+	_ context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+) error {
+	stored, err := f.guard(id, directelimination.DirectEliminationEditableStatuses())
+	if err != nil {
+		return err
+	}
+	if !f.FinalEnded[id] {
+		return fmt.Errorf("complete direct elimination %s: %w", id, directelimination.ErrFinalNotEnded)
 	}
 
+	stored.Status = directelimination.DirectEliminationStatusEnded
+	stored.CompletedAt = &completedAt
 	f.save(id, stored)
 
 	return nil

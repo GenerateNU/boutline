@@ -22,6 +22,7 @@ type FakeBoutRepository struct {
 	// Keyed by competitor; a competitor missing from the map doesn't exist.
 	CompetitorBouts map[uuid.UUID][]bout.CompetitorBoutRow
 	Err             error // when set, every method fails with it
+	EndErr          error // when set, EndBoutByID fails with it
 	// The referee of each pool a move touched.
 	PoolReferees map[uuid.UUID]uuid.UUID
 }
@@ -169,10 +170,24 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	if transition.StartedAt != nil {
 		stored.StartedAt = transition.StartedAt
 	}
-	if transition.CompletedAt != nil {
-		stored.CompletedAt = transition.CompletedAt
+
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeBoutRepository) EndBoutByID(_ context.Context, id uuid.UUID, completedAt time.Time) error {
+	if f.EndErr != nil {
+		return f.EndErr
 	}
 
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
+	}
+
+	stored.Status = bout.BoutStatusEnded
+	stored.CompletedAt = &completedAt
 	f.save(id, stored)
 
 	return nil

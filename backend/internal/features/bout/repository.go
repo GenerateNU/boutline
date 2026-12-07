@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
 	"boutline/internal/utils"
@@ -22,6 +23,7 @@ type BoutRepository interface {
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
+	EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error
 	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
 	SetRefereeModeByID(ctx context.Context, id uuid.UUID, mode RefereeMode) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
@@ -102,19 +104,15 @@ func (e BoutUpdate) columns() map[string]any {
 }
 
 type BoutTransition struct {
-	To          BoutStatus
-	StartedAt   *time.Time
-	CompletedAt *time.Time
-	From        []BoutStatus
+	To        BoutStatus
+	StartedAt *time.Time
+	From      []BoutStatus
 }
 
 func (t BoutTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
 	if t.StartedAt != nil {
 		columns["started_at"] = *t.StartedAt
-	}
-	if t.CompletedAt != nil {
-		columns["completed_at"] = *t.CompletedAt
 	}
 
 	return columns
@@ -249,6 +247,16 @@ func (r *boutRepository) UpdateBoutByID(ctx context.Context, id uuid.UUID, updat
 
 func (r *boutRepository) TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+// EndBoutByID ends an active bout; a tableau bout also advances its winner in the same transaction.
+func (r *boutRepository) EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return directelimination.EndBoutTx(tx, id, completedAt, func(tx *gorm.DB) error {
+			columns := map[string]any{"status": BoutStatusEnded, "completed_at": completedAt}
+			return (&boutRepository{db: tx}).updateByID(ctx, id, columns, []BoutStatus{BoutStatusActive})
+		})
+	})
 }
 
 func (r *boutRepository) updateByID(

@@ -1195,7 +1195,7 @@ it, from what, and why. This is the one exception to forward-only lifecycles
 
 ### 9.5 Parent-row locking
 
-**Status:** Planned. Issue: #181.
+**Status:** Partial. Issue: #181. The DE side is built (§12.3); the pool-stage side is not.
 
 This is the shared mechanism for derived transitions (§B.2). Ending a bout locks
 its parent row (`SELECT … FOR UPDATE` on the pool stage or DE) and runs the
@@ -1231,6 +1231,9 @@ Fencing, adding staff, and checking fencers in on the day.
 
 ### 10.2 Event lifecycle
 
+**Status:** Partial. Issue: #195. `ended` is set when the DE final ends; `active` waits on #419.
+
+
 **Status:** Planned.
 
 - An event is created together with its stages. A `pool_then_direct_elimination`
@@ -1238,8 +1241,8 @@ Fencing, adding staff, and checking fencers in on the day.
   `direct_elimination` event gets only the DE.
 - Event status follows its stages: `active` when the first stage starts, `ended`
   when the DE completes. An admin can cancel it while `upcoming`
-  (`upcoming → cancelled`). Today events have no transitions, so `active` and
-  `ended` are unreachable.
+  (`upcoming → cancelled`). `ended` is set when the DE final ends (§12.4); `active`
+  has no transition yet.
 - The events list gains a weapon/gender/age filter, and shows Past / Live /
   Upcoming from `status`.
 
@@ -1644,7 +1647,7 @@ API, and the pool results read the stage results (§11.3).
 
 ## 12. Direct elimination
 
-**Status:** Partial.
+**Status:** Partial. Draw, advancement and completion are built; the start guard (§12.3) is not.
 
 **What it is:** the knockout round. The pool ranking seeds a bracket, with byes for
 the top seeds when the field isn't a power of two. Each bout's winner moves on
@@ -1657,7 +1660,7 @@ until one fencer is left. Spectators watch the bracket fill in live.
 
 ### 12.1 Bracket data
 
-**Status:** Planned.
+**Status:** Built.
 
 **Entries.** `direct_elimination_entries(direct_elimination_id, competitor_id, seed)`
 is the tableau's seed list: one row for each fencer who made the cut, written by
@@ -1713,14 +1716,17 @@ once the event's pool stage has ended:
 - The bracket size is the next power of two ≥ n. Seeds are placed in standard
   bracket order (1 v 64, 32 v 33, …), and the top seeds receive byes for the empty
   positions.
-- The draw creates only first-round bouts, one per position with two fencers; a bye
-  has no bout. A DE bout is only ever created with both fencers known, so
-  `competitor_1_id` and `competitor_2_id` stay required.
+- The draw creates the first-round bouts, one per position with two fencers; a bye
+  has no bout. It also creates any second-round bout between two bye fencers, since
+  no first-round bout feeds it (e.g. 5 fencers in a bracket of 8 seat 2 v 3). A DE
+  bout is only ever created with both fencers known, so `competitor_1_id` and
+  `competitor_2_id` stay required.
 - DE bouts use the event's DE touches and periods (§8.5), with a 1-minute break.
 
 ### 12.3 Advancement
 
-**Status:** Planned. Issue: #181. Depends on §9.5.
+**Status:** Partial. Issues: #181, #203. Advancement is built and runs from both
+`POST /bouts/{id}/end` and `POST /bouts/{id}/result`; the start guard is not.
 
 - A next-round bout is created as soon as both of its feeders are known: the
   winners of the bouts at slots 2k−1 and 2k, or a bye fencer and one winner in the
@@ -1729,15 +1735,19 @@ once the event's pool stage has ended:
 - Advancement runs in the transaction that ends the bout, under the DE row lock.
   That way a crash cannot end a bout without advancing its winner, and two
   neighbouring bouts ending at once cannot both miss the other's result. The insert
-  uses `ON CONFLICT DO NOTHING` on the unique slot index.
-- A DE bout can only start while its DE is `active`.
+  uses `ON CONFLICT DO NOTHING` on the unique slot index. The new bout copies its
+  feeder's touches and time, with no referee.
+- A DE bout that would end tied with no advantage is refused (409): start overtime
+  first.
+- A DE bout can only start while its DE is `active`. Not built yet.
 
 ### 12.4 Completion and placings
 
-**Status:** Planned.
+**Status:** Completed. Issue: #203.
 
-- The final ending completes the DE and the event. `POST /{id}/complete` is refused
-  (409) while the final has not ended.
+- The final ending completes the DE and the event. The DE can end from `upcoming` or
+  `active`, since nothing starts it yet. `POST /{id}/complete` is refused (409)
+  while the final has not ended, and once the DE has ended.
 - Final placings: 1, 2, 3 and 3 (no bronze bout, so both losing semifinalists
   place third), then by round of elimination, ties within a round broken by
   tableau seed.
