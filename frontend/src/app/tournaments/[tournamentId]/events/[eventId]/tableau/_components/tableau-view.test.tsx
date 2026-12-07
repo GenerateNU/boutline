@@ -2,7 +2,15 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
 import type { Tableau } from "../../_types/tableau";
+import TableauTabLoading from "../loading";
 import { TableauView } from "./tableau-view";
+
+let searchParams = new URLSearchParams();
+
+jest.mock("next/navigation", () => ({
+  useParams: () => ({ tournamentId: "t-1", eventId: "e-1" }),
+  useSearchParams: () => searchParams,
+}));
 
 const fencer = (id: string, firstName: string) => ({
   id,
@@ -111,6 +119,33 @@ describe("TableauView", () => {
 
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("Semi-final 2")).toBeInTheDocument();
+  });
+
+  it("fills the search from a linked ?q= and filters to it", () => {
+    searchParams = new URLSearchParams({ q: "Luca Fencer" });
+    renderView();
+    searchParams = new URLSearchParams();
+    fireEvent.click(screen.getByRole("button", { name: "Show as list" }));
+
+    expect(screen.getByRole("textbox", { name: "Search fencers or clubs" })).toHaveValue("Luca Fencer");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Semi-final 2")).toBeInTheDocument();
+  });
+
+  it.each([
+    { name: "keeps a linked ?q= the loading screen left alone", typed: undefined, want: "Luca Fencer" },
+    { name: "keeps a search cleared while loading", typed: "", want: "" },
+    { name: "keeps a search typed while loading", typed: "maya", want: "maya" },
+  ])("$name", ({ typed, want }) => {
+    searchParams = new URLSearchParams({ q: "Luca Fencer" });
+    render(<TableauTabLoading />);
+    if (typed !== undefined) {
+      fireEvent.change(screen.getByRole("textbox", { name: "Search fencers or clubs" }), { target: { value: typed } });
+    }
+    renderView();
+    searchParams = new URLSearchParams();
+
+    expect(screen.getAllByRole("textbox", { name: "Search fencers or clubs" }).at(-1)).toHaveValue(want);
   });
 
   it("clears the search with the clear button", () => {

@@ -8,6 +8,10 @@ import { PoolList } from "./pool-list";
 import { PoolStageResults } from "./pool-stage-results";
 import { PoolingSearchProvider } from "./pooling-search-provider";
 
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const RESULTS = [
   buildPoolStageResult({ competitor_id: "chen", place: 1, status: "advanced", victory_ratio: 1 }),
   buildPoolStageResult({

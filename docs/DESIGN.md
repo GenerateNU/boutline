@@ -26,15 +26,15 @@ still look like the earlier outlined set. Components use tokens, never raw color
   hidden, and fades out at the edge with more past it as the scroll hint. The date
   strip fades the same way, but over 0.75rem of padding past its visible page, so the
   days on show stay whole and the next page's days fade in as it's dragged.
-- A tabbed level's body is the centred mobile column (`EventTabBody`, `TournamentTabBody`), chosen per tab from the URL. From `lg`, a tab whose content spreads across cards leaves it for a `px-10` margin, with the back button and title on that margin's left edge and its search row kept at phone length; tabs that are a single list stay in the column. The tournament Overview lays its info card across the top, its details in one row, over Ongoing, Upcoming and Completed stacked full width, not in columns, so a short or empty section leaves no gap beside a long one. The tournament Events tab keeps its search and day strip at phone length over its time groups' card grid.
-- An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools
-  and Tableau leave it for a `px-10` margin, left-aligned with the search row at
+- A tabbed level's body is the centred mobile column (`EventTabBody`, `TournamentTabBody`), chosen per tab from the URL. From `lg`, a tab whose content spreads across cards leaves it for a `px-10` margin, with the back button and title on that margin's left edge and its search row kept at phone length; tabs that are a single list stay in the column. The tournament Overview lays its info card across the top, its details in one row, over Ongoing, Upcoming and Completed stacked full width, not in columns, so a short or empty section leaves no gap beside a long one. The tournament Events tab keeps its search and day strip at phone length over its time groups' card grid. The tournament Fencers tab keeps its search at phone length over full-width fencer rows, which move the club and country out from under the name into their own columns once the list is at least `@3xl` wide (a container query, so the same rows stay phone cards in the mobile column).
+- An event's tabs lay out in `EventTabBody`, the centred column. From `lg`, Pools,
+  Tableau and Fencers leave it for a `px-10` margin, left-aligned with the search row at
   phone length. Pools lays its cards in a three-column grid and the pool page in two
   24rem columns, and its Pools / Pool Results tabs shrink to their labels (`px-4`)
   rather than splitting the row. Pool Results keeps its search phone-width and
   spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
   shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
-  grid of 22rem cards.
+  grid of 22rem cards. Fencers lays out like the tournament Fencers tab.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and

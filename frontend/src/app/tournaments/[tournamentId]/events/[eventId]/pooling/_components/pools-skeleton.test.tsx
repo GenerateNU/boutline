@@ -7,6 +7,7 @@ import { PoolsSkeleton } from "./pools-skeleton";
 
 jest.mock("next/navigation", () => ({
   useParams: () => ({ tournamentId: "t", eventId: "e" }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const POOLS = [
