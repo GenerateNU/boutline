@@ -63,7 +63,20 @@ function expand() {
 
 describe("RefereeCard", () => {
   it.each([
+    { status: "available", label: "Available" },
+    { status: "scheduled", label: "Scheduled" },
+    { status: "occupied", label: "Occupied" },
+  ] as const)("shows the $status badge", ({ status, label }) => {
+    renderCard({ status });
+
+    expect(screen.getByText("Yan Wang")).toBeInTheDocument();
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it.each([
     { name: "strip and time", patch: {}, text: `Strip 3 · ${formatTimeLabel(START_TIME)}` },
+    { name: "time only", patch: { strip: null }, text: formatTimeLabel(START_TIME) },
+    { name: "strip only", patch: { start_time: null }, text: "Strip 3" },
   ])("shows $name beside the badge", ({ patch, text }) => {
     renderCard({ status: "scheduled", assignment: { ...ASSIGNMENT, ...patch } });
 

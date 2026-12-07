@@ -52,6 +52,14 @@ describe("AdminEventCard", () => {
     mockApiRequest.mockReset();
   });
 
+  it("shows the event's start time and competitor count", () => {
+    renderCard();
+
+    expect(screen.getByRole("heading", { name: "Cadet Men's Épée" })).toBeInTheDocument();
+    expect(screen.getByText(/8:00\sAM/)).toBeInTheDocument();
+    expect(screen.getByText("7 competitors")).toBeInTheDocument();
+  });
+
   it.each([
     { case: "an upcoming event", status: "upcoming" as const, label: "View Event", href: "/admin/tournaments/t1/events/e1" },
     { case: "an ended event", status: "ended" as const, label: "View Results", href: "/tournaments/t1/events/e1/results" },

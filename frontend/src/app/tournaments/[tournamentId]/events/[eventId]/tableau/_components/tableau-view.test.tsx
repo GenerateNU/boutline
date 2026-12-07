@@ -87,6 +87,14 @@ describe("TableauView", () => {
     expect(screen.queryByRole("button", { name: "Pin tableau" })).not.toBeInTheDocument();
   });
 
+  it("says so when the tableau hasn't been drawn", () => {
+    renderView({ rounds: [] });
+
+    expect(
+      screen.getByText("The tableau hasn't been drawn yet."),
+    ).toBeInTheDocument();
+  });
+
   it("starts on the bracket and switches to the list and back", () => {
     renderView();
 

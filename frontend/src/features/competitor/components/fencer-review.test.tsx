@@ -96,6 +96,12 @@ describe("FencerReview", () => {
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
+  it("shows a fencer's rating with a two-digit year", () => {
+    renderReview([draft("1")]);
+
+    expect(screen.getByText("Boston FC · C24 · #1001")).toBeInTheDocument();
+  });
+
   it("groups fencers without a matching event last", () => {
     renderReview([draft("1", { eventId: "", event: "Saber" }), draft("2")]);
 

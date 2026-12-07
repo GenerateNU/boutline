@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 
@@ -15,6 +15,24 @@ const pool = buildPool({
 });
 
 describe("PoolStandingsTable", () => {
+  it("names the columns by their accessible names", () => {
+    render(<PoolStandingsTable pool={pool} />);
+
+    const names = screen.getAllByRole("columnheader").map((header) => header.textContent);
+
+    // The visible "#" is aria-hidden, so textContent carries both; match on the accessible tail.
+    expect(names.map((name) => (name === "#Place" ? "Place" : name))).toEqual([
+      "Place",
+      "Fencer",
+      "V",
+      "V/M",
+      "TS",
+      "TR",
+      "Ind",
+    ]);
+    expect(screen.getByRole("columnheader", { name: "Place" })).toBeInTheDocument();
+  });
+
   it("lists fencers in standing order as row headers", () => {
     render(<PoolStandingsTable pool={pool} />);
 
@@ -23,5 +41,16 @@ describe("PoolStandingsTable", () => {
       .map((header) => header.querySelector("span")?.textContent);
 
     expect(names).toEqual(["Johnson, Ava", "Park, Noah", "Kim, Zoe"]);
+  });
+
+  it.each([
+    { fencer: /Johnson, Ava/, indicator: "+4" },
+    { fencer: /Kim, Zoe/, indicator: "-3" },
+  ])("shows the signed indicator $indicator in a fencer's row", ({ fencer, indicator }) => {
+    render(<PoolStandingsTable pool={pool} />);
+
+    const row = screen.getByRole("row", { name: fencer });
+
+    expect(within(row).getByRole("cell", { name: indicator })).toBeInTheDocument();
   });
 });

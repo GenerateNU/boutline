@@ -72,6 +72,18 @@ describe("FencerFilterSheet", () => {
     expect(replace).toHaveBeenLastCalledWith("/fencers?team=Salle+Nord", { scroll: false });
   });
 
+  it("shows the picked club as a tag and drops it after Clear All", async () => {
+    currentParams = new URLSearchParams("team=Salle+Nord");
+    await openSheet();
+    expect(screen.getByRole("button", { name: "Remove Club: Salle Nord" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+    expect(screen.queryByText("Salle Nord")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show Fencers" }));
+
+    expect(replace).toHaveBeenLastCalledWith("/fencers", { scroll: false });
+  });
+
   it("picking a club adds a tag and clears the search", async () => {
     await openSheet();
     await search("b");
@@ -151,6 +163,14 @@ describe("FencerFilterSheet", () => {
     expect(replace).toHaveBeenLastCalledWith("/fencers?gender=F", { scroll: false });
   });
 
+  it("shows Rating: Unrated for the U rating", async () => {
+    await openSheet();
+
+    await chooseRating("U");
+
+    expect(screen.getByText("Rating: Unrated")).toBeInTheDocument();
+  });
+
   it("picking a Weapon chip and submitting sets ?weapon=", async () => {
     await openSheet();
 
@@ -176,6 +196,22 @@ describe("FencerFilterSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show Fencers" }));
 
     expect(replace).toHaveBeenLastCalledWith("/fencers?ageCategory=y10", { scroll: false });
+  });
+
+  it("shows the picked weapon as a tag", async () => {
+    await openSheet();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Epee" }));
+
+    expect(screen.getByText("Weapon: Epee")).toBeInTheDocument();
+  });
+
+  it("shows Age Category: Y10 as a tag", async () => {
+    await openSheet();
+
+    await chooseAgeCategory("y10");
+
+    expect(screen.getByText("Age Category: Y10")).toBeInTheDocument();
   });
 
   it("Clear All then Show Fencers clears all five filters", async () => {

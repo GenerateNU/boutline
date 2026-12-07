@@ -41,6 +41,11 @@ function renderSelects(props: Partial<React.ComponentProps<typeof AssignmentSele
   return onChange;
 }
 
+function openOptions(label: string) {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: label }), { key: "Enter" });
+  return screen.getAllByRole("option").map((option) => option.textContent);
+}
+
 describe("AssignmentSelects", () => {
   it.each([
     { name: "no event", value: EMPTY, poolDisabled: true, boutDisabled: true },
@@ -79,6 +84,17 @@ describe("AssignmentSelects", () => {
     fireEvent.click(screen.getByRole("option", { name: option }));
 
     expect(onChange).toHaveBeenCalledWith(expected);
+  });
+
+  it.each([
+    { assignable: false, select: "Pool", expected: ["Pool 1", "Pool 2 · Yan Wang"] },
+    { assignable: true, select: "Pool", expected: ["Pool 2 · Yan Wang"] },
+    { assignable: false, select: "Bout", expected: ["Bout 1", "Bout 2"] },
+    { assignable: true, select: "Bout", expected: ["Bout 2"] },
+  ])("lists $expected in $select when assignable is $assignable", ({ assignable, select, expected }) => {
+    renderSelects({ assignable, value: { eventId: "e-1", poolId: "p-2", boutId: "" } });
+
+    expect(openOptions(select)).toEqual(expected);
   });
 
   it("marks only the Pool select invalid", () => {

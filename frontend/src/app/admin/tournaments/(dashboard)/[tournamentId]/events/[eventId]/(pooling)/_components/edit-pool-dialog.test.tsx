@@ -76,6 +76,15 @@ describe("EditPoolDialog", () => {
     jest.mocked(listEventCompetitors).mockResolvedValue([EXTRA]);
   });
 
+  it("prefills the form and shows the status", () => {
+    renderDialog();
+
+    expect(screen.getByLabelText("Number")).toHaveValue(2);
+    expect(screen.getByLabelText("Strip")).toHaveValue("5");
+    expect(screen.getByLabelText("Status")).toHaveValue("Upcoming");
+    expect(screen.getByText("F1 Smith")).toBeInTheDocument();
+  });
+
   it("omits fencers when the list is unchanged", async () => {
     renderDialog();
     fireEvent.change(screen.getByLabelText("Strip"), { target: { value: "7" } });

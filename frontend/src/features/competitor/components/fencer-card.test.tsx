@@ -23,6 +23,7 @@ describe("FencerCard", () => {
   beforeEach(() => sessionStorage.clear());
 
   it.each([
+    { team: "Boston Blade Club", wantClub: "Boston Blade Club" },
     { team: "", wantClub: "No club" },
   ])("shows the name, rating and club '$wantClub'", ({ team, wantClub }) => {
     render(<FencerCard competitor={{ ...YAN, team }} />);
@@ -31,6 +32,15 @@ describe("FencerCard", () => {
     expect(screen.getByText("A26")).toBeInTheDocument();
     // Once under the name, once as the wide list's column; CSS shows one.
     expect(screen.getAllByText(wantClub, { exact: false })).toHaveLength(2);
+  });
+
+  it.each([
+    { rating: "A", ratingYear: 26, want: "A26" },
+    { rating: "U", ratingYear: null, want: "U" },
+  ])("shows the rating badge $want", ({ rating, ratingYear, want }) => {
+    render(<FencerCard competitor={{ ...YAN, rating, ratingYear }} />);
+
+    expect(screen.getByText(want)).toBeInTheDocument();
   });
 
   it.each([

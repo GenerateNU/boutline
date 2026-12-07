@@ -207,6 +207,7 @@ describe("WeekStrip", () => {
 
   describe("limited to some days", () => {
     const DAYS = ["2026-11-02", "2026-11-05", "2026-11-09", "2026-11-11", "2026-11-12", "2026-11-20", "2026-11-25"];
+    const FIRST_PAGE = ["Nov 2", "Nov 5", "Nov 9", "Nov 11", "Nov 12"];
     const LAST_PAGE = ["Nov 20", "Nov 25"];
 
     function pressedDay() {
@@ -214,7 +215,8 @@ describe("WeekStrip", () => {
     }
 
     it.each([
-        { name: "a date on a later page", search: "date=2026-11-25", defaultDay: undefined, want: LAST_PAGE, pressed: "Nov 25" },
+      { name: "a listed date", search: "date=2026-11-11", defaultDay: undefined, want: FIRST_PAGE, pressed: "Nov 11" },
+      { name: "a date on a later page", search: "date=2026-11-25", defaultDay: undefined, want: LAST_PAGE, pressed: "Nov 25" },
       { name: "an unlisted date", search: "date=2026-11-15", defaultDay: "2026-11-20", want: LAST_PAGE, pressed: "Nov 20" },
     ])("shows only listed days, paged from the first, for $name", ({ search, defaultDay, want, pressed }) => {
       mockSearch = search;

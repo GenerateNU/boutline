@@ -135,6 +135,13 @@ describe("PoolList", () => {
     expect(titles()).toEqual(all);
   });
 
+  it("explains when nothing matches", () => {
+    renderList("zzz");
+
+    expect(screen.getByText('No pools match "zzz".')).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Pools" })).not.toBeInTheDocument();
+  });
+
   it("starts filtered to a fencer linked with ?fencer=", () => {
     searchParams = new URLSearchParams({ fencer: "Yan Wang" });
     renderList("");
@@ -195,6 +202,14 @@ describe("PoolList", () => {
     applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("button", { name: "Clear All" })));
 
     expect(titles()).toEqual(poolTitles);
+  });
+
+  it("explains when a search and filters match nothing", () => {
+    renderList("zzz");
+
+    applyFilter((sheet) => fireEvent.click(chip(sheet, "Completed")));
+
+    expect(screen.getByText('No pools match "zzz" with these filters.')).toBeInTheDocument();
   });
 
   function pin(title: string) {

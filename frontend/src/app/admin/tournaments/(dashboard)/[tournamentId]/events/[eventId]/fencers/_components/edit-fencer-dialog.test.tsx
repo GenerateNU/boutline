@@ -50,6 +50,16 @@ describe("EditFencerDialog", () => {
     apiRequestMock.mockReset();
   });
 
+  it("prefills the fencer's details", () => {
+    renderDialog();
+
+    expect(screen.getByLabelText(/^First name/)).toHaveValue("Yan");
+    expect(screen.getByLabelText(/^Last name/)).toHaveValue("Wang");
+    expect(screen.getByLabelText("Club")).toHaveValue("Boston Blade Club");
+    expect(screen.getByRole("radio", { name: "Absent" })).toBeChecked();
+    expect(screen.getByLabelText("Rating year")).toHaveValue("2026");
+  });
+
   it.each([
     { rating: "B", year: "2025", want: { rating: "B", ratingYear: 25 } },
     { rating: "U", year: undefined, want: { rating: "U" } },

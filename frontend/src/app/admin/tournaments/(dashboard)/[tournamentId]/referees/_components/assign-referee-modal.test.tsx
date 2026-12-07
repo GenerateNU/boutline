@@ -105,6 +105,14 @@ describe("AssignRefereeModal", () => {
     apiRequestMock.mockResolvedValue(undefined);
   });
 
+  it("seeds the selects from the initial target", () => {
+    renderModal({ eventId: "e-1", poolId: "p-1", boutId: "b-4" });
+
+    expect(screen.getByRole("combobox", { name: "Event" })).toHaveTextContent("Y14 Foil");
+    expect(screen.getByRole("combobox", { name: "Pool" })).toHaveTextContent("Pool 1");
+    expect(screen.getByRole("combobox", { name: "Bout" })).toHaveTextContent("Bout 4");
+  });
+
   it.each([
     {
       name: "a bout",

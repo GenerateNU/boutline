@@ -51,6 +51,18 @@ describe("EventFencerList", () => {
     apiRequestMock.mockReset();
   });
 
+  it("links each fencer to their page outside edit mode", () => {
+    renderList(false);
+
+    expect(screen.getByText("Yan Wang")).toBeInTheDocument();
+    expect(screen.getByText("A26")).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Pin/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ChevronRightOutlinedIcon")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("EditOutlinedIcon")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Delete/ })).not.toBeInTheDocument();
+  });
+
   it("shows the pencil in edit mode and opens the fencer's edit dialog", () => {
     renderList(true);
 

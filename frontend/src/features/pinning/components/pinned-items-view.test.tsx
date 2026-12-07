@@ -100,10 +100,30 @@ async function unpin(button: string) {
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unpin" }));
 }
 
+function openTab(name: string) {
+  // Radix Tabs switch on mousedown, not click.
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
+}
+
 describe("PinnedItemsView", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     mockApi();
+  });
+
+  it("lists All's sections in order, each with its empty message", async () => {
+    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
+
+    await screen.findByText("No pinned fencers yet");
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Fencers",
+      "Clubs",
+      "Pools",
+      "Tableaus",
+    ]);
+    expect(screen.getByText("No pinned clubs yet")).toBeInTheDocument();
+    expect(screen.getByText("No pinned pools yet")).toBeInTheDocument();
+    expect(screen.getByText("No pinned tableaus yet")).toBeInTheDocument();
   });
 
   it("opens a pinned fencer's events in the Fencers tab's dialog", async () => {
@@ -226,6 +246,21 @@ describe("PinnedItemsView", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: button })).toBeInTheDocument();
     expect(storedPins()).toEqual({ ...NO_PINS, ...pins });
+  });
+
+  it.each([
+    { tab: "Fencers", shows: "No pinned fencers yet", hides: "No pinned clubs yet" },
+    { tab: "Clubs", shows: "No pinned clubs yet", hides: "No pinned pools yet" },
+    { tab: "Pools", shows: "No pinned pools yet", hides: "No pinned tableaus yet" },
+    { tab: "Tableaus", shows: "No pinned tableaus yet", hides: "No pinned clubs yet" },
+  ])("shows only its section on the $tab tab", async ({ tab, shows, hides }) => {
+    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
+    await screen.findByText("No pinned fencers yet");
+
+    openTab(tab);
+
+    expect(screen.getByText(shows)).toBeInTheDocument();
+    expect(screen.queryByText(hides)).not.toBeInTheDocument();
   });
 
   it.each([
