@@ -257,6 +257,12 @@ events stay valid) and `qualifier` (boolean, default false). `POST /events` and
 `upcoming`; delete cascades to pool stages, but see §8.2). Events have no
 transitions yet.
 
+`GET /competitors/{id}/events` (public, unpaginated) lists the events a competitor's
+fencer is entered in within its tournament: every event with a competitor row
+sharing their name (case-insensitive), birthdate and gender, since entries are one
+row per event (§8.4). Earliest start first, unscheduled last; 404 for an unknown
+competitor.
+
 ### 2.5 Competitors and clubs
 
 **Status:** Completed (CRUD). One competitor per event is §8.4.
@@ -550,9 +556,7 @@ back to `/tournaments`. An unknown ID is a 404.
   fencer dialog instead of a page: their name, club and country over the events
   they're entered in, each with its start day and time and status, linking to the
   event's Pools tab filtered to the fencer (`?fencer=`, §11.6). The dialog loads
-  on open, behind a skeleton, with two requests in parallel: the tournament's
-  competitors with the fencer's birthdate and gender, matched by name (one row per
-  event, §8.4), and the tournament's events (`GET /events?tournament_id=`).
+  on open, behind a skeleton, from `GET /competitors/{id}/events` (§2.4).
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;

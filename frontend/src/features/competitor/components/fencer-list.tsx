@@ -60,7 +60,6 @@ function FencerList({ competitors, source, total, pageSize, eventName }: FencerL
           />
         ) : (
           <FencerEventsDialog
-            tournamentId={source.tournamentId}
             fencer={selected}
             open={open}
             onOpenChange={setOpen}

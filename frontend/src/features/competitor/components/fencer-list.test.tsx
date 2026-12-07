@@ -49,8 +49,6 @@ function event(id: string, name: string, status: TournamentEvent["status"], star
 }
 
 const YAN_SABRE = competitor("yan-sabre", "sabre", "Yan");
-const YAN_EPEE = competitor("yan-epee", "epee", "yan");
-// Same birthdate and gender, different person.
 const YANG_FOIL = competitor("yang-foil", "foil", "Yang");
 const EVENTS = [
   event("epee", "Cadet Men's Épée", "ended", "2026-12-05T09:00:00Z"),
@@ -58,12 +56,9 @@ const EVENTS = [
   event("foil", "Cadet Men's Foil", "upcoming", "2026-12-06T08:00:00Z"),
 ];
 
-// Yan's entries by birthdate, and the tournament's events.
+// The events Yan is entered in, as GET /competitors/{id}/events orders them.
 function mockApi(path: string) {
-  if (path.startsWith("/competitors")) {
-    return Promise.resolve({ data: [YAN_SABRE, YAN_EPEE, YANG_FOIL], total: 3, checkedIn: 0, limit: 100, offset: 0 });
-  }
-  return Promise.resolve({ data: EVENTS, total: EVENTS.length, limit: 100, offset: 0 });
+  return Promise.resolve(path === "/competitors/yan-sabre/events" ? { data: [EVENTS[0], EVENTS[1]] } : { data: [] });
 }
 
 function renderList() {

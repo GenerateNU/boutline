@@ -8,7 +8,7 @@ import { Modal } from "@/components/primitives/modal";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
-import { listFencerEvents } from "@/features/competitor/services/listFencerEvents";
+import { listCompetitorEvents } from "@/features/competitor/services/listCompetitorEvents";
 import { TournamentEvent } from "@/features/event/types/event";
 import { Competitor } from "@/types/competitor";
 import { errorMessage } from "@/utils/error-message";
@@ -45,14 +45,14 @@ interface FencerEventsState {
 }
 
 // Fetched on open; tagged with the fencer so a stale reply never shows.
-function useFencerEvents(tournamentId: string, fencer: Competitor) {
+function useFencerEvents(fencer: Competitor) {
   const [settled, setSettled] = useState<FencerEventsState | null>(null);
 
   useEffect(() => {
     let ignore = false;
     async function load() {
       try {
-        const events = await listFencerEvents(tournamentId, fencer);
+        const events = await listCompetitorEvents(fencer.id);
         if (!ignore) {
           setSettled({ fencerId: fencer.id, events, error: null });
         }
@@ -66,20 +66,19 @@ function useFencerEvents(tournamentId: string, fencer: Competitor) {
     return () => {
       ignore = true;
     };
-  }, [tournamentId, fencer]);
+  }, [fencer]);
 
   return settled?.fencerId === fencer.id ? settled : { events: null, error: null };
 }
 
 interface FencerEventsDialogProps {
-  tournamentId: string;
   fencer: Competitor;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-function FencerEventsDialog({ tournamentId, fencer, open, onOpenChange }: FencerEventsDialogProps) {
-  const { events, error } = useFencerEvents(tournamentId, fencer);
+function FencerEventsDialog({ fencer, open, onOpenChange }: FencerEventsDialogProps) {
+  const { events, error } = useFencerEvents(fencer);
 
   return (
     <Modal

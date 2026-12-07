@@ -27,12 +27,11 @@ const POOL_TWO = buildPool({
   ],
 });
 
-// Ann's second entry, matched to her by name, birthdate and gender.
-const ANN_EPEE = { ...ANN, id: "ann-epee", eventId: "e2" };
-const EVENTS: Record<string, object> = {
-  e1: { id: "e1", tournament_id: "t1", name: "Mens Foil", status: "active", start_time: "2026-12-06T09:00:00Z" },
-  e2: { id: "e2", tournament_id: "t1", name: "Womens Epee", status: "ended", start_time: "2026-12-05T13:30:00Z" },
-};
+// Ann's events, earliest first, as GET /competitors/{id}/events returns them.
+const ANN_EVENTS = [
+  { id: "e2", tournament_id: "t1", name: "Womens Epee", status: "ended", start_time: "2026-12-05T13:30:00Z" },
+  { id: "e1", tournament_id: "t1", name: "Mens Foil", status: "active", start_time: "2026-12-06T09:00:00Z" },
+];
 
 const EVENT_NAMES = { e1: "Mens Foil", e2: "Womens Epee" };
 
@@ -70,16 +69,14 @@ function mockApi(failing?: RegExp) {
       throw new Error("Network down");
     }
     const ids = searchParams.get("ids")?.split(",") ?? [];
-    if (pathname.endsWith("/events")) {
-      return list(Object.values(EVENTS));
+    if (pathname.endsWith("/competitors/ann-smith/events")) {
+      return respond({ data: ANN_EVENTS });
     }
     if (pathname.endsWith("/bouts")) {
       return respond({ data: [] });
     }
     if (pathname.endsWith("/competitors")) {
-      return searchParams.has("birthdate")
-        ? list([ANN, ANN_EPEE, CARA])
-        : list([ANN, CARA].filter(({ id }) => ids.includes(id)));
+      return list([ANN, CARA].filter(({ id }) => ids.includes(id)));
     }
     if (pathname.endsWith("/pool-sheets")) {
       const pools = [POOL_ONE, POOL_TWO];

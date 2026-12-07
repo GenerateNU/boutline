@@ -205,9 +205,8 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
           {tableauSection}
         </TabsContent>
       </Tabs>
-      {selected?.tournamentId && (
+      {selected && (
         <FencerEventsDialog
-          tournamentId={selected.tournamentId}
           fencer={selected}
           open={open}
           onOpenChange={setOpen}
