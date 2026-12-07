@@ -1,13 +1,13 @@
 import { cn } from "cn";
 import Link from "next/link";
 
-interface EventDashboardTabProps {
+interface DashboardTabProps {
   label: string;
   href: string;
   active: boolean;
 }
 
-export function EventDashboardTab({ label, href, active }: EventDashboardTabProps) {
+export function DashboardTab({ label, href, active }: DashboardTabProps) {
   return (
     <Link
       href={href}

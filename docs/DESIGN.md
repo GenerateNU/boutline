@@ -70,11 +70,12 @@ still look like the earlier outlined set. Components use tokens, never raw color
   level's header. Each draws one back button, labelled with where it goes, in its
   place. `TabPageOnly` hides the level's header by URL depth, so a loading screen
   above the layout agrees.
-- **A nested level with its own tabs** (the admin event dashboard) replaces its
-  parent's tab row rather than stacking under it. Its tabs are a light in-page row
-  under its header: `text-sm` labels on a `border-outline` hairline, with the active
-  tab `font-semibold text-obsidian` over a 2px `accent-green` underline, which
-  slides to a newly chosen tab like the obsidian row's.
+- **Admin dashboards** (tournament and event) use a light in-page tab row under their
+  header instead of the obsidian row, and it stays in the page from `lg` too:
+  `text-sm` labels on a `border-outline` hairline, with the active tab
+  `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
+  a newly chosen tab like the obsidian row's. The event dashboard's row replaces the
+  tournament's rather than stacking under it.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
