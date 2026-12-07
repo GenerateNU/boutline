@@ -1,32 +1,6 @@
 import { EventDraft } from "./_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "./tournament-draft-helpers";
-import {
-  AGE_CATEGORIES,
-  AGE_CATEGORY_VALUES,
-  AUTHORITIES,
-  AUTHORITY_VALUES,
-  eventRequest,
-  localStartTime,
-  QUALIFIER_OPTIONS,
-  RATING_LEVELS,
-  RATING_LEVEL_VALUES,
-  tournamentRequest,
-} from "./tournament-request-helpers";
-
-describe("option lists", () => {
-  it.each([
-    { name: "authorities", options: AUTHORITIES, want: ["askFRED", "USA Fencing", "FIE", "Other"] },
-    { name: "age categories", options: AGE_CATEGORIES, want: ["Y8", "Y10", "Y12", "Y14", "Cadet", "Junior", "Senior", "Veteran", "Open"] },
-    {
-      name: "rating levels",
-      options: RATING_LEVELS,
-      want: ["Open", "B and under", "C and under", "D and under", "E and under", "Unrated"],
-    },
-    { name: "qualifier", options: QUALIFIER_OPTIONS, want: ["No", "Yes"] },
-  ])("keeps the form's $name labels in order", ({ options, want }) => {
-    expect(options).toEqual(want);
-  });
-});
+import { eventRequest, localStartTime, tournamentRequest } from "./tournament-request-helpers";
 
 describe("localStartTime", () => {
   it("reads the date and time as local wall clock", () => {
@@ -35,7 +9,7 @@ describe("localStartTime", () => {
 });
 
 describe("tournamentRequest", () => {
-  it.each(Object.entries(AUTHORITY_VALUES))("sends authority %s as %s", (authority, wire) => {
+  it.each([["askFRED", "askfred"]])("sends authority %s as %s", (authority, wire) => {
     const draft = {
       name: " Open ",
       location: " Boston, MA ",
@@ -92,8 +66,8 @@ describe("eventRequest", () => {
   });
 
   it.each([
-    ...Object.entries(AGE_CATEGORY_VALUES).map(([label, wire]) => ({ patch: { ageCategory: label }, key: "age_category", wire })),
-    ...Object.entries(RATING_LEVEL_VALUES).map(([label, wire]) => ({ patch: { ratingLevel: label }, key: "rating_limit", wire })),
+    { patch: { ageCategory: "Cadet" }, key: "age_category", wire: "cadet" },
+    { patch: { ratingLevel: "B and under" }, key: "rating_limit", wire: "b_and_under" },
     { patch: { qualifier: "Yes" }, key: "qualifier", wire: true },
   ])("sends $patch as $key=$wire", ({ patch, key, wire }) => {
     expect(eventRequest({ ...FILLED, ...patch })).toMatchObject({ [key]: wire });

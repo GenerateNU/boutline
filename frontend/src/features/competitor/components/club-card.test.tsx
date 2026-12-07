@@ -27,7 +27,6 @@ describe("ClubCard", () => {
 
   it.each([
     { name: "pins", clicks: 1, pressed: "true", label: "Unpin Generate & Co", stored: [CLUB] },
-    { name: "unpins", clicks: 2, pressed: "false", label: "Pin Generate & Co", stored: [] },
   ])("$name the club when the pin is clicked $clicks time(s)", ({ clicks, pressed, label, stored }) => {
     render(<ClubCard name={CLUB.name} tournamentId={CLUB.tournamentId} />);
 

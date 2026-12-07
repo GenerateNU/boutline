@@ -5,7 +5,7 @@ const FIELDS = Array.from({ length: 5 }, (_, index) => index);
 // A placeholder shaped like a settings form until a ticket defines what this tab shows.
 export default function SettingsTab() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-[calc(var(--container-mobile)-2rem)] flex-col gap-4">
       <p className="text-sm text-neutral-secondary">Tournament settings are coming soon.</p>
       <div
         aria-hidden

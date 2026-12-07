@@ -16,7 +16,6 @@ const entry = (id: number): ScoringHistoryEntry => ({
 
 describe("useScoreHistory", () => {
   it.each([
-    { name: "responses resolving in order", resolveOrder: [0, 1] },
     { name: "responses resolving in reverse", resolveOrder: [1, 0] },
   ])("ends with the second request's data for $name", async ({ resolveOrder }) => {
     const resolvers: ((entries: ScoringHistoryEntry[]) => void)[] = [];

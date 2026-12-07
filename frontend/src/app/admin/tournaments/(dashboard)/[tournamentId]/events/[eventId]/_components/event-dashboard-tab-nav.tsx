@@ -2,10 +2,9 @@
 
 import { useParams, usePathname } from "next/navigation";
 
-import { EventDashboardTab } from "./event-dashboard-tab";
+import { NavigationBar } from "@/components/primitives/navigation/navigation-bar";
 
-// The light, in-page tab row from the event dashboard design, rather than TabNav's obsidian
-// row under the global nav. Reads the ids from the URL so the loading screen can draw it too.
+// Reads the ids from the URL so the loading screen can draw it too.
 export function EventDashboardTabNav() {
   const { tournamentId, eventId } = useParams<{ tournamentId: string; eventId: string }>();
   const pathname = usePathname();
@@ -14,11 +13,16 @@ export function EventDashboardTabNav() {
   const poolsActive = pathname === basePath || pathname.startsWith(`${basePath}/pools/`);
 
   return (
-    <nav aria-label="Event sections" className="flex border-b border-outline font-manrope">
-      <EventDashboardTab label="Pools" href={basePath} active={poolsActive} />
-      <EventDashboardTab label="Fencers" href={`${basePath}/fencers`} active={pathname.startsWith(`${basePath}/fencers`)} />
-      <EventDashboardTab label="Results" href={`${basePath}/results`} active={pathname.startsWith(`${basePath}/results`)} />
-      <EventDashboardTab label="Settings" href={`${basePath}/settings`} active={pathname.startsWith(`${basePath}/settings`)} />
-    </nav>
+    <NavigationBar
+      aria-label="Event sections"
+      surface="light"
+      className="lg:*:flex-none lg:*:px-4"
+      items={[
+        { label: "Pools", href: basePath, active: poolsActive, replace: true },
+        { label: "Fencers", href: `${basePath}/fencers`, active: pathname.startsWith(`${basePath}/fencers`), replace: true },
+        { label: "Results", href: `${basePath}/results`, active: pathname.startsWith(`${basePath}/results`), replace: true },
+        { label: "Settings", href: `${basePath}/settings`, active: pathname.startsWith(`${basePath}/settings`), replace: true },
+      ]}
+    />
   );
 }

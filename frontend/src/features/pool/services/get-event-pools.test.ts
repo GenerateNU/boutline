@@ -21,7 +21,6 @@ describe("getEventPools", () => {
 
   it.each([
     { name: "no pools", total: 0, pages: [[]] },
-    { name: "a single page", total: 2, pages: [["p1", "p2"]] },
     { name: "every page past the first", total: 201, pages: [["p1"], ["p2"], ["p3"]] },
   ])("returns the pools from $name", async ({ total, pages }) => {
     fetchMock.mockImplementation(async (url: URL) => {

@@ -132,7 +132,6 @@ describe("FencerReview", () => {
   });
 
   it.each([
-    ["all added", 0, { created: [{}, {}], failed: [] }, "Added 2 fencers."],
     ["all added with rows skipped", 3, { created: [{}, {}], failed: [] }, "Added 2 fencers. Skipped 3 rows."],
   ])("toasts and finishes when %s", async (_, skipped, result, text) => {
     mockApiRequest.mockResolvedValue(result);

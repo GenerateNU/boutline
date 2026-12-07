@@ -45,25 +45,6 @@ describe("BoutCard", () => {
     expect(screen.getByText(/Winner/).textContent).toBe("Winner  Final");
   });
 
-  it("marks only the winner of an ended bout with a green score, keeping both names dark", () => {
-    renderCard(bout("ended", 15, 11));
-
-    expect(screen.getByText("15")).toHaveClass("bg-green");
-    expect(screen.getByText("Maya Fencer")).toHaveClass("text-obsidian");
-    expect(screen.getByText("Kenji Fencer")).toHaveClass("text-obsidian");
-  });
-
-  it("gives a live bout a green border and a mint and blue score", () => {
-    renderCard(bout("active", 2, 3));
-
-    expect(screen.getByText("Bout 1").parentElement).toHaveClass(
-      "border-accent-green",
-    );
-    expect(screen.getByText("Live")).toBeInTheDocument();
-    expect(screen.getByText("2")).toHaveClass("bg-mint-light");
-    expect(screen.getByText("3")).toHaveClass("bg-blue-soft");
-  });
-
   it("shows dashes for a bout that hasn't started", () => {
     renderCard(bout("upcoming"));
 

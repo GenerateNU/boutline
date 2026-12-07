@@ -33,11 +33,11 @@ export default async function AdminPoolPage({
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <BackButton href={eventPath} aria-label="Back to Pools">
           Pools
         </BackButton>
-        <Text as="h1" variant="heading">
+        <Text as="h1" variant="title">
           Pool {pool.number}
         </Text>
       </div>

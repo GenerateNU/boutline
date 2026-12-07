@@ -14,6 +14,21 @@ const (
 	PoolSheetStatusEnded    PoolSheetStatus = "ended"
 )
 
+type PoolSheetSort string
+
+const (
+	PoolSheetSortNumber    PoolSheetSort = "number"
+	PoolSheetSortStartTime PoolSheetSort = "start_time"
+	PoolSheetSortStrip     PoolSheetSort = "strip"
+)
+
+// PoolSheetOptionRows are the distinct values a list's filters can offer.
+type PoolSheetOptionRows struct {
+	PoolNumbers []int
+	Fencers     []string
+	Clubs       []string
+}
+
 type PoolSheetPoolRow struct {
 	ID               uuid.UUID
 	PoolStageID      uuid.UUID

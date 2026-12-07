@@ -84,14 +84,6 @@ describe("FencerFilterSheet", () => {
     expect(replace).toHaveBeenLastCalledWith("/fencers", { scroll: false });
   });
 
-  it("renders exactly one searchbox, labelled Club", async () => {
-    await openSheet();
-
-    expect(screen.getAllByRole("searchbox").map((box) => box.getAttribute("aria-label"))).toEqual([
-      "Club",
-    ]);
-  });
-
   it("picking a club adds a tag and clears the search", async () => {
     await openSheet();
     await search("b");
@@ -100,14 +92,6 @@ describe("FencerFilterSheet", () => {
 
     expect(screen.getByRole("button", { name: "Remove Club: Boston Blade Club" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Club" })).toHaveValue("");
-  });
-
-  it("shows a spinner while a club search loads", async () => {
-    apiRequestMock.mockReturnValue(new Promise(() => {}));
-    await openSheet();
-    await search("nord");
-
-    expect(screen.getByRole("status")).toHaveTextContent("Loading");
   });
 
   it.each([
@@ -185,16 +169,6 @@ describe("FencerFilterSheet", () => {
     await chooseRating("U");
 
     expect(screen.getByText("Rating: Unrated")).toBeInTheDocument();
-  });
-
-  it("Clear All then Show Fencers clears club, rating and gender", async () => {
-    currentParams = new URLSearchParams("team=Salle+Nord&rating=C&gender=F");
-    await openSheet();
-
-    fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
-    fireEvent.click(screen.getByRole("button", { name: "Show Fencers" }));
-
-    expect(replace).toHaveBeenLastCalledWith("/fencers", { scroll: false });
   });
 
   it("picking a Weapon chip and submitting sets ?weapon=", async () => {

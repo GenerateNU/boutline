@@ -12,10 +12,11 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type DirectEliminationRepository interface {
-	CreateDirectElimination(ctx context.Context, de *DirectElimination) error
+	CreateDirectElimination(ctx context.Context, de *DirectElimination) (created bool, err error)
 	GetDirectEliminationByID(ctx context.Context, id uuid.UUID) (*DirectElimination, error)
 	GetDirectEliminationTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
@@ -75,19 +76,35 @@ func NewDirectEliminationRepository(db *gorm.DB) DirectEliminationRepository {
 func (r *directEliminationRepository) CreateDirectElimination(
 	ctx context.Context,
 	de *DirectElimination,
-) error {
-	if err := r.db.WithContext(ctx).Create(de).Error; err != nil {
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return fmt.Errorf("create direct elimination: %w", errs.ErrDuplicate)
-		}
-		if errors.Is(err, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("create direct elimination: %w",
+) (bool, error) {
+	// DoNothing waits out a competing insert, so the read below sees its row.
+	result := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "event_id"}}, DoNothing: true}).
+		Create(de)
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
+			return false, fmt.Errorf("create direct elimination: %w",
 				errs.Public("event_id must reference an existing event", errs.ErrInvalidInput))
 		}
-		return fmt.Errorf("create direct elimination: %w", err)
+		return false, fmt.Errorf("create direct elimination: %w", result.Error)
 	}
 
-	return nil
+	if result.RowsAffected > 0 {
+		return true, nil
+	}
+
+	var existing DirectElimination
+	if err := r.db.WithContext(ctx).Where("event_id = ?", de.EventID).Take(&existing).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// A delete committed between the conflicting insert and this read.
+			return false, fmt.Errorf("select existing direct elimination: %w",
+				errs.Public("the direct elimination changed while it was being created; try again", errs.ErrConflict))
+		}
+		return false, fmt.Errorf("select existing direct elimination: %w", err)
+	}
+	*de = existing
+
+	return false, nil
 }
 
 func (r *directEliminationRepository) GetDirectEliminationByID(
@@ -195,6 +212,10 @@ func (r *directEliminationRepository) updateByID(
 
 	result := query.Updates(columns)
 	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+			return fmt.Errorf("update direct elimination %s: %w", id,
+				errs.Public("this event already has a direct elimination", errs.ErrDuplicate))
+		}
 		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
 			return fmt.Errorf("update direct elimination %s: %w", id,
 				errs.Public("event_id must reference an existing event", errs.ErrInvalidInput))

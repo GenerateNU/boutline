@@ -30,7 +30,7 @@ func RegisterDirectEliminationService(api huma.API, service DirectEliminationSer
 		Method:        http.MethodPost,
 		Path:          directEliminationBasePath,
 		Summary:       "Create a direct elimination round",
-		Description:   "New rounds always start as upcoming. Use the start endpoint to begin one.",
+		Description:   "New rounds always start as upcoming. Use the start endpoint to begin one. Idempotent per event: returns the event's existing round with 200.",
 		Tags:          []string{"Direct Eliminations"},
 		DefaultStatus: http.StatusCreated,
 	}, service.CreateDirectElimination)

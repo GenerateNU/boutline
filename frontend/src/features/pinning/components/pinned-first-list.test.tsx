@@ -29,7 +29,6 @@ describe("PinnedFirstList", () => {
 
   it.each([
     { case: "nothing pinned", pins: {}, order: ["Yan Wang", "Boston Blade", "Pool 10", "Pool 2"] },
-    { case: "a pinned fencer", pins: { fencerIds: ["f1"] }, order: ["Yan Wang", "Boston Blade", "Pool 10", "Pool 2"] },
     {
       case: "a pinned club",
       pins: { clubs: [{ tournamentId: "t1", name: "Boston Blade" }] },

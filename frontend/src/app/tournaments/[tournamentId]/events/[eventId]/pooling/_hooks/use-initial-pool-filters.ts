@@ -1,10 +1,10 @@
 import { useSearchParams } from "next/navigation";
 
-import { defaultPoolFilters } from "../_services/apply-pool-filters";
+import { DEFAULT_POOL_FILTERS } from "../_services/pool-list-query";
 import { PoolFilters } from "../_types/pool-filters";
 
 // Defaults plus a linked ?fencer=, e.g. from the fencer dialog.
 export function useInitialPoolFilters(): PoolFilters {
   const fencer = useSearchParams().get("fencer") ?? "";
-  return { ...defaultPoolFilters, fencer };
+  return { ...DEFAULT_POOL_FILTERS, fencer };
 }

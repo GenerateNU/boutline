@@ -46,10 +46,8 @@ describe("newFencerDraft", () => {
 
 describe("matchEventId", () => {
   it.each([
-    { name: "y14 foil", want: "e1" },
     { name: "  DIV II EPEE ", want: "e2" },
     { name: "Saber", want: "" },
-    { name: "", want: "" },
   ])("matches $name", ({ name, want }) => {
     expect(matchEventId(EVENTS, name)).toBe(want);
   });

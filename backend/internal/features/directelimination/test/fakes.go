@@ -93,9 +93,16 @@ func NewFakeDirectEliminationRepository(
 func (f *FakeDirectEliminationRepository) CreateDirectElimination(
 	_ context.Context,
 	toCreate *directelimination.DirectElimination,
-) error {
+) (bool, error) {
 	if f.Err != nil {
-		return f.Err
+		return false, f.Err
+	}
+
+	for _, existing := range f.DirectEliminations {
+		if existing.EventID == toCreate.EventID {
+			*toCreate = existing
+			return false, nil
+		}
 	}
 
 	toCreate.ID = uuid.New()
@@ -103,7 +110,7 @@ func (f *FakeDirectEliminationRepository) CreateDirectElimination(
 	toCreate.UpdatedAt = toCreate.CreatedAt
 	f.DirectEliminations[toCreate.ID] = *toCreate
 
-	return nil
+	return true, nil
 }
 
 func (f *FakeDirectEliminationRepository) GetDirectEliminationByID(

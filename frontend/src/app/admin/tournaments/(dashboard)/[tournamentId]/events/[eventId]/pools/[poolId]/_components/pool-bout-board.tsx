@@ -64,7 +64,7 @@ export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBaseP
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-2">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
         <SearchBar
           className="flex-1"
           placeholder="Search fencers and clubs"
@@ -78,17 +78,19 @@ export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBaseP
         <EditModeLink editing={editing} path={poolPath} className="self-start" />
       )}
       {details.length > 0 ? (
-        details.map((detail) => (
-          <AdminBoutCard
-            key={detail.id}
-            detail={detail}
-            editing={editing}
-            refereeBasePath={refereeBasePath}
-            onEdit={() => setEditId(detail.id)}
-            onDelete={() => setDeleteId(detail.id)}
-            onAuditLog={() => setAuditId(detail.id)}
-          />
-        ))
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] lg:items-start">
+          {details.map((detail) => (
+            <AdminBoutCard
+              key={detail.id}
+              detail={detail}
+              editing={editing}
+              refereeBasePath={refereeBasePath}
+              onEdit={() => setEditId(detail.id)}
+              onDelete={() => setDeleteId(detail.id)}
+              onAuditLog={() => setAuditId(detail.id)}
+            />
+          ))}
+        </div>
       ) : (
         <Text variant="muted">No bouts match your search or filters.</Text>
       )}

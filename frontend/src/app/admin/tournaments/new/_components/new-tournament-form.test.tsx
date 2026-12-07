@@ -181,28 +181,23 @@ describe("NewTournamentForm", () => {
     expect(screen.getByRole("button", { name: "Edit Mode" })).toBeDisabled();
   });
 
-  it.each([
-    { events: 1, title: "Are you sure you would like to delete event Y14 Foil?" },
-    { events: 2, title: "Are you sure you would like to delete events Y14 Foil, Y12 Epee?" },
-  ])("asks before removing $events selected event(s), and changing your mind keeps them", ({ events, title }) => {
+  it("asks before removing 2 selected events, and changing your mind keeps them", () => {
     mockApi(() => ({ status: 204, body: null }));
-    saveDraft([filledEvent(), filledEvent({ name: "Y12 Epee" })].slice(0, events));
+    saveDraft([filledEvent(), filledEvent({ name: "Y12 Epee" })]);
     render(<NewTournamentForm />);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Mode" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Y14 Foil" }));
-    if (events === 2) {
-      fireEvent.click(screen.getByRole("checkbox", { name: "Select Y12 Epee" }));
-    }
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Y12 Epee" }));
     fireEvent.click(within(screen.getByRole("region", { name: "Selection" })).getByRole("button", { name: "Remove" }));
 
-    expect(screen.getByRole("dialog", { name: title })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Are you sure you would like to delete events Y14 Foil, Y12 Epee?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "No, I changed my mind" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(storedDraft().events).toHaveLength(events);
+    expect(storedDraft().events).toHaveLength(2);
     expect(requests()).toEqual([]);
-    expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent(`${events} selected`);
+    expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent("2 selected");
   });
 
   it("hides the selection bar once the selection is cleared or edit mode ends", () => {

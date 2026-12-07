@@ -485,6 +485,10 @@ func (s *boutService) DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*
 	}
 
 	if err := s.repo.DeleteBoutByID(ctx, id); err != nil {
+		if errors.Is(err, errPoolStageConfirmed) {
+			return nil, errs.HumaError(fmt.Errorf("delete bout: %w",
+				errs.Public("a bout can't be deleted once its pool results are confirmed", errs.ErrConflict)))
+		}
 		if errors.Is(err, errs.ErrConflict) {
 			return nil, errs.HumaError(fmt.Errorf("delete bout: %w",
 				errs.Public("an active bout cannot be deleted", err)))

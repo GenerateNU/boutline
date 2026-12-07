@@ -50,15 +50,21 @@ func NewScoringService(
 	return &scoringService{repo: repo, bouts: bouts, memberships: memberships, visibility: visibility}
 }
 
-// requireAssignedReferee loads the bout a score belongs to and checks the caller is its assigned referee.
-func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid.UUID) error {
+// requireAssignedReferee loads the bout and checks the caller is its assigned referee.
+func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid.UUID) (*bout.Bout, error) {
 	match, err := s.bouts.GetBoutByID(ctx, boutID)
 	if err != nil {
-		return fmt.Errorf("get bout: %w", err)
+		return nil, fmt.Errorf("get bout: %w", err)
 	}
 
-	return tournamentuser.RequireAssignedReferee(ctx, s.memberships, match.TournamentID, match.RefereeID)
+	if err := tournamentuser.RequireAssignedReferee(ctx, s.memberships, match.TournamentID, match.RefereeID); err != nil {
+		return nil, err
+	}
+
+	return match, nil
 }
+
+var errBoutNotActivePublic = errs.Public("scores can only change while the bout is active", errs.ErrConflict)
 
 // requireBoutVisible loads the bout so a missing one stays a 404 and a hidden
 // tournament is indistinguishable from it.
@@ -88,8 +94,12 @@ func (s *scoringService) CreateScoring(
 		return nil, errs.HumaError(err)
 	}
 
-	if err := s.requireAssignedReferee(ctx, BoutID); err != nil {
+	match, err := s.requireAssignedReferee(ctx, BoutID)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create scoring: %w", err))
+	}
+	if match.Status != bout.BoutStatusActive {
+		return nil, errs.HumaError(errBoutNotActivePublic)
 	}
 
 	scoring := &Scoring{
@@ -100,6 +110,9 @@ func (s *scoringService) CreateScoring(
 	}
 
 	if err := s.repo.CreateScoring(ctx, scoring); err != nil {
+		if errors.Is(err, errBoutNotActive) {
+			return nil, errs.HumaError(errBoutNotActivePublic)
+		}
 		return nil, errs.HumaError(fmt.Errorf("create scoring: %w", err))
 	}
 
@@ -173,13 +186,17 @@ func (s *scoringService) UpdateScoringByID(
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
 	}
 
-	if err := s.requireAssignedReferee(ctx, scoring.BoutID); err != nil {
+	match, err := s.requireAssignedReferee(ctx, scoring.BoutID)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("update scoring: %w", err))
 	}
 
 	if scoring.RevokedAt != nil {
 		return nil, errs.HumaError(errs.Public(
 			"score has been revoked and can no longer be edited", errs.ErrConflict))
+	}
+	if match.Status != bout.BoutStatusActive {
+		return nil, errs.HumaError(errBoutNotActivePublic)
 	}
 
 	if input.Body.Points == nil && input.Body.CompetitorID == nil {
@@ -199,6 +216,9 @@ func (s *scoringService) UpdateScoringByID(
 	}
 
 	if err := s.repo.UpdateScoring(ctx, scoring); err != nil {
+		if errors.Is(err, errBoutNotActive) {
+			return nil, errs.HumaError(errBoutNotActivePublic)
+		}
 		return nil, errs.HumaError(fmt.Errorf("update scoring: %w", err))
 	}
 
@@ -219,12 +239,16 @@ func (s *scoringService) RevokeScoring(
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
 	}
 
-	if err := s.requireAssignedReferee(ctx, scoring.BoutID); err != nil {
+	match, err := s.requireAssignedReferee(ctx, scoring.BoutID)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("revoke scoring: %w", err))
 	}
 
 	if scoring.RevokedAt != nil {
 		return nil, errs.HumaError(errs.Public("score has already been revoked", errs.ErrConflict))
+	}
+	if match.Status != bout.BoutStatusActive {
+		return nil, errs.HumaError(errBoutNotActivePublic)
 	}
 
 	now := time.Now()
@@ -232,6 +256,9 @@ func (s *scoringService) RevokeScoring(
 	scoring.RevokedBy = &revokedBy
 
 	if err := s.repo.RevokeScoring(ctx, scoring); err != nil {
+		if errors.Is(err, errBoutNotActive) {
+			return nil, errs.HumaError(errBoutNotActivePublic)
+		}
 		if errors.Is(err, errs.ErrConflict) {
 			return nil, errs.HumaError(errs.Public("score has already been revoked", errs.ErrConflict))
 		}

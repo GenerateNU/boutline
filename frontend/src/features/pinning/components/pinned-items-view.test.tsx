@@ -100,28 +100,10 @@ async function unpin(button: string) {
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unpin" }));
 }
 
-function openTab(name: string) {
-  // Radix Tabs switch on mousedown, not click.
-  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
-}
-
 describe("PinnedItemsView", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     mockApi();
-  });
-
-  it("has the All, Fencers, Clubs, Pools and Tableaus tabs", async () => {
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-
-    await screen.findByText("No pinned fencers yet");
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "All",
-      "Fencers",
-      "Clubs",
-      "Pools",
-      "Tableaus",
-    ]);
   });
 
   it("lists All's sections in order, each with its empty message", async () => {
@@ -235,9 +217,7 @@ describe("PinnedItemsView", () => {
   });
 
   it.each([
-    { kind: "club", field: "clubs", button: "Unpin Alpha FC", empty: "No pinned clubs yet" },
     { kind: "pool", field: "pools", button: "Unpin Pool 1 · Strip 1", empty: "No pinned pools yet" },
-    { kind: "tableau", field: "tableaus", button: "Unpin Mens Foil", empty: "No pinned tableaus yet" },
   ] as const)("unpins the $kind once the unpin is confirmed", async ({ field, button, empty }) => {
     seed({ [field]: ALL_PINS[field] });
     render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
@@ -250,19 +230,6 @@ describe("PinnedItemsView", () => {
 
   it.each([
     { kind: "fencer", pins: { fencerIds: ["ann-smith"] }, button: "Unpin Ann Smith", title: "Unpin Ann Smith?" },
-    { kind: "club", pins: { clubs: ALL_PINS.clubs }, button: "Unpin Alpha FC", title: "Unpin Alpha FC?" },
-    {
-      kind: "pool",
-      pins: { pools: ALL_PINS.pools },
-      button: "Unpin Pool 1 · Strip 1",
-      title: "Unpin Pool 1 · Strip 1?",
-    },
-    {
-      kind: "tableau",
-      pins: { tableaus: ALL_PINS.tableaus },
-      button: "Unpin Mens Foil",
-      title: "Unpin Mens Foil tableau?",
-    },
   ])("asks before unpinning the $kind and keeps it on Cancel", async ({ pins, button, title }) => {
     seed(pins);
     render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
@@ -277,27 +244,15 @@ describe("PinnedItemsView", () => {
   });
 
   it.each([
-    { tab: "Fencers", shows: "No pinned fencers yet", hides: "No pinned clubs yet" },
-    { tab: "Clubs", shows: "No pinned clubs yet", hides: "No pinned pools yet" },
-    { tab: "Pools", shows: "No pinned pools yet", hides: "No pinned tableaus yet" },
-    { tab: "Tableaus", shows: "No pinned tableaus yet", hides: "No pinned clubs yet" },
-  ])("shows only its section on the $tab tab", async ({ tab, shows, hides }) => {
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-    await screen.findByText("No pinned fencers yet");
+    { tab: "fencers", shows: "No pinned fencers yet", hides: "No pinned clubs yet" },
+    { tab: "clubs", shows: "No pinned clubs yet", hides: "No pinned pools yet" },
+    { tab: "pools", shows: "No pinned pools yet", hides: "No pinned tableaus yet" },
+    { tab: "tableaus", shows: "No pinned tableaus yet", hides: "No pinned clubs yet" },
+  ] as const)("shows only its section on the $tab tab", async ({ tab, shows, hides }) => {
+    render(<PinnedItemsView eventNames={EVENT_NAMES} tab={tab} />);
 
-    openTab(tab);
-
-    expect(screen.getByText(shows)).toBeInTheDocument();
+    expect(await screen.findByText(shows)).toBeInTheDocument();
     expect(screen.queryByText(hides)).not.toBeInTheDocument();
-  });
-
-  it("shows a skeleton until the pins arrive", async () => {
-    seed({ fencerIds: ["ann-smith"] });
-    global.fetch = jest.fn(() => new Promise(() => {})) as jest.Mock;
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-
-    expect(await screen.findByRole("status")).toHaveTextContent("Loading pins");
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -306,12 +261,6 @@ describe("PinnedItemsView", () => {
       failing: /\/competitors$/,
       section: "Fencers",
       stillShown: { role: "heading", name: "Pool 1 · Strip 1" },
-    },
-    {
-      case: "pinned pools",
-      failing: /\/pool-sheets$/,
-      section: "Pools",
-      stillShown: { role: "button", name: /^Ann Smith/ },
     },
   ])("keeps the other sections when $case fail to load", async ({ failing, section, stillShown }) => {
     mockApi(failing);

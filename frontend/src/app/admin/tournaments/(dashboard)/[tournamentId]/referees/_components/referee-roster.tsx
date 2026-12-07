@@ -157,7 +157,7 @@ function RefereeRoster({
       {items.length === 0 ? (
         <Text variant="muted">{emptyMessage}</Text>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:items-start lg:gap-4">
           {items.map((referee) => (
             <RefereeCard
               key={referee.user_id}

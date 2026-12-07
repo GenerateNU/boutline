@@ -12,7 +12,7 @@ export function BoutTapHint({ loading, dismissed }: BoutTapHintProps) {
     <p
       aria-hidden={!visible || undefined}
       className={cn(
-        "pt-3 text-center text-xs text-neutral-secondary transition-opacity duration-300 ease-in-out starting:opacity-0",
+        "pt-3 text-center text-xs lg:hidden text-neutral-secondary transition-opacity duration-300 ease-in-out starting:opacity-0",
         visible ? "opacity-100" : "opacity-0",
       )}
     >

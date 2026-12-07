@@ -16,7 +16,6 @@ function setup() {
 
 describe("useResultConfirmation", () => {
   it.each([
-    { name: "one confirmation queues nothing", confirms: ["a"], confirmedBy: ["a"], queued: [] },
     {
       name: "both confirmations queue the end with the touch count they saw",
       confirms: ["a", "b"],

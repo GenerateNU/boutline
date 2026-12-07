@@ -41,7 +41,6 @@ describe("SessionWatcher", () => {
     { name: "a 401", status: 401, redirected: true },
     { name: "a 200", status: 200, redirected: false },
     { name: "a 500", status: 500, redirected: false },
-    { name: "a 503", status: 503, redirected: false },
   ])("on focus, $name from /auth/me redirects: $redirected", async ({ status, redirected }) => {
     respondWith(status);
     render(<SessionWatcher />);

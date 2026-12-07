@@ -26,13 +26,13 @@ export default function AdminPoolLoading() {
       <p role="status" className="sr-only">
         Loading pool
       </p>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <BackButton href={`/admin/tournaments/${tournamentId}/events/${eventId}`} aria-label="Back to Pools">
           Pools
         </BackButton>
-        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-7 w-48" />
       </div>
-      <div className="flex gap-2">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] gap-2">
         <SearchBar
           className="flex-1"
           placeholder="Search fencers and clubs"
@@ -42,7 +42,7 @@ export default function AdminPoolLoading() {
         />
         <BoutStatusFilterSheet statuses={statuses} onApply={setStatuses} />
       </div>
-      <div aria-hidden className="flex flex-col gap-4">
+      <div aria-hidden className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] lg:items-start">
         {BOUT_CARDS.map((index) => (
           <Card key={index} className="gap-3">
             <Skeleton className="h-4 w-24" />

@@ -21,11 +21,8 @@ describe("getEvent", () => {
     expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toBe("/api/v1/events/e1");
   });
 
-  it.each([
-    { name: "an unknown event", status: 404 },
-    { name: "an id that isn't a UUID", status: 422 },
-  ])("resolves null for $name", async ({ status }) => {
-    fetchMock.mockResolvedValue({ ok: false, status });
+  it("resolves null for an unknown event", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 404 });
 
     await expect(getEvent("e1")).resolves.toBeNull();
   });

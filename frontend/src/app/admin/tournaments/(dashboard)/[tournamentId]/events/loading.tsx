@@ -23,11 +23,11 @@ export default function EventsLoading() {
 
   if (!eventId) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <span role="status" className="sr-only">
           Loading events
         </span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
           <SearchForm
             action={`/admin/tournaments/${tournamentId}/events`}
             label="Search events"
@@ -35,7 +35,7 @@ export default function EventsLoading() {
           />
           <EventFilterSheet eventDays={[]} />
         </div>
-        <ul aria-hidden className="flex flex-col gap-5">
+        <ul aria-hidden className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {EVENT_CARDS.map((index) => (
             <li key={index}>
               <Card className="gap-3">
@@ -57,12 +57,12 @@ export default function EventsLoading() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col pt-4">
       <p role="status" className="sr-only">
         Loading event
       </p>
       <TabPageOnly basePath={`/admin/tournaments/${tournamentId}/events/${eventId}`}>
-        <div className="flex flex-col gap-2 font-manrope">
+        <div className="flex flex-col gap-2 pb-6 font-manrope">
           <BackButton href={`/admin/tournaments/${tournamentId}/events`} className="self-start">
             Events
           </BackButton>
@@ -70,7 +70,7 @@ export default function EventsLoading() {
             <Text variant="caption">Event Management Dashboard</Text>
             <Skeleton className="h-6 w-24 rounded-full" />
           </div>
-          <Skeleton className="h-8 w-3/4" />
+          <Skeleton className="h-7 w-3/4" />
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <div className="flex items-center gap-1 text-neutral-secondary">
               <ScheduleOutlined className="size-4 shrink-0" aria-hidden />
