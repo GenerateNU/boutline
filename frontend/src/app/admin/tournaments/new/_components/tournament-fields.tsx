@@ -30,7 +30,7 @@ function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) 
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-6">
       <TextField
         label="Name of Tournament"
         placeholder="ex. Boston Boutline Open"
@@ -81,7 +81,7 @@ function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) 
       />
 
       {invalid.size > 0 ? (
-        <p id={errorId} role="alert" className="text-xs text-red-dark">
+        <p id={errorId} role="alert" className="text-xs text-red-dark lg:col-span-2">
           Fill in the highlighted fields to create the tournament.
         </p>
       ) : null}

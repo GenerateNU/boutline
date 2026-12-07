@@ -116,7 +116,7 @@ function EventForm({ eventId }: EventFormProps) {
       <form onSubmit={handleContinue} className="flex flex-col gap-6">
         <EventFields event={event} attempted={attempted} onChange={handleChange} />
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:max-w-mobile">
           {discardError ? (
             <p role="alert" className="text-xs text-red-dark">
               {discardError}
