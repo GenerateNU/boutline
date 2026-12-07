@@ -9,7 +9,7 @@ import { getTournament } from "@/features/tournament/services/getTournament";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
 import { DirectEliminationSection } from "../../_components/direct-elimination-section";
-import { EditModeLink } from "../../_components/edit-mode-link";
+import { EditModeLink } from "../../../../_components/edit-mode-link";
 import { AddPoolSheet } from "./add-pool-sheet";
 import { AdminPoolList } from "./admin-pool-list";
 import { GeneratePoolsSheet } from "./generate-pools-sheet";

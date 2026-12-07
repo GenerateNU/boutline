@@ -1,4 +1,5 @@
 import { BackButton } from "@/components/primitives/back-button";
+import { Text } from "@/components/primitives/text";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
 
 import { PoolPinButton } from "../../_components/pool-pin-button";
@@ -10,9 +11,10 @@ interface PoolHeaderProps {
   pool: PoolBoard;
   poolingPath: string;
   event: PinnedEvent;
+  eventName: string;
 }
 
-export function PoolHeader({ pool, poolingPath, event }: PoolHeaderProps) {
+export function PoolHeader({ pool, poolingPath, event, eventName }: PoolHeaderProps) {
   const count = pool.fencers.length;
 
   return (
@@ -23,6 +25,10 @@ export function PoolHeader({ pool, poolingPath, event }: PoolHeaderProps) {
         </BackButton>
         <PoolPinButton pool={pool} event={event} />
       </div>
+      {/* The event layout already emits the h1 for screen readers; this is its visible twin. */}
+      <Text aria-hidden variant="heading" className="truncate font-manrope">
+        {eventName}
+      </Text>
       <h2 className="sr-only">{poolTitle(pool)}</h2>
       <div className="flex items-center gap-2.5">
         <PoolStatusBadge status={pool.status} />

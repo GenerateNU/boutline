@@ -1,12 +1,12 @@
 import { Text } from "@/components/primitives/text";
 import { PoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-stage-results";
 import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { getEventPools } from "@/features/pool/services/get-event-pools";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
 import { GenerateTableauForm } from "../../_components/generate-tableau-form";
-import { getEventDirectElimination } from "../../_services/get-event-direct-elimination";
 import { getTableauDrawn } from "../../_services/get-tableau-drawn";
 import { ConfirmPoolResultsButton } from "./confirm-pool-results-button";
 
@@ -16,20 +16,24 @@ interface AdminPoolResultsProps {
 }
 
 // The public Pool Results view, plus Confirm Pool Results and the tableau draw for admins.
-// Results are corrected bout by bout on the pool pages, so there is no edit mode here.
 export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResultsProps) {
-  const [results, poolStage, role, pools, directElimination] = await Promise.all([
-    getPoolStageResults(eventId),
+  const [poolStage, role, pools, directElimination] = await Promise.all([
     getEventPoolStage(eventId),
     getTournamentRole(tournamentId),
     getEventPools(eventId),
     getEventDirectElimination(eventId),
   ]);
-  const drawn = directElimination ? await getTableauDrawn(eventId) : false;
+  // Ranked after the pools, so it counts every bout they saw ended.
+  const [results, drawn] = await Promise.all([
+    getPoolStageResults(eventId),
+    directElimination ? getTableauDrawn(eventId) : false,
+  ]);
   const places = results.map((result) => result.place);
   const directEliminationId = directElimination?.id ?? null;
+  const stagePools = pools.filter((pool) => pool.pool_stage_id === poolStage?.id);
   const boutsDone =
-    pools.length > 0 && pools.every((pool) => pool.bouts.length > 0 && pool.bouts.every((bout) => bout.status === "ended"));
+    stagePools.length > 0 &&
+    stagePools.every((pool) => pool.bouts.length > 0 && pool.bouts.every((bout) => bout.status === "ended"));
   const canManage = role === "admin" && poolStage !== null;
   const confirmed = poolStage?.status === "ended";
   const canDraw = canManage && confirmed && !drawn && (!directElimination || directElimination.status === "upcoming");
@@ -55,8 +59,7 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
         <ConfirmPoolResultsButton
           tournamentId={tournamentId}
           eventId={eventId}
-          poolStage={{ id: poolStage.id, status: poolStage.status }}
-          pools={pools.map(({ id, started_at, completed_at }) => ({ id, started_at, completed_at }))}
+          poolStageId={poolStage.id}
           directEliminationId={directEliminationId}
           places={places}
           disabled={!boutsDone}

@@ -19,14 +19,17 @@ interface PoolBoutsProps {
   fencersPath: string;
   boutsPath: string;
   canReferee: boolean;
+  // Opens selected, e.g. from the fencer dialog's link.
+  initialBoutId?: string;
 }
 
 const OPEN_TRACKS = "grid-rows-[auto_1fr_auto] lg:grid-cols-[minmax(0,24rem)_minmax(0,25.5rem)_minmax(0,25.5rem)]";
 const CLOSED_TRACKS = "grid-rows-[auto_0fr_auto] lg:grid-cols-[minmax(0,24rem)_minmax(0,0rem)_minmax(0,25.5rem)]";
 
-export function PoolBouts({ pool, fencersPath, boutsPath, canReferee }: PoolBoutsProps) {
-  const [selectedBoutId, setSelectedBoutId] = useState<string | null>(null);
-  const [shownBoutId, setShownBoutId] = useState<string | null>(null);
+export function PoolBouts({ pool, fencersPath, boutsPath, canReferee, initialBoutId }: PoolBoutsProps) {
+  const initial = initialBoutId && poolBoutDetail(pool, initialBoutId) ? initialBoutId : null;
+  const [selectedBoutId, setSelectedBoutId] = useState<string | null>(initial);
+  const [shownBoutId, setShownBoutId] = useState<string | null>(initial);
   const detail = shownBoutId ? poolBoutDetail(pool, shownBoutId) : null;
   const open = selectedBoutId !== null;
 

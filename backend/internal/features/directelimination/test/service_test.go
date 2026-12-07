@@ -62,6 +62,27 @@ func TestCreateDirectElimination(t *testing.T) {
 		assert.Nil(t, out.Body.StartedAt)
 		assert.Nil(t, out.Body.CompletedAt)
 		assert.Len(t, repo.DirectEliminations, 1)
+		assert.Equal(t, http.StatusCreated, out.Status)
+	})
+
+	t.Run("returns the event's existing round with 200", func(t *testing.T) {
+		t.Parallel()
+
+		existing := directelimination.DirectElimination{
+			ID: uuid.New(), EventID: TestEventID, Status: directelimination.DirectEliminationStatusActive,
+		}
+		repo := NewFakeDirectEliminationRepository(existing)
+
+		out, err := NewTestService(repo).
+			CreateDirectElimination(ctxAs(t, TestAdminID), &directelimination.DirectEliminationCreateInput{
+				Body: directelimination.DirectEliminationCreateBody{EventID: TestEventID.String()},
+			})
+
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusOK, out.Status)
+		assert.Equal(t, existing.ID.String(), out.Body.ID)
+		assert.Equal(t, directelimination.DirectEliminationStatusActive, out.Body.Status)
+		assert.Len(t, repo.DirectEliminations, 1)
 	})
 
 	t.Run("rejects an event_id that is not a uuid", func(t *testing.T) {
@@ -130,7 +151,8 @@ func TestCreateDirectEliminationRequiresAdmin(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := NewFakeDirectEliminationRepository()
+			existing := seededDirectElimination(TestEventID, directelimination.DirectEliminationStatusUpcoming)
+			repo := NewFakeDirectEliminationRepository(existing)
 
 			out, err := NewTestService(repo).
 				CreateDirectElimination(ctxAs(t, tt.caller), &directelimination.DirectEliminationCreateInput{
@@ -140,7 +162,8 @@ func TestCreateDirectEliminationRequiresAdmin(t *testing.T) {
 			code, _ := directEliminationAPIError(t, err)
 			assert.Equal(t, http.StatusForbidden, code)
 			assert.Nil(t, out)
-			assert.Empty(t, repo.DirectEliminations)
+			assert.Equal(t, existing, repo.DirectEliminations[existing.ID])
+			assert.Len(t, repo.DirectEliminations, 1)
 		})
 	}
 }

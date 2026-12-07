@@ -38,6 +38,16 @@ func RegisterEventService(api huma.API, service EventService) {
 		Tags:        []string{"Events"},
 	}, service.ListEvents)
 
+	// Unpaginated: one fencer's entries in a tournament are a small, bounded set.
+	huma.Register(api, huma.Operation{
+		OperationID: "listCompetitorEvents",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/competitors/{id}/events",
+		Summary:     "List the events a competitor's fencer is entered in",
+		Description: "Every event in the competitor's tournament with an entry sharing their name, birthdate and gender.",
+		Tags:        []string{"Events"},
+	}, service.ListCompetitorEvents)
+
 	huma.Register(api, huma.Operation{
 		OperationID: "getEventByID",
 		Method:      http.MethodGet,

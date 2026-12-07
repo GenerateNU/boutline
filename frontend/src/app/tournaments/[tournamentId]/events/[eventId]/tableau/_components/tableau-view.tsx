@@ -1,10 +1,13 @@
 "use client";
 
+import { cn } from "cn";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ButtonGroup } from "@/components/primitives/button-group";
 import { PinButton } from "@/components/primitives/pin-button";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
+import { useIsStuck } from "@/lib/hooks/use-is-stuck";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { Tableau } from "../../_types/tableau";
@@ -14,19 +17,24 @@ import { TableauList } from "./tableau-list";
 import { tableauDraftKeys } from "../tableau-draft-helpers";
 import { TableauToolbar, TableauViewMode } from "./tableau-toolbar";
 
+// The controls' `top-4`, in pixels.
+const STICKY_TOP = 16;
+
 interface TableauViewProps {
   tableau: Tableau;
-  boutBasePath: string;
   event: PinnedEvent;
 }
 
-function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
+function TableauView({ tableau, event }: TableauViewProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const pinned = isPinned("tableau", event);
+  const { sentinelRef, stuck } = useIsStuck(STICKY_TOP);
   const keys = tableauDraftKeys(event.eventId);
   const [view, setView] = useState(() => loadingDraft<TableauViewMode>(keys.view, "bracket"));
-  const [query, setQuery] = useState(() => loadingDraft(keys.query, ""));
-  // A search typed while the tableau loaded opens on its round, as if typed here.
+  // A linked ?q=, e.g. from the bout dialog, fills the search unless it was edited while loading.
+  const linkedQuery = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(() => loadingDraft<string | null>(keys.query, null) ?? linkedQuery);
+  // A search typed while the tableau loaded, or linked, opens on its round, as if typed here.
   const [selectedRoundId, setSelectedRoundId] = useState(
     () => latestMatchingRoundId(tableau.rounds, query) ?? tableau.rounds[0]?.id ?? "",
   );
@@ -73,9 +81,21 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
   return (
     <div className="flex flex-col">
       <div className="relative">
+        <div ref={sentinelRef} aria-hidden />
         {/* Sticks while the page scrolls down the bracket, so the search and a round stay
             one tap away. */}
         <div className="sticky top-4 z-20 flex flex-col gap-4">
+          {/* Once stuck, fades the cards scrolling underneath out instead of letting them
+              collide with the controls; at rest it would cover the page around them. Opaque
+              across the row down to the pills, so their scroll-edge fade shows page, not cards,
+              then fading out over the 2.5rem below them. */}
+          <div
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute -inset-x-4 -top-4 -bottom-10 -z-10 bg-background opacity-0 backdrop-blur-sm transition-opacity duration-150 ease-in-out mask-b-from-[calc(100%-2.5rem)] lg:-inset-x-10",
+              { "opacity-100": stuck },
+            )}
+          />
           <TableauToolbar
             query={query}
             onQueryChange={handleQueryChange}
@@ -100,7 +120,7 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
             }))}
             value={selectedRoundId}
             onValueChange={handleRoundPick}
-            className="-mx-4 px-4 lg:-mx-10 lg:px-10 lg:*:w-32 lg:*:flex-none"
+            className="-mx-4 px-4 lg:-mx-10 lg:px-10 lg:*:w-32 lg:*:flex-none *:aria-[pressed=false]:not-hover:bg-background"
           />
         </div>
 
@@ -111,7 +131,6 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
             onFocusedRoundChange={setSelectedRoundId}
             highlight={highlight}
             query={query}
-            boutBasePath={boutBasePath}
           />
         ) : (
           <div className="pt-6 pb-6">
@@ -119,7 +138,6 @@ function TableauView({ tableau, boutBasePath, event }: TableauViewProps) {
               rounds={tableau.rounds}
               selectedRoundId={selectedRoundId}
               query={query}
-              boutBasePath={boutBasePath}
             />
           </div>
         )}

@@ -49,6 +49,7 @@ export function PoolPageSkeleton() {
           </BackButton>
           <Skeleton className="size-6 rounded-full" />
         </div>
+        <Skeleton className="h-8 w-56 max-w-full" />
         <div className="flex items-center gap-2.5">
           <Skeleton className="h-6 w-20 rounded-full" />
           <span aria-hidden className="size-1 rounded-full bg-neutral-muted" />

@@ -4,9 +4,8 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/primitives/button";
 import { ListCardSkeleton } from "@/components/primitives/list-card-skeleton";
+import { AdminFencerFilterSheet } from "@/features/competitor/components/admin-fencer-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
-
-import { EventFencerFilterSheet } from "./_components/event-fencer-filter-sheet";
 
 const FENCER_ROWS = Array.from({ length: 6 }, (_, index) => index);
 
@@ -28,7 +27,7 @@ export default function AdminEventFencersLoading() {
           defaultValue={search}
           suggest={{ tournamentId, sources: [{ kind: "fencers", href: pathname }] }}
         />
-        <EventFencerFilterSheet tournamentId={tournamentId} />
+        <AdminFencerFilterSheet tournamentId={tournamentId} />
       </div>
       <div className="flex gap-2">
         <Button size="sm" disabled>

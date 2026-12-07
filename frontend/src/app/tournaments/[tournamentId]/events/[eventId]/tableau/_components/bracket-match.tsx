@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { cn } from "cn";
 
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
@@ -12,14 +11,12 @@ import { pillTones } from "./bout-pill-tones";
 
 interface BracketMatchProps {
   bout: TableauBout;
-  href: string;
   dimmed: boolean; // true when it doesn't match a search
   matched?: boolean; // true when it matches a non-empty search
 }
 
 function BracketMatch({
   bout,
-  href,
   dimmed = false,
   matched = false,
 }: BracketMatchProps) {
@@ -41,11 +38,7 @@ function BracketMatch({
         dimmed && "dimmed",
       )}
     >
-      <Link
-        href={href}
-        data-matched={matched || undefined}
-        className="block h-full rounded-[inherit] px-3 transition-colors hover:bg-muted"
-      >
+      <div data-matched={matched || undefined} className="h-full px-3">
         {live && <span className="sr-only">Live</span>}
         <div className="flex h-full flex-col">
           <BoutLocation location={bout.location} className="mt-3 mr-7" />
@@ -64,7 +57,7 @@ function BracketMatch({
             />
           </div>
         </div>
-      </Link>
+      </div>
       <BoutPinButton
         pinned={pinned}
         onClick={() => togglePin("bout", bout.id)}

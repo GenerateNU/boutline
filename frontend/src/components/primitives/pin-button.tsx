@@ -18,7 +18,8 @@ const VARIANTS = {
 } as const;
 
 const SIZES = {
-  xs: "size-8 rounded-md [&_svg]:size-4",
+  // Looks 32px, taps at 44px.
+  xs: "relative size-8 rounded-md after:absolute after:-inset-1.5 [&_svg]:size-4",
   sm: "size-11.5 [&_svg]:size-6",
   default: "size-17.5 [&_svg]:size-11.25",
 };

@@ -1,17 +1,24 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { apiPost } from "@/services/api-request";
+import { ApiError, apiPost } from "@/services/api-request";
+import { RequestTimeoutError } from "@/services/request-timeout-error";
 
+import { checkTableauDrawn } from "../_services/check-tableau-drawn";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
 const push = jest.fn();
 const TABLEAU_HREF = "/tournaments/t-1/events/e-1/tableau";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-jest.mock("../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
+jest.mock("../../../../../../../../services/api-request", () => ({
+  ...jest.requireActual("../../../../../../../../services/api-request"),
+  apiPost: jest.fn(),
+}));
+jest.mock("../_services/check-tableau-drawn", () => ({ checkTableauDrawn: jest.fn() }));
 
 const apiPostMock = jest.mocked(apiPost);
+const checkTableauDrawnMock = jest.mocked(checkTableauDrawn);
 
 function renderForm(directEliminationId: string | null = "de 1") {
   render(
@@ -37,6 +44,7 @@ describe("GenerateTableauForm", () => {
   beforeEach(() => {
     push.mockClear();
     apiPostMock.mockReset();
+    checkTableauDrawnMock.mockReset();
   });
 
   const outcomes = [
@@ -98,10 +106,11 @@ describe("GenerateTableauForm", () => {
     expect(apiPostMock.mock.calls).toEqual(calls);
   });
 
-  it("reuses the direct elimination it created when the draw is retried", async () => {
+  it("creates again when the draw is retried, since creating is idempotent", async () => {
     apiPostMock
       .mockResolvedValueOnce({ id: "new-de" })
       .mockRejectedValueOnce(new Error("at least 2 fencers must advance to draw a tableau"))
+      .mockResolvedValueOnce({ id: "new-de" })
       .mockResolvedValueOnce({});
 
     renderForm(null);
@@ -113,8 +122,50 @@ describe("GenerateTableauForm", () => {
     expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual([
       "/direct-eliminations",
       "/direct-eliminations/new-de/generate",
+      "/direct-eliminations",
       "/direct-eliminations/new-de/generate",
     ]);
+  });
+
+  it.each([
+    { name: "a conflict", error: new ApiError("the tableau has already been drawn", 409) },
+    { name: "a refusal", error: new ApiError("the direct elimination must be upcoming", 422) },
+    { name: "a network error", error: new Error("offline") },
+  ])("goes to the tableau when a retry after a timeout fails with $name but finds it drawn", async ({ error }) => {
+    apiPostMock.mockRejectedValueOnce(new RequestTimeoutError()).mockRejectedValueOnce(error);
+    checkTableauDrawnMock.mockResolvedValue(true);
+
+    renderForm();
+    submit();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+    await waitFor(() => expect(push.mock.calls).toEqual([[TABLEAU_HREF]]));
+  });
+
+  it.each([
+    { name: "no tableau", check: () => Promise.resolve(false) },
+    { name: "a failed check", check: () => Promise.reject(new Error("offline")) },
+  ])("shows a retry's conflict and stays put after $name", async ({ check }) => {
+    const refusal = "the event's pool stage must end before the tableau can be drawn";
+    apiPostMock.mockRejectedValueOnce(new RequestTimeoutError()).mockRejectedValueOnce(new ApiError(refusal, 409));
+    checkTableauDrawnMock.mockImplementation(check);
+
+    renderForm();
+    submit();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows a conflict that follows no timeout and stays put", async () => {
+    apiPostMock.mockRejectedValueOnce(new ApiError("the tableau has already been drawn", 409));
+
+    renderForm();
+    submit();
+
+    expect(await screen.findByText("the tableau has already been drawn")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it.each([

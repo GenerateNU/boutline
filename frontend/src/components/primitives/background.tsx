@@ -30,25 +30,27 @@ function Background({ version, className }: BackgroundProps) {
   // Hidden until the pattern has loaded, then faded in from the top-left corner.
   const [loaded, setLoaded] = useState(false);
 
-  // The mask sits on a layer filling the (clipping) parent rather than on the frame, since
-  // a mask crops to its element and the pattern spills well outside the phone-sized frame.
+  // The reveal mask sits on a screen-sized layer: at 300% of a page-tall section it grows
+  // past what the browser will draw and blanks the bottom. clip-path, unlike overflow,
+  // crops that fixed layer to the parent.
   return (
-    <div
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute inset-0 -z-10 mask-[linear-gradient(135deg,#000_40%,transparent_60%)] [mask-size:300%_300%]",
-        loaded ? "motion-safe:animate-reveal-from-top-left" : "opacity-0",
-      )}
-    >
-      <div className={cn("absolute top-0 left-1/2 -translate-x-1/2", frame, className)}>
-        <Image
-          src={`/brand/backgrounds/bg-${version}.svg`}
-          alt=""
-          width={size[0]}
-          height={size[1]}
-          onLoad={() => setLoaded(true)}
-          className={`absolute max-w-none -translate-1/2 ${pattern}`}
-        />
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [clip-path:inset(0)]">
+      <div
+        className={cn(
+          "fixed inset-0 mask-[linear-gradient(135deg,#000_40%,transparent_60%)] mask-size-[300%_300%]",
+          loaded ? "motion-safe:animate-reveal-from-top-left" : "opacity-0",
+        )}
+      >
+        <div className={cn("absolute top-0 left-1/2 -translate-x-1/2", frame, className)}>
+          <Image
+            src={`/brand/backgrounds/bg-${version}.svg`}
+            alt=""
+            width={size[0]}
+            height={size[1]}
+            onLoad={() => setLoaded(true)}
+            className={`absolute max-w-none -translate-1/2 ${pattern}`}
+          />
+        </div>
       </div>
     </div>
   );

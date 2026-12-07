@@ -10,6 +10,7 @@ import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request
 import { errorMessage } from "@/utils/error-message";
 
 import { advancingCount } from "../_lib/advancing-count";
+import { checkTableauDrawn } from "../_services/check-tableau-drawn";
 import { createDirectElimination } from "../_services/create-direct-elimination";
 import { generateTableau } from "../_services/generate-tableau";
 
@@ -36,8 +37,6 @@ function GenerateTableauForm({
   const [pending, startTransition] = useTransition();
   const [timedOut, setTimedOut] = useState(false);
   const [percent, setPercent] = useState("100");
-  // Kept so a retry after a failed draw reuses the direct elimination instead of creating another.
-  const [createdId, setCreatedId] = useState<string | null>(null);
   const advancePercent = Number(percent);
   const validPercent = Number.isInteger(advancePercent) && advancePercent >= 1 && advancePercent <= 100;
 
@@ -45,21 +44,29 @@ function GenerateTableauForm({
     onPendingChange?.(pending);
   }, [pending, onPendingChange]);
 
+  // A failed retry is still a success if the timed-out draw went through.
+  async function drawnByTimedOutRequest() {
+    try {
+      return await checkTableauDrawn(eventId);
+    } catch {
+      return false;
+    }
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const retryingAfterTimeout = timedOut;
     setTimedOut(false);
     startTransition(async () => {
       try {
-        let id = directEliminationId ?? createdId;
-        if (id === null) {
-          id = (await createDirectElimination(eventId)).id;
-          setCreatedId(id);
-        }
+        const id = directEliminationId ?? (await createDirectElimination(eventId)).id;
         await generateTableau(id, advancePercent);
         toast({ description: "Tableau drawn" });
         router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
       } catch (err) {
-        if (err instanceof RequestTimeoutError) {
+        if (retryingAfterTimeout && (await drawnByTimedOutRequest())) {
+          router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
+        } else if (err instanceof RequestTimeoutError) {
           setTimedOut(true);
         } else {
           toast({ description: errorMessage(err) });

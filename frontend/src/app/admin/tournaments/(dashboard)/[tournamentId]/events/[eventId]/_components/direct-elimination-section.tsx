@@ -2,7 +2,7 @@ import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[ev
 import { Section } from "@/components/primitives/section";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 
-import { getEventDirectElimination } from "../_services/get-event-direct-elimination";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { getTableauDrawn } from "../_services/get-tableau-drawn";
 import { CreateDirectEliminationButton } from "./create-direct-elimination-button";
 import { GenerateTableauForm } from "./generate-tableau-form";
@@ -18,10 +18,7 @@ async function DirectEliminationSection({
   eventId,
   canManage,
 }: DirectEliminationSectionProps) {
-  const [directElimination, results] = await Promise.all([
-    getEventDirectElimination(eventId),
-    getPoolStageResults(eventId),
-  ]);
+  const directElimination = await getEventDirectElimination(eventId);
   const drawn = directElimination ? await getTableauDrawn(eventId) : false;
 
   if (!directElimination) {
@@ -37,6 +34,7 @@ async function DirectEliminationSection({
   }
 
   const canDraw = canManage && !drawn && directElimination.status === "upcoming";
+  const results = canDraw ? await getPoolStageResults(eventId) : [];
 
   return (
     <Section title="Direct elimination">

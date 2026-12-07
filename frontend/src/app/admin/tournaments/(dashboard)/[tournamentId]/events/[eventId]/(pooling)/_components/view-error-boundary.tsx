@@ -1,6 +1,6 @@
 "use client";
 
-import { catchError, type ErrorInfo } from "next/error";
+import { catchError, ErrorInfo } from "next/error";
 
 import { LoadError } from "../../_components/load-error";
 

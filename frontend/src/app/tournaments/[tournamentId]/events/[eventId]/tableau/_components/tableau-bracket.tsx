@@ -20,7 +20,6 @@ interface TableauBracketProps {
   onFocusedRoundChange: (roundId: string) => void;
   highlight?: RoundHighlight;
   query: string;
-  boutBasePath: string;
 }
 
 // The entire tableau bracket: every bracket-round side by side in a horizontal row.
@@ -31,7 +30,6 @@ function TableauBracket({
   onFocusedRoundChange,
   highlight,
   query,
-  boutBasePath,
 }: TableauBracketProps) {
   // The scroll container, used to read and set the horizontal scroll position.
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -201,7 +199,6 @@ function TableauBracket({
               highlight?.roundId === round.id ? highlight.count : undefined
             }
             query={query}
-            boutBasePath={boutBasePath}
           />
         ))}
         {/* Room past the final so it can scroll to the middle of the screen: half the screen

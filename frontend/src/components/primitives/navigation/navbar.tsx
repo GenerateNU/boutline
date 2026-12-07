@@ -28,20 +28,25 @@ function Navbar({
       className={cn("relative flex h-10 items-center overflow-hidden bg-obsidian", className)}
       {...props}
     >
-      <Image
-        src="/brand/nav-plate.svg"
-        alt=""
+      {/* Inline so it paints with the bar, not after a fetch. */}
+      <svg
+        aria-hidden
         width={297}
         height={57}
-        className="absolute top-1/2 left-0 -translate-y-1/2"
-      />
-      <Image
-        src="/brand/nav-blade.svg"
-        alt=""
+        viewBox="0 0 297.256 57"
+        className="absolute top-1/2 left-0 -translate-y-1/2 fill-blue stroke-charcoal"
+      >
+        <path d="M0.5 0.5H296.5L272.701 56.5H0.5V0.5Z" />
+      </svg>
+      <svg
+        aria-hidden
         width={28}
         height={55}
-        className="absolute top-1/2 left-69.75 -translate-y-1/2"
-      />
+        viewBox="0 0 28.5061 55"
+        className="absolute top-1/2 left-69.75 -translate-y-1/2 fill-accent-green stroke-charcoal"
+      >
+        <path d="M23.4899 0.5H27.753L5.0162 54.5H0.75304L23.4899 0.5Z" />
+      </svg>
       {wrapMenuButton(
         <Button
           ref={menuRef}
@@ -56,7 +61,7 @@ function Navbar({
         </Button>,
       )}
       <Link href={homeHref} className="relative ml-2.5 flex items-center gap-2.5">
-        <Image src="/brand/logo-mark.svg" alt="" width={21} height={24} />
+        <Image src="/brand/logo-mark.svg" alt="" width={21} height={25} />
         <span className="font-wordmark text-[17px] tracking-[1.02px] text-white">BOUTLINE</span>
       </Link>
       {children}

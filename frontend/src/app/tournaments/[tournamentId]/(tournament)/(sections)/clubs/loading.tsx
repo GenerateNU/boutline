@@ -3,7 +3,6 @@
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 
 import { ListCardSkeleton } from "@/components/primitives/list-card-skeleton";
-import { ClubFilterSheet } from "@/features/competitor/components/club-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
 const CLUB_ROWS = Array.from({ length: 6 }, (_, index) => index);
@@ -19,7 +18,7 @@ export default function ClubsLoading() {
         Loading clubs
       </span>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={pathname}
           label="Search clubs"
@@ -33,10 +32,9 @@ export default function ClubsLoading() {
             ],
           }}
         />
-        <ClubFilterSheet />
       </div>
 
-      <ul aria-hidden className="flex flex-col gap-3">
+      <ul aria-hidden className="flex flex-col gap-3 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-4">
         {CLUB_ROWS.map((index) => (
           <li key={index}>
             <ListCardSkeleton />

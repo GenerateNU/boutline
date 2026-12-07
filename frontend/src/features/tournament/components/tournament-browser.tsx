@@ -40,7 +40,10 @@ async function TournamentBrowser({
 
   return (
     <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col bg-background pb-5 font-manrope lg:max-w-none lg:px-5">
-      <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5 lg:max-w-mobile">
+      {/* Phones: search above heading. */}
+      <TournamentListHeading date={date} className="lg:pt-3.5" />
+
+      <div className="flex items-center gap-2.5 px-5 pt-3.5 pb-2.5 max-lg:order-first lg:max-w-mobile lg:pt-2.5">
         <SearchForm
           action={basePath}
           label="Search tournaments"
@@ -51,9 +54,7 @@ async function TournamentBrowser({
         <CalendarButton framed submitLabel="Show Tournaments" className="hidden lg:inline-flex" />
       </div>
 
-      <ActiveFilterChips className="px-5 pb-2.5" filters={activeFilters} />
-
-      <TournamentListHeading date={date} />
+      <ActiveFilterChips className="px-5 pb-2.5 max-lg:order-first" filters={activeFilters} />
 
       {data.length === 0 && (
         <p className="px-5 pt-2.5 text-sm text-neutral-secondary">

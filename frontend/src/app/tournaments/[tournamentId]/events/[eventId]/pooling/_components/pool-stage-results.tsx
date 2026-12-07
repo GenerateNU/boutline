@@ -26,7 +26,7 @@ export function PoolStageResults({ results, eventId, actions }: PoolStageResults
   const matches = filterPoolStageResults(results, search, filters);
 
   return (
-    <div className="flex max-w-[calc(var(--container-mobile)-2rem)] flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <PoolStageResultsControls
         results={results}
         search={search}

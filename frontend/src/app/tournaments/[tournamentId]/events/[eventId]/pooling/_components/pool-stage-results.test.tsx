@@ -9,6 +9,10 @@ import { PoolList } from "./pool-list";
 import { PoolStageResults } from "./pool-stage-results";
 import { PoolingSearchProvider } from "./pooling-search-provider";
 
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const RESULTS = [
   buildPoolStageResult({ competitor_id: "chen", place: 1, status: "advanced", victory_ratio: 1 }),
   buildPoolStageResult({
@@ -21,6 +25,8 @@ const RESULTS = [
     victories: 1,
     victory_ratio: 1 / 3,
     touches_scored: 8,
+    touches_received: 11,
+    indicator: -3,
   }),
 ];
 
@@ -32,14 +38,14 @@ function rowTexts() {
 }
 
 describe("PoolStageResults", () => {
-  it("lists each fencer's place, status and stats in ranking order", () => {
+  it("lists each fencer's place, club, pool, status and stats in ranking order", () => {
     render(<PoolStageResults results={RESULTS} eventId="e1" />);
 
     expect(screen.getByRole("rowheader", { name: "Maya Chen Boston Fencing Club" })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Ethan Kowalski" })).toBeInTheDocument();
     expect(rowTexts()).toEqual([
-      ["1", "Advanced", "3", "1.00", "15"],
-      ["2", "Eliminated", "1", "0.33", "8"],
+      ["1", "Boston Fencing Club", "1", "Advanced", "3", "1.00", "15", "6", "+9"],
+      ["2", "", "1", "Eliminated", "1", "0.33", "8", "11", "-3"],
     ]);
   });
 
@@ -64,7 +70,7 @@ describe("PoolStageResults", () => {
       target: { value: "kowal" },
     });
 
-    expect(rowTexts()).toEqual([["2", "Eliminated", "1", "0.33", "8"]]);
+    expect(rowTexts()).toEqual([["2", "", "1", "Eliminated", "1", "0.33", "8", "11", "-3"]]);
   });
 
   it("shares its search with the pool list on the same page, but not its filters", () => {

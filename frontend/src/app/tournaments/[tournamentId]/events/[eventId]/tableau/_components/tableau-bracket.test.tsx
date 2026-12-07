@@ -28,7 +28,6 @@ function bracket(focusedRoundId: string, onFocusedRoundChange: () => void) {
       focusedRoundId={focusedRoundId}
       onFocusedRoundChange={onFocusedRoundChange}
       query=""
-      boutBasePath="/bout"
     />
   );
 }

@@ -36,11 +36,19 @@ const eslintConfig = defineConfig([
             "Render the inner list from a helper component in the same file instead of nesting maps.",
         },
         {
-          // A map callback with its own statements before returning JSX is a component written inline.
+          // A map callback, or any function written in JSX, with its own statements before
+          // returning JSX is a component written inline.
           selector:
-            "CallExpression[callee.property.name='map'] > :function > BlockStatement > ReturnStatement:has(JSXElement, JSXFragment)",
+            ":matches(CallExpression[callee.property.name='map'] > :function, JSXExpressionContainer :function) > BlockStatement > ReturnStatement:has(JSXElement, JSXFragment)",
           message:
             "Declare this item as a component at the top level of the file and render it from the map.",
+        },
+        {
+          // Covers JSX attributes too, like an `items={tabs.map(...)}` that builds each item.
+          selector:
+            "JSXExpressionContainer :function > BlockStatement > :matches(VariableDeclaration, FunctionDeclaration)",
+          message:
+            "Don't declare variables or functions inside JSX. Compute the value in a top-level function or a const before the return block.",
         },
       ],
       // Components are declared at the top level of a file, never inside another component.
