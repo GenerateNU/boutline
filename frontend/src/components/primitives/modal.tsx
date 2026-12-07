@@ -9,8 +9,8 @@ import { Button } from "@/components/primitives/button";
 interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
-  description?: string;
+  title: React.ReactNode;
+  description?: React.ReactNode;
   // An illustration above the title; the header and description then center under it.
   icon?: React.ReactNode;
   onCloseAutoFocus?: (event: Event) => void;

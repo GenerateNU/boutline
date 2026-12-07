@@ -4,6 +4,12 @@ import { buildPool } from "@/features/pool/fixtures/build-pool";
 
 import { PoolList } from "./pool-list";
 
+let searchParams = new URLSearchParams();
+
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => searchParams,
+}));
+
 const poolBoards = [
   buildPool({
     number: 1,
@@ -127,6 +133,15 @@ describe("PoolList", () => {
 
     expect(within(screen.getByRole("list", { name: "Pools" })).getAllByRole("listitem")).toHaveLength(all.length);
     expect(titles()).toEqual(all);
+  });
+
+  it("starts filtered to a fencer linked with ?fencer=", () => {
+    searchParams = new URLSearchParams({ fencer: "Yan Wang" });
+    renderList("");
+    searchParams = new URLSearchParams();
+
+    expect(titles()).toEqual([poolTitles[0]]);
+    expect(within(openFilterSheet()).getByText("Yan Wang")).toBeInTheDocument();
   });
 
   it("filters by status and flags the trigger", () => {

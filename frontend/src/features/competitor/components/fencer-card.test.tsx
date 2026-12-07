@@ -29,7 +29,8 @@ describe("FencerCard", () => {
 
     expect(screen.getByText("Yan Wang")).toBeInTheDocument();
     expect(screen.getByText("A26")).toBeInTheDocument();
-    expect(screen.getByText(wantClub, { exact: false })).toBeInTheDocument();
+    // Once under the name, once as the wide list's column; CSS shows one.
+    expect(screen.getAllByText(wantClub, { exact: false })).toHaveLength(2);
   });
 
   it.each([

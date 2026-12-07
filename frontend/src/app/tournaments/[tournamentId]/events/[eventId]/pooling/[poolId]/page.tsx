@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 
+import { readStringParam } from "@/lib/search-params";
+
 import { getEvent } from "@/features/event/services/getEvent";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
@@ -11,8 +13,8 @@ import { PoolHeader } from "./_components/pool-header";
 interface PoolPageProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/pooling/[poolId]"> {}
 
-export default async function PoolPage({ params }: PoolPageProps) {
-  const { tournamentId, eventId, poolId } = await params;
+export default async function PoolPage({ params, searchParams }: PoolPageProps) {
+  const [{ tournamentId, eventId, poolId }, query] = await Promise.all([params, searchParams]);
   const [pool, role, event] = await Promise.all([
     getPool(poolId),
     getTournamentRole(tournamentId),
@@ -39,6 +41,7 @@ export default async function PoolPage({ params }: PoolPageProps) {
         fencersPath={`${eventPath}/fencers`}
         boutsPath={`${eventPath}/bout`}
         canReferee={role !== null}
+        initialBoutId={readStringParam(query, "bout")}
       />
     </div>
   );
