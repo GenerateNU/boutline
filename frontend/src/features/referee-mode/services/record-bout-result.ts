@@ -1,5 +1,5 @@
 import { apiRequest } from "@/services/api-request";
-import type { BoutStatus } from "@/types/bout";
+import { BoutStatus } from "@/types/bout";
 
 // An upcoming bout is claimed first, as starting one is, so a bout with no referee
 // can still be recorded by the staff member at the strip.

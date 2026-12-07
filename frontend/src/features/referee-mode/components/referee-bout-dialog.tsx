@@ -5,11 +5,11 @@ import SportsScoreOutlined from "@mui/icons-material/SportsScoreOutlined";
 import TimerOutlined from "@mui/icons-material/TimerOutlined";
 
 import { Modal } from "@/components/primitives/modal";
-import type { RefereeMode } from "@/types/bout";
+import { RefereeMode } from "@/types/bout";
 import { errorMessage } from "@/utils/error-message";
 
-import { chooseRefereeMode } from "../_services/referee-mode";
-import type { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
+import { chooseRefereeMode } from "../services/referee-mode";
+import { RefereedBout } from "../types/refereed-bout";
 
 import { FinalScoreForm } from "./final-score-form";
 import { RefereeModeOption } from "./referee-mode-option";
@@ -17,7 +17,7 @@ import { RefereeModeOption } from "./referee-mode-option";
 export type DialogStep = "choose" | "final-score";
 
 interface RefereeBoutDialogProps {
-  detail: PoolBoutDetail;
+  bout: RefereedBout;
   refereePath: string;
   step: DialogStep | null;
   onStepChange: (step: DialogStep | null) => void;
@@ -45,7 +45,7 @@ const OPTIONS: { mode: RefereeMode; icon: React.ReactNode; title: string; descri
 ];
 
 // The choice is made once and saved on the bout, so each option asks for a second tap.
-export function RefereeBoutDialog({ detail, refereePath, step, onStepChange }: RefereeBoutDialogProps) {
+export function RefereeBoutDialog({ bout, refereePath, step, onStepChange }: RefereeBoutDialogProps) {
   const router = useRouter();
   const [armed, setArmed] = useState<RefereeMode | null>(null);
   const [saving, setSaving] = useState(false);
@@ -61,7 +61,7 @@ export function RefereeBoutDialog({ detail, refereePath, step, onStepChange }: R
     setSaving(true);
     setError(null);
     try {
-      await chooseRefereeMode(detail.id, detail.status, mode);
+      await chooseRefereeMode(bout.id, bout.status, mode);
       if (mode === "result") {
         setSaving(false);
         setArmed(null);
@@ -84,12 +84,12 @@ export function RefereeBoutDialog({ detail, refereePath, step, onStepChange }: R
       description={
         step === "final-score"
           ? "For a bout that's already been fenced."
-          : `${detail.sides[0].name} vs ${detail.sides[1].name}`
+          : `${bout.sides[0].name} vs ${bout.sides[1].name}`
       }
     >
       {step === "final-score" ? (
         <FinalScoreForm
-          detail={detail}
+          bout={bout}
           onCancel={close}
           onSaved={() => {
             close();

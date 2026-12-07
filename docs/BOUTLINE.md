@@ -718,7 +718,9 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
       bouts (`DELETE /pools/{id}`); a started pool can't be deleted.
 
     Below the pools: the pool stage's status and End control and, once it ends, the
-    direct elimination.
+    direct elimination. Once the tableau is drawn, it lists the tableau's bouts by
+    round, as on the Tableau tab; a bout that hasn't ended starts refereeing (Start
+    Match or Continue Match, §5.1) and an ended one shows its score. Issue: #483.
 
     A second view (`?view=results`) shows the public Pool Results (§11.6). Admins
     get Confirm Pool Results, enabled once every bout in every pool has ended. It
@@ -772,12 +774,13 @@ so it is built to survive double taps, slow networks and failed requests.
 
 **Status:** Completed.
 
-Refereeing starts only from the admin pool page (§4.6), which any of the tournament's
-staff can open; the spectator Pools tab and bout page don't link here. The screen's
+Refereeing starts only from the admin dashboard, which any of the tournament's staff
+can open: a pool's bouts on its pool page and the tableau's bouts in the Pools tab's
+direct elimination (§4.6). The spectator Pools tab and bout page don't link here. The screen's
 back button leads to the bout's pool on the admin dashboard, or to the admin event's
 Pools tab for a bout outside the pool stage.
 
-**Choosing how to referee.** On the admin pool page, a bout's Start Match (or
+**Choosing how to referee.** On either, a bout's Start Match (or
 Continue Match) reads the bout first. If its referee has already
 chosen, it goes straight there: the referee screen for a timed or untimed bout,
 the final-score form for a result. Otherwise it opens a dialog with three options:
@@ -787,7 +790,7 @@ the final-score form for a result. Otherwise it opens a dialog with three option
   keeping time elsewhere.
 - **Enter the final score** (`result`): a form in the dialog for a bout that has
   already been fenced. Save result calls `POST /bouts/{id}/result`, closes and
-  refreshes the pool. The server's refusal (a tie, a score past the target,
+  refreshes the page. The server's refusal (a tie, a score past the target,
   touches already recorded) shows in the form. Cancel closes it; the next "Referee
   bout" reopens the form.
 
@@ -1769,7 +1772,7 @@ once the event's pool stage has ended:
   pin toggle that stores the bout in `boutIds` (§6.1). TBA positions have no bout
   to pin, so their pin is disabled (#337).
 - Bout cards, in the bracket and the list, don't open anything when clicked
-  (#424).
+  (#424). Staff referee tableau bouts from the event dashboard instead (§4.6).
 
 ---
 

@@ -3,7 +3,8 @@ import { Section } from "@/components/primitives/section";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 
 import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
-import { getTableauDrawn } from "../_services/get-tableau-drawn";
+import { getTableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_services/tableau";
+import { AdminTableauBoutList } from "./admin-tableau-bout-list";
 import { CreateDirectEliminationButton } from "./create-direct-elimination-button";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
@@ -18,8 +19,11 @@ async function DirectEliminationSection({
   eventId,
   canManage,
 }: DirectEliminationSectionProps) {
-  const directElimination = await getEventDirectElimination(eventId);
-  const drawn = directElimination ? await getTableauDrawn(eventId) : false;
+  const [directElimination, tableau] = await Promise.all([
+    getEventDirectElimination(eventId),
+    getTableau(eventId),
+  ]);
+  const drawn = tableau.rounds.length > 0;
 
   if (!directElimination) {
     return (
@@ -39,7 +43,12 @@ async function DirectEliminationSection({
   return (
     <Section title="Direct elimination">
       <EventStatusBadge status={directElimination.status} />
-      {drawn && <p className="text-sm text-neutral-secondary">Tableau drawn.</p>}
+      {drawn && (
+        <AdminTableauBoutList
+          rounds={tableau.rounds}
+          refereeBasePath={`/tournaments/${tournamentId}/events/${eventId}/bout`}
+        />
+      )}
       {!canManage && !drawn && (
         <p className="text-sm text-neutral-secondary">Waiting for an admin to draw the tableau.</p>
       )}

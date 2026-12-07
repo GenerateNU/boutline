@@ -10,7 +10,7 @@ import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bo
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 
-import { RefereeBoutButton } from "./referee-bout-button";
+import { RefereeBoutButton } from "@/features/referee-mode/components/referee-bout-button";
 
 interface AdminBoutCardProps {
   detail: PoolBoutDetail;
@@ -91,7 +91,7 @@ export function AdminBoutCard({
         </Button>
       ) : (
         <RefereeBoutButton
-          detail={detail}
+          bout={detail}
           refereePath={refereeHref}
           label={detail.status === "active" ? "Continue Match" : "Start Match"}
         />

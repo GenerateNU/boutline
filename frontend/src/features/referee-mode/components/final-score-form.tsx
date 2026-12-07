@@ -5,11 +5,11 @@ import { Input } from "@/components/primitives/input";
 import { ModalFooter } from "@/components/primitives/modal";
 import { errorMessage } from "@/utils/error-message";
 
-import { recordBoutResult } from "../_services/record-bout-result";
-import type { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
+import { recordBoutResult } from "../services/record-bout-result";
+import { RefereedBout } from "../types/refereed-bout";
 
 interface FinalScoreFormProps {
-  detail: PoolBoutDetail;
+  bout: RefereedBout;
   onCancel: () => void;
   onSaved: () => void;
 }
@@ -25,7 +25,7 @@ function withScoreAt(
 }
 
 export function FinalScoreForm({
-  detail,
+  bout,
   onCancel,
   onSaved,
 }: FinalScoreFormProps) {
@@ -45,7 +45,7 @@ export function FinalScoreForm({
     setSaving(true);
     setError(null);
     try {
-      await recordBoutResult(detail.id, detail.status, [parsed[0], parsed[1]]);
+      await recordBoutResult(bout.id, bout.status, [parsed[0], parsed[1]]);
       onSaved();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -56,7 +56,7 @@ export function FinalScoreForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
-        {detail.sides.map((side, index) => (
+        {bout.sides.map((side, index) => (
           <label
             key={side.competitorId}
             className="flex min-w-0 flex-col gap-1 text-sm font-medium"

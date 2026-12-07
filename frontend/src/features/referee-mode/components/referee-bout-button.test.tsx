@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
-import type { RefereeMode } from "@/types/bout";
+import { RefereeMode } from "@/types/bout";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
@@ -53,7 +53,7 @@ async function settle() {
 }
 
 async function openDialog() {
-  render(<RefereeBoutButton detail={DETAIL} refereePath={REFEREE_PATH} label="Start Match" />);
+  render(<RefereeBoutButton bout={DETAIL} refereePath={REFEREE_PATH} label="Start Match" />);
   fireEvent.click(screen.getByRole("button", { name: "Start Match" }));
   await settle();
 }
