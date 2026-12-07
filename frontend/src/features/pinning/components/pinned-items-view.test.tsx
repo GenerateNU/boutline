@@ -70,9 +70,8 @@ function mockApi(failing?: RegExp) {
       throw new Error("Network down");
     }
     const ids = searchParams.get("ids")?.split(",") ?? [];
-    const event = EVENTS[pathname.split("/events/")[1]];
-    if (event) {
-      return respond(event);
+    if (pathname.endsWith("/events")) {
+      return list(Object.values(EVENTS));
     }
     if (pathname.endsWith("/bouts")) {
       return respond({ data: [] });
@@ -332,7 +331,7 @@ describe("PinnedItemsView", () => {
   });
 
   it("keeps the fencer cards and shows the error in the dialog when events fail to load", async () => {
-    mockApi(/\/events\//);
+    mockApi(/\/events$/);
     seed({ fencerIds: ["ann-smith"] });
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
 
