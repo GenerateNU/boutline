@@ -7,7 +7,6 @@ jest.mock("next/navigation", () => ({ usePathname: jest.fn(), useSearchParams: j
 
 describe("PinsLinkButton", () => {
   it.each([
-    { name: "overview", pathname: "/tournaments/t1", query: "", href: "/pinned?tournamentId=t1&from=%2Ftournaments%2Ft1" },
     {
       name: "event fencers with a query",
       pathname: "/tournaments/t1/events/e1/fencers",

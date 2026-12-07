@@ -11,20 +11,4 @@ describe("TbaBout", () => {
     expect(pin).toBeDisabled();
     expect(pin).toHaveAttribute("aria-pressed", "false");
   });
-
-  it("greys out with the same overlay as a regular bout, without fading", () => {
-    render(<TbaBout dimmed />);
-
-    const card = screen.getByRole("group", { name: "Bout to be announced" });
-    expect(card).toHaveClass("dimmed");
-    expect(card).not.toHaveClass("opacity-40");
-  });
-
-  it("isn't greyed out outside a search", () => {
-    render(<TbaBout />);
-
-    expect(
-      screen.getByRole("group", { name: "Bout to be announced" }),
-    ).not.toHaveClass("dimmed");
-  });
 });

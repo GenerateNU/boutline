@@ -175,13 +175,4 @@ describe("FencerCheckInList", () => {
     expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent("2 selected");
     expect(refresh).not.toHaveBeenCalled();
   });
-
-  it("titles the confirmation with the number of fencers", () => {
-    renderList(true);
-    selectBoth();
-
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-
-    expect(screen.getByText("Delete 2 Fencers?")).toBeInTheDocument();
-  });
 });

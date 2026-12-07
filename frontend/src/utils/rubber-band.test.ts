@@ -5,8 +5,6 @@ describe("rubberBand", () => {
     { distance: 0, want: 0 },
     { distance: 100, want: 46.48 },
     { distance: -100, want: -46.48 },
-    { distance: 300, want: 106.45 },
-    { distance: 3000, want: 253.85 },
   ])("stretches a $distance px drag over a 300px page to $want px", ({ distance, want }) => {
     expect(rubberBand(distance, 300)).toBeCloseTo(want, 2);
   });

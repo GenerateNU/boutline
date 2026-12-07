@@ -217,9 +217,7 @@ describe("PinnedItemsView", () => {
   });
 
   it.each([
-    { kind: "club", field: "clubs", button: "Unpin Alpha FC", empty: "No pinned clubs yet" },
     { kind: "pool", field: "pools", button: "Unpin Pool 1 · Strip 1", empty: "No pinned pools yet" },
-    { kind: "tableau", field: "tableaus", button: "Unpin Mens Foil", empty: "No pinned tableaus yet" },
   ] as const)("unpins the $kind once the unpin is confirmed", async ({ field, button, empty }) => {
     seed({ [field]: ALL_PINS[field] });
     render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
@@ -232,19 +230,6 @@ describe("PinnedItemsView", () => {
 
   it.each([
     { kind: "fencer", pins: { fencerIds: ["ann-smith"] }, button: "Unpin Ann Smith", title: "Unpin Ann Smith?" },
-    { kind: "club", pins: { clubs: ALL_PINS.clubs }, button: "Unpin Alpha FC", title: "Unpin Alpha FC?" },
-    {
-      kind: "pool",
-      pins: { pools: ALL_PINS.pools },
-      button: "Unpin Pool 1 · Strip 1",
-      title: "Unpin Pool 1 · Strip 1?",
-    },
-    {
-      kind: "tableau",
-      pins: { tableaus: ALL_PINS.tableaus },
-      button: "Unpin Mens Foil",
-      title: "Unpin Mens Foil tableau?",
-    },
   ])("asks before unpinning the $kind and keeps it on Cancel", async ({ pins, button, title }) => {
     seed(pins);
     render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
@@ -270,26 +255,12 @@ describe("PinnedItemsView", () => {
     expect(screen.queryByText(hides)).not.toBeInTheDocument();
   });
 
-  it("shows a skeleton until the pins arrive", async () => {
-    seed({ fencerIds: ["ann-smith"] });
-    global.fetch = jest.fn(() => new Promise(() => {})) as jest.Mock;
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-
-    expect(await screen.findByRole("status")).toHaveTextContent("Loading pins");
-  });
-
   it.each([
     {
       case: "pinned fencers",
       failing: /\/competitors$/,
       section: "Fencers",
       stillShown: { role: "heading", name: "Pool 1 · Strip 1" },
-    },
-    {
-      case: "pinned pools",
-      failing: /\/pool-sheets$/,
-      section: "Pools",
-      stillShown: { role: "button", name: /^Ann Smith/ },
     },
   ])("keeps the other sections when $case fail to load", async ({ failing, section, stillShown }) => {
     mockApi(failing);

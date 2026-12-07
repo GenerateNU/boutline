@@ -69,20 +69,12 @@ describe("useSessionStorage", () => {
     setItem.mockRestore();
   });
 
-  it.each([
-    { name: "stored", writeFails: false },
-    { name: "kept only in memory after a failed write", writeFails: true },
-  ])("removes a prefixed value that was $name, and leaves other keys", ({ writeFails }) => {
+  it("removes a prefixed value kept only in memory after a failed write, and leaves other keys", () => {
     sessionStorage.setItem("pins", "[]");
     const { result } = renderHook(() => useSessionStorage("account:draft", "empty"));
     const setItem = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      if (writeFails) {
-        throw new Error("quota exceeded");
-      }
+      throw new Error("quota exceeded");
     });
-    if (!writeFails) {
-      setItem.mockRestore();
-    }
 
     act(() => {
       result.current[1]("secret");

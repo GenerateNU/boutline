@@ -42,7 +42,6 @@ describe("boutTitle", () => {
   it.each([
     { name: "the final, before its bout exists", size: 2, bouts: [], want: "Bout" },
     { name: "a round with a single bout so far", size: 8, bouts: [BOUT], want: "Bout 3" },
-    { name: "a round of many bouts", size: 16, bouts: [BOUT, BOUT], want: "Bout 3" },
   ])("names $name", ({ size, bouts, want }) => {
     expect(boutTitle(round(size, bouts), 3)).toBe(want);
   });

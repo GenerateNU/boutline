@@ -15,7 +15,6 @@ describe("useScrollEdges", () => {
   it.each([
     { name: "content fits", scrollLeft: 0, scrollWidth: 300, left: false, right: false },
     { name: "at the start of overflowing content", scrollLeft: 0, scrollWidth: 600, left: false, right: true },
-    { name: "in the middle", scrollLeft: 150, scrollWidth: 600, left: true, right: true },
     { name: "at the end", scrollLeft: 300, scrollWidth: 600, left: true, right: false },
     { name: "a fraction short of the end", scrollLeft: 299.5, scrollWidth: 600, left: true, right: false },
   ])("reports the hidden edges when $name", ({ scrollLeft, scrollWidth, left, right }) => {

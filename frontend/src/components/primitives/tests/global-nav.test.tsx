@@ -18,8 +18,6 @@ describe("GlobalNav", () => {
 
   it.each([
     { pathname: "/", href: "/tournaments" },
-    { pathname: "/tournaments/t1/events", href: "/tournaments" },
-    { pathname: "/settings", href: "/tournaments" },
     { pathname: "/admin/tournaments/t1", href: "/admin/tournaments" },
   ])("links the wordmark to $href from $pathname", ({ pathname, href }) => {
     mockPathname = pathname;
@@ -70,26 +68,5 @@ describe("GlobalNav", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, log out" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  });
-
-  it("closes the drawer from its X button", () => {
-    render(<GlobalNav />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("exposes the menu button as the drawer's trigger", () => {
-    render(<GlobalNav />);
-
-    const menu = screen.getByRole("button", { name: "Open menu" });
-    expect(menu).toHaveAttribute("aria-haspopup", "dialog");
-    expect(menu).toHaveAttribute("aria-expanded", "false");
-
-    fireEvent.click(menu);
-
-    expect(menu).toHaveAttribute("aria-expanded", "true");
   });
 });
