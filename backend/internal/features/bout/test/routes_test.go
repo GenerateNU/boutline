@@ -28,7 +28,7 @@ func newTestAPI(t *testing.T, tournaments *FakeTournamentLookup, seed ...bout.Bo
 
 	_, api := humatest.New(t)
 	bout.RegisterBoutService(api, bout.NewBoutService(
-		NewFakeBoutRepository(seed...), tournaments, NewFakePoolLookup(nil), staffOf(tournamentIDs...), staffOf(tournamentIDs...)))
+		NewFakeBoutRepository(seed...), tournaments, NewFakePoolLookup(nil), staffOf(tournamentIDs...)))
 
 	return api
 }
@@ -436,7 +436,7 @@ func TestListCompetitorBoutsEndpoint(t *testing.T) {
 	repo := NewFakeBoutRepository()
 	repo.CompetitorBouts = map[uuid.UUID][]bout.CompetitorBoutRow{competitorID: rows}
 	_, api := humatest.New(t)
-	bout.RegisterBoutService(api, bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(), staffOf()))
+	bout.RegisterBoutService(api, bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf()))
 
 	t.Run("lists the bouts from the competitor's side", func(t *testing.T) {
 		t.Parallel()

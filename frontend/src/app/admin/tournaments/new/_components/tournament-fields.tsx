@@ -81,7 +81,7 @@ function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) 
       />
       <ChipGroup
         label="Visibility"
-        value={draft.visibility ?? "private"}
+        value={draft.visibility}
         onValueChange={(visibility) => visibility && onField("visibility", visibility)}
       >
         <ChipGroupOptions options={VISIBILITY_OPTIONS} />

@@ -13,14 +13,10 @@ import (
 const directEliminationBasePath = "/api/v1/direct-eliminations"
 
 func RegisterDirectEliminationRoutes(api huma.API, params *types.ServiceParams) {
-	// One repository serves as both the membership (role) and visibility lookups.
-	tournamentUsers := tournamentuser.NewTournamentUserRepository(params.DB)
-
 	RegisterDirectEliminationService(api, NewDirectEliminationService(
 		NewDirectEliminationRepository(params.DB),
 		event.NewEventRepository(params.DB),
-		tournamentUsers,
-		tournamentUsers,
+		tournamentuser.NewTournamentUserRepository(params.DB),
 	))
 }
 

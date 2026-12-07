@@ -165,7 +165,7 @@ func TestCreatePoolStage(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakePoolStageRepository()
-			out, err := poolstage.NewPoolStageService(repo, tt.lookup, NewTestMemberships(), NewTestMemberships()).CreatePoolStage(tt.caller.Context(t.Context()), tt.input)
+			out, err := poolstage.NewPoolStageService(repo, tt.lookup, NewTestMemberships()).CreatePoolStage(tt.caller.Context(t.Context()), tt.input)
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -241,7 +241,7 @@ func TestListPoolStages(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := poolstage.NewPoolStageService(NewFakePoolStageRepository(mixed...), NewFakeEventLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := poolstage.NewPoolStageService(NewFakePoolStageRepository(mixed...), NewFakeEventLookup(), NewTestMemberships()).
 				ListPoolStages(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -267,11 +267,9 @@ func TestGetPoolStageByID(t *testing.T) {
 	tests := []struct {
 		name     string
 		id       string
-		hidden   bool
 		wantCode int
 	}{
 		{name: "returns the stored pool stage", id: stored.ID.String()},
-		{name: "reports a hidden tournament's pool stage as not found", id: stored.ID.String(), hidden: true, wantCode: http.StatusNotFound},
 		{name: "reports an unknown id as not found", id: uuid.New().String(), wantCode: http.StatusNotFound},
 		{name: "rejects a bad uuid", id: "not-a-uuid", wantCode: http.StatusBadRequest},
 	}
@@ -280,13 +278,7 @@ func TestGetPoolStageByID(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := NewFakePoolStageRepository(stored)
-			memberships := NewTestMemberships()
-			if tt.hidden {
-				memberships.Hidden = map[uuid.UUID]bool{repo.TournamentID: true}
-			}
-
-			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), memberships, memberships).
+			out, err := poolstage.NewPoolStageService(NewFakePoolStageRepository(stored), NewFakeEventLookup(), NewTestMemberships()).
 				GetPoolStageByID(t.Context(), &poolstage.PoolStageIDInput{ID: tt.id})
 
 			if tt.wantCode != 0 {
@@ -402,7 +394,7 @@ func TestUpdatePoolStageByID(t *testing.T) {
 				id = uuid.New()
 			}
 
-			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships(), NewTestMemberships()).UpdatePoolStageByID(
+			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).UpdatePoolStageByID(
 				tt.caller.Context(t.Context()), &poolstage.PoolStageUpdateInput{ID: id.String(), Body: tt.body})
 
 			if tt.wantCode != 0 {
@@ -524,7 +516,7 @@ func TestStartPoolStage(t *testing.T) {
 				id = stored.ID.String()
 			}
 
-			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
 				StartPoolStage(tt.caller.Context(t.Context()), &poolstage.PoolStageIDInput{ID: id})
 
 			if tt.wantCode != 0 {
@@ -649,7 +641,7 @@ func TestEndPoolStage(t *testing.T) {
 				id = stored.ID.String()
 			}
 
-			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
 				EndPoolStage(tt.caller.Context(t.Context()), &poolstage.PoolStageIDInput{ID: id})
 
 			if tt.wantCode != 0 {
@@ -748,7 +740,7 @@ func TestDeletePoolStageByID(t *testing.T) {
 				id = uuid.New()
 			}
 
-			_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships(), NewTestMemberships()).
+			_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
 				DeletePoolStageByID(tt.caller.Context(t.Context()), &poolstage.PoolStageIDInput{ID: id.String()})
 
 			if tt.wantCode == 0 {
@@ -773,7 +765,7 @@ func TestPoolStageRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakePoolStageRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships(), NewTestMemberships()).
+	_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
 		ListPoolStages(t.Context(), &poolstage.PoolStageListInput{})
 
 	code, detail := apiError(t, err)

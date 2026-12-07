@@ -35,12 +35,12 @@ var foreignTestEventID = uuid.MustParse("33333333-3333-3333-3333-333333333333")
 
 // newHiddenTournamentService is a service in which the caller may not read TestTournamentID.
 func newHiddenTournamentService(repo competitor.CompetitorRepository) competitor.CompetitorService {
-	memberships := tournamentusertest.NewFakeMembershipLookup()
+	memberships := tournamentusertest.NewFakeAccessLookup()
 	memberships.Hidden = map[uuid.UUID]bool{TestTournamentID: true}
 
 	return competitor.NewCompetitorService(repo,
 		FakeEventLookup{testEventID: {ID: testEventID, TournamentID: TestTournamentID}},
-		memberships, memberships, FakeAthleteLinker{})
+		memberships, FakeAthleteLinker{})
 }
 
 func NewTestService(repo competitor.CompetitorRepository) competitor.CompetitorService {
@@ -51,7 +51,7 @@ func NewTestServiceWithAthletes(
 	repo competitor.CompetitorRepository,
 	athletes competitor.AthleteLinker,
 ) competitor.CompetitorService {
-	memberships := tournamentusertest.NewFakeMembershipLookup(
+	memberships := tournamentusertest.NewFakeAccessLookup(
 		tournamentuser.TournamentUser{
 			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
 		},
@@ -69,7 +69,6 @@ func NewTestServiceWithAthletes(
 			otherTestEventID:   {ID: otherTestEventID, TournamentID: TestTournamentID},
 			foreignTestEventID: {ID: foreignTestEventID, TournamentID: uuid.New()},
 		},
-		memberships,
 		memberships,
 		athletes)
 }
@@ -472,4 +471,11 @@ func emptyToNil(value string) *string {
 		return nil
 	}
 	return &value
+}
+
+func (f *FakeCompetitorRepository) GetVisibleCompetitorByID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*competitor.Competitor, error) {
+	return f.GetCompetitorByID(ctx, id)
 }

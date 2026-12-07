@@ -293,7 +293,7 @@ func TestCreateBout(t *testing.T) {
 
 			repo := NewFakeBoutRepository()
 			memberships := staffOf(activeTournament.ID, pendingTournament.ID, endedTournament.ID)
-			out, err := bout.NewBoutService(repo, tt.lookup, pools, memberships, memberships).
+			out, err := bout.NewBoutService(repo, tt.lookup, pools, memberships).
 				CreateBout(callerCtx(t, tt.noCaller, tt.caller), tt.input)
 
 			if tt.wantCode != 0 {
@@ -432,7 +432,7 @@ func TestListBouts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := bout.NewBoutService(NewFakeBoutRepository(tt.seed...), NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(), staffOf()).
+			out, err := bout.NewBoutService(NewFakeBoutRepository(tt.seed...), NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf()).
 				ListBouts(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -459,7 +459,7 @@ func TestUpdateBoutByID(t *testing.T) {
 		stored := seededBout(bout.BoutStatusUpcoming, uuid.New())
 		repo := NewFakeBoutRepository(stored)
 
-		out, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
+		out, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
 			&bout.BoutUpdateInput{ID: stored.ID.String(), Body: bout.BoutUpdateBody{
 				PointsToWin: ptr(21),
 			}})
@@ -489,7 +489,7 @@ func TestUpdateBoutByID(t *testing.T) {
 				stored := seededBout(bout.BoutStatusUpcoming, uuid.New())
 				repo := NewFakeBoutRepository(stored)
 
-				_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+				_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 					UpdateBoutByID(callerCtx(t, tt.noCaller, tt.caller),
 						&bout.BoutUpdateInput{ID: stored.ID.String(), Body: bout.BoutUpdateBody{PointsToWin: ptr(21)}})
 
@@ -507,7 +507,7 @@ func TestUpdateBoutByID(t *testing.T) {
 		stored := seededBout(bout.BoutStatusActive, uuid.New())
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
 			&bout.BoutUpdateInput{ID: stored.ID.String(), Body: bout.BoutUpdateBody{PointsToWin: ptr(21)}})
 
 		code, detail := apiError(t, err)
@@ -521,7 +521,7 @@ func TestUpdateBoutByID(t *testing.T) {
 		stored := seededBout(bout.BoutStatusEnded, uuid.New())
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
 			&bout.BoutUpdateInput{ID: stored.ID.String(), Body: bout.BoutUpdateBody{PointsToWin: ptr(21)}})
 
 		code, detail := apiError(t, err)
@@ -535,7 +535,7 @@ func TestUpdateBoutByID(t *testing.T) {
 		stored := seededBout(bout.BoutStatusUpcoming, uuid.New())
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
 			&bout.BoutUpdateInput{ID: stored.ID.String(), Body: bout.BoutUpdateBody{}})
 
 		code, detail := apiError(t, err)
@@ -549,7 +549,7 @@ func TestUpdateBoutByID(t *testing.T) {
 		stored := seededBout(bout.BoutStatusUpcoming, uuid.New())
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
 			&bout.BoutUpdateInput{ID: stored.ID.String(), Body: bout.BoutUpdateBody{
 				Competitor1ID: ptr(stored.Competitor2ID.String()),
 			}})
@@ -586,7 +586,7 @@ func TestUpdateBoutByID(t *testing.T) {
 				}
 				repo := NewFakeBoutRepository(stored)
 
-				_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
+				_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
 					&bout.BoutUpdateInput{ID: stored.ID.String(), Body: tt.body})
 
 				if tt.wantStatus == http.StatusOK {
@@ -606,7 +606,7 @@ func TestUpdateBoutByID(t *testing.T) {
 
 		repo := NewFakeBoutRepository()
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(), staffOf()).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf()).UpdateBoutByID(session.WithUserID(t.Context(), TestAdminID),
 			&bout.BoutUpdateInput{ID: uuid.New().String(), Body: bout.BoutUpdateBody{PointsToWin: ptr(21)}})
 
 		code, _ := apiError(t, err)
@@ -625,7 +625,7 @@ func TestStartBout(t *testing.T) {
 		stored.StartTime = ptr(time.Date(2026, 10, 1, 14, 0, 0, 0, time.UTC))
 		repo := NewFakeBoutRepository(stored)
 
-		out, err := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+		out, err := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 			StartBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
 
 		require.NoError(t, err)
@@ -643,7 +643,7 @@ func TestStartBout(t *testing.T) {
 		stored.RefereeID = nil
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 			StartBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
 
 		code, detail := apiError(t, err)
@@ -659,7 +659,7 @@ func TestStartBout(t *testing.T) {
 		stored := seededBout(bout.BoutStatusUpcoming, pendingTournament.ID)
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(pendingTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(pendingTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 			StartBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
 
 		code, detail := apiError(t, err)
@@ -674,7 +674,7 @@ func TestStartBout(t *testing.T) {
 		stored := seededBout(bout.BoutStatusUpcoming, endedTournament.ID)
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(endedTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(endedTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 			StartBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
 
 		code, detail := apiError(t, err)
@@ -689,7 +689,7 @@ func TestStartBout(t *testing.T) {
 		stored := seededBout(bout.BoutStatusActive, activeTournament.ID)
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 			StartBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
 
 		code, detail := apiError(t, err)
@@ -702,7 +702,7 @@ func TestStartBout(t *testing.T) {
 
 		repo := NewFakeBoutRepository()
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(), staffOf()).
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf()).
 			StartBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: uuid.New().String()})
 
 		code, _ := apiError(t, err)
@@ -765,7 +765,7 @@ func TestClaimBout(t *testing.T) {
 			stored := seededBout(tt.status, activeTournament.ID)
 			stored.RefereeID = tt.assigned
 			repo := NewFakeBoutRepository(stored)
-			service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(activeTournament.ID), staffOf(activeTournament.ID))
+			service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(activeTournament.ID))
 			id := stored.ID.String()
 			if tt.unknownID {
 				id = uuid.NewString()
@@ -804,7 +804,7 @@ func TestEndBout(t *testing.T) {
 		stored := seededBout(bout.BoutStatusActive, uuid.New())
 		repo := NewFakeBoutRepository(stored)
 
-		out, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+		out, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 			EndBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
 
 		require.NoError(t, err)
@@ -819,7 +819,7 @@ func TestEndBout(t *testing.T) {
 		stored := seededBout(bout.BoutStatusUpcoming, uuid.New())
 		repo := NewFakeBoutRepository(stored)
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 			EndBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
 
 		code, detail := apiError(t, err)
@@ -832,7 +832,7 @@ func TestEndBout(t *testing.T) {
 
 		repo := NewFakeBoutRepository()
 
-		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(), staffOf()).
+		_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf()).
 			EndBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: uuid.New().String()})
 
 		code, _ := apiError(t, err)
@@ -898,7 +898,7 @@ func TestStartAndEndRequireTheAssignedReferee(t *testing.T) {
 				stored := seededBout(transition.from, activeTournament.ID)
 				stored.RefereeID = tt.assigned
 				repo := NewFakeBoutRepository(stored)
-				service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(activeTournament.ID), staffOf(activeTournament.ID))
+				service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), NewFakePoolLookup(nil), staffOf(activeTournament.ID))
 
 				out, err := transition.call(service, callerCtx(t, tt.noCaller, tt.caller), &bout.BoutIDInput{ID: stored.ID.String()})
 
@@ -977,7 +977,7 @@ func TestDeleteBoutByID(t *testing.T) {
 				id = uuid.New()
 			}
 
-			_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID), staffOf(stored.TournamentID)).
+			_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
 				DeleteBoutByID(callerCtx(t, tt.noCaller, tt.caller), &bout.BoutIDInput{ID: id.String()})
 
 			if tt.wantCode == 0 {
@@ -1060,7 +1060,7 @@ func TestMoveReferee(t *testing.T) {
 			repo := NewFakeBoutRepository(held, target)
 			repo.PoolReferees = map[uuid.UUID]uuid.UUID{poolID: user}
 			pools := NewFakePoolLookup(map[uuid.UUID]uuid.UUID{poolID: activeTournament.ID, otherTournamentPool: uuid.New()})
-			service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), pools, staffOf(activeTournament.ID), staffOf(activeTournament.ID))
+			service := bout.NewBoutService(repo, NewFakeTournamentLookup(activeTournament), pools, staffOf(activeTournament.ID))
 
 			from := &bout.RefereePlaceBody{PoolID: ptr(poolID.String()), BoutID: ptr(held.ID.String())}
 			if tt.fromPool {
@@ -1114,51 +1114,10 @@ func TestBoutRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakeBoutRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(), staffOf()).
+	_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf()).
 		ListBouts(t.Context(), &bout.BoutListInput{})
 
 	code, detail := apiError(t, err)
 	assert.Equal(t, http.StatusInternalServerError, code)
 	assert.Equal(t, "internal server error", detail)
-}
-
-func TestGetBoutByIDHidesAHiddenTournament(t *testing.T) {
-	t.Parallel()
-
-	stored := seededBout(bout.BoutStatusUpcoming, uuid.New())
-
-	tests := []struct {
-		name       string
-		hidden     bool
-		wantStatus int
-	}{
-		{name: "returns a bout of a visible tournament", wantStatus: http.StatusOK},
-		{name: "reports a bout of a hidden tournament as not found", hidden: true, wantStatus: http.StatusNotFound},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			memberships := staffOf()
-			if tt.hidden {
-				memberships.Hidden = map[uuid.UUID]bool{stored.TournamentID: true}
-			}
-
-			out, err := bout.NewBoutService(NewFakeBoutRepository(stored), NewFakeTournamentLookup(), NewFakePoolLookup(nil), memberships, memberships).
-				GetBoutByID(t.Context(), &bout.BoutIDInput{ID: stored.ID.String()})
-
-			if tt.wantStatus != http.StatusOK {
-				code, detail := apiError(t, err)
-				assert.Equal(t, tt.wantStatus, code)
-				assert.Equal(t, "not found", detail)
-				assert.Nil(t, out)
-
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, stored.ID.String(), out.Body.ID)
-		})
-	}
 }

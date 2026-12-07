@@ -61,7 +61,7 @@ func (f *FakeEventLookup) GetEventByID(_ context.Context, id uuid.UUID) (*event.
 // NewTestService wires the service to the repo's events and to an admin and a
 // referee of TestTournamentID.
 func NewTestService(repo *FakeDirectEliminationRepository) directelimination.DirectEliminationService {
-	memberships := tournamentusertest.NewFakeMembershipLookup(
+	memberships := tournamentusertest.NewFakeAccessLookup(
 		tournamentuser.TournamentUser{
 			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
 		},
@@ -70,7 +70,7 @@ func NewTestService(repo *FakeDirectEliminationRepository) directelimination.Dir
 		},
 	)
 
-	return directelimination.NewDirectEliminationService(repo, repo.Events, memberships, memberships)
+	return directelimination.NewDirectEliminationService(repo, repo.Events, memberships)
 }
 
 type FakeDirectEliminationRepository struct {
@@ -127,6 +127,13 @@ func (f *FakeDirectEliminationRepository) GetDirectEliminationByID(
 	}
 
 	return &found, nil
+}
+
+func (f *FakeDirectEliminationRepository) GetVisibleDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*directelimination.DirectElimination, error) {
+	return f.GetDirectEliminationByID(ctx, id)
 }
 
 func (f *FakeDirectEliminationRepository) GetDirectEliminationTournamentID(

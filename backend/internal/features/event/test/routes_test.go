@@ -18,7 +18,7 @@ func newTestAPI(t *testing.T, tournaments *FakeTournamentLookup, seed ...event.E
 	t.Helper()
 
 	_, api := humatest.New(t)
-	event.RegisterEventService(api, event.NewEventService(NewFakeEventRepository(seed...), tournaments, NewTestMemberships(), NewTestMemberships()))
+	event.RegisterEventService(api, event.NewEventService(NewFakeEventRepository(seed...), tournaments, NewTestMemberships()))
 
 	return api
 }
@@ -376,7 +376,7 @@ func TestCompetitorEventsEndpoint(t *testing.T) {
 	repo := NewFakeEventRepository(entered)
 	repo.Entries = map[uuid.UUID][]uuid.UUID{competitorID: {entered.ID}}
 	_, api := humatest.New(t)
-	event.RegisterEventService(api, event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()))
+	event.RegisterEventService(api, event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()))
 
 	tests := []struct {
 		name       string

@@ -277,14 +277,6 @@ func TestGetCompetitorByID(t *testing.T) {
 	stored := seeded("Lee", "Kiefer", competitor.RatingA, "")
 	service := NewTestService(NewFakeCompetitorRepository(stored))
 
-	t.Run("reports a competitor of a hidden tournament as not found", func(t *testing.T) {
-		t.Parallel()
-		_, err := newHiddenTournamentService(NewFakeCompetitorRepository(stored)).
-			GetCompetitorByID(t.Context(), &competitor.CompetitorIDInput{ID: stored.ID.String()})
-		code, _ := apiError(t, err)
-		assert.Equal(t, http.StatusNotFound, code)
-	})
-
 	t.Run("returns the stored competitor", func(t *testing.T) {
 		t.Parallel()
 		out, err := service.GetCompetitorByID(t.Context(), &competitor.CompetitorIDInput{ID: stored.ID.String()})

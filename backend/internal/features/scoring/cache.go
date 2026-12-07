@@ -78,6 +78,10 @@ func (r *cachedScoringRepository) GetScoringByID(ctx context.Context, id int64) 
 	return r.inner.GetScoringByID(ctx, id)
 }
 
+func (r *cachedScoringRepository) GetVisibleScoringByID(ctx context.Context, id int64) (*Scoring, error) {
+	return r.inner.GetVisibleScoringByID(ctx, id)
+}
+
 func (r *cachedScoringRepository) ListScoring(
 	ctx context.Context,
 	filter ScoringListFilter,

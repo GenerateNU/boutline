@@ -69,8 +69,9 @@ func ParseUnlockedCodes(cookies []*http.Cookie) []string {
 	return codes
 }
 
-// UnlockCookies marks code as the newest unlock and expires the oldest codes the
-// viewer holds past the cap.
+// UnlockCookies marks code as the newest unlock and expires every other code past the
+// newest MaxUnlockedCodes-1, so each response leaves the viewer at most MaxUnlockedCodes.
+// Unlocks racing in parallel can briefly leave more, which reads cap and the next unlock trims.
 func UnlockCookies(ctx context.Context, code string, now time.Time, secure bool) []http.Cookie {
 	code = strings.ToUpper(code)
 	cookies := []http.Cookie{unlockedCodeCookie(code, strconv.FormatInt(now.UnixMilli(), 10), 0, secure)}

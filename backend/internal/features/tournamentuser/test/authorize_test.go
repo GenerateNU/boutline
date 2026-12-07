@@ -21,7 +21,7 @@ func TestRequireRole(t *testing.T) {
 	admin := uuid.New()
 	referee := uuid.New()
 	outsider := uuid.New()
-	lookup := NewFakeMembershipLookup(
+	lookup := NewFakeAccessLookup(
 		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: admin, Role: tournamentuser.TournamentUserRoleAdmin},
 		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: referee, Role: tournamentuser.TournamentUserRoleReferee},
 		tournamentuser.TournamentUser{TournamentID: otherTournamentID, UserID: outsider, Role: tournamentuser.TournamentUserRoleAdmin},
@@ -72,7 +72,7 @@ func TestRequireRole(t *testing.T) {
 	t.Run("a failed lookup is not mistaken for a refusal", func(t *testing.T) {
 		t.Parallel()
 
-		broken := &FakeMembershipLookup{Err: errors.New("connection reset")}
+		broken := &FakeAccessLookup{Err: errors.New("connection reset")}
 		ctx := session.WithUserID(t.Context(), admin)
 
 		err := tournamentuser.RequireRole(ctx, broken, tournamentID, tournamentuser.TournamentUserRoleAdmin)
@@ -86,7 +86,7 @@ func TestRequireAdmin(t *testing.T) {
 	tournamentID := uuid.New()
 	admin := uuid.New()
 	referee := uuid.New()
-	lookup := NewFakeMembershipLookup(
+	lookup := NewFakeAccessLookup(
 		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: admin, Role: tournamentuser.TournamentUserRoleAdmin},
 		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: referee, Role: tournamentuser.TournamentUserRoleReferee},
 	)
@@ -120,7 +120,7 @@ func TestHasRole(t *testing.T) {
 	tournamentID := uuid.New()
 	admin := uuid.New()
 	referee := uuid.New()
-	lookup := NewFakeMembershipLookup(
+	lookup := NewFakeAccessLookup(
 		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: admin, Role: tournamentuser.TournamentUserRoleAdmin},
 		tournamentuser.TournamentUser{TournamentID: tournamentID, UserID: referee, Role: tournamentuser.TournamentUserRoleReferee},
 	)
@@ -153,7 +153,7 @@ func TestHasRole(t *testing.T) {
 	t.Run("a failed lookup is an error, not a no", func(t *testing.T) {
 		t.Parallel()
 
-		broken := &FakeMembershipLookup{Err: errors.New("connection reset")}
+		broken := &FakeAccessLookup{Err: errors.New("connection reset")}
 		ctx := session.WithUserID(t.Context(), admin)
 
 		_, err := tournamentuser.HasRole(ctx, broken, tournamentID, tournamentuser.TournamentUserRoleAdmin)

@@ -16,13 +16,9 @@ const (
 )
 
 func RegisterTournamentRoutes(api huma.API, params *types.ServiceParams) {
-	// One repository serves as both the membership (role) and visibility lookups.
-	tournamentUsers := tournamentuser.NewTournamentUserRepository(params.DB)
-
 	RegisterTournamentService(api, NewTournamentService(
 		NewTournamentRepository(params.DB),
-		tournamentUsers,
-		tournamentUsers,
+		tournamentuser.NewTournamentUserRepository(params.DB),
 		params.Config.SecureCookies(),
 	))
 }

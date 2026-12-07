@@ -20,6 +20,7 @@ describe("tournamentRequest", () => {
       date: "2026-11-20",
       time: "09:00",
       authority,
+      visibility: "private" as const,
       saved: false,
       events: [],
     };
@@ -37,7 +38,6 @@ describe("tournamentRequest", () => {
   it.each([
     { name: "the default draft", draft: EMPTY_TOURNAMENT_DRAFT, want: "private" },
     { name: "a public draft", draft: { ...EMPTY_TOURNAMENT_DRAFT, visibility: "public" as const }, want: "public" },
-    { name: "a draft saved before visibility existed", draft: { ...EMPTY_TOURNAMENT_DRAFT, visibility: undefined }, want: "private" },
   ])("sends $want for $name", ({ draft, want }) => {
     expect(tournamentRequest({ ...draft, date: "2026-11-20", time: "09:00", authority: "FIE" }).visibility).toBe(want);
   });

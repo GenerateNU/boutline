@@ -21,8 +21,8 @@ var (
 	TestRefereeID    = uuid.MustParse("00000000-0000-4000-8000-0000000000b2")
 )
 
-func NewTestMemberships() *tournamentusertest.FakeMembershipLookup {
-	return tournamentusertest.NewFakeMembershipLookup(
+func NewTestMemberships() *tournamentusertest.FakeAccessLookup {
+	return tournamentusertest.NewFakeAccessLookup(
 		tournamentuser.TournamentUser{
 			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
 		},
@@ -235,4 +235,8 @@ func (f *FakeTournamentLookup) GetTournamentByID(_ context.Context, id uuid.UUID
 	}
 
 	return &found, nil
+}
+
+func (f *FakeEventRepository) GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error) {
+	return f.GetEventByID(ctx, id)
 }

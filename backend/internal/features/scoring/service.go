@@ -32,22 +32,21 @@ type ScoringService interface {
 // BoutLookup is the slice of bout.BoutRepository the scoring service needs.
 type BoutLookup interface {
 	GetBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error)
+	GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error)
 }
 
 type scoringService struct {
 	repo        ScoringRepository
 	bouts       BoutLookup
-	memberships tournamentuser.MembershipLookup
-	visibility  tournamentuser.VisibilityLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewScoringService(
 	repo ScoringRepository,
 	bouts BoutLookup,
-	memberships tournamentuser.MembershipLookup,
-	visibility tournamentuser.VisibilityLookup,
+	memberships tournamentuser.AccessLookup,
 ) ScoringService {
-	return &scoringService{repo: repo, bouts: bouts, memberships: memberships, visibility: visibility}
+	return &scoringService{repo: repo, bouts: bouts, memberships: memberships}
 }
 
 // requireAssignedReferee loads the bout and checks the caller is its assigned referee.
@@ -65,17 +64,6 @@ func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid
 }
 
 var errBoutNotActivePublic = errs.Public("scores can only change while the bout is active", errs.ErrConflict)
-
-// requireBoutVisible loads the bout so a missing one stays a 404 and a hidden
-// tournament is indistinguishable from it.
-func (s *scoringService) requireBoutVisible(ctx context.Context, boutID uuid.UUID) error {
-	match, err := s.bouts.GetBoutByID(ctx, boutID)
-	if err != nil {
-		return fmt.Errorf("get bout: %w", err)
-	}
-
-	return tournamentuser.RequireVisible(ctx, s.visibility, match.TournamentID)
-}
 
 func (s *scoringService) CreateScoring(
 	ctx context.Context,
@@ -123,12 +111,9 @@ func (s *scoringService) GetScoringByID(
 	ctx context.Context,
 	input *ScoringIDInput,
 ) (*ScoringOutput, error) {
-	scoring, err := s.repo.GetScoringByID(ctx, input.ID)
+	scoring, err := s.repo.GetVisibleScoringByID(ctx, input.ID)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
-	}
-	if err := s.requireBoutVisible(ctx, scoring.BoutID); err != nil {
-		return nil, errs.HumaError(err)
 	}
 
 	return &ScoringOutput{Body: newScoringResponse(*scoring)}, nil
@@ -143,8 +128,8 @@ func (s *scoringService) ListScoring(
 		return nil, errs.HumaError(err)
 	}
 
-	if err := s.requireBoutVisible(ctx, BoutID); err != nil {
-		return nil, errs.HumaError(err)
+	if _, err := s.bouts.GetVisibleBoutByID(ctx, BoutID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 
 	limit := input.Limit
@@ -277,12 +262,9 @@ func (s *scoringService) GetScoringHistory(
 		return nil, errs.HumaError(err)
 	}
 
-	match, err := s.bouts.GetBoutByID(ctx, boutID)
+	// The history cache is keyed by bout, so visibility must be checked before it is read.
+	match, err := s.bouts.GetVisibleBoutByID(ctx, boutID)
 	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
-	}
-	// The history cache is keyed by bout, so this must run before it is read.
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, match.TournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 

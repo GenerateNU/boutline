@@ -301,7 +301,7 @@ func TestCreatePools(t *testing.T) {
 			items := tt.items(f)
 			poolsBefore, boutsBefore := len(f.repo.Pools), len(f.repo.Bouts)
 
-			out, err := pool.NewPoolService(f.repo, f.lookup, NewTestMemberships(), NewTestMemberships()).
+			out, err := pool.NewPoolService(f.repo, f.lookup, NewTestMemberships()).
 				CreatePools(tt.caller.Context(t.Context()), &pool.PoolCreateInput{Body: f.body(items...)})
 
 			if tt.wantCode != 0 {
@@ -340,7 +340,7 @@ func TestCreatePoolsStoresPoolsWithTheirBouts(t *testing.T) {
 	body := f.body(first, f.item(1, 7, 5, 6, 8))
 	body.PointsToWin, body.TimeLimitSeconds = 15, 540
 
-	out, err := pool.NewPoolService(f.repo, f.lookup, NewTestMemberships(), NewTestMemberships()).CreatePools(CallerAdmin.Context(t.Context()), &pool.PoolCreateInput{Body: body})
+	out, err := pool.NewPoolService(f.repo, f.lookup, NewTestMemberships()).CreatePools(CallerAdmin.Context(t.Context()), &pool.PoolCreateInput{Body: body})
 
 	require.NoError(t, err)
 	require.Len(t, out.Body.Data, 2)
@@ -423,7 +423,7 @@ func TestListPools(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := pool.NewPoolService(NewFakePoolRepository(mixed...), NewFakePoolStageLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := pool.NewPoolService(NewFakePoolRepository(mixed...), NewFakePoolStageLookup(), NewTestMemberships()).
 				ListPools(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -534,7 +534,7 @@ func TestUpdatePoolByID(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakePoolRepository(stored, sibling)
-			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
 				UpdatePoolByID(tt.caller.Context(t.Context()), &pool.PoolUpdateInput{ID: tt.id, Body: tt.body})
 
 			if tt.wantCode != 0 {
@@ -600,7 +600,7 @@ func TestUpdatePoolByIDUnassignsTheReferee(t *testing.T) {
 			stored.StartedAt = tt.startedAt
 			repo := NewFakePoolRepository(stored)
 
-			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
 				UpdatePoolByID(CallerAdmin.Context(t.Context()), &pool.PoolUpdateInput{ID: stored.ID.String(), Body: pool.PoolUpdateBody{RefereeID: ptr("")}})
 
 			if tt.wantCode != 0 {
@@ -686,7 +686,7 @@ func TestDeletePoolByID(t *testing.T) {
 				id = "not-a-uuid"
 			}
 
-			_, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships(), NewTestMemberships()).
+			_, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
 				DeletePoolByID(tt.caller.Context(t.Context()), &pool.PoolIDInput{ID: id})
 
 			if tt.wantCode == 0 {
@@ -713,7 +713,7 @@ func TestPoolRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakePoolRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships(), NewTestMemberships()).
+	_, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
 		ListPools(t.Context(), &pool.PoolListInput{})
 
 	code, detail := apiError(t, err)
@@ -826,7 +826,7 @@ func TestStartPool(t *testing.T) {
 				id = tt.id
 			}
 
-			out, err := pool.NewPoolService(repo, lookup, NewTestMemberships(), NewTestMemberships()).StartPool(tt.caller.Context(t.Context()), &pool.PoolIDInput{ID: id})
+			out, err := pool.NewPoolService(repo, lookup, NewTestMemberships()).StartPool(tt.caller.Context(t.Context()), &pool.PoolIDInput{ID: id})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -938,7 +938,7 @@ func TestEndPool(t *testing.T) {
 				id = tt.id
 			}
 
-			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
 				EndPool(tt.caller.Context(t.Context()), &pool.PoolIDInput{ID: id})
 
 			if tt.wantCode != 0 {
@@ -966,36 +966,9 @@ func TestGetPoolByID(t *testing.T) {
 
 	stored := seededPool(uuid.New())
 
-	tests := []struct {
-		name     string
-		hidden   bool
-		wantCode int
-	}{
-		{name: "returns the stored pool"},
-		{name: "reports a hidden tournament's pool as not found", hidden: true, wantCode: http.StatusNotFound},
-	}
+	out, err := pool.NewPoolService(NewFakePoolRepository(stored), NewFakePoolStageLookup(), NewTestMemberships()).
+		GetPoolByID(t.Context(), &pool.PoolIDInput{ID: stored.ID.String()})
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			memberships := NewTestMemberships()
-			if tt.hidden {
-				memberships.Hidden = map[uuid.UUID]bool{TestTournamentID: true}
-			}
-
-			out, err := pool.NewPoolService(NewFakePoolRepository(stored), NewFakePoolStageLookup(), memberships, memberships).
-				GetPoolByID(t.Context(), &pool.PoolIDInput{ID: stored.ID.String()})
-
-			if tt.wantCode != 0 {
-				code, _ := apiError(t, err)
-				assert.Equal(t, tt.wantCode, code)
-
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, stored.ID.String(), out.Body.ID)
-		})
-	}
+	require.NoError(t, err)
+	assert.Equal(t, stored.ID.String(), out.Body.ID)
 }

@@ -16,6 +16,7 @@ import (
 type EventRepository interface {
 	CreateEvent(ctx context.Context, event *Event) error
 	GetEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
+	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
 	ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error)
 	ListCompetitorEvents(ctx context.Context, competitorID uuid.UUID) ([]Event, error)
 	UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error
@@ -95,6 +96,23 @@ func (r *eventRepository) GetEventByID(ctx context.Context, id uuid.UUID) (*Even
 	var event Event
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&event).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select event %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select event %s: %w", id, err)
+	}
+
+	return &event, nil
+}
+
+func (r *eventRepository) GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*Event, error) {
+	var event Event
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "events.tournament_id")).
+		Where("id = ?", id).
+		First(&event).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, fmt.Errorf("select event %s: %w", id, errs.ErrNotFound)

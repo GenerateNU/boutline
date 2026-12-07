@@ -51,18 +51,16 @@ type boutService struct {
 	repo        BoutRepository
 	tournaments TournamentLookup
 	pools       PoolLookup
-	memberships tournamentuser.MembershipLookup
-	visibility  tournamentuser.VisibilityLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewBoutService(
 	repo BoutRepository,
 	tournaments TournamentLookup,
 	pools PoolLookup,
-	memberships tournamentuser.MembershipLookup,
-	visibility tournamentuser.VisibilityLookup,
+	memberships tournamentuser.AccessLookup,
 ) BoutService {
-	return &boutService{repo: repo, tournaments: tournaments, pools: pools, memberships: memberships, visibility: visibility}
+	return &boutService{repo: repo, tournaments: tournaments, pools: pools, memberships: memberships}
 }
 
 func (s *boutService) CreateBout(ctx context.Context, input *BoutCreateInput) (*BoutOutput, error) {
@@ -190,11 +188,8 @@ func (s *boutService) GetBoutByID(ctx context.Context, input *BoutIDInput) (*Bou
 		return nil, errs.HumaError(err)
 	}
 
-	bout, err := s.repo.GetBoutByID(ctx, id)
+	bout, err := s.repo.GetVisibleBoutByID(ctx, id)
 	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
-	}
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, bout.TournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 

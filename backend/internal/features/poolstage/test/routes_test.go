@@ -17,7 +17,7 @@ func newTestAPI(t *testing.T, repo *FakePoolStageRepository, events *FakeEventLo
 	t.Helper()
 
 	_, api := humatest.New(t)
-	poolstage.RegisterPoolStageService(api, poolstage.NewPoolStageService(repo, events, NewTestMemberships(), NewTestMemberships()))
+	poolstage.RegisterPoolStageService(api, poolstage.NewPoolStageService(repo, events, NewTestMemberships()))
 
 	return api
 }

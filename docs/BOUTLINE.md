@@ -211,7 +211,7 @@ for sharing it privately.
 | POST | `/tournaments` | create; the code is server-generated |
 | GET | `/tournaments?q&status&visibility&start_from&start_to&club&country&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, exact country code, and a club (any competitor whose primary or secondary club matches exactly). `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
 | GET | `/tournaments/{id}` | |
-| GET | `/tournaments/code/{code}` | open by code; also unlocks the tournament for this browser session by setting a `boutline_unlocked_code_{CODE}` cookie (§7.3) |
+| GET | `/tournaments/code/{code}` | open by code; for a private tournament, also unlocks it for this browser session by setting a `boutline_unlocked_code_{CODE}` cookie (§7.3) |
 | PATCH | `/tournaments/{id}` | name, visibility, start_time, city, country, venue, sanctioning_authority (an empty string clears city, country, venue or sanctioning_authority); 409 once ended |
 | GET | `/countries?visibility&limit&offset` | the countries that have tournaments, with a count each, sorted by code |
 | POST | `/tournaments/{id}/start` | `pending → active` |
@@ -935,8 +935,10 @@ is a sharing link, not a strong secret.
 
 - A read of tournament data succeeds only when the tournament is public, the
   caller holds a `tournament_users` row in it (any role), or the viewer unlocked
-  it with its code. `tournamentuser.VisibleTournament` (a query scope) and
-  `RequireVisible` hold the rule in one place.
+  it with its code. `tournamentuser.VisibleTournament` (a query scope) holds the
+  rule in one place and scopes the list queries and the by-ID reads;
+  `RequireVisible` covers the routes that carry only a tournament ID (its users
+  and teams).
 - A single resource in a hidden tournament is a 404, the same as one that doesn't
   exist. Lists and searches leave hidden tournaments out, totals included:
   `/tournaments` (`mine=true` too), `/countries`, `/events`, `/competitors` (so
@@ -949,13 +951,16 @@ is a sharing link, not a strong secret.
 - Not covered: `/tournaments/{id}/role` (null for anyone off the staff), the user
   and auth routes, `/healthcheck`, `/seed`, and the athlete reads, which already
   show only public, ended tournaments.
-- **Unlock cookies:** `GET /tournaments/code/{code}` sets one cookie per code,
+- **Unlock cookies:** `GET /tournaments/code/{code}` sets a cookie only for a
+  private tournament; a public lookup sets none. The cookie is one per code,
   `boutline_unlocked_code_{CODE}`, valued with the unlock time, so concurrent
-  unlocks of different codes all land. Only the 20 newest count; an unlock past
-  20 expires the oldest. They are session cookies (`HttpOnly`, `SameSite=Lax`,
-  `Path=/`, no expiry, `Secure` unless `APP_ENVIRONMENT=dev`), so an unlock lasts
-  until the browser closes. A middleware reads them on every request; malformed
-  ones are dropped.
+  unlocks of different codes all land. Only the 20 newest count; each unlock
+  expires every code past the newest 19, leaving at most 20. Unlocks racing in
+  parallel can briefly leave a few extra until the next unlock, and reads ignore
+  them. They are session cookies (`HttpOnly`, `SameSite=Lax`, `Path=/`, no
+  expiry, `Secure` unless `APP_ENVIRONMENT=dev`), so an unlock lasts until the
+  browser closes. A middleware reads every `Cookie` header on every request;
+  malformed cookies are dropped.
 - Server-rendered pages forward the visitor's session and cookies to the API, so
   staff and code holders see private tournaments there too.
 - Writes are unchanged: a signed-in caller off the staff still gets 403 on a

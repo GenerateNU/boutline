@@ -20,7 +20,7 @@ func newTestAPI(t *testing.T, seed ...scoring.Scoring) humatest.TestAPI {
 
 	_, api := humatest.New(t)
 	scoring.RegisterScoringService(api,
-		scoring.NewScoringService(NewFakeScoringRepository(seed...), NewTestBouts(), NewTestMemberships(), NewTestMemberships()))
+		scoring.NewScoringService(NewFakeScoringRepository(seed...), NewTestBouts(), NewTestMemberships()))
 
 	return api
 }
@@ -474,7 +474,7 @@ func TestHistoryEndpoint(t *testing.T) {
 
 	_, api := humatest.New(t)
 	scoring.RegisterScoringService(api,
-		scoring.NewScoringService(NewFakeScoringRepository(seed...), NewFakeBoutLookup(match), NewTestMemberships(), NewTestMemberships()))
+		scoring.NewScoringService(NewFakeScoringRepository(seed...), NewFakeBoutLookup(match), NewTestMemberships()))
 
 	base := "/api/v1/scoring/match/"
 

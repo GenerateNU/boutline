@@ -9,7 +9,6 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/event"
-	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -19,7 +18,7 @@ const minTableSize = 2
 
 // EventLookup is the subset of the EventRepository interface needed here.
 type EventLookup interface {
-	GetEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
+	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
 }
 
 type TableauService interface {
@@ -27,13 +26,12 @@ type TableauService interface {
 }
 
 type tableauService struct {
-	repo       TableauRepository
-	events     EventLookup
-	visibility tournamentuser.VisibilityLookup
+	repo   TableauRepository
+	events EventLookup
 }
 
-func NewTableauService(repo TableauRepository, events EventLookup, visibility tournamentuser.VisibilityLookup) TableauService {
-	return &tableauService{repo: repo, events: events, visibility: visibility}
+func NewTableauService(repo TableauRepository, events EventLookup) TableauService {
+	return &tableauService{repo: repo, events: events}
 }
 
 type scoreKey struct {
@@ -47,12 +45,8 @@ func (s *tableauService) GetTableau(ctx context.Context, input *TableauInput) (*
 		return nil, errs.HumaError(err)
 	}
 
-	ev, err := s.events.GetEventByID(ctx, eventID)
-	if err != nil {
+	if _, err := s.events.GetVisibleEventByID(ctx, eventID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
-	}
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, ev.TournamentID); err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get tableau: %w", err))
 	}
 
 	drawn, err := s.repo.GetLatestTableau(ctx, eventID)

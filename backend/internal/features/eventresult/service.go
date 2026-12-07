@@ -9,7 +9,6 @@ import (
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/poolstage"
-	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -17,7 +16,7 @@ import (
 
 // EventLookup is the subset of the EventRepository interface needed here.
 type EventLookup interface {
-	GetEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
+	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
 }
 
 type EventResultService interface {
@@ -25,17 +24,12 @@ type EventResultService interface {
 }
 
 type eventResultService struct {
-	repo       EventResultRepository
-	events     EventLookup
-	visibility tournamentuser.VisibilityLookup
+	repo   EventResultRepository
+	events EventLookup
 }
 
-func NewEventResultService(
-	repo EventResultRepository,
-	events EventLookup,
-	visibility tournamentuser.VisibilityLookup,
-) EventResultService {
-	return &eventResultService{repo: repo, events: events, visibility: visibility}
+func NewEventResultService(repo EventResultRepository, events EventLookup) EventResultService {
+	return &eventResultService{repo: repo, events: events}
 }
 
 func (s *eventResultService) ListEventResults(ctx context.Context, input *EventResultListInput) (*EventResultListOutput, error) {
@@ -49,12 +43,8 @@ func (s *eventResultService) ListEventResults(ctx context.Context, input *EventR
 	}
 	offset := max(input.Offset, 0)
 
-	ev, err := s.events.GetEventByID(ctx, eventID)
-	if err != nil {
+	if _, err := s.events.GetVisibleEventByID(ctx, eventID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
-	}
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, ev.TournamentID); err != nil {
-		return nil, errs.HumaError(fmt.Errorf("list results: %w", err))
 	}
 
 	rows, err := s.classify(ctx, eventID)

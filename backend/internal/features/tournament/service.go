@@ -51,20 +51,17 @@ type TournamentService interface {
 type tournamentService struct {
 	repo           TournamentRepository
 	membershipRepo tournamentuser.TournamentUserRepository
-	visibility     tournamentuser.VisibilityLookup
 	secureCookies  bool
 }
 
 func NewTournamentService(
 	repo TournamentRepository,
 	membershipRepo tournamentuser.TournamentUserRepository,
-	visibility tournamentuser.VisibilityLookup,
 	secureCookies bool,
 ) TournamentService {
 	return &tournamentService{
 		repo:           repo,
 		membershipRepo: membershipRepo,
-		visibility:     visibility,
 		secureCookies:  secureCookies,
 	}
 }
@@ -174,11 +171,8 @@ func (s *tournamentService) GetTournamentByID(
 		return nil, errs.HumaError(err)
 	}
 
-	tournament, err := s.repo.GetTournamentByID(ctx, id)
+	tournament, err := s.repo.GetVisibleTournamentByID(ctx, id)
 	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
-	}
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, id); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
 	}
 
@@ -225,10 +219,12 @@ func (s *tournamentService) GetTournamentByCode(
 		return nil, errs.HumaError(fmt.Errorf("get tournament by code: %w", err))
 	}
 
-	return &TournamentCodeOutput{
-		SetCookie: session.UnlockCookies(ctx, tournament.Code, time.Now(), s.secureCookies),
-		Body:      NewTournamentResponse(*tournament),
-	}, nil
+	out := &TournamentCodeOutput{Body: NewTournamentResponse(*tournament)}
+	if tournament.Visibility == TournamentVisibilityPrivate {
+		out.SetCookie = session.UnlockCookies(ctx, tournament.Code, time.Now(), s.secureCookies)
+	}
+
+	return out, nil
 }
 
 func (s *tournamentService) ListTournaments(
@@ -533,7 +529,7 @@ func (s *tournamentService) ListUsersByTournament(
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, tournamentID); err != nil {
+	if err := tournamentuser.RequireVisible(ctx, s.membershipRepo, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("list tournament users: %w", err))
 	}
 

@@ -21,6 +21,7 @@ var tournamentNameSearchColumns = []string{"name"}
 type TournamentRepository interface {
 	CreateTournament(ctx context.Context, tournament *Tournament) error
 	GetTournamentByID(ctx context.Context, id uuid.UUID) (*Tournament, error)
+	GetVisibleTournamentByID(ctx context.Context, id uuid.UUID) (*Tournament, error)
 	GetTournamentByCode(ctx context.Context, code string) (*Tournament, error)
 	ListTournaments(ctx context.Context, filter TournamentListFilter) ([]Tournament, int64, error)
 	ListTournamentCountries(ctx context.Context, filter TournamentCountryFilter) ([]TournamentCountryCount, int64, error)
@@ -146,6 +147,23 @@ func (r *tournamentRepository) GetTournamentByID(ctx context.Context, id uuid.UU
 	var tournament Tournament
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&tournament).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select tournament %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select tournament %s: %w", id, err)
+	}
+
+	return &tournament, nil
+}
+
+func (r *tournamentRepository) GetVisibleTournamentByID(ctx context.Context, id uuid.UUID) (*Tournament, error) {
+	var tournament Tournament
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id")).
+		Where("id = ?", id).
+		First(&tournament).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, fmt.Errorf("select tournament %s: %w", id, errs.ErrNotFound)

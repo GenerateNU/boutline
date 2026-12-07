@@ -15,9 +15,13 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+const directEliminationTournamentIDSQL = "(SELECT events.tournament_id FROM events " +
+	"WHERE events.id = direct_eliminations.event_id)"
+
 type DirectEliminationRepository interface {
 	CreateDirectElimination(ctx context.Context, de *DirectElimination) (created bool, err error)
 	GetDirectEliminationByID(ctx context.Context, id uuid.UUID) (*DirectElimination, error)
+	GetVisibleDirectEliminationByID(ctx context.Context, id uuid.UUID) (*DirectElimination, error)
 	GetDirectEliminationTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
 	UpdateDirectEliminationByID(ctx context.Context, id uuid.UUID, edit DirectEliminationEdit) error
@@ -124,6 +128,26 @@ func (r *directEliminationRepository) GetDirectEliminationByID(
 	return &de, nil
 }
 
+func (r *directEliminationRepository) GetVisibleDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*DirectElimination, error) {
+	var de DirectElimination
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, directEliminationTournamentIDSQL)).
+		Where("id = ?", id).
+		First(&de).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select direct elimination %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select direct elimination %s: %w", id, err)
+	}
+
+	return &de, nil
+}
+
 func (r *directEliminationRepository) GetDirectEliminationTournamentID(
 	ctx context.Context,
 	id uuid.UUID,
@@ -152,7 +176,7 @@ func (r *directEliminationRepository) ListDirectElimination(
 	filter DirectEliminationListFilter,
 ) ([]DirectElimination, int64, error) {
 	query := r.db.WithContext(ctx).Model(&DirectElimination{}).Scopes(tournamentuser.VisibleTournament(
-		ctx, "(SELECT events.tournament_id FROM events WHERE events.id = direct_eliminations.event_id)",
+		ctx, directEliminationTournamentIDSQL,
 	))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)

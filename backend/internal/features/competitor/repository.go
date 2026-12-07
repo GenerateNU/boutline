@@ -37,6 +37,7 @@ var (
 type CompetitorRepository interface {
 	CreateCompetitor(ctx context.Context, competitor *Competitor) error
 	GetCompetitorByID(ctx context.Context, id uuid.UUID) (*Competitor, error)
+	GetVisibleCompetitorByID(ctx context.Context, id uuid.UUID) (*Competitor, error)
 	ListCompetitors(ctx context.Context, filter CompetitorListFilter) ([]Competitor, int64, int64, error)
 	UpdateCompetitorByID(ctx context.Context, id uuid.UUID, update CompetitorUpdate) error
 	DeleteCompetitor(ctx context.Context, id uuid.UUID) error
@@ -173,6 +174,23 @@ func (r *competitorRepository) GetCompetitorByID(ctx context.Context, id uuid.UU
 	var competitor Competitor
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&competitor).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select competitor %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select competitor %s: %w", id, err)
+	}
+
+	return &competitor, nil
+}
+
+func (r *competitorRepository) GetVisibleCompetitorByID(ctx context.Context, id uuid.UUID) (*Competitor, error) {
+	var competitor Competitor
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Where("id = ?", id).
+		First(&competitor).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, fmt.Errorf("select competitor %s: %w", id, errs.ErrNotFound)

@@ -318,6 +318,20 @@ describe("NewTournamentForm", () => {
     expect(apiCalls[0].body).toMatchObject({ visibility: "public" });
   });
 
+  it("treats a draft saved before visibility existed as private", async () => {
+    sessionStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({ ...FILLED_TOURNAMENT, visibility: undefined, events: [filledEvent()] }),
+    );
+    render(<NewTournamentForm />);
+
+    expect(screen.getByRole("radio", { name: "Private" })).toBeChecked();
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalled());
+    expect(apiCalls[0].body).toMatchObject({ visibility: "private" });
+  });
+
   it("sends a tournament saved by an earlier Continue again once it's edited", async () => {
     saveDraft([filledEvent({ eventId: "e1", saved: true })], { ...FILLED_TOURNAMENT, tournamentId: "t1", saved: true });
     render(<NewTournamentForm />);

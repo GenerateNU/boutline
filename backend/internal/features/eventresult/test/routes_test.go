@@ -13,7 +13,6 @@ import (
 	"boutline/internal/features/eventresult"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
-	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
@@ -27,7 +26,6 @@ type fixture struct {
 	eventID uuid.UUID
 	repo    *FakeEventResultRepository
 	fencers map[string]uuid.UUID
-	hidden  bool
 }
 
 // newFixture registers fencers A to E. The pool ranks them C, A, D, B, E; the
@@ -89,22 +87,12 @@ func (f fixture) withDirectElimination(status directelimination.DirectEliminatio
 	return f
 }
 
-func (f fixture) hide() fixture {
-	f.hidden = true
-
-	return f
-}
-
 func (f fixture) get(t *testing.T, path string) *httptest.ResponseRecorder {
 	t.Helper()
 
 	_, api := humatest.New(t)
 	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID, TournamentID: tournamentID}}}
-	memberships := tournamentusertest.NewFakeMembershipLookup()
-	if f.hidden {
-		memberships.Hidden = map[uuid.UUID]bool{tournamentID: true}
-	}
-	eventresult.RegisterEventResultService(api, eventresult.NewEventResultService(f.repo, events, memberships))
+	eventresult.RegisterEventResultService(api, eventresult.NewEventResultService(f.repo, events))
 
 	return api.Get(path)
 }
@@ -255,7 +243,6 @@ func TestEventResultsEndpointErrors(t *testing.T) {
 	}{
 		{name: "malformed id is rejected", fx: newFixture(), id: "nope", wantStatus: http.StatusUnprocessableEntity},
 		{name: "unknown event is 404", fx: newFixture(), id: uuid.NewString(), wantStatus: http.StatusNotFound},
-		{name: "hidden tournament is 404", fx: newFixture().hide(), wantStatus: http.StatusNotFound},
 		{name: "visible tournament is 200", fx: newFixture(), wantStatus: http.StatusOK},
 		{name: "repository failure is 500", fx: failing, wantStatus: http.StatusInternalServerError},
 	}

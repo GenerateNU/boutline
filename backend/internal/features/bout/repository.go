@@ -19,6 +19,7 @@ import (
 type BoutRepository interface {
 	CreateBout(ctx context.Context, bout *Bout) error
 	GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error)
+	GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error)
 	ListBouts(ctx context.Context, filter BoutListFilter) ([]Bout, int64, error)
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
@@ -194,6 +195,23 @@ func (r *boutRepository) GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, 
 	var bout Bout
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&bout).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select bout %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select bout %s: %w", id, err)
+	}
+
+	return &bout, nil
+}
+
+func (r *boutRepository) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error) {
+	var bout Bout
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "bouts.tournament_id")).
+		Where("id = ?", id).
+		First(&bout).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, fmt.Errorf("select bout %s: %w", id, errs.ErrNotFound)

@@ -66,7 +66,7 @@ func (f *proposalFixture) checkOut(n int) {
 func (f *proposalFixture) propose(t *testing.T, ids ...string) (*poolstage.PoolStageProposalOutput, error) {
 	t.Helper()
 
-	return poolstage.NewPoolStageService(f.repo, NewFakeEventLookup(f.event), NewTestMemberships(), NewTestMemberships()).ProposePools(t.Context(),
+	return poolstage.NewPoolStageService(f.repo, NewFakeEventLookup(f.event), NewTestMemberships()).ProposePools(t.Context(),
 		&poolstage.PoolStageProposalInput{ID: f.stage.ID.String(), Body: poolstage.PoolStageProposalBody{CompetitorIDs: ids}})
 }
 

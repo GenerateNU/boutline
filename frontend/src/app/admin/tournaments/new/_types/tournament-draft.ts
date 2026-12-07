@@ -26,8 +26,7 @@ export interface TournamentDraft {
   date: string;
   time: string;
   authority: string;
-  // Optional so drafts saved before it existed still load; missing means private.
-  visibility?: TournamentVisibility;
+  visibility: TournamentVisibility;
   // Events can only be saved once the tournament is.
   saved: boolean;
   events: EventDraft[];

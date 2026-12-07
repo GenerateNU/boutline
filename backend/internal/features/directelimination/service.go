@@ -41,17 +41,15 @@ type EventLookup interface {
 type directEliminationService struct {
 	repo        DirectEliminationRepository
 	events      EventLookup
-	memberships tournamentuser.MembershipLookup
-	visibility  tournamentuser.VisibilityLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewDirectEliminationService(
 	repo DirectEliminationRepository,
 	events EventLookup,
-	memberships tournamentuser.MembershipLookup,
-	visibility tournamentuser.VisibilityLookup,
+	memberships tournamentuser.AccessLookup,
 ) DirectEliminationService {
-	return &directEliminationService{repo: repo, events: events, memberships: memberships, visibility: visibility}
+	return &directEliminationService{repo: repo, events: events, memberships: memberships}
 }
 
 // requireEventAdmin is for bodies that name an event: the event must exist and
@@ -114,16 +112,8 @@ func (s *directEliminationService) GetDirectEliminationByID(
 		return nil, errs.HumaError(err)
 	}
 
-	de, err := s.repo.GetDirectEliminationByID(ctx, id)
+	de, err := s.repo.GetVisibleDirectEliminationByID(ctx, id)
 	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
-	}
-
-	ev, err := s.events.GetEventByID(ctx, de.EventID)
-	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
-	}
-	if err := tournamentuser.RequireVisible(ctx, s.visibility, ev.TournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
 	}
 

@@ -271,7 +271,7 @@ var (
 
 // staffOf seeds TestAdminID as admin, and TestRefereeID and TestOtherRefereeID as
 // referees, of each tournament.
-func staffOf(tournamentIDs ...uuid.UUID) *tournamentusertest.FakeMembershipLookup {
+func staffOf(tournamentIDs ...uuid.UUID) *tournamentusertest.FakeAccessLookup {
 	seed := make([]tournamentuser.TournamentUser, 0, 3*len(tournamentIDs))
 	for _, id := range tournamentIDs {
 		seed = append(seed,
@@ -281,7 +281,7 @@ func staffOf(tournamentIDs ...uuid.UUID) *tournamentusertest.FakeMembershipLooku
 		)
 	}
 
-	return tournamentusertest.NewFakeMembershipLookup(seed...)
+	return tournamentusertest.NewFakeAccessLookup(seed...)
 }
 
 func (f *FakeBoutRepository) ListCompetitorBouts(_ context.Context, competitorID uuid.UUID) ([]bout.CompetitorBoutRow, error) {
@@ -334,4 +334,8 @@ func (f *FakeBoutRepository) MoveReferee(
 	target.RefereeID = &refereeID
 	f.save(target.ID, target)
 	return nil
+}
+
+func (f *FakeBoutRepository) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error) {
+	return f.GetBoutByID(ctx, id)
 }

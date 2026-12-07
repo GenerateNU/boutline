@@ -97,6 +97,10 @@ func (f *FakeTournamentRepository) CreateTournament(_ context.Context, toCreate 
 	return nil
 }
 
+func (f *FakeTournamentRepository) GetVisibleTournamentByID(ctx context.Context, id uuid.UUID) (*tournament.Tournament, error) {
+	return f.GetTournamentByID(ctx, id)
+}
+
 func (f *FakeTournamentRepository) GetTournamentByID(_ context.Context, id uuid.UUID) (*tournament.Tournament, error) {
 	if f.Err != nil {
 		return nil, f.Err

@@ -10,22 +10,22 @@ import (
 	"github.com/google/uuid"
 )
 
-var _ tournamentuser.MembershipLookup = (*FakeMembershipLookup)(nil)
+var _ tournamentuser.AccessLookup = (*FakeAccessLookup)(nil)
 
-// FakeMembershipLookup is shared by every feature whose writes call
-// tournamentuser.RequireRole, so their tests seed staff the same way.
-type FakeMembershipLookup struct {
+// FakeAccessLookup serves the role and visibility checks, so every feature's
+// tests seed staff and hidden tournaments the same way.
+type FakeAccessLookup struct {
 	Memberships []tournamentuser.TournamentUser
 	Err         error
 	// Hidden holds the tournaments the caller may not read.
 	Hidden map[uuid.UUID]bool
 }
 
-func NewFakeMembershipLookup(seed ...tournamentuser.TournamentUser) *FakeMembershipLookup {
-	return &FakeMembershipLookup{Memberships: seed}
+func NewFakeAccessLookup(seed ...tournamentuser.TournamentUser) *FakeAccessLookup {
+	return &FakeAccessLookup{Memberships: seed}
 }
 
-func (f *FakeMembershipLookup) GetTournamentUser(
+func (f *FakeAccessLookup) GetTournamentUser(
 	_ context.Context,
 	tournamentID, userID uuid.UUID,
 ) (*tournamentuser.TournamentUser, error) {
@@ -42,7 +42,7 @@ func (f *FakeMembershipLookup) GetTournamentUser(
 	return nil, fmt.Errorf("select tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
 }
 
-func (f *FakeMembershipLookup) IsTournamentVisible(_ context.Context, tournamentID uuid.UUID) (bool, error) {
+func (f *FakeAccessLookup) IsTournamentVisible(_ context.Context, tournamentID uuid.UUID) (bool, error) {
 	if f.Err != nil {
 		return false, f.Err
 	}

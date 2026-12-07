@@ -10,7 +10,6 @@ import (
 	"boutline/internal/features/event"
 	"boutline/internal/features/scoring"
 	"boutline/internal/features/tableau"
-	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -22,7 +21,6 @@ type fixture struct {
 	eventID uuid.UUID
 	deID    uuid.UUID
 	repo    *FakeTableauRepository
-	hidden  bool
 }
 
 var tournamentID = uuid.New()
@@ -42,18 +40,8 @@ func newFixture(entryCount int, bouts ...tableau.BoutRow) fixture {
 
 func (f fixture) service() tableau.TableauService {
 	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID, TournamentID: tournamentID}}}
-	memberships := tournamentusertest.NewFakeMembershipLookup()
-	if f.hidden {
-		memberships.Hidden = map[uuid.UUID]bool{tournamentID: true}
-	}
 
-	return tableau.NewTableauService(f.repo, events, memberships)
-}
-
-func (f fixture) hide() fixture {
-	f.hidden = true
-
-	return f
+	return tableau.NewTableauService(f.repo, events)
 }
 
 func ptr[T any](v T) *T { return &v }
@@ -91,8 +79,6 @@ func TestGetTableauErrors(t *testing.T) {
 	missingEntry.BottomSeed = nil
 	broken := newFixture(2, missingEntry)
 
-	hidden := newFixture(2).hide()
-
 	failing := newFixture(2)
 	failing.repo.Err = errors.New("connection reset")
 
@@ -104,7 +90,6 @@ func TestGetTableauErrors(t *testing.T) {
 	}{
 		{name: "malformed event id is a bad request", fx: newFixture(2), id: "not-a-uuid", wantStatus: http.StatusBadRequest},
 		{name: "unknown event is 404", fx: newFixture(2), id: uuid.NewString(), wantStatus: http.StatusNotFound},
-		{name: "hidden tournament is 404", fx: hidden, id: hidden.eventID.String(), wantStatus: http.StatusNotFound},
 		{name: "fencer with no entry row is 500", fx: broken, id: broken.eventID.String(), wantStatus: http.StatusInternalServerError},
 		{name: "repository failure is 500", fx: failing, id: failing.eventID.String(), wantStatus: http.StatusInternalServerError},
 	}

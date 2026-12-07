@@ -17,6 +17,7 @@ func TestSingleReadsHideUnlistedTournaments(t *testing.T) {
 	f := insertVisibilityFixture(t, db, "private", randomJoinCode(), staffID, "ZZ")
 	otherCode := randomJoinCode()
 	staff := authHeaders(t, staffID)
+	offStaff := authHeaders(t, insertVisibilityStaff(t, db))
 
 	callers := []struct {
 		name    string
@@ -27,10 +28,23 @@ func TestSingleReadsHideUnlistedTournaments(t *testing.T) {
 		{"unlocked with the code", unlockCookie(f.code), http.StatusOK},
 		{"unlocked among junk cookies", junkUnlockCookies(f.code), http.StatusOK},
 		{"anonymous", nil, http.StatusNotFound},
+		{"signed in off the staff", offStaff, http.StatusNotFound},
 		{"unlocked with another tournament's code", unlockCookie(otherCode), http.StatusNotFound},
 	}
 
-	routes := []struct{ name, path string }{
+	for _, route := range singleReadRoutes(f) {
+		for _, caller := range callers {
+			t.Run(route.name+"/"+caller.name, func(t *testing.T) {
+				testkit.New(t).
+					Request(testkit.Request{App: app, Route: "/api/v1" + route.path, Headers: caller.headers}).
+					AssertStatus(caller.status)
+			})
+		}
+	}
+}
+
+func singleReadRoutes(f visibilityFixture) []struct{ name, path string } {
+	return []struct{ name, path string }{
 		{"tournament", "/tournaments/" + f.tournamentID.String()},
 		{"tournament users", "/tournaments/" + f.tournamentID.String() + "/users"},
 		{"tournament teams", "/tournaments/" + f.tournamentID.String() + "/teams"},
@@ -50,15 +64,41 @@ func TestSingleReadsHideUnlistedTournaments(t *testing.T) {
 		{"pool sheet", "/pool-sheets/" + f.poolID.String()},
 		{"direct elimination", "/direct-eliminations/" + f.deID.String()},
 	}
+}
 
-	for _, route := range routes {
-		for _, caller := range callers {
-			t.Run(route.name+"/"+caller.name, func(t *testing.T) {
-				testkit.New(t).
-					Request(testkit.Request{App: app, Route: "/api/v1" + route.path, Headers: caller.headers}).
-					AssertStatus(caller.status)
-			})
-		}
+func TestSingleReadsOfPublicTournamentsStayOpen(t *testing.T) {
+	app, _, db := testkit.GetDBAndCacheTestApp(t)
+	f := insertVisibilityFixture(t, db, "public", randomJoinCode(), insertVisibilityStaff(t, db), "ZY")
+
+	for _, route := range singleReadRoutes(f) {
+		t.Run(route.name, func(t *testing.T) {
+			testkit.New(t).
+				Request(testkit.Request{App: app, Route: "/api/v1" + route.path}).
+				AssertStatus(http.StatusOK)
+		})
+	}
+}
+
+// Writes look the row up unscoped and check the role first, so a signed-in
+// caller off the staff is refused rather than told the row does not exist.
+func TestWritesOnHiddenTournamentsStayForbidden(t *testing.T) {
+	app, _, db := testkit.GetDBAndCacheTestApp(t)
+	f := insertVisibilityFixture(t, db, "private", randomJoinCode(), insertVisibilityStaff(t, db), "ZZ")
+	offStaff := authHeaders(t, insertVisibilityStaff(t, db))
+
+	tests := []struct{ name, path string }{
+		{"delete event", "/events/" + f.eventID.String()},
+		{"delete pool stage", "/pool-stages/" + f.stageID.String()},
+		{"delete competitor", "/competitors/" + f.competitorID.String()},
+		{"delete pool", "/pools/" + f.poolID.String()},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			testkit.New(t).
+				Request(testkit.Request{App: app, Method: testkit.DELETE, Route: "/api/v1" + tt.path, Headers: offStaff}).
+				AssertStatus(http.StatusForbidden)
+		})
 	}
 }
 

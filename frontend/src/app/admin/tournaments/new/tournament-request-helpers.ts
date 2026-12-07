@@ -54,7 +54,7 @@ export function tournamentRequest(draft: TournamentDraft): TournamentRequest {
     venue: draft.venue.trim(),
     start_time: localStartTime(draft.date, draft.time),
     sanctioning_authority: AUTHORITY_VALUES[draft.authority],
-    visibility: draft.visibility ?? "private",
+    visibility: draft.visibility,
   };
 }
 

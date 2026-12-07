@@ -172,7 +172,7 @@ func TestCreateEvent(t *testing.T) {
 			}
 
 			repo := NewFakeEventRepository()
-			out, err := event.NewEventService(repo, tt.lookup, NewTestMemberships(), NewTestMemberships()).CreateEvent(ctx, tt.input)
+			out, err := event.NewEventService(repo, tt.lookup, NewTestMemberships()).CreateEvent(ctx, tt.input)
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -200,34 +200,10 @@ func TestGetEventByID(t *testing.T) {
 
 	stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
 
-	tests := []struct {
-		name     string
-		hidden   bool
-		wantCode int
-	}{
-		{name: "returns an event of a visible tournament"},
-		{name: "reports an event of a hidden tournament as not found", hidden: true, wantCode: http.StatusNotFound},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			memberships := NewTestMemberships()
-			if tt.hidden {
-				memberships.Hidden = map[uuid.UUID]bool{TestTournamentID: true}
-			}
-
-			out, err := event.NewEventService(NewFakeEventRepository(stored), NewFakeTournamentLookup(), memberships, memberships).
-				GetEventByID(t.Context(), &event.EventIDInput{ID: stored.ID.String()})
-			if tt.wantCode != 0 {
-				code, _ := apiError(t, err)
-				assert.Equal(t, tt.wantCode, code)
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, stored.ID.String(), out.Body.ID)
-		})
-	}
+	out, err := event.NewEventService(NewFakeEventRepository(stored), NewFakeTournamentLookup(), NewTestMemberships()).
+		GetEventByID(t.Context(), &event.EventIDInput{ID: stored.ID.String()})
+	require.NoError(t, err)
+	assert.Equal(t, stored.ID.String(), out.Body.ID)
 }
 
 func TestListEvents(t *testing.T) {
@@ -289,7 +265,7 @@ func TestListEvents(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := event.NewEventService(NewFakeEventRepository(tt.seed...), NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := event.NewEventService(NewFakeEventRepository(tt.seed...), NewFakeTournamentLookup(), NewTestMemberships()).
 				ListEvents(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -316,7 +292,7 @@ func TestUpdateEventByID(t *testing.T) {
 		stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
 		repo := NewFakeEventRepository(stored)
 
-		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{
 				Name: ptr("heavyweight"),
 			}})
@@ -332,7 +308,7 @@ func TestUpdateEventByID(t *testing.T) {
 		stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
 		repo := NewFakeEventRepository(stored)
 
-		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{
 				Name: ptr("  heavyweight  "),
 			}})
@@ -348,7 +324,7 @@ func TestUpdateEventByID(t *testing.T) {
 		stored := seededEvent(event.EventStatusActive, TestTournamentID)
 		repo := NewFakeEventRepository(stored)
 
-		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{Name: ptr("heavyweight")}})
 
 		code, detail := apiError(t, err)
@@ -362,7 +338,7 @@ func TestUpdateEventByID(t *testing.T) {
 		stored := seededEvent(event.EventStatusEnded, TestTournamentID)
 		repo := NewFakeEventRepository(stored)
 
-		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{Name: ptr("heavyweight")}})
 
 		code, detail := apiError(t, err)
@@ -381,7 +357,7 @@ func TestUpdateEventByID(t *testing.T) {
 		repo := NewFakeEventRepository(stored)
 		div1A := event.EventRatingLimitDiv1A
 
-		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{
 				RatingLimit: &div1A,
 				Clear:       []string{"type", "age_category"},
@@ -401,7 +377,7 @@ func TestUpdateEventByID(t *testing.T) {
 		repo := NewFakeEventRepository(stored)
 		team := event.EventTypeTeam
 
-		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{
 				Type:  &team,
 				Clear: []string{"type"},
@@ -418,7 +394,7 @@ func TestUpdateEventByID(t *testing.T) {
 		stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
 		repo := NewFakeEventRepository(stored)
 
-		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{}})
 
 		code, detail := apiError(t, err)
@@ -432,7 +408,7 @@ func TestUpdateEventByID(t *testing.T) {
 		stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
 		repo := NewFakeEventRepository(stored)
 
-		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{Name: ptr("")}})
 
 		code, detail := apiError(t, err)
@@ -446,7 +422,7 @@ func TestUpdateEventByID(t *testing.T) {
 		stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
 		repo := NewFakeEventRepository(stored)
 
-		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{Name: ptr("   ")}})
 
 		code, detail := apiError(t, err)
@@ -461,7 +437,7 @@ func TestUpdateEventByID(t *testing.T) {
 		repo := NewFakeEventRepository(stored)
 		newStart := time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC)
 
-		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: stored.ID.String(), Body: event.EventUpdateBody{StartTime: &newStart}})
 
 		require.NoError(t, err)
@@ -475,7 +451,7 @@ func TestUpdateEventByID(t *testing.T) {
 
 		repo := NewFakeEventRepository()
 
-		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
+		_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).UpdateEventByID(asUser(t, TestAdminID),
 			&event.EventUpdateInput{ID: uuid.New().String(), Body: event.EventUpdateBody{Name: ptr("heavyweight")}})
 
 		code, _ := apiError(t, err)
@@ -503,7 +479,7 @@ func TestUpdateEventByID(t *testing.T) {
 				ctx = asUser(t, tt.caller)
 			}
 
-			_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).
+			_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).
 				UpdateEventByID(ctx, &event.EventUpdateInput{
 					ID: stored.ID.String(), Body: event.EventUpdateBody{Name: ptr("heavyweight")},
 				})
@@ -586,7 +562,7 @@ func TestDeleteEventByID(t *testing.T) {
 				ctx = asUser(t, TestAdminID)
 			}
 
-			_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).
+			_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).
 				DeleteEventByID(ctx, &event.EventIDInput{ID: id.String()})
 
 			if tt.wantCode == 0 {
@@ -611,7 +587,7 @@ func TestEventRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakeEventRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).
+	_, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).
 		ListEvents(t.Context(), &event.EventListInput{})
 
 	code, detail := apiError(t, err)
@@ -657,7 +633,7 @@ func TestListCompetitorEvents(t *testing.T) {
 			repo.Entries = map[uuid.UUID][]uuid.UUID{competitorID: {foil.ID, epee.ID}}
 			repo.Err = tt.repoErr
 
-			out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships(), NewTestMemberships()).
+			out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).
 				ListCompetitorEvents(t.Context(), &event.CompetitorEventsInput{ID: tt.id})
 
 			if tt.wantCode != 0 {

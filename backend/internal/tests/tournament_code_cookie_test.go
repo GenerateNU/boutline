@@ -15,6 +15,7 @@ import (
 func TestTournamentCodeLookupRemembersTheCode(t *testing.T) {
 	app, _, db := testkit.GetDBAndCacheTestApp(t)
 	f := insertVisibilityFixture(t, db, "private", randomJoinCode(), insertVisibilityStaff(t, db), "ZZ")
+	public := insertVisibilityFixture(t, db, "public", randomJoinCode(), insertVisibilityStaff(t, db), "ZY")
 	other := randomJoinCode()
 
 	held := make([]string, session.MaxUnlockedCodes)
@@ -25,22 +26,24 @@ func TestTournamentCodeLookupRemembersTheCode(t *testing.T) {
 	tests := []struct {
 		name        string
 		code        string
+		wantID      string
 		headers     map[string]string
 		status      int
 		wantExpired []string
 	}{
-		{name: "lowercase code with no cookie", code: strings.ToLower(f.code), status: http.StatusOK},
-		{name: "stored code in its own case", code: f.code, status: http.StatusOK},
+		{name: "lowercase code with no cookie", code: strings.ToLower(f.code), wantID: f.tournamentID.String(), status: http.StatusOK},
+		{name: "stored code in its own case", code: f.code, wantID: f.tournamentID.String(), status: http.StatusOK},
 		{
 			// Leaving other codes' cookies alone is what lets concurrent unlocks all land.
-			name: "an earlier code is left untouched", code: f.code, headers: unlockCookie(other),
+			name: "an earlier code is left untouched", code: f.code, wantID: f.tournamentID.String(), headers: unlockCookie(other),
 			status: http.StatusOK,
 		},
-		{name: "a repeated code is set again", code: f.code, headers: unlockCookie(f.code, other), status: http.StatusOK},
+		{name: "a repeated code is set again", code: f.code, wantID: f.tournamentID.String(), headers: unlockCookie(f.code, other), status: http.StatusOK},
 		{
-			name: "the oldest code expires at the cap", code: f.code, headers: unlockCookie(held...),
+			name: "the oldest code expires at the cap", code: f.code, wantID: f.tournamentID.String(), headers: unlockCookie(held...),
 			status: http.StatusOK, wantExpired: held[:1],
 		},
+		{name: "public code sets no cookie", code: public.code, wantID: public.tournamentID.String(), status: http.StatusOK},
 		{name: "unknown code", code: randomJoinCode(), headers: unlockCookie(other), status: http.StatusNotFound},
 	}
 
@@ -56,7 +59,11 @@ func TestTournamentCodeLookupRemembersTheCode(t *testing.T) {
 				return
 			}
 
-			result.AssertField("id", f.tournamentID.String())
+			result.AssertField("id", tt.wantID)
+			if tt.code == public.code {
+				assert.Empty(t, cookies)
+				return
+			}
 			require.NotEmpty(t, cookies)
 			set := cookies[0]
 			assert.Equal(t, session.UnlockedCodeCookiePrefix+f.code, set.Name)

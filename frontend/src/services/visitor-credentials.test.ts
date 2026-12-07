@@ -12,24 +12,24 @@ function cookieStore(jar: Record<string, string>) {
   return {
     get: (name: string) => entries.find((cookie) => cookie.name === name),
     getAll: () => entries,
-    toString: () => entries.map(({ name, value }) => `${name}=${value}`).join("; "),
   };
 }
 
 describe("visitorCredentials", () => {
   const cases: { name: string; jar: Record<string, string>; headers: Record<string, string> }[] = [
     { name: "sends nothing without cookies", jar: {}, headers: {} },
+    { name: "sends nothing with only unrelated cookies", jar: { theme: "dark", _ga: "x" }, headers: {} },
     {
-      name: "forwards only the cookie header when just an unlock cookie is set",
-      jar: { boutline_unlocked_tournaments: "t1" },
-      headers: { Cookie: "boutline_unlocked_tournaments=t1" },
+      name: "forwards an unlock cookie alone as the cookie header",
+      jar: { boutline_unlocked_code_abc: "t1" },
+      headers: { Cookie: "boutline_unlocked_code_abc=t1" },
     },
     {
-      name: "sends the bearer token and the cookie header with a session",
-      jar: { boutline_session: "tok", boutline_unlocked_tournaments: "t1" },
+      name: "forwards only the session and unlock cookies, with the bearer token",
+      jar: { theme: "dark", boutline_session: "tok", boutline_unlocked_code_abc: "t 1" },
       headers: {
         Authorization: "Bearer tok",
-        Cookie: "boutline_session=tok; boutline_unlocked_tournaments=t1",
+        Cookie: "boutline_session=tok; boutline_unlocked_code_abc=t%201",
       },
     },
   ];
@@ -38,5 +38,18 @@ describe("visitorCredentials", () => {
     jest.mocked(cookies).mockResolvedValue(cookieStore(jar) as never);
 
     await expect(visitorCredentials()).resolves.toEqual(headers);
+  });
+
+  it("sends nothing outside a request scope", async () => {
+    jest.mocked(cookies).mockRejectedValue(new Error("`cookies` was called outside a request scope"));
+
+    await expect(visitorCredentials()).resolves.toEqual({});
+  });
+
+  it("rethrows Next's internal dynamic-usage signal", async () => {
+    const signal = Object.assign(new Error("dynamic"), { digest: "DYNAMIC_SERVER_USAGE" });
+    jest.mocked(cookies).mockRejectedValue(signal);
+
+    await expect(visitorCredentials()).rejects.toBe(signal);
   });
 });

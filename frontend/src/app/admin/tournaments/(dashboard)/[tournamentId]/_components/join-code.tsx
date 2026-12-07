@@ -10,7 +10,11 @@ import { useToast } from "@/components/primitives/toast";
 
 const COPIED_MS = 2000;
 
-export function JoinCode({ code }: { code: string }) {
+interface JoinCodeProps {
+  code: string;
+}
+
+export function JoinCode({ code }: JoinCodeProps) {
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

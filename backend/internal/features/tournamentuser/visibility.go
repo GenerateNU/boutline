@@ -10,12 +10,9 @@ import (
 	"gorm.io/gorm"
 )
 
-// VisibilityLookup answers whether the caller may read a tournament.
-type VisibilityLookup interface {
-	IsTournamentVisible(ctx context.Context, tournamentID uuid.UUID) (bool, error)
-}
-
-// VisibleTournament keeps rows whose tournament is public, was unlocked with its join code, or has the caller as a member
+// VisibleTournament keeps rows whose tournament is public, was unlocked with its join code, or has the caller as a
+// member. List queries and the by-ID reads (GetVisible...ByID repository methods) apply it, while writes and role
+// checks use unscoped lookups so an off-staff writer still gets 403 rather than 404.
 func VisibleTournament(ctx context.Context, tournamentIDColumn string) func(*gorm.DB) *gorm.DB {
 	return func(db *gorm.DB) *gorm.DB {
 		condition := "visible_t.visibility = ?"
@@ -40,8 +37,8 @@ func VisibleTournament(ctx context.Context, tournamentIDColumn string) func(*gor
 
 // RequireVisible is a 404 rather than a 403 so a hidden tournament looks the
 // same as one that doesn't exist.
-func RequireVisible(ctx context.Context, lookup VisibilityLookup, tournamentID uuid.UUID) error {
-	visible, err := lookup.IsTournamentVisible(ctx, tournamentID)
+func RequireVisible(ctx context.Context, memberships AccessLookup, tournamentID uuid.UUID) error {
+	visible, err := memberships.IsTournamentVisible(ctx, tournamentID)
 	if err != nil {
 		return err
 	}

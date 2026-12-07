@@ -87,7 +87,7 @@ func TestUnlockCookies(t *testing.T) {
 		expired []string
 	}{
 		{name: "no earlier codes", code: "AAA", set: "AAA"},
-		{name: "secure outside dev", code: "AAA", secure: true, set: "AAA"},
+		{name: "secure", code: "AAA", secure: true, set: "AAA"},
 		{name: "code is uppercased", codes: []string{"BBB"}, code: "aaa", set: "AAA"},
 		{name: "a repeat under the cap expires nothing", codes: codeRange(session.MaxUnlockedCodes), code: "C5", set: "C5"},
 		{
@@ -97,6 +97,13 @@ func TestUnlockCookies(t *testing.T) {
 			set:     "NEW",
 			secure:  true,
 			expired: []string{fmt.Sprintf("C%d", session.MaxUnlockedCodes-1), fmt.Sprintf("C%d", session.MaxUnlockedCodes)},
+		},
+		{
+			name:    "every code past the newest nineteen expires",
+			codes:   codeRange(session.MaxUnlockedCodes + 5),
+			code:    "NEW",
+			set:     "NEW",
+			expired: []string{"C19", "C20", "C21", "C22", "C23", "C24"},
 		},
 	}
 
