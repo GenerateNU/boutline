@@ -83,6 +83,18 @@ jobs:
             "$IMAGE_REPO/backend:pr-$PR-$SHA" \
             "$IMAGE_REPO/migrate:pr-$PR-$SHA" < deploy/preview-up.sh
 
+      # Safe on every push: each seeded row has a fixed id and skips conflicts,
+      # so a rerun neither duplicates rows nor overwrites what reviewers entered.
+      # The password is read on the droplet and exported, never put in argv.
+      - name: Seed the preview database
+        env:
+          DROPLET: ${{ vars.DROPLET_USER }}@${{ vars.DROPLET_HOST }}
+        run: |
+          set -euo pipefail
+          ssh "$DROPLET" "export PGPASSWORD=\$(grep -E '^DB_PASSWORD=' /opt/boutline/preview.env | head -1 | cut -d= -f2-) \
+            && docker exec -i -e PGPASSWORD preview-db \
+                 psql -U postgres -d boutline_pr_$PR -q -v ON_ERROR_STOP=1" < backend/seeds/seed.sql
+
       - name: Comment the result
         # Not always(): a run cancelled by a newer push must not report failure.
         if: success() || failure()
@@ -101,7 +113,7 @@ jobs:
                   '',
                   `API docs: **https://${process.env.PREVIEW_HOST}/docs**`,
                   '',
-                  `Built from \`${process.env.SHA.slice(0, 7)}\`, with its own database migrated from this branch.`,
+                  `Built from \`${process.env.SHA.slice(0, 7)}\`, with its own database migrated and seeded from this branch. Seeded accounts use the password \`password123\`.`,
                   '',
                   'Vercel comments its frontend preview separately. That frontend proxies to the',
                   'production API unless a Preview-scoped `API_PROXY_TARGET` is set in Vercel.',
