@@ -160,6 +160,7 @@ function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsV
             pool={pool}
             poolingPath={`/tournaments/${encodeURIComponent(pin.tournamentId)}/events/${encodeURIComponent(pin.eventId)}/pooling`}
             event={pin}
+            className="flex-1"
             onTogglePin={() =>
               setPendingUnpin({ name: poolTitle(pool), unpin: () => togglePin("pool", pin) })
             }
