@@ -9,7 +9,7 @@ export function AdminPoolsSkeleton() {
       <p role="status" className="sr-only">
         Loading pools
       </p>
-      <div aria-hidden className="flex flex-col gap-4">
+      <div aria-hidden className="flex flex-col gap-4 lg:grid lg:grid-cols-3">
         {POOL_CARD_SKELETONS.map((index) => (
           <Skeleton key={index} className="h-40 rounded-[12px]" />
         ))}

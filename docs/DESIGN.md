@@ -37,6 +37,14 @@ still look like the earlier outlined set. Components use tokens, never raw color
   spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
   shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
   grid of 22rem cards. Fencers lays out like the tournament Fencers tab.
+- The admin tournament and event dashboards leave the mobile column on every tab
+  from `lg`: header, tab row and body all sit on a `px-10` margin, search rows and
+  forms stay at phone length, and the light tab row's tabs shrink to their labels
+  (`px-4`). Events and Referees lay their cards in a grid of cards at least 20rem
+  wide (Events' cards fill their row so the View buttons line up; Referees' keep
+  their own height as they expand), Pools in three columns, a pool's bouts in a grid
+  of cards at least 22rem wide, and the Fencers check-in list and an event's
+  Fencers move the club into its own column once the list is at least `@3xl` wide.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
@@ -75,12 +83,15 @@ still look like the earlier outlined set. Components use tokens, never raw color
   above the layout agrees.
 - **Admin dashboards** (tournament and event) use a light in-page tab row under their
   header instead of the obsidian row, and it stays in the page from `lg` too:
-  `text-sm` labels on a `border-outline` hairline, with the active tab
+  `text-sm` labels on a `border-outline` hairline (each as wide as its label from `lg`), with the active tab
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
   a newly chosen tab like the obsidian row's (`NavigationBar` with
   `surface="light"`). The event dashboard's row replaces the tournament's rather than
-  stacking under it. The pinned page uses the same row under its title, with its tabs
-  shrinking to their labels (`px-4`) from `lg` rather than splitting the wide page.
+  stacking under it. Both levels space alike: the header sits 1rem under the navbar with
+  1.5rem under it, and the tab's body starts 2.5rem under the row. Both headers use
+  `Text` `caption` for the label and meta and `title` for the name. The pinned page
+  uses the same row under its title, with its tabs shrinking to their labels (`px-4`)
+  from `lg` rather than splitting the wide page.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
@@ -300,4 +311,4 @@ navigation above it stays usable and only the failed part is fetched again.
 ## Open questions
 
 - Dark mode, and whether `selected` stays blue.
-- Desktop layouts for the organizer console, which may outgrow 440px.
+- Desktop layouts for the admin tournament list and the creation form.

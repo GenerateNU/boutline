@@ -78,7 +78,8 @@ describe("FencerCheckInList", () => {
 
     const row = screen.getByText(name).closest("li") as HTMLElement;
     expect(within(row).getByText(rating)).toBeInTheDocument();
-    expect(within(row).getByText(club)).toBeInTheDocument();
+    // Phone line plus wide column
+    expect(within(row).getAllByText(club)).toHaveLength(2);
     expect(within(row).getByText(status)).toBeInTheDocument();
   });
 
