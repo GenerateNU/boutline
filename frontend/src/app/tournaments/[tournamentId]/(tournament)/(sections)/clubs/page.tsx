@@ -1,5 +1,4 @@
 import { Text } from "@/components/primitives/text";
-import { ClubFilterSheet } from "@/features/competitor/components/club-filter-sheet";
 import { getTeams } from "@/features/competitor/services/getTeams";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { readStringParam } from "@/lib/search-params";
@@ -35,7 +34,6 @@ export default async function ClubsTab({
             ],
           }}
         />
-        <ClubFilterSheet />
       </div>
 
       {data.length === 0 ? (
