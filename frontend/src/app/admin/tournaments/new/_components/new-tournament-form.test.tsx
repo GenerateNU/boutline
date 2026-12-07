@@ -329,15 +329,26 @@ describe("NewTournamentForm", () => {
     fireEvent.click(continueButton());
 
     await waitFor(() => expect(continueButton()).toBeDisabled());
-    expect(screen.getByRole("button", { name: "Clear All" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Discard Tournament" })).toBeDisabled();
     release();
   });
 
-  it("clears the whole draft with Clear All", () => {
+  it("keeps the draft when Discard Tournament is cancelled", () => {
     saveDraft([filledEvent()]);
     render(<NewTournamentForm />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard Tournament" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(storedDraft().events).toHaveLength(1);
+  });
+
+  it("discards the whole draft, events included, after confirming", () => {
+    saveDraft([filledEvent()]);
+    render(<NewTournamentForm />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard Tournament" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     expect(screen.getByRole("textbox", { name: "Name of Tournament" })).toHaveValue("");
     expect(within(screen.getByRole("list", { name: "Events" })).queryAllByRole("listitem")).toHaveLength(0);
