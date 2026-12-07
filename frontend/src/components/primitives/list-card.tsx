@@ -9,6 +9,8 @@ import { PinButton } from "@/components/primitives/pin-button";
 interface ListCardProps {
   title: string;
   description: React.ReactNode;
+  // Extra columns between the title and the badge.
+  details?: React.ReactNode;
   badge?: React.ReactNode;
   href?: string;
   // Opens something in place, such as a dialog, instead of linking away; ignored with an href.
@@ -26,6 +28,7 @@ const STRETCHED_TARGET_CLASS =
 function ListCard({
   title,
   description,
+  details,
   badge,
   href,
   onSelect,
@@ -71,6 +74,7 @@ function ListCard({
       ) : (
         <div className="min-w-0 flex-1">{header}</div>
       )}
+      {details}
       {badge}
       {pinned !== undefined && (
         <PinButton

@@ -4,13 +4,16 @@ import { Text } from "@/components/primitives/text";
 import { EventLink } from "@/features/event/components/event-link";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import type { TournamentEvent } from "@/features/event/types/event";
-import { formatTimeLabel } from "@/lib/event-schedule";
+import { formatDayTimeLabel, formatTimeLabel } from "@/lib/event-schedule";
 
 interface EventRowProps {
   event: TournamentEvent;
+  // Adds the day to the start time, for lists spanning the tournament's days.
+  withDate?: boolean;
 }
 
-function EventRow({ event }: EventRowProps) {
+function EventRow({ event, withDate = false }: EventRowProps) {
+  const formatStart = withDate ? formatDayTimeLabel : formatTimeLabel;
   return (
     <EventLink
       event={event}
@@ -18,7 +21,7 @@ function EventRow({ event }: EventRowProps) {
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <Text variant="caption">
-          {event.start_time ? formatTimeLabel(event.start_time) : "TBC"}
+          {event.start_time ? formatStart(event.start_time) : "TBC"}
         </Text>
         <Text variant="subtitle" className="truncate uppercase">
           {event.name}

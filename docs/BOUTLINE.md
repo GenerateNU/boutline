@@ -543,11 +543,15 @@ back to `/tournaments`. An unknown ID is a 404.
   (venue, city, country), the organizer, then the Ongoing, Upcoming and Completed
   events with their start times. Missing values show as "TBC" placeholders, and the
   organizer contact always does, since none is stored.
-- **Fencers:** a searchable list of the tournament's fencers from
+- **Fencers:** a searchable, infinitely scrolling list of the tournament's fencers from
   `GET /competitors?tournament_id=&q&team&weapon&ageCategory&rating&gender`,
-  filterable by Club, Weapon, Age Category, Rating and Gender, inside the
-  "Check in:" card (§10.5). The card grows with the page, with no scrollbar of its
-  own, and loads the next page as its end scrolls into view.
+  filterable by Club, Weapon, Age Category, Rating and Gender. Each row shows the
+  fencer's name, club, country and rating with a pin. Tapping a row opens the
+  fencer dialog instead of a page: their name, club and country over the events
+  they're entered in, each with its start day and time and status, linking to the
+  event. The dialog loads on open: the tournament's competitors with the fencer's
+  name, birthdate and gender (one row per event, §8.4), then each of those events
+  (`GET /events/{id}`).
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
@@ -556,7 +560,8 @@ back to `/tournaments`. An unknown ID is a 404.
   filters are placeholders.
 - **Club page** (`/tournaments/{id}/clubs/{name}`): the club's name and fencer count
   over its fencers from `GET /competitors?tournament_id=&team=&exactTeam=true`,
-  searchable and filterable like the Fencers tab except by Club. A name with no
+  searchable and filterable like the Fencers tab except by Club, with the same rows
+  and fencer dialog. A name with no
   fencers in the tournament is a 404.
 - **Events:** the tournament's events on a chosen day, grouped by start time, each
   with its competitor count. Searchable, and filterable by weapon, age category,
@@ -776,11 +781,8 @@ listed on the pinned view.
 `/pinned` is "View Pins", with tabs All / Fencers / Clubs / Pools / Tableaus and a
 Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
 
-- **Fencers:** each pinned fencer's card. Tapping it opens a dialog with everything
-  they're in, loaded when it opens: their pool and tableau bouts from
-  `GET /competitors/{id}/bouts` (§2.8), each showing its stage, the opponent and the
-  score, or "Upcoming", then those pools' grids (`GET /pool-sheets?ids=`), and a link
-  to their fencer page. The page itself requests no bouts.
+- **Fencers:** each pinned fencer's card. Tapping it opens the Fencers tab's fencer
+  dialog (§4.3), listing the events they're entered in.
 - **Clubs:** rows linking to the club's fencer filter.
 - **Pools:** full pool cards under their event's name, loaded live with
   `GET /pool-sheets?ids=` (§11.3), sorted by event then pool number.
@@ -1227,7 +1229,7 @@ clears it, admin only (§2.5). `GET /competitors` filters by `eventId`, and
 `GET /tournaments/{id}/role` tells the frontend whether to show admin controls
 (§2.3).
 
-The public Fencers tabs (§4.3, §4.4) show a "Check in:" card above the list with an
+The public event Fencers tab (§4.4) shows a "Check in:" card with an
 "N checked in" count, and the management dashboard's Fencers tabs (§4.6) show
 "N/M checked in": each fencer is marked Present or Absent. On the public event tab,
 admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges into

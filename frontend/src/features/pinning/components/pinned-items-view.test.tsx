@@ -27,27 +27,12 @@ const POOL_TWO = buildPool({
   ],
 });
 
-function annBout(id: string, opponent: string, status: string, score: number | null, opponentScore: number | null) {
-  const [first, last] = opponent.split(" ");
-  return {
-    id,
-    status,
-    pool_id: "pool-1",
-    pool_number: 1,
-    round_size: null,
-    slot: 1,
-    opponent: { id: `${id}-opp`, first_name: first, last_name: last },
-    score,
-    opponent_score: opponentScore,
-  };
-}
-
-// Ann's bouts as the backend returns them, already from her side.
-const ANN_BOUTS = [
-  annBout("b1", "First Last", "ended", 5, 3),
-  annBout("b2", "Gail Hart", "active", 2, 1),
-  annBout("b3", "Hugo Ito", "upcoming", null, null),
-];
+// Ann's second entry, matched to her by name, birthdate and gender.
+const ANN_EPEE = { ...ANN, id: "ann-epee", eventId: "e2" };
+const EVENTS: Record<string, object> = {
+  e1: { id: "e1", tournament_id: "t1", name: "Mens Foil", status: "active", start_time: "2026-12-06T09:00:00Z" },
+  e2: { id: "e2", tournament_id: "t1", name: "Womens Epee", status: "ended", start_time: "2026-12-05T13:30:00Z" },
+};
 
 const EVENT_NAMES = { e1: "Mens Foil", e2: "Womens Epee" };
 
@@ -85,14 +70,17 @@ function mockApi(failing?: RegExp) {
       throw new Error("Network down");
     }
     const ids = searchParams.get("ids")?.split(",") ?? [];
-    if (pathname.endsWith("/competitors/ann-smith/bouts")) {
-      return respond({ data: ANN_BOUTS });
+    const event = EVENTS[pathname.split("/events/")[1]];
+    if (event) {
+      return respond(event);
     }
     if (pathname.endsWith("/bouts")) {
       return respond({ data: [] });
     }
     if (pathname.endsWith("/competitors")) {
-      return list([ANN, CARA].filter(({ id }) => ids.includes(id)));
+      return searchParams.has("birthdate")
+        ? list([ANN, ANN_EPEE, CARA])
+        : list([ANN, CARA].filter(({ id }) => ids.includes(id)));
     }
     if (pathname.endsWith("/pool-sheets")) {
       const pools = [POOL_ONE, POOL_TWO];
@@ -155,49 +143,19 @@ describe("PinnedItemsView", () => {
     expect(screen.getByText("No pinned tableaus yet")).toBeInTheDocument();
   });
 
-  it("opens a pinned fencer's pools and bouts in a dialog", async () => {
+  it("opens a pinned fencer's events in the Fencers tab's dialog", async () => {
     seed({ fencerIds: ["ann-smith"] });
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
 
     fireEvent.click(await screen.findByRole("button", { name: /^Ann Smith/ }));
 
     const dialog = await screen.findByRole("dialog", { name: "Ann Smith" });
-    expect(await within(dialog).findByRole("heading", { name: "Pool 1 · Strip 1" })).toBeInTheDocument();
-    const bouts = within(dialog).getByRole("list", { name: "Bouts" });
-    expect(within(bouts).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Pool 1 · vs First Last5–3",
-      "Pool 1 · vs Gail Hart2–1 · In Progress",
-      "Pool 1 · vs Hugo ItoUpcoming",
+    const rows = await within(dialog).findAllByRole("link");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Dec 5 · 1:30 PMWomens EpeeCompleted",
+      "Dec 6 · 9:00 AMMens FoilIn Progress",
     ]);
-    expect(within(dialog).getByRole("link", { name: /Open fencer details/ })).toHaveAttribute(
-      "href",
-      "/tournaments/t1/events/e1/fencers/ann-smith",
-    );
-  });
-
-  it("requests a fencer's bouts only when their dialog opens", async () => {
-    seed({ fencerIds: ["ann-smith", "cara-smith"] });
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-    const boutRequests = () =>
-      (global.fetch as jest.Mock).mock.calls.filter(([url]) => String(url).includes("/bouts"));
-
-    const card = await screen.findByRole("button", { name: /^Ann Smith/ });
-    expect(boutRequests()).toHaveLength(0);
-
-    fireEvent.click(card);
-    await screen.findByRole("dialog", { name: "Ann Smith" });
-    await waitFor(() => expect(boutRequests()).toHaveLength(1));
-  });
-
-  it("lists no bouts under the cards, only in the dialog", async () => {
-    seed({ fencerIds: ["cara-smith"] });
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-
-    fireEvent.click(await screen.findByRole("button", { name: /^Cara Smith/ }));
-
-    const dialog = await screen.findByRole("dialog", { name: "Cara Smith" });
-    expect(await within(dialog).findByText("No bouts yet")).toBeInTheDocument();
-    expect(within(dialog).queryByRole("list", { name: "Bouts" })).not.toBeInTheDocument();
+    expect(rows[1]).toHaveAttribute("href", "/tournaments/t1/events/e1/pooling");
   });
 
   it("unpins the fencer once the unpin is confirmed", async () => {
@@ -373,8 +331,8 @@ describe("PinnedItemsView", () => {
     expect(screen.getByRole("button", { name: "Unpin Mens Foil" })).toBeInTheDocument();
   });
 
-  it("keeps the fencer cards and shows the error in the dialog when bouts fail to load", async () => {
-    mockApi(/\/bouts$/);
+  it("keeps the fencer cards and shows the error in the dialog when events fail to load", async () => {
+    mockApi(/\/events\//);
     seed({ fencerIds: ["ann-smith"] });
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
 

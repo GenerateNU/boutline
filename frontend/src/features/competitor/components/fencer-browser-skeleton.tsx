@@ -21,7 +21,7 @@ function FencerBrowserSkeleton() {
 
   return (
     <>
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={pathname}
           label="Search fencers"

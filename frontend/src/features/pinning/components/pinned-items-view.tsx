@@ -1,6 +1,5 @@
 "use client";
 
-import { Dialog } from "radix-ui";
 import { useMemo, useState } from "react";
 
 import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
@@ -10,8 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitive
 import { Text } from "@/components/primitives/text";
 import { ClubCard } from "@/features/competitor/components/club-card";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
+import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
 import { ConfirmUnpinModal, PendingUnpin } from "@/features/pinning/components/confirm-unpin-modal";
-import { PinnedFencerDialog } from "@/features/pinning/components/pinned-fencer-dialog";
 import { PinnedItemsSkeleton } from "@/features/pinning/components/pinned-items-skeleton";
 import { usePinnedFencers } from "@/features/pinning/hooks/use-pinned-fencers";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
@@ -84,6 +83,8 @@ interface PinnedItemsViewProps {
 function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
   const { pinned, togglePin } = usePinnedItems();
   const [selected, setSelected] = useState<Competitor | null>(null);
+  // Separate from `selected` so the dialog keeps its content while closing.
+  const [open, setOpen] = useState(false);
   // Unpins here ask first.
   const [pendingUnpin, setPendingUnpin] = useState<PendingUnpin | null>(null);
   const scoped = useMemo(
@@ -109,7 +110,10 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
         <li key={fencer.id}>
           <FencerCard
             competitor={fencer}
-            onSelect={() => setSelected(fencer)}
+            onSelect={() => {
+              setSelected(fencer);
+              setOpen(true);
+            }}
             onTogglePin={() =>
               setPendingUnpin({
                 name: `${fencer.firstName} ${fencer.lastName}`,
@@ -201,9 +205,14 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
           {tableauSection}
         </TabsContent>
       </Tabs>
-      <Dialog.Root open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-        {selected && <PinnedFencerDialog fencer={selected} />}
-      </Dialog.Root>
+      {selected?.tournamentId && (
+        <FencerEventsDialog
+          tournamentId={selected.tournamentId}
+          fencer={selected}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      )}
       <ConfirmUnpinModal pending={pendingUnpin} onClose={() => setPendingUnpin(null)} />
     </>
   );

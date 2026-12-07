@@ -1,0 +1,61 @@
+"use client";
+
+import { useState } from "react";
+
+import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
+import { FencerCard } from "@/features/competitor/components/fencer-card";
+import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
+import { competitorName } from "@/features/competitor/lib/competitor-name";
+import { listCompetitors, CompetitorQuery } from "@/features/competitor/services/listCompetitors";
+import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
+import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { Competitor } from "@/types/competitor";
+
+interface FencerListProps {
+  competitors: Competitor[];
+  source: CompetitorQuery;
+  total: number;
+  pageSize: number;
+}
+
+// The spectator's fencer list; a row opens that fencer's events.
+function FencerList({ competitors, source, total, pageSize }: FencerListProps) {
+  const [selected, setSelected] = useState<Competitor | null>(null);
+  // Separate from `selected` so the dialog keeps its content while closing.
+  const [open, setOpen] = useState(false);
+  const { items, ...end } = useInfiniteList(competitors, total, async (offset) => {
+    const { data } = await listCompetitors(source, pageSize, offset);
+    return data;
+  });
+
+  function select(competitor: Competitor) {
+    setSelected(competitor);
+    setOpen(true);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <PinnedFirstList
+        aria-label="Fencers"
+        className="@container flex flex-col gap-3"
+        entries={items.map((competitor) => ({
+          key: competitor.id,
+          label: competitorName(competitor),
+          pin: { kind: "fencer", item: competitor.id },
+          node: <FencerCard competitor={competitor} onSelect={() => select(competitor)} />,
+        }))}
+      />
+      <InfiniteListEnd {...end} endLabel={`All ${items.length} fencers shown`} />
+      {selected && (
+        <FencerEventsDialog
+          tournamentId={source.tournamentId}
+          fencer={selected}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      )}
+    </div>
+  );
+}
+
+export { FencerList };

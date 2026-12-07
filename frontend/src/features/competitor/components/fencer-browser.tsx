@@ -6,6 +6,7 @@ import { Text } from "@/components/primitives/text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
 import { CheckInCard } from "@/features/competitor/components/check-in-card";
 import { FencerFilterSheet } from "@/features/competitor/components/fencer-filter-sheet";
+import { FencerList } from "@/features/competitor/components/fencer-list";
 import {
   FENCER_PAGE_SIZE,
   GENDER_OPTIONS,
@@ -14,6 +15,7 @@ import {
   RATING_OPTIONS,
 } from "@/features/competitor/lib/fencer-filters";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
+import { CompetitorQuery } from "@/features/competitor/services/listCompetitors";
 import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { readStringParam, type SearchParams } from "@/lib/search-params";
@@ -67,16 +69,8 @@ async function FencerBrowser({
   const ageCategory = eventId ? undefined : filters.ageCategory;
   const editing = canEdit && readStringParam(query, "edit") === "1";
 
-  const { data, total, checkedIn, limit } = await getCompetitors(tournamentId, FENCER_PAGE_SIZE, 0, {
-    eventId,
-    query: search,
-    team,
-    exactTeam,
-    rating,
-    gender,
-    weapon,
-    ageCategory,
-  });
+  const source: CompetitorQuery = { tournamentId, eventId, query: search, team, exactTeam, rating, gender, weapon, ageCategory };
+  const { data, total, checkedIn, limit } = await getCompetitors(tournamentId, FENCER_PAGE_SIZE, 0, source);
 
   const activeFilters = [
     { param: "team", name: "Club", value: club ? undefined : team },
@@ -93,7 +87,7 @@ async function FencerBrowser({
 
   return (
     <>
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={basePath}
           label="Search fencers"
@@ -130,16 +124,20 @@ async function FencerBrowser({
         </div>
       )}
 
-      {data.length > 0 && (
-        <CheckInCard
-          competitors={data}
-          checkedInTotal={checkedIn}
-          editable={editing}
-          source={{ tournamentId, eventId, query: search, team, exactTeam, rating, gender, weapon, ageCategory }}
-          total={total}
-          pageSize={limit}
-        />
-      )}
+      {/* Check-in belongs to an event; tournament-wide lists are for spectators. */}
+      {data.length > 0 &&
+        (eventId ? (
+          <CheckInCard
+            competitors={data}
+            checkedInTotal={checkedIn}
+            editable={editing}
+            source={source}
+            total={total}
+            pageSize={limit}
+          />
+        ) : (
+          <FencerList competitors={data} source={source} total={total} pageSize={limit} />
+        ))}
 
       {data.length === 0 && (
         <Text variant="muted">{emptyMessage({ search, hasFilters, eventId })}</Text>
