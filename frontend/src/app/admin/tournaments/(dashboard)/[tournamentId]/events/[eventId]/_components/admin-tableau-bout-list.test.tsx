@@ -4,7 +4,9 @@ import { TableauBout, TableauRound } from "@/app/tournaments/[tournamentId]/even
 
 import { AdminTableauBoutList } from "./admin-tableau-bout-list";
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
+const push = jest.fn();
+
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: jest.fn() }) }));
 
 const BASE_PATH = "/tournaments/t/events/e/bout";
 
@@ -23,6 +25,14 @@ function bout(status: TableauBout["status"], scores?: [number, number]): Tableau
 
 function round(size: number, name: string, bouts: TableauBout[]): TableauRound {
   return { id: String(size), size, name, boutName: name, bouts };
+}
+
+function mockBoutMode(refereeMode: string | null) {
+  global.fetch = jest.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ id: "b-1", referee_mode: refereeMode }),
+  })) as unknown as typeof fetch;
 }
 
 function renderList(rounds: TableauRound[]) {
@@ -63,15 +73,20 @@ describe("AdminTableauBoutList", () => {
   });
 
   it("opens the referee dialog for the bout's fencers", async () => {
-    global.fetch = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ id: "b-1", referee_mode: null }),
-    })) as unknown as typeof fetch;
+    mockBoutMode(null);
     renderList([round(8, "Table of 8", [bout("upcoming")])]);
 
     fireEvent.click(screen.getByRole("button", { name: "Start Match" }));
 
     await waitFor(() => expect(screen.getByText("Top Name vs Bottom Name")).toBeInTheDocument());
+  });
+
+  it("goes straight to the bout's referee screen once its mode is chosen", async () => {
+    mockBoutMode("timed");
+    renderList([round(8, "Table of 8", [bout("active", [3, 2])])]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue Match" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`${BASE_PATH}/b-1/referee`));
   });
 });
