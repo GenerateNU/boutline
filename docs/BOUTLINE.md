@@ -549,9 +549,10 @@ back to `/tournaments`. An unknown ID is a 404.
   fencer's name, club, country and rating with a pin. Tapping a row opens the
   fencer dialog instead of a page: their name, club and country over the events
   they're entered in, each with its start day and time and status, linking to the
-  event's Pools tab filtered to the fencer (`?fencer=`, §11.6). The dialog loads on open: the tournament's competitors with the fencer's
-  name, birthdate and gender (one row per event, §8.4), then each of those events
-  (`GET /events/{id}`).
+  event's Pools tab filtered to the fencer (`?fencer=`, §11.6). The dialog loads
+  on open, behind a skeleton, with two requests in parallel: the tournament's
+  competitors with the fencer's birthdate and gender, matched by name (one row per
+  event, §8.4), and the tournament's events (`GET /events?tournament_id=`).
   Weapon and Age Category filter on the owning event, since competitors don't have
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
@@ -588,7 +589,7 @@ tournament. An event not in the tournament is a 404.
   and filterable by Club, Rating and Gender. Weapon and Age Category are uniform
   across an event, so they aren't filters here. Everyone, admins included, gets the
   Fencers tab's rows (§4.3); check-in lives on the dashboard (§10.5). A row opens a
-  bout dialog: the fencer's active bout, else their next upcoming one
+  bout dialog, loaded on open behind a skeleton: the fencer's active bout, else their next upcoming one
   (`GET /competitors/{id}/bouts`), with the event name, the bout's status, its pool
   number (or tableau round) and strip (`GET /bouts/{id}`), and a "Go to bout" link
   to the pool page with that bout selected (`?bout=`), or to the Tableau tab with the
