@@ -635,8 +635,8 @@ are hidden, and the backend refuses those writes anyway. Signed-out visitors are
 redirected to login by the proxy (§3.3).
 
 The header shows the tournament's name, status (Completed, In Progress or
-Scheduled), date range (as on the Overview in §4.3), location, and the join code
-with a button that copies it, so staff can share a private tournament.
+Scheduled), date range (as on the Overview in §4.3), location, and, for a private
+tournament only, the join code with a button that copies it so staff can share it.
 
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 

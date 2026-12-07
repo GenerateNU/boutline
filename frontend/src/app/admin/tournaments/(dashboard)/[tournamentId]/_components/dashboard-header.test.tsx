@@ -54,7 +54,6 @@ describe("DashboardHeader", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Northeastern Open");
     expect(screen.getByText("Tournament Management Dashboard")).toBeInTheDocument();
-    expect(screen.getByText("ABC123")).toBeInTheDocument();
     expect(screen.getByText(badge)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All tournaments" })).toHaveAttribute(
       "href",
@@ -66,5 +65,15 @@ describe("DashboardHeader", () => {
     for (const text of absent) {
       expect(screen.queryByText(text)).not.toBeInTheDocument();
     }
+  });
+
+  it.each([
+    { visibility: "private" as const, shown: true },
+    { visibility: "public" as const, shown: false },
+  ])("shows the join code for a $visibility tournament: $shown", ({ visibility, shown }) => {
+    render(<DashboardHeader tournament={{ ...TOURNAMENT, visibility }} dates={null} />);
+
+    expect(screen.queryByText("ABC123") !== null).toBe(shown);
+    expect(screen.queryByRole("button", { name: "Copy join code" }) !== null).toBe(shown);
   });
 });

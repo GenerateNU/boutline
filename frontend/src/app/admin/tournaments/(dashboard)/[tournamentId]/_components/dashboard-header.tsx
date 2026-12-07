@@ -41,7 +41,7 @@ export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
           )}
         </div>
       )}
-      <JoinCode code={tournament.code} />
+      {tournament.visibility === "private" && <JoinCode code={tournament.code} />}
     </header>
   );
 }
