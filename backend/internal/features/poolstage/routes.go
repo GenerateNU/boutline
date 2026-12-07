@@ -2,6 +2,7 @@ package poolstage
 
 import (
 	"net/http"
+	"reflect"
 
 	"boutline/internal/features/event"
 	"boutline/internal/features/tournamentuser"
@@ -29,6 +30,15 @@ func RegisterPoolStageService(api huma.API, service PoolStageService) {
 		Description:   "Idempotent per event: returns the event's existing pool stage with 200.",
 		Tags:          []string{"Pool Stages"},
 		DefaultStatus: http.StatusCreated,
+		// Huma documents only the default status's body.
+		Responses: map[string]*huma.Response{
+			"200": {
+				Description: "The event's existing pool stage",
+				Content: map[string]*huma.MediaType{"application/json": {
+					Schema: api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[PoolStageResponse](), true, ""),
+				}},
+			},
+		},
 	}, service.CreatePoolStage)
 
 	huma.Register(api, huma.Operation{
