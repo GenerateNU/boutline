@@ -11,6 +11,7 @@ import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request
 import { errorMessage } from "@/utils/error-message";
 
 import { advancingCount } from "../_lib/advancing-count";
+import { checkTableauDrawn } from "../_services/check-tableau-drawn";
 import { createDirectElimination } from "../_services/create-direct-elimination";
 import { generateTableau } from "../_services/generate-tableau";
 
@@ -44,6 +45,18 @@ function GenerateTableauForm({
     onPendingChange?.(pending);
   }, [pending, onPendingChange]);
 
+  // A 409 on retry is only success if the timed-out draw actually went through.
+  async function drawnByTimedOutRequest(err: unknown) {
+    if (!(err instanceof ApiError && err.status === 409)) {
+      return false;
+    }
+    try {
+      return await checkTableauDrawn(eventId);
+    } catch {
+      return false;
+    }
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const retryingAfterTimeout = timedOut;
@@ -55,9 +68,7 @@ function GenerateTableauForm({
         toast({ description: "Tableau drawn" });
         router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
       } catch (err) {
-        // The timed-out draw went through.
-        const alreadyDrawn = retryingAfterTimeout && err instanceof ApiError && err.status === 409;
-        if (alreadyDrawn) {
+        if (retryingAfterTimeout && (await drawnByTimedOutRequest(err))) {
           router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
         } else if (err instanceof RequestTimeoutError) {
           setTimedOut(true);

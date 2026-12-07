@@ -16,7 +16,6 @@ interface AdminPoolResultsProps {
 }
 
 // The public Pool Results view, plus Confirm Pool Results and the tableau draw for admins.
-// Results are corrected bout by bout on the pool pages, so there is no edit mode here.
 export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResultsProps) {
   const [poolStage, role, pools, directElimination] = await Promise.all([
     getEventPoolStage(eventId),

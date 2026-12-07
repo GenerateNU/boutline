@@ -291,21 +291,28 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 }
 
 func (r *boutRepository) DeleteBoutByID(ctx context.Context, id uuid.UUID) error {
-	result := r.db.WithContext(ctx).
-		Where("id = ? AND status IN ?", id, BoutDeletableStatuses()).
-		Delete(&Bout{})
-	if result.Error != nil {
-		return fmt.Errorf("delete bout %s: %w", id, result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		if _, err := r.GetBoutByID(ctx, id); err != nil {
-			return err
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Waits out a pool stage confirm, which holds this row for update, so it never misses a pool's last bout.
+		err := tx.Exec(`SELECT 1 FROM pool_stages s JOIN pools p ON p.pool_stage_id = s.id
+			JOIN bouts b ON b.pool_id = p.id WHERE b.id = ? FOR SHARE OF s`, id).Error
+		if err != nil {
+			return fmt.Errorf("lock pool stage of bout %s: %w", id, err)
 		}
-		return fmt.Errorf("delete bout %s: %w", id, errs.ErrConflict)
-	}
 
-	return nil
+		result := tx.Where("id = ? AND status IN ?", id, BoutDeletableStatuses()).Delete(&Bout{})
+		if result.Error != nil {
+			return fmt.Errorf("delete bout %s: %w", id, result.Error)
+		}
+
+		if result.RowsAffected == 0 {
+			if _, err := NewBoutRepository(tx).GetBoutByID(ctx, id); err != nil {
+				return err
+			}
+			return fmt.Errorf("delete bout %s: %w", id, errs.ErrConflict)
+		}
+
+		return nil
+	})
 }
 
 func translateBoutWriteError(op string, err error) error {

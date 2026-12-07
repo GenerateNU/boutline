@@ -685,8 +685,8 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     under the search, above a note that the results are confirmed. Every Advance %
     field (here and in the Pools view's direct elimination) previews how many
     fencers advance, using the draw's cut (§12.2): the quota rounds up and fencers
-    tied at the cut line all advance. There is no edit mode here: results are
-    corrected bout by bout on the pool page.
+    tied at the cut line all advance. There is no edit mode here, and an ended
+    bout can't be corrected yet (§9.4).
   - **Pool page** (`/admin/tournaments/[id]/events/[eventId]/pools/[poolId]`):
     nested under Pools, it keeps the event's tabs and has a back button in place
     of the header. It lists the pool's bouts (bout n of total, fencers, scores,

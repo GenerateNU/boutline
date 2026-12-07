@@ -4,6 +4,7 @@ import { Toaster } from "@/components/primitives/toast";
 import { ApiError, apiPost } from "@/services/api-request";
 import { RequestTimeoutError } from "@/services/request-timeout-error";
 
+import { checkTableauDrawn } from "../_services/check-tableau-drawn";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
 const push = jest.fn();
@@ -14,8 +15,10 @@ jest.mock("../../../../../../../../services/api-request", () => ({
   ...jest.requireActual("../../../../../../../../services/api-request"),
   apiPost: jest.fn(),
 }));
+jest.mock("../_services/check-tableau-drawn", () => ({ checkTableauDrawn: jest.fn() }));
 
 const apiPostMock = jest.mocked(apiPost);
+const checkTableauDrawnMock = jest.mocked(checkTableauDrawn);
 
 function renderForm(directEliminationId: string | null = "de 1") {
   render(
@@ -41,6 +44,7 @@ describe("GenerateTableauForm", () => {
   beforeEach(() => {
     push.mockClear();
     apiPostMock.mockReset();
+    checkTableauDrawnMock.mockReset();
   });
 
   const outcomes = [
@@ -127,12 +131,29 @@ describe("GenerateTableauForm", () => {
     apiPostMock
       .mockRejectedValueOnce(new RequestTimeoutError())
       .mockRejectedValueOnce(new ApiError("the tableau has already been drawn", 409));
+    checkTableauDrawnMock.mockResolvedValue(true);
 
     renderForm();
     submit();
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
 
     await waitFor(() => expect(push.mock.calls).toEqual([[TABLEAU_HREF]]));
+  });
+
+  it.each([
+    { name: "no tableau", check: () => Promise.resolve(false) },
+    { name: "a failed check", check: () => Promise.reject(new Error("offline")) },
+  ])("shows a retry's conflict and stays put after $name", async ({ check }) => {
+    const refusal = "the event's pool stage must end before the tableau can be drawn";
+    apiPostMock.mockRejectedValueOnce(new RequestTimeoutError()).mockRejectedValueOnce(new ApiError(refusal, 409));
+    checkTableauDrawnMock.mockImplementation(check);
+
+    renderForm();
+    submit();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("shows a conflict that follows no timeout and stays put", async () => {

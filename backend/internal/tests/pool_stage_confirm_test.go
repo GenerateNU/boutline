@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"boutline/internal/features/bout"
 	"boutline/internal/tests/testkit"
 
 	"github.com/gofiber/fiber/v2"
@@ -251,4 +252,29 @@ func TestConcurrentConfirmsAllSucceedWithOneEnd(t *testing.T) {
 		assert.NotEmpty(t, ends[i])
 		assert.Equal(t, ends[0], ends[i])
 	}
+}
+
+// Without the wait, a confirm could miss a pool's last bout being deleted.
+func TestPoolBoutDeleteWaitsForConfirmLock(t *testing.T) {
+	_, _, db := testkit.GetDBAndCacheTestApp(t)
+	fixture := insertConfirmFixture(t, db)
+
+	lock := db.Begin()
+	require.NoError(t, lock.Error)
+	t.Cleanup(func() { lock.Rollback() })
+	require.NoError(t, lock.Exec("SELECT 1 FROM pool_stages WHERE id = ? FOR UPDATE", fixture.stageID).Error)
+
+	deleted := make(chan error, 1)
+	go func() {
+		deleted <- bout.NewBoutRepository(db).DeleteBoutByID(t.Context(), fixture.boutIDs[3])
+	}()
+
+	select {
+	case err := <-deleted:
+		t.Fatalf("delete finished while the stage was locked: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	require.NoError(t, lock.Commit().Error)
+	require.NoError(t, <-deleted)
 }
