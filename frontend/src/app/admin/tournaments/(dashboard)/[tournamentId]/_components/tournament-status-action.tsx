@@ -39,6 +39,10 @@ export function TournamentStatusAction({ tournamentId, action }: TournamentStatu
     if (pending) {
       return;
     }
+    // A timed-out try may have gone through.
+    if (!next && timedOut) {
+      router.refresh();
+    }
     setOpen(next);
     setError(null);
     setTimedOut(false);

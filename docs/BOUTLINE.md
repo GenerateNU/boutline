@@ -1350,9 +1350,9 @@ the admin home (§4.5). The admin home already lists the caller's tournaments wi
 endpoint exists. The tournament dashboard (§4.6) is the console's per-tournament
 page.
 
-On the day, the admin checks fencers in, starts the tournament from its dashboard (§4.6), generates pools
-(which creates bouts, so it needs the tournament `active`), assigns referees, and
-generates the DE once pools end.
+On the day, the admin checks fencers in, starts the tournament from its dashboard
+(§4.6), generates pools (which creates bouts, so it needs the tournament `active`),
+assigns referees, and generates the DE once pools end.
 
 ---
 

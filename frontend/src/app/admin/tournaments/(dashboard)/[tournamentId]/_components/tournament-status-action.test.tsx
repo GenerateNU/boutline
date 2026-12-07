@@ -38,6 +38,23 @@ describe("TournamentStatusAction", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("can't be dismissed while the request is pending", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    updateMock.mockReturnValue(new Promise((settle) => (resolve = settle)));
+    render(<TournamentStatusAction tournamentId="t1" action="start" />);
+
+    confirm("Start Tournament");
+
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Start Tournament" })).toBeDisabled());
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    resolve({});
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it.each([
     { status: 409, refreshes: true },
     { status: 400, refreshes: false },
@@ -60,5 +77,17 @@ describe("TournamentStatusAction", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(REQUEST_TIMEOUT_MESSAGE);
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+  });
+
+  it("refreshes when closed after a timeout, since the request may have gone through", async () => {
+    updateMock.mockRejectedValue(new RequestTimeoutError());
+    render(<TournamentStatusAction tournamentId="t1" action="start" />);
+
+    confirm("Start Tournament");
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
