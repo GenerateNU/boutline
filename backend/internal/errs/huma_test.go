@@ -54,6 +54,13 @@ func TestHumaError(t *testing.T) {
 			wantDetail: "name must not be blank",
 		},
 		{
+			name: "an API error carries its own status and message through",
+			err: fmt.Errorf("suggest locations: %w",
+				errs.NewAPIError(http.StatusBadGateway, errors.New("location search timed out"))),
+			wantStatus: http.StatusBadGateway,
+			wantDetail: "location search timed out",
+		},
+		{
 			name:       "an unrecognised error is not leaked to the client",
 			err:        errors.New(`pq: password authentication failed for user "admin"`),
 			wantStatus: http.StatusInternalServerError,
