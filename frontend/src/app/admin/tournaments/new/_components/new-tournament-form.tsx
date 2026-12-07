@@ -1,15 +1,11 @@
 "use client";
 
-import EditOutlined from "@mui/icons-material/EditOutlined";
 import { cn } from "cn";
 import ExpandMoreOutlined from "@mui/icons-material/ExpandMoreOutlined";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/primitives/button";
-import { Card, CardTitle } from "@/components/primitives/card";
-import { Checkbox } from "@/components/primitives/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { SelectionBar } from "@/components/primitives/selection-bar";
@@ -18,60 +14,18 @@ import { Text } from "@/components/primitives/text";
 import { useDraftSaving } from "../_hooks/use-draft-saving";
 import { useTournamentDraft } from "../_hooks/use-tournament-draft";
 import {
+  EVENT_FIELD_LABELS,
   eventTitle,
   isBlankEvent,
   missingEventFields,
   missingTournamentFields,
   RequiredTournamentField,
 } from "../tournament-draft-helpers";
+import { EventRow } from "./event-row";
 import { TournamentFields } from "./tournament-fields";
 
 function eventPagePath(localId: string) {
   return `/admin/tournaments/new/event?id=${encodeURIComponent(localId)}`;
-}
-
-interface EventRowEdit {
-  href: string;
-  selected: boolean;
-  onSelectedChange: (selected: boolean) => void;
-}
-
-interface EventRowProps {
-  title: string;
-  // Set in edit mode. Links ignore the disabled fieldset, so the form leaves it unset while saving.
-  edit?: EventRowEdit;
-  errors: string[];
-}
-
-function EventRow({ title, edit, errors }: EventRowProps) {
-  return (
-    <li className="flex flex-col gap-1">
-      <Card orientation="horizontal" className="gap-2.5 py-3.5 pr-3">
-        {edit ? (
-          <Checkbox
-            checked={edit.selected}
-            aria-label={`Select ${title}`}
-            onCheckedChange={(checked) => edit.onSelectedChange(checked === true)}
-          />
-        ) : null}
-        <CardTitle className="min-w-0 flex-1 truncate text-sm font-medium text-obsidian uppercase">{title}</CardTitle>
-        {edit ? (
-          <Button asChild variant="text" size="icon" className="-my-2 size-8 text-neutral-secondary">
-            <Link href={edit.href} aria-label={`Edit ${title}`}>
-              <EditOutlined aria-hidden />
-            </Link>
-          </Button>
-        ) : null}
-      </Card>
-      {errors.length > 0 ? (
-        <ul role="alert" className="flex flex-col gap-1 text-xs text-red-dark">
-          {errors.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
-    </li>
-  );
 }
 
 function NewTournamentForm() {
@@ -263,11 +217,9 @@ function NewTournamentForm() {
           <CollapsibleContent className="-mx-1 -mb-1 px-1 pb-1">
             <div className="flex flex-col gap-3 pt-3">
               <div className="flex gap-2">
-                {editing ? null : (
-                  <Button type="button" size="sm" onClick={handleAddEvent}>
-                    Add Events
-                  </Button>
-                )}
+                <Button type="button" size="sm" onClick={handleAddEvent}>
+                  Add Events
+                </Button>
                 <Button
                   type="button"
                   size="sm"
@@ -293,6 +245,9 @@ function NewTournamentForm() {
                         : undefined
                     }
                     errors={errors.events[draftEvent.id] ?? []}
+                    missing={
+                      draftEvent.saved ? [] : missingEventFields(draftEvent).map((field) => EVENT_FIELD_LABELS[field])
+                    }
                   />
                 ))}
               </ul>

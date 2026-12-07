@@ -1279,13 +1279,15 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
 
 ### 10.6 Creation form (`/admin/tournaments/new`)
 
-**Status:** Partial. Issues: #136, #252, #348.
+**Status:** Partial. Issues: #136, #252, #348, #474.
 
 - **Tournament page:** the tournament fields (§10.1), then a collapsible Create
   Events section listing one card per event by name ("Event 2" until it has one),
   then Clear All and Continue. Add Events adds a blank event to the draft and opens
-  it on the event page. Edit Mode (disabled until there's an event) turns on edit
-  mode, where each card gets a checkbox and a pencil that reopens its event, until
+  it on the event page; it stays available in edit mode. An unsent card still
+  missing required fields shows a red "Missing: ..." list of them. Edit Mode
+  (disabled until there's an event) turns on edit mode, where each card gets a
+  checkbox and a pencil that reopens its event, until
   Exit Edit Mode or until every event is removed. Checking events shows a selection
   bar ("2 selected", Clear) whose Remove asks to confirm, naming the events, before
   removing them. An event added but left with nothing filled in (Add Events, then
@@ -1295,6 +1297,8 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
 - **Event page (`/admin/tournaments/new/event?id=`):** the attributes in §8.5 for
   one draft event, with Weapon and Gender Mix as chip rows. Edits go straight into
   the draft. Continue checks the event and goes back; Clear All empties its fields.
+  Back from an event that was started but not finished marks its empty fields and
+  stays; after Clear All it goes back and the empty event is dropped.
   An id that isn't in the draft says so and links back.
 - **Continue:** checks the tournament fields (marking empty ones), that there is
   at least one event, and that every unsent event is complete, naming any that

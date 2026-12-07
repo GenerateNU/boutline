@@ -1,4 +1,4 @@
-import { eventTitle, isBlankEvent, missingEventFields, newEventDraft } from "./tournament-draft-helpers";
+import { EVENT_FIELD_LABELS, eventTitle, isBlankEvent, missingEventFields, newEventDraft } from "./tournament-draft-helpers";
 
 describe("missingEventFields", () => {
   it.each([
@@ -39,5 +39,11 @@ describe("isBlankEvent", () => {
     { case: "one already sent", patch: { eventId: "e1" }, blank: false },
   ])("$case is blank: $blank", ({ patch, blank }) => {
     expect(isBlankEvent({ ...newEventDraft(), ...patch })).toBe(blank);
+  });
+});
+
+describe("EVENT_FIELD_LABELS", () => {
+  it("labels every required field", () => {
+    expect(Object.keys(EVENT_FIELD_LABELS).sort()).toEqual(Object.keys(newEventDraft()).filter((key) => !["id", "saved"].includes(key)).sort());
   });
 });

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
+import { BackButton } from "@/components/primitives/back-button";
 import { Button } from "@/components/primitives/button";
 import { Text } from "@/components/primitives/text";
 
 import { useTournamentDraft } from "../_hooks/use-tournament-draft";
 import { EventDraft } from "../_types/tournament-draft";
-import { missingEventFields, newEventDraft } from "../tournament-draft-helpers";
+import { isBlankEvent, missingEventFields, newEventDraft } from "../tournament-draft-helpers";
 import { EventFields } from "./event-fields";
 
 const FORM_PATH = "/admin/tournaments/new";
@@ -38,17 +39,36 @@ function EventForm({ eventId }: EventFormProps) {
   const [attempted, setAttempted] = useState(false);
   const event = draft.events.find((draftEvent) => draftEvent.id === eventId);
 
+  // A started but unfinished event can't be backed out of: mark its fields and stay.
+  // A blank one still goes back, and the tournament page drops it.
+  function handleBack(click: React.MouseEvent<HTMLAnchorElement>) {
+    if (event && !isBlankEvent(event) && missingEventFields(event).length > 0) {
+      click.preventDefault();
+      setAttempted(true);
+    }
+  }
+
+  const header = (
+    <>
+      <BackButton href={FORM_PATH} className="self-start" onClick={handleBack} />
+      <h1 className="text-xl font-medium text-brand">Create Event</h1>
+    </>
+  );
+
   if (!hydrated) {
-    return null;
+    return header;
   }
   if (!event) {
     return (
-      <Text variant="muted">
-        This event isn&apos;t in the tournament draft any more.{" "}
-        <Link href={FORM_PATH} className="text-blue underline">
-          Back to the tournament
-        </Link>
-      </Text>
+      <>
+        {header}
+        <Text variant="muted">
+          This event isn&apos;t in the tournament draft any more.{" "}
+          <Link href={FORM_PATH} className="text-blue underline">
+            Back to the tournament
+          </Link>
+        </Text>
+      </>
     );
   }
 
@@ -72,18 +92,21 @@ function EventForm({ eventId }: EventFormProps) {
   }
 
   return (
-    <form onSubmit={handleContinue} className="flex flex-col gap-6">
-      <EventFields event={event} attempted={attempted} onChange={handleChange} />
+    <>
+      {header}
+      <form onSubmit={handleContinue} className="flex flex-col gap-6">
+        <EventFields event={event} attempted={attempted} onChange={handleChange} />
 
-      <div className="flex flex-col gap-3">
-        <Button type="button" variant="tonal" className="w-full" onClick={handleClear}>
-          Clear All
-        </Button>
-        <Button type="submit" className="w-full">
-          Continue
-        </Button>
-      </div>
-    </form>
+        <div className="flex flex-col gap-3">
+          <Button type="button" variant="tonal" className="w-full" onClick={handleClear}>
+            Clear All
+          </Button>
+          <Button type="submit" className="w-full">
+            Continue
+          </Button>
+        </div>
+      </form>
+    </>
   );
 }
 

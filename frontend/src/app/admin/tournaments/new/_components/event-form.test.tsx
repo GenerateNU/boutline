@@ -63,6 +63,31 @@ describe("EventForm", () => {
     }
   });
 
+  it.each([
+    { case: "a started but unfinished event stays and marks why", event: { name: "Y14 Foil" }, stays: true },
+    { case: "a blank event goes back", event: {}, stays: false },
+  ])("on Back, $case", ({ event: fields, stays }) => {
+    const event = { ...newEventDraft(), ...fields };
+    saveDraft(event);
+    render(<EventForm eventId={event.id} />);
+
+    fireEvent.click(screen.getByRole("link", { name: "Back" }));
+
+    if (stays) {
+      expect(screen.getByRole("alert")).toHaveTextContent("Fill in the highlighted fields to add this event.");
+      expect(screen.getByRole("radiogroup", { name: "Weapon" })).toHaveAttribute("aria-invalid", "true");
+    } else {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    }
+  });
+
+  it("shows the header even when the event isn't in the draft", () => {
+    render(<EventForm eventId="missing" />);
+
+    expect(screen.getByRole("heading", { name: "Create Event" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/admin/tournaments/new");
+  });
+
   it("empties the event's fields with Clear All, keeping it in the draft", () => {
     const event = { ...newEventDraft(), ...FILLED_EVENT };
     saveDraft(event);

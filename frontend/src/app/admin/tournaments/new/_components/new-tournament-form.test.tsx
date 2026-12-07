@@ -122,7 +122,7 @@ describe("NewTournamentForm", () => {
     expect(within(screen.getByRole("list", { name: "Events" })).queryAllByRole("listitem")).toHaveLength(0);
   });
 
-  it("shows an edit link and a checkbox for each event only in edit mode", () => {
+  it("shows an edit link and a checkbox for each event only in edit mode, keeping Add Events", () => {
     const event = filledEvent();
     saveDraft([event]);
     render(<NewTournamentForm />);
@@ -135,7 +135,7 @@ describe("NewTournamentForm", () => {
       `/admin/tournaments/new/event?id=${event.id}`,
     );
     expect(screen.getByRole("checkbox", { name: "Select Y14 Foil" })).not.toBeChecked();
-    expect(screen.queryByRole("button", { name: "Add Events" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Events" })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Exit Edit Mode" }));
     expect(screen.queryByRole("link", { name: "Edit Y14 Foil" })).not.toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("NewTournamentForm", () => {
     expect(screen.queryByRole("region", { name: "Selection" })).not.toBeInTheDocument();
   });
 
-  it("leaves edit mode once every event is removed, so Add Events comes back", async () => {
+  it("leaves edit mode once every event is removed", async () => {
     saveDraft([filledEvent()]);
     render(<NewTournamentForm />);
 
@@ -177,7 +177,6 @@ describe("NewTournamentForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, I want to delete event" }));
 
     await waitFor(() => expect(storedDraft().events).toEqual([]));
-    expect(screen.getByRole("button", { name: "Add Events" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Edit Mode" })).toBeDisabled();
   });
 
