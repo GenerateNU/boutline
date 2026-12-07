@@ -541,10 +541,11 @@ from the venue floor.
 **Status:** Completed.
 
 - **Global nav** (every page): the BOUTLINE brand and a menu with Admin Login,
-  Search Tournaments, Find Private Tournament, and Settings. On admin pages the menu
-  holds Create Tournament, Manage Tournaments, Admin Settings (`/settings` until an
-  admin page exists) and Logout instead. The brand leads to
-  `/tournaments`, or to `/admin/tournaments` from an admin page; the landing page is
+  Search Tournaments, Find Private Tournament, and Settings. While signed in, on any
+  page, the menu holds Create Tournament, Manage Tournaments, Search Tournaments, Find
+  Private Tournament, Admin Settings (`/settings` until an admin page exists) and
+  Logout instead. The brand leads to `/tournaments`, or to `/admin/tournaments` while
+  signed in; the landing page is
   reached by its URL or the 404 link.
 - **`/settings`**: Profile, Accessibility and Language, Privacy Policy and Help.
   None has a page yet, so the rows are labels only.
