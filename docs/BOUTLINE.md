@@ -722,7 +722,12 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     edit a fencer's name, check-in status (present or absent), club, rating, gender,
     birth date and division, or delete a fencer after a confirmation
     (`DELETE /competitors/{id}`); one who has fenced a bout can't be deleted.
-  - **Results** and **Settings** (Planned): placeholders until their tickets land.
+  - **Results:** the event's final placings from `GET /events/{id}/results`
+    (place, name, club, rating), shown once a stage has ended; each row opens the
+    fencer's page. Placings are computed from the bouts and can't be changed by
+    hand. Ratings show with their year
+    (e.g. A26) once results include it (waiting on backend).
+  - **Settings** (Planned): a placeholder until its ticket lands.
 
 ---
 
