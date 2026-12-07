@@ -77,7 +77,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
   a newly chosen tab like the obsidian row's (`NavigationBar` with
   `surface="light"`). The event dashboard's row replaces the tournament's rather than
-  stacking under it.
+  stacking under it. The pinned page uses the same row under its title, with its tabs
+  shrinking to their labels (`px-4`) from `lg` rather than splitting the wide page.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
