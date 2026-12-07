@@ -3,14 +3,13 @@ import { useCallback, useMemo } from "react";
 import { ACCOUNT_STORAGE_PREFIX } from "@/features/auth/services/account-storage";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 
-import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
+import { DraftLocation, EventDraft, TournamentDraft } from "../_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, isBlankEvent, newEventDraft } from "../tournament-draft-helpers";
 
-// Account-scoped, so logging out clears it. Not "tournament-draft": the old
-// two-step form stored a different shape there, and reading it would crash this form.
-const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft`;
+// Account-scoped so logging out clears it; "-v2" (2026-12-06) since geocoder changes
+const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft-v2`;
 
-export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId">;
+export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId" | "location">;
 
 // The whole creation form, events included, kept in sessionStorage
 // so a reload doesn't lose it. Every change goes through an updater so it
@@ -36,6 +35,10 @@ export function useTournamentDraft() {
 
   function setField(field: TournamentField, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  function setLocation(location: DraftLocation | null) {
+    setDraft((current) => ({ ...current, location }));
   }
 
   function setTournamentId(tournamentId: string) {
@@ -70,6 +73,7 @@ export function useTournamentDraft() {
   return {
     draft,
     setField,
+    setLocation,
     setTournamentId,
     setTournamentSaved,
     addEvent,

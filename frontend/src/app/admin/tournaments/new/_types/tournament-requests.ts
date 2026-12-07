@@ -1,12 +1,19 @@
 import { TournamentVisibility } from "@/features/tournament/types/tournament";
 
+export interface TournamentLocationRequest {
+  latitude: number;
+  longitude: number;
+  city?: string;
+  state_code?: string;
+}
+
 export interface TournamentRequest {
   name: string;
-  city: string;
   venue: string;
   start_time: string;
   sanctioning_authority: string;
   visibility: TournamentVisibility;
+  location: TournamentLocationRequest;
 }
 
 export interface EventRequest {

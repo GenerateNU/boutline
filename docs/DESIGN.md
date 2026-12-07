@@ -59,6 +59,10 @@ still look like the earlier outlined set. Components use tokens, never raw color
   search row first), keeping its search row at phone length, with the calendar
   moved up from the heading to sit beside the filter button as a framed toggle, and
   its date strip shows a week of days rather than five (`WeekStrip wide`).
+  `/admin/tournaments` leaves the column from `lg` for a `px-10` margin, with its
+  create card and status tabs at phone length over a 20rem card grid. The creation
+  form and its event page widen to a centered `max-w-4xl` column: fields in two
+  columns, event cards in a 20rem grid, their buttons at phone length.
 - A tab's search row sticks 16px below the top of the screen (`top-4`, the page
   gutter) as the page scrolls, with the tableau's round buttons under it. Sticky
   controls over scrolling content get, only once stuck, a soft backdrop that fades
@@ -71,8 +75,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - **Global nav** (every page): an obsidian bar with the slanted blue plate and the
   BOUTLINE wordmark. Its menu slides a sidebar in from the left with the current
   route's item highlighted by a green bar, closed by an X at its top left. It is
-  light on public pages and obsidian with white items on admin pages, where a
-  logout icon also sits at the bar's right end.
+  light on public pages and obsidian with white items on admin pages. While signed
+  in, a logout icon also sits at the bar's right end.
 - **Tabs:** a full-width obsidian row directly under the global nav. From `lg` the
   row moves up into the global nav, right of the plate, with each tab as wide as its
   label, and the active tab's green underline spans the whole tab. The underline
@@ -235,6 +239,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   with "N selected", an X that clears the selection, and the selection's actions
   passed in as children, two to a row with an odd last one full width
   (`SelectionBar`, used by the creation form and the dashboard Fencers tab).
+- **Location search:** results come from an external geocoder (Geoapify, over
+  OpenStreetMap data), so included in the component is attribution text toggled by an
+  "(i)" below it (`IconSwap` between `InfoOutlined` and `Info`, labelled
+  "Show data providers"). There is also a "Use my location" control with space for
+  text explaining lack of location permissions or browser support.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second

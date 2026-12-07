@@ -10,7 +10,11 @@ import {
   updateTournament,
 } from "../_services/tournament-setup-api";
 import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
-import { eventRequest, tournamentRequest } from "../tournament-request-helpers";
+import {
+  eventRequest,
+  SavableTournamentDraft,
+  tournamentRequest,
+} from "../tournament-request-helpers";
 
 const TOURNAMENT_KEY = "tournament";
 
@@ -95,7 +99,7 @@ export function useDraftSaving({
     setTournamentSaving(true);
     setErrors((current) => ({ ...current, tournament: null }));
     try {
-      const body = tournamentRequest(draft);
+      const body = tournamentRequest(draft as SavableTournamentDraft);
       if (draft.tournamentId) {
         await updateTournament(draft.tournamentId, body);
         setTournamentSaved(true);

@@ -18,10 +18,18 @@ export interface EventDraft {
   saved: boolean;
 }
 
+export interface DraftLocation {
+  label: string;
+  latitude: number;
+  longitude: number;
+  city: string;
+  state_code: string;
+}
+
 export interface TournamentDraft {
   tournamentId?: string;
   name: string;
-  location: string;
+  location: DraftLocation | null;
   venue: string;
   date: string;
   time: string;

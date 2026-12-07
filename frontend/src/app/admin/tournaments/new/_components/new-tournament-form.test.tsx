@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "../tournament-draft-helpers";
@@ -7,7 +7,10 @@ import { NewTournamentForm } from "./new-tournament-form";
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-const DRAFT_KEY = "account:tournament-creation-draft";
+// Must match useTournamentDraft's key ("-v2" since 2026-12-06).
+const DRAFT_KEY = "account:tournament-creation-draft-v2";
+
+const BOSTON_LOCATION = { label: "Boston, MA", latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" };
 
 const FILLED_EVENT = {
   name: "Y14 Foil",
@@ -23,7 +26,7 @@ const FILLED_EVENT = {
 const FILLED_TOURNAMENT: TournamentDraft = {
   ...EMPTY_TOURNAMENT_DRAFT,
   name: "Northeastern Open",
-  location: "Boston, MA",
+  location: BOSTON_LOCATION,
   venue: "Cabot Center",
   date: "2026-11-20",
   time: "08:00",
@@ -89,7 +92,10 @@ describe("NewTournamentForm", () => {
     mockPush.mockClear();
     mockApi();
   });
-  afterEach(() => sessionStorage.clear());
+  afterEach(() => {
+    sessionStorage.clear();
+    jest.useRealTimers();
+  });
 
   it("restores the draft's tournament fields and lists its events", () => {
     saveDraft([filledEvent(), filledEvent({ name: "Cadet Epee" })]);
@@ -122,7 +128,7 @@ describe("NewTournamentForm", () => {
     expect(within(screen.getByRole("list", { name: "Events" })).queryAllByRole("listitem")).toHaveLength(0);
   });
 
-  it("shows an edit link and a checkbox for each event only in edit mode", () => {
+  it("shows an edit link and a checkbox for each event only in edit mode, keeping Add Events", () => {
     const event = filledEvent();
     saveDraft([event]);
     render(<NewTournamentForm />);
@@ -135,10 +141,62 @@ describe("NewTournamentForm", () => {
       `/admin/tournaments/new/event?id=${event.id}`,
     );
     expect(screen.getByRole("checkbox", { name: "Select Y14 Foil" })).not.toBeChecked();
-    expect(screen.queryByRole("button", { name: "Add Events" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Events" })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Exit Edit Mode" }));
     expect(screen.queryByRole("link", { name: "Edit Y14 Foil" })).not.toBeInTheDocument();
+  });
+
+  it("won't submit while a tournament field is only spaces", () => {
+    saveDraft([{ ...newEventDraft(), ...FILLED_EVENT, saved: true }], { ...FILLED_TOURNAMENT, venue: "   " });
+    render(<NewTournamentForm />);
+
+    fireEvent.submit(screen.getByRole("button", { name: "Continue" }).closest("form")!);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Fill in the highlighted fields");
+    expect(screen.getByRole("textbox", { name: "Venue" })).toHaveValue("   ");
+  });
+
+  it("picks a location through the field and sends it as the request's nested location", async () => {
+    jest.useFakeTimers();
+    mockApi((call) =>
+      call.path.startsWith("/api/v1/locations")
+        ? {
+            status: 200,
+            body: {
+              data: [
+                {
+                  id: "42.360100,-71.058900",
+                  label: "Boston, MA, United States of America",
+                  locality: "Boston",
+                  state_code: "MA",
+                  state: "Massachusetts",
+                  country_code: "us",
+                  latitude: 42.3601,
+                  longitude: -71.0589,
+                  result_type: "city",
+                },
+              ],
+              limit: 6,
+            },
+          }
+        : undefined,
+    );
+    saveDraft([filledEvent()], { ...FILLED_TOURNAMENT, location: null });
+    render(<NewTournamentForm />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Location" }), {
+      target: { value: "Boston" },
+    });
+    await act(async () => jest.advanceTimersByTime(400));
+    fireEvent.click(screen.getByText("Boston, MA, United States of America"));
+    jest.useRealTimers();
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
+    expect(apiCalls.find((call) => call.path === "/api/v1/tournaments")?.body).toMatchObject({
+      location: { latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" },
+    });
   });
 
   it.each([
@@ -167,7 +225,7 @@ describe("NewTournamentForm", () => {
     expect(screen.queryByRole("region", { name: "Selection" })).not.toBeInTheDocument();
   });
 
-  it("leaves edit mode once every event is removed, so Add Events comes back", async () => {
+  it("leaves edit mode once every event is removed", async () => {
     saveDraft([filledEvent()]);
     render(<NewTournamentForm />);
 
@@ -177,7 +235,6 @@ describe("NewTournamentForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, I want to delete event" }));
 
     await waitFor(() => expect(storedDraft().events).toEqual([]));
-    expect(screen.getByRole("button", { name: "Add Events" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Edit Mode" })).toBeDisabled();
   });
 
@@ -352,18 +409,40 @@ describe("NewTournamentForm", () => {
     fireEvent.click(continueButton());
 
     await waitFor(() => expect(continueButton()).toBeDisabled());
-    expect(screen.getByRole("button", { name: "Clear All" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Discard Tournament" })).toBeDisabled();
     release();
   });
 
-  it("clears the whole draft with Clear All", () => {
+  it("keeps the draft when Discard Tournament is cancelled", () => {
     saveDraft([filledEvent()]);
     render(<NewTournamentForm />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard Tournament" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(storedDraft().events).toHaveLength(1);
+  });
+
+  it("discards the whole draft, events included, after confirming", () => {
+    saveDraft([filledEvent()]);
+    render(<NewTournamentForm />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard Tournament" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     expect(screen.getByRole("textbox", { name: "Name of Tournament" })).toHaveValue("");
     expect(within(screen.getByRole("list", { name: "Events" })).queryAllByRole("listitem")).toHaveLength(0);
     expect(storedDraft()).toMatchObject({ name: "", events: [] });
+  });
+
+  it("drops the location search text after confirming Discard Tournament", () => {
+    saveDraft([filledEvent()]);
+    render(<NewTournamentForm />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Location" }), { target: { value: "Boston" } });
+    fireEvent.click(screen.getByRole("button", { name: "Discard Tournament" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(screen.getByRole("searchbox", { name: "Location" })).toHaveValue("");
   });
 });

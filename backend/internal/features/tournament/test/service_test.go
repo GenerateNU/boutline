@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -1668,43 +1669,36 @@ func TestRemoveTournamentUser(t *testing.T) {
 	})
 }
 
+func presentLocation(value *tournament.LocationBody) tournament.OptionalLocation {
+	return tournament.OptionalLocation{Present: true, Value: value}
+}
+
 func TestTournamentLocation(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name        string
-		stored      tournament.Tournament
-		body        tournament.TournamentUpdateBody
-		wantCity    *string
-		wantCountry *string
+		name     string
+		stored   tournament.Tournament
+		location tournament.OptionalLocation
+		wantCity *string
 	}{
 		{
-			name:        "sets both fields and trims the city",
-			stored:      seeded("before", tournament.TournamentStatusPending),
-			body:        tournament.TournamentUpdateBody{City: ptr("  Boston "), Country: ptr("US")},
-			wantCity:    ptr("Boston"),
-			wantCountry: ptr("US"),
+			name:     "sets a location and trims the city",
+			stored:   seeded("before", tournament.TournamentStatusPending),
+			location: presentLocation(&tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589, City: "  Boston "}),
+			wantCity: ptr("Boston"),
 		},
 		{
-			name:        "an empty city clears it and leaves the country",
-			stored:      withLocation(seeded("before", tournament.TournamentStatusPending), "Boston", "US"),
-			body:        tournament.TournamentUpdateBody{City: ptr("")},
-			wantCity:    nil,
-			wantCountry: ptr("US"),
+			name:     "an empty city in the location is stored as null",
+			stored:   withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA"),
+			location: presentLocation(&tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589}),
+			wantCity: nil,
 		},
 		{
-			name:        "a blank city clears it",
-			stored:      withLocation(seeded("before", tournament.TournamentStatusPending), "Boston", "US"),
-			body:        tournament.TournamentUpdateBody{City: ptr("   ")},
-			wantCity:    nil,
-			wantCountry: ptr("US"),
-		},
-		{
-			name:        "an empty country clears it and leaves the city",
-			stored:      withLocation(seeded("before", tournament.TournamentStatusPending), "Boston", "US"),
-			body:        tournament.TournamentUpdateBody{Country: ptr("")},
-			wantCity:    ptr("Boston"),
-			wantCountry: nil,
+			name:     "clearing the location clears the city",
+			stored:   withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA"),
+			location: presentLocation(nil),
+			wantCity: nil,
 		},
 	}
 
@@ -1714,14 +1708,14 @@ func TestTournamentLocation(t *testing.T) {
 
 			repo := NewFakeTournamentRepository(tt.stored)
 			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(tt.stored.ID)...), false).
-				UpdateTournamentByID(CallerAdmin.Context(t.Context()),
-					&tournament.TournamentUpdateInput{ID: tt.stored.ID.String(), Body: tt.body})
+				UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
+					ID:   tt.stored.ID.String(),
+					Body: tournament.TournamentUpdateBody{Location: tt.location},
+				})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantCity, out.Body.City)
-			assert.Equal(t, tt.wantCountry, out.Body.Country)
 			assert.Equal(t, tt.wantCity, repo.Tournaments[tt.stored.ID].City)
-			assert.Equal(t, tt.wantCountry, repo.Tournaments[tt.stored.ID].Country)
 		})
 	}
 }
@@ -1730,31 +1724,141 @@ func TestCreateTournamentStoresBlankLocationAsNull(t *testing.T) {
 	t.Parallel()
 
 	input := createInput("located", "")
-	input.Body.City = "  "
-	input.Body.Country = ""
+	input.Body.Location = &tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589, City: "  "}
 
 	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 		CreateTournament(CallerAdmin.Context(t.Context()), input)
 
 	require.NoError(t, err)
 	assert.Nil(t, out.Body.City)
-	assert.Nil(t, out.Body.Country)
 }
 
-func withLocation(row tournament.Tournament, city, country string) tournament.Tournament {
+// The legacy top-level city field is a temporary compat shim for a frontend
+// that still sends it; the service must accept it without a 422 but ignore it.
+func TestCreateTournamentIgnoresTheLegacyCityField(t *testing.T) {
+	t.Parallel()
+
+	input := createInput("legacy city", "")
+	input.Body.City = "Boston"
+
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
+		CreateTournament(CallerAdmin.Context(t.Context()), input)
+
+	require.NoError(t, err)
+	assert.Nil(t, out.Body.City)
+}
+
+func withCity(row tournament.Tournament, city string) tournament.Tournament {
 	row.City = &city
-	row.Country = &country
 
 	return row
 }
 
-func TestListTournamentsByClubAndCountry(t *testing.T) {
+func withPoint(row tournament.Tournament, latitude, longitude float64, stateCode string) tournament.Tournament {
+	row.Latitude = &latitude
+	row.Longitude = &longitude
+	row.StateCode = &stateCode
+
+	return row
+}
+
+func TestCreateTournamentStoresAPickedLocation(t *testing.T) {
 	t.Parallel()
 
-	fall := withLocation(seeded("Fall Open", tournament.TournamentStatusPending), "Boston", "US")
-	winter := withLocation(seeded("Winter Classic", tournament.TournamentStatusPending), "Toronto", "CA")
-	summer := withLocation(seeded("Summer Invitational", tournament.TournamentStatusPending), "Paris", "FR")
-	unplaced := seeded("Unplaced", tournament.TournamentStatusPending)
+	input := createInput("located", tournament.TournamentVisibilityPublic)
+	input.Body.Location = &tournament.LocationBody{
+		Latitude:  42.3601,
+		Longitude: -71.0589,
+		City:      "Boston",
+		StateCode: "MA",
+	}
+
+	repo := NewFakeTournamentRepository()
+	out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
+		CreateTournament(CallerAdmin.Context(t.Context()), input)
+
+	require.NoError(t, err)
+	assert.Equal(t, ptr("Boston"), out.Body.City)
+	assert.Equal(t, ptr("MA"), out.Body.StateCode)
+	assert.InDelta(t, 42.3601, *out.Body.Latitude, 0)
+	assert.InDelta(t, -71.0589, *out.Body.Longitude, 0)
+}
+
+func TestLocationCityAndStateCodeAreOptional(t *testing.T) {
+	t.Parallel()
+
+	input := createInput("minimal point", tournament.TournamentVisibilityPublic)
+	input.Body.Location = &tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589}
+
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
+		CreateTournament(CallerAdmin.Context(t.Context()), input)
+
+	require.NoError(t, err)
+	assert.Nil(t, out.Body.City)
+	assert.Nil(t, out.Body.StateCode)
+	assert.InDelta(t, 42.3601, *out.Body.Latitude, 0)
+	assert.InDelta(t, -71.0589, *out.Body.Longitude, 0)
+}
+
+func TestPatchReplacesAPickedLocation(t *testing.T) {
+	t.Parallel()
+
+	stored := withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+
+	out, err := tournament.NewTournamentService(
+		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
+		UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
+			ID: stored.ID.String(),
+			Body: tournament.TournamentUpdateBody{
+				Location: presentLocation(&tournament.LocationBody{
+					Latitude:  41.8240,
+					Longitude: -71.4128,
+					City:      "Providence",
+					StateCode: "RI",
+				}),
+			},
+		})
+
+	require.NoError(t, err)
+	assert.InDelta(t, 41.8240, *out.Body.Latitude, 0)
+	assert.InDelta(t, -71.4128, *out.Body.Longitude, 0)
+	assert.Equal(t, ptr("Providence"), out.Body.City)
+	assert.Equal(t, ptr("RI"), out.Body.StateCode)
+}
+
+func TestPatchClearsTheLocation(t *testing.T) {
+	t.Parallel()
+
+	stored := withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	stored.City = ptr("Boston")
+
+	out, err := tournament.NewTournamentService(
+		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
+		UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
+			ID:   stored.ID.String(),
+			Body: tournament.TournamentUpdateBody{Location: presentLocation(nil)},
+		})
+
+	require.NoError(t, err)
+	assert.Nil(t, out.Body.City)
+	assert.Nil(t, out.Body.StateCode)
+	assert.Nil(t, out.Body.Latitude)
+	assert.Nil(t, out.Body.Longitude)
+}
+
+func TestListTournamentsByStateAndProximity(t *testing.T) {
+	t.Parallel()
+
+	// Real coordinates, so the distances the radii assert are the real ones:
+	// Cambridge 2.8mi from Boston, Worcester 38.6, Providence 41.2, NYC 186.1.
+	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+	cambridge := withPoint(seeded("Cambridge Cup", tournament.TournamentStatusPending), 42.3736, -71.1097, "MA")
+	worcester := withPoint(seeded("Worcester Open", tournament.TournamentStatusPending), 42.2626, -71.8023, "MA")
+	providence := withPoint(seeded("Providence Classic", tournament.TournamentStatusPending), 41.8240, -71.4128, "RI")
+	newYork := withPoint(seeded("New York Invitational", tournament.TournamentStatusPending), 40.7128, -74.0060, "NY")
+	unplaced := withCity(seeded("Unplaced Open", tournament.TournamentStatusPending), "Toronto")
+
+	const bostonPoint = "42.3601,-71.0589"
 
 	tests := []struct {
 		name      string
@@ -1762,10 +1866,155 @@ func TestListTournamentsByClubAndCountry(t *testing.T) {
 		wantNames []string
 	}{
 		{
-			name:      "country keeps only that country",
-			input:     &tournament.TournamentListInput{Country: "CA"},
-			wantNames: []string{"Winter Classic"},
+			name:      "state keeps only that state",
+			input:     &tournament.TournamentListInput{State: "MA"},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Worcester Open"},
 		},
+		{
+			name:      "a state with no tournaments is empty, not an error",
+			input:     &tournament.TournamentListInput{State: "WY"},
+			wantNames: []string{},
+		},
+		{
+			name:      "a 25 mile radius reaches Cambridge only",
+			input:     &tournament.TournamentListInput{Near: bostonPoint, RadiusMi: 25},
+			wantNames: []string{"Boston Open", "Cambridge Cup"},
+		},
+		{
+			name:      "a 50 mile radius reaches Worcester and Providence",
+			input:     &tournament.TournamentListInput{Near: bostonPoint, RadiusMi: 50},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Providence Classic", "Worcester Open"},
+		},
+		{
+			name:      "the default radius of 100 miles still excludes New York",
+			input:     &tournament.TournamentListInput{Near: bostonPoint},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Providence Classic", "Worcester Open"},
+		},
+		{
+			name:  "a 300 mile radius reaches New York",
+			input: &tournament.TournamentListInput{Near: bostonPoint, RadiusMi: 300},
+			wantNames: []string{
+				"Boston Open", "Cambridge Cup", "New York Invitational", "Providence Classic", "Worcester Open",
+			},
+		},
+		{
+			name:      "state and radius narrow together",
+			input:     &tournament.TournamentListInput{State: "MA", Near: bostonPoint, RadiusMi: 25},
+			wantNames: []string{"Boston Open", "Cambridge Cup"},
+		},
+		{
+			name:      "whitespace around the point is tolerated",
+			input:     &tournament.TournamentListInput{Near: " 42.3601 , -71.0589 ", RadiusMi: 25},
+			wantNames: []string{"Boston Open", "Cambridge Cup"},
+		},
+		{
+			name:      "a lowercase state is upper-cased before matching",
+			input:     &tournament.TournamentListInput{State: "ma"},
+			wantNames: []string{"Boston Open", "Cambridge Cup", "Worcester Open"},
+		},
+		{
+			name:  "no location filter returns everything, including tournaments with no point",
+			input: &tournament.TournamentListInput{},
+			wantNames: []string{
+				"Boston Open", "Cambridge Cup", "New York Invitational", "Providence Classic",
+				"Unplaced Open", "Worcester Open",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := NewFakeTournamentRepository(boston, cambridge, worcester, providence, newYork, unplaced)
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
+				ListTournaments(t.Context(), tt.input)
+
+			require.NoError(t, err)
+			names := make([]string, 0, len(out.Body.Data))
+			for _, row := range out.Body.Data {
+				names = append(names, row.Name)
+			}
+			assert.Equal(t, tt.wantNames, names)
+			assert.Equal(t, int64(len(tt.wantNames)), out.Body.Total)
+		})
+	}
+}
+
+func TestListTournamentsRejectsAMalformedPoint(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		near       string
+		wantDetail string
+	}{
+		{name: "no comma", near: "42.3601", wantDetail: `near must be "latitude,longitude"`},
+		{name: "not a number", near: "north,west", wantDetail: "near latitude must be between -90 and 90"},
+		{name: "latitude off the globe", near: "91,0", wantDetail: "near latitude must be between -90 and 90"},
+		{name: "longitude off the globe", near: "0,181", wantDetail: "near longitude must be between -180 and 180"},
+		{name: "NaN latitude", near: "NaN,0", wantDetail: "near latitude must be between -90 and 90"},
+		{name: "NaN longitude", near: "0,NaN", wantDetail: "near longitude must be between -180 and 180"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
+				ListTournaments(t.Context(), &tournament.TournamentListInput{Near: tt.near})
+
+			require.Error(t, err)
+			status, detail := apiError(t, err)
+			assert.Equal(t, http.StatusBadRequest, status)
+			assert.Equal(t, tt.wantDetail, detail)
+		})
+	}
+}
+
+// Huma's min/max query validation uses ordinary comparisons, which NaN fails
+// silently, so the service must reject it itself rather than pass it to BoundingBox.
+func TestListTournamentsRejectsANonFiniteRadius(t *testing.T) {
+	t.Parallel()
+
+	_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
+		ListTournaments(t.Context(), &tournament.TournamentListInput{Near: "0,0", RadiusMi: math.NaN()})
+
+	require.Error(t, err)
+	status, detail := apiError(t, err)
+	assert.Equal(t, http.StatusBadRequest, status)
+	assert.Equal(t, "radius_mi must be a finite number", detail)
+}
+
+// 0,0 is in the Atlantic and must be treated as a real point, not as "unset".
+func TestListTournamentsAcceptsTheNullIsland(t *testing.T) {
+	t.Parallel()
+
+	atSea := withPoint(seeded("At Sea", tournament.TournamentStatusPending), 0, 0, "")
+	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
+
+	out, err := tournament.NewTournamentService(
+		NewFakeTournamentRepository(atSea, boston), NewFakeTournamentUserRepository(), false).
+		ListTournaments(t.Context(), &tournament.TournamentListInput{Near: "0,0", RadiusMi: 10})
+
+	require.NoError(t, err)
+	require.Len(t, out.Body.Data, 1)
+	assert.Equal(t, "At Sea", out.Body.Data[0].Name)
+}
+
+func TestListTournamentsByClub(t *testing.T) {
+	t.Parallel()
+
+	fall := withCity(seeded("Fall Open", tournament.TournamentStatusPending), "Boston")
+	winter := withCity(seeded("Winter Classic", tournament.TournamentStatusPending), "Toronto")
+	summer := withCity(seeded("Summer Invitational", tournament.TournamentStatusPending), "Paris")
+	unplaced := seeded("Unplaced", tournament.TournamentStatusPending)
+
+	tests := []struct {
+		name      string
+		input     *tournament.TournamentListInput
+		wantNames []string
+	}{
 		{
 			name:      "club matches a competitor's club in that tournament",
 			input:     &tournament.TournamentListInput{Club: "Allez Fencing"},
@@ -1782,17 +2031,12 @@ func TestListTournamentsByClubAndCountry(t *testing.T) {
 			wantNames: []string{"Fall Open"},
 		},
 		{
-			name:      "club and country combine",
-			input:     &tournament.TournamentListInput{Club: "Allez Fencing", Country: "CA"},
-			wantNames: []string{},
-		},
-		{
 			name:      "an unknown club matches nothing",
 			input:     &tournament.TournamentListInput{Club: "Nobody"},
 			wantNames: []string{},
 		},
 		{
-			name:      "no filter returns everything including unplaced tournaments",
+			name:      "no filter returns everything including tournaments with no city",
 			input:     &tournament.TournamentListInput{},
 			wantNames: []string{"Fall Open", "Summer Invitational", "Unplaced", "Winter Classic"},
 		},
@@ -1819,81 +2063,6 @@ func TestListTournamentsByClubAndCountry(t *testing.T) {
 			}
 			assert.Equal(t, tt.wantNames, names)
 			assert.Equal(t, int64(len(tt.wantNames)), out.Body.Total)
-		})
-	}
-}
-
-func TestListTournamentCountries(t *testing.T) {
-	t.Parallel()
-
-	located := func(name, country string, visibility tournament.TournamentVisibility) tournament.Tournament {
-		row := withLocation(seeded(name, tournament.TournamentStatusPending), "Anywhere", country)
-		row.Visibility = visibility
-
-		return row
-	}
-	private, public := tournament.TournamentVisibilityPrivate, tournament.TournamentVisibilityPublic
-	empty := ""
-	blankCountry := seeded("blank", tournament.TournamentStatusPending)
-	blankCountry.Country = &empty
-
-	seed := []tournament.Tournament{
-		located("us one", "US", public),
-		located("us two", "US", private),
-		located("fr", "FR", public),
-		located("ca", "CA", private),
-		blankCountry,
-		seeded("unset", tournament.TournamentStatusPending),
-	}
-
-	tests := []struct {
-		name      string
-		input     *tournament.TournamentCountryListInput
-		want      []tournament.TournamentCountryResponse
-		wantTotal int64
-		wantLimit int
-	}{
-		{
-			name:  "groups by code sorted ascending and skips unset countries",
-			input: &tournament.TournamentCountryListInput{Limit: 250},
-			want: []tournament.TournamentCountryResponse{
-				{Code: "CA", TournamentCount: 1},
-				{Code: "FR", TournamentCount: 1},
-				{Code: "US", TournamentCount: 2},
-			},
-			wantTotal: 3,
-			wantLimit: 250,
-		},
-		{
-			name:  "visibility counts only matching tournaments",
-			input: &tournament.TournamentCountryListInput{Visibility: public, Limit: 250},
-			want: []tournament.TournamentCountryResponse{
-				{Code: "FR", TournamentCount: 1},
-				{Code: "US", TournamentCount: 1},
-			},
-			wantTotal: 2,
-			wantLimit: 250,
-		},
-		{
-			name:      "pages through the sorted codes with the unpaged total",
-			input:     &tournament.TournamentCountryListInput{Limit: 1, Offset: 1},
-			want:      []tournament.TournamentCountryResponse{{Code: "FR", TournamentCount: 1}},
-			wantTotal: 3,
-			wantLimit: 1,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(seed...), NewFakeTournamentUserRepository(), false).
-				ListTournamentCountries(t.Context(), tt.input)
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, out.Body.Data)
-			assert.Equal(t, tt.wantTotal, out.Body.Total)
-			assert.Equal(t, tt.wantLimit, out.Body.Limit)
 		})
 	}
 }

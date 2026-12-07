@@ -6,71 +6,35 @@ import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { Slider } from "@/components/primitives/slider";
+import { findStates, stateName } from "@/features/location/lib/us-states";
+import { LocationRadiusField } from "@/features/tournament/components/location-radius-field";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
+import { useLocationAnchor } from "@/features/tournament/hooks/use-location-anchor";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { countryName } from "@/features/tournament/lib/country-name";
-import { COUNTRY_CODE_PATTERN } from "@/features/tournament/lib/tournament-filters";
-import type {
-  TournamentStatus,
-  TournamentVisibility,
-} from "@/features/tournament/types/tournament";
+import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
+import type { TournamentStatus } from "@/features/tournament/types/tournament";
 import { useFilterSearch } from "@/lib/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { TeamListResult } from "@/types/competitor";
 
-const MAX_DISTANCE = 100;
 const STATUS_ORDER: TournamentStatus[] = ["ended", "active", "pending"];
-
 const CLUB_RESULT_LIMIT = 10;
 
-interface Country {
-  code: string;
-  tournament_count: number;
-}
-
-interface CountryListResult {
-  data: Country[];
-}
-
-interface FilterSheetProps {
-  visibility?: TournamentVisibility;
-}
-
-function FilterSheet({ visibility }: FilterSheetProps) {
+function FilterSheet() {
   const { searchParams, setFilters } = useTournamentFilters();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
-  const [selectedCountry, setSelectedCountry] = useState("");
-  const [countries, setCountries] = useState<Country[] | null>(null);
-  const [countriesFailed, setCountriesFailed] = useState(false);
-  const [countryQuery, setCountryQuery] = useState("");
+  const anchor = useLocationAnchor();
+
   const clubField = useFilterSearch(async (term) => {
     const query = new URLSearchParams({ limit: String(CLUB_RESULT_LIMIT), q: term });
     const result = await apiRequest<TeamListResult>(`/clubs?${query}`);
     return result.data.map(({ name }) => ({ value: name, label: name }));
   });
 
-  async function loadCountries() {
-    const query = visibility ? `?visibility=${visibility}` : "";
-    try {
-      const result = await apiRequest<CountryListResult>(`/countries${query}`);
-      // The column itself isn't constrained, and a malformed code would make
-      // Intl.DisplayNames throw mid-render.
-      setCountries(result.data.filter(({ code }) => COUNTRY_CODE_PATTERN.test(code)));
-      setCountriesFailed(false);
-    } catch {
-      setCountriesFailed(true);
-    }
-  }
-
-  const countryTerm = countryQuery.trim().toLowerCase();
-  const shownCountries =
-    countries && countryTerm
-      ? countries
-          .map(({ code }) => ({ value: code, label: countryName(code) }))
-          .filter(({ label }) => label.toLowerCase().includes(countryTerm))
-      : null;
+  const stateField = useFilterSearch(async (term) =>
+    findStates(term).map(({ code, name }) => ({ value: code, label: name })),
+  );
 
   return (
     <FilterSheetDialog
@@ -79,9 +43,8 @@ function FilterSheet({ visibility }: FilterSheetProps) {
         if (next) {
           setStatus(searchParams.get("status") ?? "");
           clubField.reset(searchParams.get("club") ?? "");
-          setSelectedCountry(searchParams.get("country") ?? "");
-          setCountryQuery("");
-          void loadCountries();
+          stateField.reset(searchParams.get("state") ?? "");
+          anchor.adopt(searchParams);
         }
         setOpen(next);
       }}
@@ -91,27 +54,40 @@ function FilterSheet({ visibility }: FilterSheetProps) {
       onReset={() => {
         setStatus("");
         clubField.reset();
-        setSelectedCountry("");
-        setCountryQuery("");
+        stateField.reset();
+        anchor.clearAnchor();
+        anchor.setRadius(DEFAULT_RADIUS_MI);
       }}
       onSubmit={() => {
         setFilters({
           status,
           club: clubField.submitValue(),
-          country: selectedCountry || undefined,
+          state: stateField.value || undefined,
+          near: anchor.anchor?.point,
+          // The radius means nothing without a point to measure from.
+          radius_mi: anchor.anchor ? String(anchor.radius) : undefined,
+          near_label: anchor.searchedLabel || undefined,
         });
         setOpen(false);
       }}
     >
       {/* Picking a suggestion empties its search box, so the picks show here until submitted. */}
-      {(selectedCountry || clubField.value) && (
+      {(clubField.value || stateField.value || anchor.anchor) && (
         <div className="flex flex-wrap gap-2">
-          {selectedCountry && (
+          {anchor.anchor && (
             <Chip
-              onDismiss={() => setSelectedCountry("")}
-              dismissLabel={`Remove ${countryName(selectedCountry)}`}
+              onDismiss={anchor.clearAnchor}
+              dismissLabel={`Remove ${anchor.anchor.label}`}
             >
-              {countryName(selectedCountry)}
+              {anchor.anchor.label}
+            </Chip>
+          )}
+          {stateField.value && (
+            <Chip
+              onDismiss={() => stateField.reset()}
+              dismissLabel={`Remove ${stateName(stateField.value)}`}
+            >
+              {stateName(stateField.value)}
             </Chip>
           )}
           {clubField.value && (
@@ -122,19 +98,29 @@ function FilterSheet({ visibility }: FilterSheetProps) {
         </div>
       )}
 
+      <LocationRadiusField
+        location={anchor.location}
+        searchedLabel={anchor.searchedLabel}
+        anchor={anchor.anchor}
+        message={anchor.message}
+        radius={anchor.radius}
+        onRadiusChange={anchor.setRadius}
+        geoStatus={anchor.geoStatus}
+        onPick={anchor.pickLocation}
+        onRequestMyLocation={anchor.requestMyLocation}
+      />
+
       <FilterSearchField
-        label="Country"
-        value={countryQuery}
-        onChange={(event) => setCountryQuery(event.target.value)}
-        suggestions={shownCountries}
-        failed={countriesFailed && countryTerm !== ""}
-        loading={countryTerm !== "" && countries === null && !countriesFailed}
-        selected={selectedCountry}
-        onPick={(code) => {
-          setSelectedCountry(code);
-          setCountryQuery("");
-        }}
-        noun="countries"
+        label="State"
+        value={stateField.query}
+        onChange={(event) => stateField.change(event.target.value)}
+        suggestions={stateField.suggestions}
+        failed={stateField.failed}
+        loading={stateField.loading}
+        selected={stateField.value}
+        onPick={stateField.pick}
+        maxLength={20}
+        noun="states"
       />
 
       <FilterSearchField
@@ -150,13 +136,6 @@ function FilterSheet({ visibility }: FilterSheetProps) {
         maxLength={120}
         noun="clubs"
       />
-
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-obsidian">Distance</p>
-        <div className="px-5 pt-10 pb-2">
-          <Slider aria-label="Distance" unit="mi" showValue max={MAX_DISTANCE} defaultValue={[MAX_DISTANCE / 2]} />
-        </div>
-      </div>
 
       <ChipGroup label="Tournament Status" value={status} onValueChange={setStatus}>
         {STATUS_ORDER.map((value) => (
