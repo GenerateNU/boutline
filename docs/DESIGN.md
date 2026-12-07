@@ -80,9 +80,10 @@ still look like the earlier outlined set. Components use tokens, never raw color
   stacking under it.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
-  is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the
-  active tab taken from the URL path (so a loading screen above the layout marks the
-  same tab). The logo takes its tone from the text colour (`text-white` or
+  is the obsidian row of `navigation-item` tabs. `tab-bar` places it under the global
+  nav (inside it from `lg`), and `tab-nav` renders that with the active tab taken
+  from the URL path (so a loading screen above the layout marks the same tab). A
+  page whose tabs are a query, like `/pinned?tab=`, gives `tab-bar` its own items. The logo takes its tone from the text colour (`text-white` or
   `text-blue`).
 
 ## Color

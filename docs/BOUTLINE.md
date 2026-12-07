@@ -791,7 +791,9 @@ listed on the pinned view.
 **Status:** Completed.
 
 `/pinned` is "View Pins", with tabs All / Fencers / Clubs / Pools / Tableaus and a
-Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
+Back link. The tab is in the URL (`?tab=fencers`, none for All), so it survives a
+reload and switching tabs keeps the page's tournament and Back target. All lists
+Fencers, Clubs, Pools and Tableaus in that order.
 
 - **Fencers:** each pinned fencer's card. Tapping it opens the Fencers tab's fencer
   dialog (§4.3), listing the events they're entered in.
