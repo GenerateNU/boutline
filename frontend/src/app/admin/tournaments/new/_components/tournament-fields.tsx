@@ -70,6 +70,7 @@ function TournamentFields({ draft, onField, onLocation, attempted }: TournamentF
           selected={draft.location?.label ?? ""}
           onChange={location.change}
           onPick={pickLocation}
+          {...invalidProps("location")}
         />
         {draft.location ? (
           <p className="flex items-center gap-2 text-xs text-neutral-secondary">
@@ -114,7 +115,9 @@ function TournamentFields({ draft, onField, onLocation, attempted }: TournamentF
         label="Authority"
         options={AUTHORITIES}
         value={draft.authority}
+        {...invalidProps("authority")}
         onValueChange={(authority) => onField("authority", authority)}
+        required
       />
 
       {invalid.size > 0 ? (

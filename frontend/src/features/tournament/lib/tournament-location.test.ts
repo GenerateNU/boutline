@@ -44,9 +44,9 @@ describe("tournamentLocation", () => {
       want: "",
     },
     {
-      name: "a state with no place renders nothing, since a state alone is not a location",
+      name: "a state with no city falls back to the state name",
       row: { state_code: "MA" },
-      want: "",
+      want: "Massachusetts",
     },
   ])("$name", ({ row, want }) => {
     expect(tournamentLocation(tournament(row))).toBe(want);

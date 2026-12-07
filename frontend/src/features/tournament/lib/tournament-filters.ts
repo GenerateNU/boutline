@@ -8,6 +8,8 @@ export const TOURNAMENT_PAGE_SIZE = 20;
 
 const STATE_CODE_PATTERN = /^[A-Za-z]{2}$/;
 const NEAR_PATTERN = /^(-?\d+(\.\d+)?),(-?\d+(\.\d+)?)$/;
+// Matches TournamentListInput.Near's maxLength in backend types.go.
+const MAX_NEAR_LENGTH = 50;
 export const MIN_RADIUS_MI = 10;
 export const MAX_RADIUS_MI = 500;
 export const DEFAULT_RADIUS_MI = 50;
@@ -19,7 +21,7 @@ function parseProximity(query: SearchParams) {
   const unset = { near: undefined, radiusMi: undefined, nearLabel: undefined };
 
   const near = readStringParam(query, "near");
-  if (!NEAR_PATTERN.test(near)) {
+  if (!NEAR_PATTERN.test(near) || near.length > MAX_NEAR_LENGTH) {
     return unset;
   }
 

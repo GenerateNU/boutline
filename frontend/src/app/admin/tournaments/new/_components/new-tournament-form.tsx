@@ -23,6 +23,7 @@ import {
   missingEventFields,
   missingTournamentFields,
 } from "../tournament-draft-helpers";
+import { DraftLocation } from "../_types/tournament-draft";
 import { TournamentFields } from "./tournament-fields";
 
 function eventPagePath(localId: string) {
@@ -135,6 +136,13 @@ function NewTournamentForm() {
     }
   }
 
+  function handleLocation(location: DraftLocation | null) {
+    setLocation(location);
+    if (draft.saved) {
+      setTournamentSaved(false);
+    }
+  }
+
   function handleAddEvent() {
     router.push(eventPagePath(addEvent()));
   }
@@ -242,7 +250,7 @@ function NewTournamentForm() {
         <TournamentFields
           draft={draft}
           onField={handleField}
-          onLocation={setLocation}
+          onLocation={handleLocation}
           attempted={attempted}
         />
 

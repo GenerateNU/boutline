@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useLocationSearch } from "@/features/location/hooks/use-location-search";
-import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
+import { DEFAULT_RADIUS_MI, parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 import { formatPoint } from "@/lib/coordinates";
 import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 
@@ -55,20 +55,20 @@ function useLocationAnchor() {
     });
   }
 
-  // Adopts a point already in the URL
+  // Adopts a point already in the URL, through the same parser the tournament
+  // list applies, so the sheet can't show a radius or point the list rejected.
   function adopt(searchParams: URLSearchParams) {
-    const existing = searchParams.get("near");
-    const existingLabel = searchParams.get("near_label");
-    if (existing && existingLabel) {
+    const { near, radiusMi, nearLabel } = parseTournamentFilters(Object.fromEntries(searchParams));
+    if (near && nearLabel) {
       geo.reset();
-      setSearched({ label: existingLabel, point: existing });
-    } else if (existing) {
+      setSearched({ label: nearLabel, point: near });
+    } else if (near) {
       setSearched(null);
-      geo.adopt(existing);
+      geo.adopt(near);
     } else {
       clearAnchor();
     }
-    setRadius(Number(searchParams.get("radius_mi")) || DEFAULT_RADIUS_MI);
+    setRadius(radiusMi ?? DEFAULT_RADIUS_MI);
   }
 
   return {

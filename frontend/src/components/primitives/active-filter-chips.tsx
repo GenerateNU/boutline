@@ -8,7 +8,6 @@ interface ActiveFilterChipsProps {
   className?: string;
 }
 
-// URL-backed filters.
 function ActiveFilterChips({ filters, className }: ActiveFilterChipsProps) {
   const { setFilters } = useTournamentFilters();
 

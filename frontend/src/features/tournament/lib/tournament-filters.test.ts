@@ -123,6 +123,11 @@ describe("parseTournamentFilters", () => {
       want: { near: "0,0", radiusMi: DEFAULT_RADIUS_MI, nearLabel: undefined },
     },
     {
+      name: "a point past the API's 50-character limit is dropped",
+      query: { near: `1.${"0".repeat(48)},0` },
+      want: { near: undefined, radiusMi: undefined, nearLabel: undefined },
+    },
+    {
       name: "a label is trimmed",
       query: { near: "0,0", near_label: "  Boston, MA  " },
       want: { near: "0,0", radiusMi: DEFAULT_RADIUS_MI, nearLabel: "Boston, MA" },

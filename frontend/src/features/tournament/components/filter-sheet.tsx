@@ -62,14 +62,13 @@ function FilterSheet() {
         setFilters({
           status,
           club: clubField.submitValue(),
-          state: stateField.submitValue(),
+          // Unlike Club, State has no free-text commit: only a picked code is valid.
+          state: stateField.value || undefined,
           near: anchor.anchor?.point,
           // The radius means nothing without a point to measure from.
           radius_mi: anchor.anchor ? String(anchor.radius) : undefined,
           near_label: anchor.searchedLabel || undefined,
-          // Cleared explicitly: setFilters merges onto the current query, so a
-          // bookmarked link from the gazetteer, or the retired country filter,
-          // would otherwise keep it forever.
+          // Intentionally clearing stale params from the old gazetteer-based filters.
           place: undefined,
           country: undefined,
         });

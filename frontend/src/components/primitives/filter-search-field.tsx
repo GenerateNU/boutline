@@ -78,7 +78,7 @@ function FilterSearchField({
         {/* The input is only a line tall; making the whole box its label lets a click anywhere in it focus the input. */}
         <label
           htmlFor={inputId}
-          className="flex cursor-text items-center gap-3 rounded-[12px] border border-outline bg-background px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-ring"
+          className="flex cursor-text items-center gap-3 rounded-[12px] border border-outline bg-background px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-ring has-aria-invalid:border-2 has-aria-invalid:border-red-dark has-aria-invalid:px-3.75 has-aria-invalid:py-2.75"
         >
           <Input
             type="search"

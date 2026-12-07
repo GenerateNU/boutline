@@ -9,7 +9,7 @@ import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { IconSwap } from "@/components/primitives/icon-swap";
 import { MIN_QUERY_LENGTH } from "@/features/location/hooks/use-location-search";
 
-interface LocationFieldProps {
+interface LocationFieldProps extends Pick<React.ComponentProps<"input">, "aria-invalid" | "aria-describedby"> {
   label?: string;
   query: string;
   suggestions: { value: string; label: string }[] | null;
@@ -83,6 +83,8 @@ function LocationField({
   selected,
   onChange,
   onPick,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: LocationFieldProps) {
   const [showCredits, setShowCredits] = useState(false);
   const creditsId = useId();
@@ -106,6 +108,8 @@ function LocationField({
         loading={loading}
         selected={selected}
         onPick={onPick}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         maxLength={120}
         placeholder={`Search a city or address (${MIN_QUERY_LENGTH}+ characters)`}
         noun="locations"

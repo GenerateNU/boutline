@@ -43,6 +43,11 @@ function useSearchSuggestions<T>(fetchSuggestions: (term: string) => Promise<T[]
 
   function change(value: string) {
     setQuery(value);
+    // Drops the previous text's suggestions immediately, so they can't stay
+    // selectable while the new text's request is debouncing or in flight.
+    latestRequestId.current++;
+    setSuggestions(null);
+    setFailed(false);
     debouncedSearch(value.trim());
   }
 

@@ -3,7 +3,7 @@ import type { Tournament } from "@/features/tournament/types/tournament";
 
 function tournamentLocation({ city, state_code }: Tournament): string {
   if (!city) {
-    return "";
+    return state_code ? stateName(state_code) : "";
   }
 
   return state_code ? `${city}, ${state_code}` : city;
