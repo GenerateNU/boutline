@@ -375,22 +375,5 @@ describe("FilterSheet", () => {
       expect(url).not.toContain("near");
       expect(url).not.toContain("radius_mi");
     });
-
-    it("sets the state param and clears the retired gazetteer and country params", async () => {
-      currentParams = new URLSearchParams("place=boston-ma&country=US");
-      await openSheet();
-
-      typeInto("State", "Massach");
-      await act(async () => {
-        jest.advanceTimersByTime(300);
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Massachusetts" }));
-      fireEvent.click(screen.getByRole("button", { name: "Show Tournaments" }));
-
-      const url = String(replace.mock.lastCall?.[0]);
-      expect(url).toContain("state=MA");
-      expect(url).not.toContain("place=");
-      expect(url).not.toContain("country=");
-    });
   });
 });

@@ -66,7 +66,7 @@ function FilterSheet() {
           near: anchor.anchor?.point,
           // The radius means nothing without a point to measure from.
           radius_mi: anchor.anchor ? String(anchor.radius) : undefined,
-          near_label: anchor.searchedLabel || undefined
+          near_label: anchor.searchedLabel || undefined,
         });
         setOpen(false);
       }}
