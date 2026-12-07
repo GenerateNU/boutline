@@ -7,6 +7,7 @@ import TableauTabLoading from "./loading";
 
 jest.mock("next/navigation", () => ({
   useParams: () => ({ tournamentId: "t-1", eventId: "e-1" }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const fencer = (id: string, firstName: string) => ({ id, firstName, lastName: "Fencer", club: "", seed: 1 });

@@ -4,6 +4,12 @@ import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-inter
 import type { Tableau } from "../../_types/tableau";
 import { TableauView } from "./tableau-view";
 
+let searchParams = new URLSearchParams();
+
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => searchParams,
+}));
+
 const fencer = (id: string, firstName: string) => ({
   id,
   firstName,
@@ -109,6 +115,17 @@ describe("TableauView", () => {
       },
     );
 
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Semi-final 2")).toBeInTheDocument();
+  });
+
+  it("fills the search from a linked ?q= and filters to it", () => {
+    searchParams = new URLSearchParams({ q: "Luca Fencer" });
+    renderView();
+    searchParams = new URLSearchParams();
+    fireEvent.click(screen.getByRole("button", { name: "Show as list" }));
+
+    expect(screen.getByRole("textbox", { name: "Search fencers or clubs" })).toHaveValue("Luca Fencer");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("Semi-final 2")).toBeInTheDocument();
   });

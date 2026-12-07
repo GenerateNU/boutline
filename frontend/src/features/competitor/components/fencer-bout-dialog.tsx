@@ -97,9 +97,15 @@ function FencerBoutDialog({ eventPath, eventName, fencer, open, onOpenChange }: 
             )}
             <StatTile label="Strip" value={bout.strip ?? "TBC"} />
           </div>
-          {/* A pool bout opens selected on its pool page; a tableau bout opens the bracket. */}
+          {/* Pool bout: selected on its page. Tableau bout: searched to the fencer. */}
           <Button asChild className="w-full">
-            <Link href={bout.poolId ? `${eventPath}/pooling/${bout.poolId}?bout=${bout.id}` : `${eventPath}/tableau`}>
+            <Link
+              href={
+                bout.poolId
+                  ? `${eventPath}/pooling/${bout.poolId}?bout=${bout.id}`
+                  : `${eventPath}/tableau?q=${encodeURIComponent(competitorName(fencer))}`
+              }
+            >
               Go to bout
               <ArrowForwardOutlined aria-hidden />
             </Link>

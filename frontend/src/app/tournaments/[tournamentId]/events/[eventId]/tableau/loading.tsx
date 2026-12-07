@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 
 import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
@@ -34,7 +34,7 @@ function BracketColumnSkeleton({ slots }: BracketColumnSkeletonProps) {
 export default function TableauTabLoading() {
   const { eventId } = useParams<{ eventId: string }>();
   const keys = tableauDraftKeys(eventId);
-  const [query, setQuery] = useLoadingDraft(keys.query, "");
+  const [query, setQuery] = useLoadingDraft(keys.query, useSearchParams().get("q") ?? "");
   const [view, setView] = useLoadingDraft<TableauViewMode>(keys.view, "bracket");
 
   return (

@@ -149,7 +149,7 @@ describe("FencerList", () => {
       ],
       tiles: ["RoundTable of 8", "Strip12"],
       badge: "Upcoming",
-      href: "/tournaments/t1/events/sabre/tableau",
+      href: "/tournaments/t1/events/sabre/tableau?q=Yan%20Wang",
     },
   ])("on an event's tab, opens $name", async ({ bouts, tiles, badge, href }) => {
     mockBouts(bouts);

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "cn";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ButtonGroup } from "@/components/primitives/button-group";
@@ -30,8 +31,10 @@ function TableauView({ tableau, event }: TableauViewProps) {
   const { sentinelRef, stuck } = useIsStuck(STICKY_TOP);
   const keys = tableauDraftKeys(event.eventId);
   const [view, setView] = useState(() => loadingDraft<TableauViewMode>(keys.view, "bracket"));
-  const [query, setQuery] = useState(() => loadingDraft(keys.query, ""));
-  // A search typed while the tableau loaded opens on its round, as if typed here.
+  // A linked ?q=, e.g. from the bout dialog, fills the search.
+  const linkedQuery = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(() => loadingDraft(keys.query, linkedQuery));
+  // A search typed while the tableau loaded, or linked, opens on its round, as if typed here.
   const [selectedRoundId, setSelectedRoundId] = useState(
     () => latestMatchingRoundId(tableau.rounds, query) ?? tableau.rounds[0]?.id ?? "",
   );

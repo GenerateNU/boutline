@@ -591,7 +591,8 @@ tournament. An event not in the tournament is a 404.
   bout dialog: the fencer's active bout, else their next upcoming one
   (`GET /competitors/{id}/bouts`), with the event name, the bout's status, its pool
   number (or tableau round) and strip (`GET /bouts/{id}`), and a "Go to bout" link
-  to the pool page with that bout selected (`?bout=`), or to the Tableau tab. A
+  to the pool page with that bout selected (`?bout=`), or to the Tableau tab with the
+  fencer's name in its search (`?q=`), which jumps to their latest round. A
   fencer with no bouts left shows "No upcoming bouts".
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
@@ -1639,7 +1640,8 @@ once the event's pool stage has ended:
   Positions without a bout (byes, rounds not yet created) show as "TBA". A row of
   round buttons follows the bracket as it scrolls, and picking one scrolls the
   bracket to that round (#168). A list view of the selected round and a name/club
-  search sit alongside the bracket.
+  search sit alongside the bracket. A `?q=` link (from the event Fencers tab's bout dialog,
+  §4.4) opens with that search filled in, on the round it matches.
 - Each bracket bout shows its location ("TBA Location" when it has none) and a
   pin toggle that stores the bout in `boutIds` (§6.1). TBA positions have no bout
   to pin, so their pin is disabled (#337).
