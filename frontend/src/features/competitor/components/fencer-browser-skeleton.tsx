@@ -36,10 +36,10 @@ function FencerBrowserSkeleton() {
         />
       </div>
 
-      <ul aria-hidden className="flex flex-col gap-3">
+      <ul aria-hidden className="@container flex flex-col gap-3">
         {ROWS.map((index) => (
           <li key={index}>
-            <ListCardSkeleton badge />
+            <ListCardSkeleton badge details />
           </li>
         ))}
       </ul>
