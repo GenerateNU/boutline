@@ -1,5 +1,3 @@
-import type { ListResponse } from "@/types/list-response";
-
 import type { PoolStanding } from "@/features/pool/types/pool-board";
 
 export type PoolStageResultStatus = "pending" | "advanced" | "eliminated";
@@ -14,7 +12,16 @@ export interface PoolStageResult extends PoolStanding {
   status: PoolStageResultStatus;
 }
 
-export type PoolStageResultList = ListResponse<PoolStageResult>;
+// What the stage holds overall, whatever the query; the legend and filter choices come from it.
+export interface PoolStageResultOptions {
+  statuses: PoolStageResultStatus[];
+  pool_numbers: number[];
+}
+
+export interface PoolStageResultList {
+  data: PoolStageResult[];
+  options: PoolStageResultOptions;
+}
 
 export interface PoolStageResultFilters {
   status: PoolStageResultStatus | null;

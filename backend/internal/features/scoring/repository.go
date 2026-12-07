@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/bout"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -19,6 +20,9 @@ type ScoringRepository interface {
 	RevokeScoring(ctx context.Context, scoring *Scoring) error
 	ListScoringHistory(ctx context.Context, boutID uuid.UUID) ([]Scoring, error)
 }
+
+// errBoutNotActive deliberately does not wrap errs.ErrConflict, which RevokeScoring reads as "already revoked".
+var errBoutNotActive = errors.New("bout not active")
 
 type ScoringListFilter struct {
 	BoutID         *uuid.UUID
@@ -35,8 +39,34 @@ func NewScoringRepository(db *gorm.DB) ScoringRepository {
 	return &scoringRepository{db: db}
 }
 
+// lockActiveBout holds a share lock on the bout so ending it waits for this write, and fails unless it is active.
+func lockActiveBout(tx *gorm.DB, boutID uuid.UUID) error {
+	var locked struct {
+		Status bout.BoutStatus
+	}
+	result := tx.Raw("SELECT status FROM bouts WHERE id = ? FOR SHARE", boutID).Scan(&locked)
+	if result.Error != nil {
+		return fmt.Errorf("lock bout %s: %w", boutID, result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("lock bout %s: %w", boutID, errs.ErrNotFound)
+	}
+	if locked.Status != bout.BoutStatusActive {
+		return fmt.Errorf("lock bout %s: %w", boutID, errBoutNotActive)
+	}
+
+	return nil
+}
+
 func (r *scoringRepository) CreateScoring(ctx context.Context, scoring *Scoring) error {
-	if err := r.db.WithContext(ctx).Create(scoring).Error; err != nil {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockActiveBout(tx, scoring.BoutID); err != nil {
+			return err
+		}
+
+		return tx.Create(scoring).Error
+	})
+	if err != nil {
 		if errors.Is(err, gorm.ErrForeignKeyViolated) {
 			return fmt.Errorf("create scoring: %w",
 				errs.Public("created_by, competitor_id and bout_id must reference existing rows", errs.ErrInvalidInput))
@@ -86,51 +116,63 @@ func (r *scoringRepository) ListScoring(ctx context.Context, filter ScoringListF
 }
 
 func (r *scoringRepository) UpdateScoring(ctx context.Context, scoring *Scoring) error {
-	result := r.db.WithContext(ctx).
-		Model(&Scoring{}).
-		Where("id = ? AND revoked_at IS NULL", scoring.ID).
-		Select("points", "competitor_id").
-		Updates(scoring)
-	if result.Error != nil {
-		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("update scoring %d: %w",
-				scoring.ID, errs.Public("competitor_id must reference an existing row", errs.ErrInvalidInput))
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockActiveBout(tx, scoring.BoutID); err != nil {
+			return fmt.Errorf("update scoring %d: %w", scoring.ID, err)
 		}
-		return fmt.Errorf("update scoring %d: %w", scoring.ID, result.Error)
-	}
 
-	if result.RowsAffected == 0 {
-		if _, err := r.GetScoringByID(ctx, scoring.ID); err != nil {
-			return err
+		result := tx.
+			Model(&Scoring{}).
+			Where("id = ? AND revoked_at IS NULL", scoring.ID).
+			Select("points", "competitor_id").
+			Updates(scoring)
+		if result.Error != nil {
+			if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
+				return fmt.Errorf("update scoring %d: %w",
+					scoring.ID, errs.Public("competitor_id must reference an existing row", errs.ErrInvalidInput))
+			}
+			return fmt.Errorf("update scoring %d: %w", scoring.ID, result.Error)
 		}
-		return fmt.Errorf("update scoring %d: %w", scoring.ID, errs.ErrConflict)
-	}
 
-	return nil
+		if result.RowsAffected == 0 {
+			if _, err := NewScoringRepository(tx).GetScoringByID(ctx, scoring.ID); err != nil {
+				return err
+			}
+			return fmt.Errorf("update scoring %d: %w", scoring.ID, errs.ErrConflict)
+		}
+
+		return nil
+	})
 }
 
 func (r *scoringRepository) RevokeScoring(ctx context.Context, scoring *Scoring) error {
-	result := r.db.WithContext(ctx).
-		Model(&Scoring{}).
-		Where("id = ? AND revoked_at IS NULL", scoring.ID).
-		Select("revoked_at", "revoked_by").
-		Updates(scoring)
-	if result.Error != nil {
-		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("update scoring %d: %w",
-				scoring.ID, errs.Public("revoked_by must reference an existing row", errs.ErrInvalidInput))
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockActiveBout(tx, scoring.BoutID); err != nil {
+			return fmt.Errorf("update scoring %d: %w", scoring.ID, err)
 		}
-		return fmt.Errorf("update scoring %d: %w", scoring.ID, result.Error)
-	}
 
-	if result.RowsAffected == 0 {
-		if _, err := r.GetScoringByID(ctx, scoring.ID); err != nil {
-			return err
+		result := tx.
+			Model(&Scoring{}).
+			Where("id = ? AND revoked_at IS NULL", scoring.ID).
+			Select("revoked_at", "revoked_by").
+			Updates(scoring)
+		if result.Error != nil {
+			if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
+				return fmt.Errorf("update scoring %d: %w",
+					scoring.ID, errs.Public("revoked_by must reference an existing row", errs.ErrInvalidInput))
+			}
+			return fmt.Errorf("update scoring %d: %w", scoring.ID, result.Error)
 		}
-		return fmt.Errorf("update scoring %d: %w", scoring.ID, errs.ErrConflict)
-	}
 
-	return nil
+		if result.RowsAffected == 0 {
+			if _, err := NewScoringRepository(tx).GetScoringByID(ctx, scoring.ID); err != nil {
+				return err
+			}
+			return fmt.Errorf("update scoring %d: %w", scoring.ID, errs.ErrConflict)
+		}
+
+		return nil
+	})
 }
 
 func (r *scoringRepository) ListScoringHistory(ctx context.Context, boutID uuid.UUID) ([]Scoring, error) {
