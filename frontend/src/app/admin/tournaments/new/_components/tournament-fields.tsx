@@ -30,7 +30,7 @@ function TournamentFields({ draft, onField, attempted }: TournamentFieldsProps) 
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 lg:grid lg:max-w-4xl lg:grid-cols-2 lg:gap-x-6">
+    <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-6">
       <TextField
         label="Name of Tournament"
         placeholder="ex. Boston Boutline Open"
