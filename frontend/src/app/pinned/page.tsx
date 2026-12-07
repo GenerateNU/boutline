@@ -18,19 +18,17 @@ export default async function PinnedPage({ searchParams }: PageProps<"/pinned">)
   const backHref = safeRedirectPath(readStringParam(query, "from"), tournamentHref);
 
   return (
-    <>
+    <main className="mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 pt-4 pb-20 font-manrope lg:max-w-none lg:px-10">
+      <BackButton href={backHref} className="self-start" />
+      <Text as="h1" variant="title">
+        View Pins
+      </Text>
       <PinnedTabNav />
-      <main className="mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 pt-4 pb-20 font-manrope lg:max-w-none lg:px-10">
-        <BackButton href={backHref} className="self-start" />
-        <Text as="h1" variant="title">
-          View Pins
-        </Text>
-        <PinnedItemsView
-          tournamentId={tournamentId || undefined}
-          eventNames={eventNames}
-          tab={pinnedTab(readStringParam(query, "tab"))}
-        />
-      </main>
-    </>
+      <PinnedItemsView
+        tournamentId={tournamentId || undefined}
+        eventNames={eventNames}
+        tab={pinnedTab(readStringParam(query, "tab"))}
+      />
+    </main>
   );
 }

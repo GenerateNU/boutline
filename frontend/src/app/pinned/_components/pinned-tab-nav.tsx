@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { TabBar } from "@/components/primitives/tab-bar";
+import { NavigationBar } from "@/components/primitives/navigation/navigation-bar";
 import { PINNED_TABS, pinnedTab } from "@/features/pinning/services/pinned-tab";
 
 // Read from the URL on the client, and keeps the page's tournament and Back target on every tab.
@@ -12,8 +12,10 @@ export function PinnedTabNav() {
   const current = pinnedTab(searchParams.get("tab"));
 
   return (
-    <TabBar
-      label="Pinned items"
+    <NavigationBar
+      aria-label="Pinned items"
+      surface="light"
+      className="lg:*:flex-none lg:*:px-4"
       items={PINNED_TABS.map(({ tab, label }) => {
         const params = new URLSearchParams(searchParams);
         if (tab === "all") {
