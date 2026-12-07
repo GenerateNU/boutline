@@ -21,10 +21,10 @@ async function AdminTournamentBrowser({ query }: AdminTournamentBrowserProps) {
   const { data, total, limit } = await getTournaments(TOURNAMENT_PAGE_SIZE, 0, filters, token);
 
   return (
-    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col gap-5 px-5 pt-5 pb-6 font-manrope">
+    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col gap-5 px-5 pt-5 pb-6 font-manrope lg:max-w-none lg:px-10">
       <CreateTournamentCard />
 
-      <div className="flex flex-col gap-1.25 pt-1.25">
+      <div className="flex flex-col gap-1.25 pt-1.25 lg:max-w-mobile">
         <h1 className="px-1 text-xl font-semibold text-obsidian">
           Manage Tournaments
         </h1>

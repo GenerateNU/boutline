@@ -541,10 +541,11 @@ from the venue floor.
 **Status:** Completed.
 
 - **Global nav** (every page): the BOUTLINE brand and a menu with Admin Login,
-  Search Tournaments, Find Private Tournament, and Settings. On admin pages the menu
-  holds Create Tournament, Manage Tournaments, Admin Settings (`/settings` until an
-  admin page exists) and Logout instead. The brand leads to
-  `/tournaments`, or to `/admin/tournaments` from an admin page; the landing page is
+  Search Tournaments, Find Private Tournament, and Settings. While signed in, on any
+  page, the menu holds Create Tournament, Manage Tournaments, Search Tournaments, Find
+  Private Tournament, Admin Settings (`/settings` until an admin page exists) and
+  Logout instead. The brand leads to `/tournaments`, or to `/admin/tournaments` while
+  signed in; the landing page is
   reached by its URL or the 404 link.
 - **`/settings`**: Profile, Accessibility and Language, Privacy Policy and Help.
   None has a page yet, so the rows are labels only.
@@ -1334,13 +1335,15 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
 
 ### 10.6 Creation form (`/admin/tournaments/new`)
 
-**Status:** Partial. Issues: #136, #252, #348.
+**Status:** Partial. Issues: #136, #252, #348, #474.
 
 - **Tournament page:** the tournament fields (§10.1), then a collapsible Create
   Events section listing one card per event by name ("Event 2" until it has one),
-  then Clear All and Continue. Add Events adds a blank event to the draft and opens
-  it on the event page. Edit Mode (disabled until there's an event) turns on edit
-  mode, where each card gets a checkbox and a pencil that reopens its event, until
+  then Discard Tournament and Continue. Add Events adds a blank event to the draft
+  and opens it on the event page; it stays available in edit mode. An unsent card still
+  missing required fields shows a red "Missing: ..." list of them. Edit Mode
+  (disabled until there's an event) turns on edit mode, where each card gets a
+  checkbox and a pencil that reopens its event, until
   Exit Edit Mode or until every event is removed. Checking events shows a selection
   bar ("2 selected", Clear) whose Remove asks to confirm, naming the events, before
   removing them. An event added but left with nothing filled in (Add Events, then
@@ -1349,7 +1352,11 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   and keeps it with an error under its card if that fails.
 - **Event page (`/admin/tournaments/new/event?id=`):** the attributes in §8.5 for
   one draft event, with Weapon and Gender Mix as chip rows. Edits go straight into
-  the draft. Continue checks the event and goes back; Clear All empties its fields.
+  the draft. Continue checks the event and goes back. Discard Event asks to
+  confirm, then drops the event and goes back; one an earlier Continue already
+  sent is deleted on the server first, and stays with an error if that fails.
+  Back always goes back, keeping an unfinished event in the draft for its card to
+  flag.
   An id that isn't in the draft says so and links back.
 - **Continue:** checks the tournament fields (marking empty ones), that there is
   at least one event, and that every unsent event is complete, naming any that
@@ -1368,8 +1375,8 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   reload or the trip to the event page doesn't lose it. Its key starts with
   `account:`, so logging out clears it, and so does signing in as a different
   account than the one that owned it (an expired session skips logout). The same
-  account signing back in keeps its draft. Clear All on the tournament page empties
-  it.
+  account signing back in keeps its draft. Discard Tournament on the tournament
+  page asks to confirm, then empties it, events included.
 - **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
   form no longer holds or sends them.
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds

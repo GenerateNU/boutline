@@ -6,6 +6,7 @@ import "./globals.css";
 
 import { GlobalNav } from "@/components/primitives/global-nav";
 import { Toaster } from "@/components/primitives/toast";
+import { getSessionToken } from "@/features/auth/services/session";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,7 +39,9 @@ export const metadata: Metadata = {
   description: "Redefining Fencing Tournaments",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const signedIn = (await getSessionToken()) !== undefined;
+
   return (
     <html
       lang="en"
@@ -47,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <AppRouterCacheProvider options={{ enableCssLayer: true }}>
           <Toaster>
-            <GlobalNav />
+            <GlobalNav signedIn={signedIn} />
             {children}
           </Toaster>
         </AppRouterCacheProvider>
