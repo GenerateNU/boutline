@@ -13,10 +13,9 @@ import (
 
 // Matching a fencer's entries is real SQL (name, birthdate and gender across the
 // tournament's competitor rows), so only a real database can check it.
-const (
-	womensFoilEventID      = "c0000000-0000-4000-8000-000000000002"
-	juniorMensSabreEventID = "c0000000-0000-4000-8000-000000000005"
-)
+
+// Women's Foil shares the Fall Open with Mixed Épée in seeds/seed.sql.
+const womensFoilEventID = "c0000000-0000-4000-8000-000000000002"
 
 func createNamedCompetitor(t *testing.T, app *fiber.App, eventID, firstName, lastName, birthdate string) string {
 	t.Helper()
@@ -38,7 +37,7 @@ func TestCompetitorEventsAgainstRealDatabase(t *testing.T) {
 	// The same fencer in another event, typed in another case.
 	createNamedCompetitor(t, app, womensFoilEventID, "ottoline", "QUILLFEATHER", "1999-05-17")
 	// Same name but a different birthdate, so a different fencer.
-	createNamedCompetitor(t, app, juniorMensSabreEventID, "Ottoline", "Quillfeather", "2001-02-03")
+	namesake := createNamedCompetitor(t, app, mixedEpeeEventID, "Ottoline", "Quillfeather", "2001-02-03")
 	// Same fencer in another tournament.
 	createNamedCompetitor(t, app, openEpeeEventID, "Ottoline", "Quillfeather", "1999-05-17")
 
@@ -53,6 +52,12 @@ func TestCompetitorEventsAgainstRealDatabase(t *testing.T) {
 			id:         epeeEntry,
 			wantStatus: http.StatusOK,
 			wantEvents: []string{mixedEpeeEventID, womensFoilEventID},
+		},
+		{
+			name:       "tells apart a namesake with another birthdate",
+			id:         namesake,
+			wantStatus: http.StatusOK,
+			wantEvents: []string{mixedEpeeEventID},
 		},
 		{name: "reports an unknown competitor as not found", id: uuid.NewString(), wantStatus: http.StatusNotFound},
 	}
