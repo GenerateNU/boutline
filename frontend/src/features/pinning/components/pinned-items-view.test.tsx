@@ -100,11 +100,6 @@ async function unpin(button: string) {
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unpin" }));
 }
 
-function openTab(name: string) {
-  // Radix Tabs switch on mousedown, not click.
-  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0, ctrlKey: false });
-}
-
 describe("PinnedItemsView", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
@@ -249,17 +244,14 @@ describe("PinnedItemsView", () => {
   });
 
   it.each([
-    { tab: "Fencers", shows: "No pinned fencers yet", hides: "No pinned clubs yet" },
-    { tab: "Clubs", shows: "No pinned clubs yet", hides: "No pinned pools yet" },
-    { tab: "Pools", shows: "No pinned pools yet", hides: "No pinned tableaus yet" },
-    { tab: "Tableaus", shows: "No pinned tableaus yet", hides: "No pinned clubs yet" },
-  ])("shows only its section on the $tab tab", async ({ tab, shows, hides }) => {
-    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
-    await screen.findByText("No pinned fencers yet");
+    { tab: "fencers", shows: "No pinned fencers yet", hides: "No pinned clubs yet" },
+    { tab: "clubs", shows: "No pinned clubs yet", hides: "No pinned pools yet" },
+    { tab: "pools", shows: "No pinned pools yet", hides: "No pinned tableaus yet" },
+    { tab: "tableaus", shows: "No pinned tableaus yet", hides: "No pinned clubs yet" },
+  ] as const)("shows only its section on the $tab tab", async ({ tab, shows, hides }) => {
+    render(<PinnedItemsView eventNames={EVENT_NAMES} tab={tab} />);
 
-    openTab(tab);
-
-    expect(screen.getByText(shows)).toBeInTheDocument();
+    expect(await screen.findByText(shows)).toBeInTheDocument();
     expect(screen.queryByText(hides)).not.toBeInTheDocument();
   });
 

@@ -464,6 +464,59 @@ INSERT INTO competitors (id, event_id, tournament_id, first_name, last_name, rat
   ('d0000000-0000-4000-8000-000000000118', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Zoe', 'Lambert', 'U', 'Champlain Fencing', 'F', '1998-12-15', 'Unrated only', now(), now(), 'Champlain Fencing', NULL)
 ON CONFLICT DO NOTHING;
 
+-- Pooling infinite-scroll fixtures: Veteran Foil draws 70 fencers into 14 pools of five
+-- ahead of the tournament, past one page of Pools (12) and one of Pool Results (50).
+-- Generated, since each pool is a full round robin; n numbers the fencer from 0.
+INSERT INTO events (id, tournament_id, name, status, start_time, started_at, completed_at, created_at, updated_at, weapon, age_category) VALUES
+  ('c0000000-0000-4000-8000-000000000102', 'b0000000-0000-4000-8000-00000000001a', 'Veteran Foil', 'upcoming', now() + interval '60 days', NULL, NULL, now() - interval '1 day', now(), 'foil', 'veteran')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO competitors (id, event_id, tournament_id, first_name, last_name, rating, team, gender, birthdate, division, created_at, updated_at, primary_club, secondary_club)
+SELECT
+  format('d0000000-0000-4000-8000-%s', lpad(to_hex(512 + n), 12, '0'))::uuid,
+  'c0000000-0000-4000-8000-000000000102', 'b0000000-0000-4000-8000-00000000001a',
+  (ARRAY['Aaron','Beatrix','Callum','Dora','Elias','Freya','Gustav','Hana','Ivo','Juno'])[n % 10 + 1],
+  (ARRAY['Abbott','Brennan','Castillo','Dumont','Eriksen','Fontaine','Grieve'])[n % 7 + 1],
+  (ARRAY['A','B','C','D','E','U'])[n % 6 + 1],
+  (ARRAY['Bay State Fencing','Hartford Blades','Quinnipiac Fencing','Seacoast Fencing','Pioneer Valley Fencing'])[n % 5 + 1],
+  CASE WHEN n % 2 = 0 THEN 'M' ELSE 'F' END,
+  date '1970-01-01' + n * 97, 'Veteran', now(), now(),
+  (ARRAY['Bay State Fencing','Hartford Blades','Quinnipiac Fencing','Seacoast Fencing','Pioneer Valley Fencing'])[n % 5 + 1], NULL
+FROM generate_series(0, 69) AS n
+ON CONFLICT DO NOTHING;
+
+INSERT INTO pool_stages (id, event_id, max_competitor_per_pool, status, start_time, started_at, completed_at, created_at, updated_at) VALUES
+  ('f0000000-0000-4000-8000-000000000101', 'c0000000-0000-4000-8000-000000000102', 5, 'upcoming', now() + interval '60 days', NULL, NULL, now() - interval '1 day', now())
+ON CONFLICT DO NOTHING;
+
+-- Referees are the Spring Regional fixtures above, one per pool.
+INSERT INTO pools (id, pool_stage_id, number, strip, referee_id, start_time, started_at, completed_at, created_at, updated_at)
+SELECT
+  format('f1000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid,
+  'f0000000-0000-4000-8000-000000000101', p, 'Strip ' || p,
+  format('a0000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid,
+  now() + interval '60 days', NULL, NULL, now() - interval '1 day', now()
+FROM generate_series(1, 14) AS p
+ON CONFLICT DO NOTHING;
+
+-- Pool p holds fencers 5(p-1) to 5(p-1)+4; i and j are seats in it.
+INSERT INTO bouts (id, tournament_id, location, start_time, started_at, completed_at, referee_id, time_limit_seconds, points_to_win, group_number, status, competitor_1_id, competitor_2_id, pool_id, direct_elimination_id, round_size, slot, created_at, updated_at)
+SELECT
+  format('e0000000-0000-4000-8000-%s', lpad(to_hex(4096 + (p - 1) * 10 + slot), 12, '0'))::uuid,
+  'b0000000-0000-4000-8000-00000000001a', 'Strip ' || p, now() + interval '60 days' + (slot - 1) * interval '10 minutes', NULL, NULL,
+  format('a0000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid, 180, 5, p, 'upcoming',
+  format('d0000000-0000-4000-8000-%s', lpad(to_hex(512 + (p - 1) * 5 + i), 12, '0'))::uuid,
+  format('d0000000-0000-4000-8000-%s', lpad(to_hex(512 + (p - 1) * 5 + j), 12, '0'))::uuid,
+  format('f1000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid,
+  NULL, NULL, slot, now() - interval '1 day', now()
+FROM generate_series(1, 14) AS p,
+  LATERAL (
+    SELECT i, j, row_number() OVER (ORDER BY i, j)::int AS slot
+    FROM generate_series(0, 4) AS i, generate_series(0, 4) AS j
+    WHERE i < j
+  ) AS pairs
+ON CONFLICT DO NOTHING;
+
 -- Fixed ids bypass the sequence, so move it past them or the API's next insert collides.
 -- This has to run after the inserts: before them there is nothing to move it past.
 DO $$ BEGIN PERFORM setval('scorings_id_seq', (SELECT max(id) FROM scorings)); END $$;

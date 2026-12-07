@@ -11,23 +11,18 @@ describe("getPoolStageResults", () => {
     fetchMock.mockReset();
   });
 
-  it("returns every page of the event's results", async () => {
-    fetchMock.mockImplementation(async (url: URL) => {
-      const offset = Number(url.searchParams.get("offset"));
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ data: [{ competitor_id: `c${offset}` }], total: 101, limit: 100, offset }),
-      };
-    });
+  it("returns the event's whole ranking with its options", async () => {
+    const list = {
+      data: [{ competitor_id: "c1" }],
+      options: { statuses: ["pending"], pool_numbers: [1, 2] },
+    };
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => list });
 
-    const results = await getPoolStageResults("e1");
+    await expect(getPoolStageResults("e1")).resolves.toEqual(list);
 
-    expect(results.map(({ competitor_id }) => competitor_id)).toEqual(["c0", "c100"]);
-    for (const [url] of fetchMock.mock.calls) {
-      expect(new URL(url).pathname).toBe("/api/v1/events/e1/pool-stage-results");
-      expect(new URL(url).searchParams.get("limit")).toBe("100");
-    }
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect(url.pathname).toBe("/api/v1/events/e1/pool-stage-results");
+    expect(url.search).toBe("");
   });
 
   it("throws when the backend responds with an error status", async () => {

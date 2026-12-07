@@ -8,6 +8,7 @@ import (
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -47,6 +48,7 @@ type EventResultRepository interface {
 	GetLatestDirectElimination(ctx context.Context, eventID uuid.UUID) (*EventResultDirectEliminationRow, error)
 	ListPoolStageBouts(ctx context.Context, poolStageID uuid.UUID) ([]pool.PoolSheetBoutRow, error)
 	ListPoolStageResultFencers(ctx context.Context, poolStageID uuid.UUID) ([]PoolStageResultFencer, error)
+	ListPoolStageCompetitorIDsMatching(ctx context.Context, poolStageID uuid.UUID, term string) ([]uuid.UUID, error)
 	ListDirectEliminationEntrants(ctx context.Context, directEliminationID uuid.UUID) ([]directelimination.DirectEliminationEntrant, error)
 	ListDirectEliminationBouts(ctx context.Context, directEliminationID uuid.UUID) ([]directelimination.DirectEliminationBoutScore, error)
 	ListEventResultCompetitors(ctx context.Context, ids []uuid.UUID) ([]EventResultCompetitor, error)
@@ -121,6 +123,26 @@ func (r *eventResultRepository) ListPoolStageResultFencers(ctx context.Context, 
 	}
 
 	return rows, nil
+}
+
+// Ids of the stage's fencers whose name or club fuzzy-matches term.
+func (r *eventResultRepository) ListPoolStageCompetitorIDsMatching(ctx context.Context, poolStageID uuid.UUID, term string) ([]uuid.UUID, error) {
+	nameSQL, nameArgs := utils.TrigramPredicate([]string{"c.first_name", "c.last_name"}, term)
+	clubSQL, clubArgs := utils.TrigramPredicate([]string{"COALESCE(c.primary_club, NULLIF(c.team, ''))"}, term)
+	query := `
+SELECT DISTINCT c.id
+FROM bouts b
+JOIN pools p ON p.id = b.pool_id
+JOIN competitors c ON c.id IN (b.competitor_1_id, b.competitor_2_id)
+WHERE p.pool_stage_id = ? AND (` + nameSQL + ` OR ` + clubSQL + `)`
+	args := append(append([]any{poolStageID}, nameArgs...), clubArgs...)
+
+	var ids []uuid.UUID
+	if err := r.db.WithContext(ctx).Raw(query, args...).Scan(&ids).Error; err != nil {
+		return nil, fmt.Errorf("match fencers for pool stage %s: %w", poolStageID, err)
+	}
+
+	return ids, nil
 }
 
 func (r *eventResultRepository) ListDirectEliminationEntrants(ctx context.Context, directEliminationID uuid.UUID) ([]directelimination.DirectEliminationEntrant, error) {

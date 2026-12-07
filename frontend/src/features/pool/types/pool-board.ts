@@ -48,9 +48,16 @@ export interface PoolBoard {
   bouts: PoolBout[];
 }
 
+export interface PoolSheetOptions {
+  pool_numbers: number[];
+  fencers: string[];
+  clubs: string[];
+}
+
 export interface PoolBoardList {
   data: PoolBoard[];
   total: number;
   limit: number;
   offset: number;
+  options: PoolSheetOptions;
 }

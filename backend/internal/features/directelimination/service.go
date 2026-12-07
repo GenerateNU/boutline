@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"time"
 
 	"boutline/internal/errs"
@@ -24,7 +25,7 @@ const (
 DirectElimination mainly exists to show the type of a tournament stage, so we might not use all of these methods (as in, the work is deferred to the tournament service to change/update the state of a tournament).
 */
 type DirectEliminationService interface {
-	CreateDirectElimination(ctx context.Context, input *DirectEliminationCreateInput) (*DirectEliminationOutput, error)
+	CreateDirectElimination(ctx context.Context, input *DirectEliminationCreateInput) (*DirectEliminationCreateOutput, error)
 	GetDirectEliminationByID(ctx context.Context, input *DirectEliminationIDInput) (*DirectEliminationOutput, error)
 	ListDirectElimination(ctx context.Context, input *DirectEliminationListInput) (*DirectEliminationListOutput, error)
 	UpdateDirectEliminationByID(ctx context.Context, input *DirectEliminationUpdateInput) (*DirectEliminationOutput, error)
@@ -74,7 +75,7 @@ func (s *directEliminationService) requireAdmin(ctx context.Context, id uuid.UUI
 func (s *directEliminationService) CreateDirectElimination(
 	ctx context.Context,
 	input *DirectEliminationCreateInput,
-) (*DirectEliminationOutput, error) {
+) (*DirectEliminationCreateOutput, error) {
 	eventID, err := utils.ParseUUID(input.Body.EventID, "event_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
@@ -89,11 +90,17 @@ func (s *directEliminationService) CreateDirectElimination(
 		Status:  DirectEliminationStatusUpcoming,
 	}
 
-	if err := s.repo.CreateDirectElimination(ctx, de); err != nil {
+	created, err := s.repo.CreateDirectElimination(ctx, de)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create direct elimination: %w", err))
 	}
 
-	return &DirectEliminationOutput{Body: newDirectEliminationResponse(*de)}, nil
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+
+	return &DirectEliminationCreateOutput{Status: status, Body: newDirectEliminationResponse(*de)}, nil
 }
 
 func (s *directEliminationService) GetDirectEliminationByID(

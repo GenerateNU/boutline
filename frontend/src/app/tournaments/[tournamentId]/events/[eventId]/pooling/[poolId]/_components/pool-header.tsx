@@ -23,7 +23,7 @@ export function PoolHeader({ pool, poolingPath, event, eventName }: PoolHeaderPr
         <BackButton href={poolingPath}>
           <span className="sr-only">Back to </span>Pooling
         </BackButton>
-        <PoolPinButton pool={pool} event={event} />
+        <PoolPinButton pool={pool} event={event} className="lg:size-11.5 lg:[&_svg]:size-7" />
       </div>
       {/* The event layout already emits the h1 for screen readers; this is its visible twin. */}
       <Text aria-hidden variant="heading" className="truncate font-manrope">

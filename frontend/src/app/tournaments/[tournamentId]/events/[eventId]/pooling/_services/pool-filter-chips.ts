@@ -1,0 +1,21 @@
+import { ActiveFilter } from "@/components/primitives/filter-chips";
+
+import { PoolFilters } from "../_types/pool-filters";
+
+import { DEFAULT_POOL_FILTERS } from "./pool-list-query";
+import { poolStatusLabels } from "./pool-status-labels";
+
+type PoolFilterParam = "fencer" | "club" | "status" | "poolNumber";
+
+export function poolFilterChips(filters: PoolFilters): ActiveFilter<PoolFilterParam>[] {
+  return [
+    { param: "fencer", name: "Fencer", value: filters.fencer.trim() },
+    { param: "club", name: "Club", value: filters.club.trim() },
+    { param: "status", name: "Status", value: filters.status ? poolStatusLabels[filters.status] : undefined },
+    { param: "poolNumber", name: "Pool", value: filters.poolNumber?.toString() },
+  ];
+}
+
+export function withoutPoolFilter(filters: PoolFilters, param: PoolFilterParam): PoolFilters {
+  return { ...filters, [param]: DEFAULT_POOL_FILTERS[param] };
+}

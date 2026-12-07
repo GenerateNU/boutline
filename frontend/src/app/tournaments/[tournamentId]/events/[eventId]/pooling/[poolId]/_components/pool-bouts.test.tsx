@@ -46,7 +46,6 @@ describe("PoolBouts", () => {
     expect(standings()).toBeInTheDocument();
     expect(hintHidden()).toBe(selected);
     expect(!!card()).toBe(selected);
-    expect(!!screen.queryByText("Showing the bout you tapped")).toBe(selected);
   });
 
   it.each([

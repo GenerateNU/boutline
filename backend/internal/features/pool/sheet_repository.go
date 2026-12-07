@@ -22,7 +22,7 @@ const poolSheetRefereeJoin = "LEFT JOIN users referees ON referees.id = pools.re
 const poolSheetFencersQuery = `
 SELECT m.pool_id, c.id AS competitor_id,
        row_number() OVER (PARTITION BY m.pool_id ORDER BY c.created_at, c.id) AS position,
-       c.first_name, c.last_name, c.team
+       c.first_name, c.last_name, COALESCE(c.primary_club, c.team) AS team
 FROM (
     SELECT pool_id, competitor_1_id AS competitor_id FROM bouts WHERE pool_id IN ?
     UNION
@@ -47,12 +47,20 @@ ORDER BY b.pool_id, b.slot`
 type PoolSheetListFilter struct {
 	EventID *uuid.UUID
 	IDs     []uuid.UUID
+	Q       string
+	Fencer  string
+	Club    string
+	Status  *PoolSheetStatus
+	Number  *int
+	Sort    PoolSheetSort
 	Limit   int
 	Offset  int
 }
 
 type PoolSheetRepository interface {
 	ListPoolSheets(ctx context.Context, filter PoolSheetListFilter) ([]PoolSheetPoolRow, int64, error)
+	// ListPoolSheetOptions covers the pools picked by EventID and IDs, ignoring every other filter.
+	ListPoolSheetOptions(ctx context.Context, filter PoolSheetListFilter) (PoolSheetOptionRows, error)
 	GetPoolSheetByID(ctx context.Context, id uuid.UUID) (*PoolSheetPoolRow, error)
 	ListPoolSheetFencers(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetFencerRow, error)
 	ListPoolSheetBouts(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetBoutRow, error)
@@ -78,16 +86,7 @@ func (r *poolSheetRepository) ReadSnapshot(ctx context.Context, read func(repo P
 
 func (r *poolSheetRepository) ListPoolSheets(ctx context.Context, filter PoolSheetListFilter) ([]PoolSheetPoolRow, int64, error) {
 	base := func() *gorm.DB {
-		query := r.db.WithContext(ctx).
-			Table("pools").
-			Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id")
-		if filter.EventID != nil {
-			query = query.Where("pool_stages.event_id = ?", *filter.EventID)
-		}
-		if len(filter.IDs) > 0 {
-			query = query.Where("pools.id IN ?", filter.IDs)
-		}
-		return query
+		return applyPoolSheetFilters(poolSheetScope(r.db.WithContext(ctx), filter), filter)
 	}
 
 	var total int64
@@ -99,7 +98,7 @@ func (r *poolSheetRepository) ListPoolSheets(ctx context.Context, filter PoolShe
 	err := base().
 		Joins(poolSheetRefereeJoin).
 		Select(poolSheetPoolColumns).
-		Order("pool_stages.created_at, pool_stages.id, pools.number").
+		Order(poolSheetOrder(filter.Sort)).
 		Limit(filter.Limit).
 		Offset(filter.Offset).
 		Scan(&rows).Error

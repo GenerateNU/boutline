@@ -320,6 +320,10 @@ each with a referee.
     one pool.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
     completed.
+  - `POST /pool-stages/{id}/confirm`: admin only. Needs every pool to have a bout
+    and every bout ended (409 otherwise); fills the pools' and stage's missing
+    `started_at` / `completed_at` from the bouts and ends the stage. An ended stage
+    returns 200 unchanged, so a retry is safe.
 - Pool routes: CRUD (`POST` creates a batch of pools with their bouts, §11.2, and
   a duplicate `number` in the stage is a 409; `PATCH` changes the referee, number,
   strip and start time, and the pool's upcoming bouts follow (§11.1); delete is a
@@ -329,7 +333,7 @@ each with a referee.
   - `POST /pools/{id}/end`: needs every bout in the pool ended; writes
     `completed_at`.
 - Pool sheet routes (§11.3): `GET /pool-sheets` (by `event_id`, `ids` or both,
-  paginated) and `GET /pool-sheets/{id}`, read-only and public.
+  paginated, filterable and sortable, §11.3) and `GET /pool-sheets/{id}`, read-only and public.
 - `poolstage.GenerateSeed` already implements pool seeding (§11.2), with tests, but
   no route calls it.
 
@@ -340,10 +344,12 @@ each with a referee.
 The direct-elimination (DE) stage is an event's knockout round. Today it is only
 a status; there are no bracket rows.
 
-`direct_eliminations`: `event_id` (no foreign key yet, §8.2), `status`,
-`started_at`, `completed_at`. CRUD plus `POST /direct-eliminations/{id}/start`
-(`upcoming → active`) and `/complete` (`active → ended`). Only `event_id` is
-editable, and not once ended.
+`direct_eliminations`: `event_id` (unique, so one per event; no foreign key yet,
+§8.2), `status`, `started_at`, `completed_at`. `POST` is idempotent per event: 201
+with the new one, 200 with the event's existing one whatever its status. `PATCH`
+to an event that already has one is a 409. CRUD plus
+`POST /direct-eliminations/{id}/start` (`upcoming → active`) and `/complete`
+(`active → ended`). Only `event_id` is editable, and not once ended.
 
 ### 2.8 Bouts
 
@@ -372,7 +378,8 @@ timed, on a strip.
 
 ### 2.9 Scoring
 
-**Status:** Completed. Server-side rules are §9.1.
+**Status:** Completed. The server refuses writes on non-active bouts; the rest of
+the server-side rules are §9.1.
 
 A scoring row is one touch awarded to a fencer in a bout. A touch is never
 deleted: undo marks it revoked, so the full history of a bout survives.
@@ -383,10 +390,10 @@ deleted: undo marks it revoked, so the full history of a bout survives.
 
 | Method | Path | |
 | --- | --- | --- |
-| POST | `/scoring` | award a touch |
+| POST | `/scoring` | award a touch; 409 unless the bout is `active` |
 | GET | `/scoring/{id}` | |
-| PATCH | `/scoring/{id}` | change points or competitor; 409 if revoked |
-| POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) |
+| PATCH | `/scoring/{id}` | change points or competitor; 409 if revoked or the bout isn't `active` |
+| POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) or the bout isn't `active` |
 | GET | `/scoring/match/{bout_id}?include_revoked` | live touches, paginated |
 | GET | `/scoring/match/{bout_id}/history` | every touch, newest first, with running `competitor_1_score` / `competitor_2_score`; revoked touches are listed but not counted; never paginated |
 
@@ -458,8 +465,9 @@ different roles in different tournaments.
   first and last name, which the backend requires. Failures show an error. On
   success it returns to `?next=` (validated so it can only point inside the
   site), else `/admin/tournaments`.
-- **Log out:** on `/admin` pages a profile button in the global nav asks for
-  confirmation, then clears the session and goes to `/login`.
+- **Log out:** on `/admin` pages a logout button at the global nav's top right, or
+  Logout in its menu, asks for confirmation, then clears the session and goes to
+  `/login`.
 - The `login` and `signup` Server Actions call the backend and store the token in
   an httpOnly, `sameSite=lax` cookie (`boutline_session`) with the token's
   lifetime, so page scripts never see it.
@@ -561,8 +569,8 @@ back to `/tournaments`. An unknown ID is a 404.
   those fields.
 - **Clubs:** a searchable, infinitely scrolling list of clubs from `GET /tournaments/{id}/teams`;
   each opens its club page, as does picking a club from a search's suggestions.
-  Clubs store no location yet, and the clubs API only searches by name, so its other
-  filters are placeholders.
+  Clubs store no location yet, and the clubs API only searches by name, so the tab
+  has no filters.
 - **Club page** (`/tournaments/{id}/clubs/{name}`): the club's name and fencer count
   over its fencers from `GET /competitors?tournament_id=&team=&exactTeam=true`,
   searchable and filterable like the Fencers tab except by Club, with the same rows
@@ -687,6 +695,17 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
 
     Below the pools: the pool stage's status and End control and, once it ends, the
     direct elimination.
+
+    A second view (`?view=results`) shows the public Pool Results (§11.6). Admins
+    get Confirm Pool Results, enabled once every bout in every pool has ended. It
+    confirms the pool stage (§2.6). A confirmation then offers to draw the tableau with an Advance %, creating the
+    event's direct elimination first if it has none, and goes to the tableau.
+    Until the tableau is drawn, the same Advance % and Generate Tableau also sit
+    under the search, above a note that the results are confirmed. Every Advance %
+    field (here and in the Pools view's direct elimination) previews how many
+    fencers advance, using the draw's cut (§12.2): the quota rounds up and fencers
+    tied at the cut line all advance. There is no edit mode here, and an ended
+    bout can't be corrected yet (§9.4).
   - **Pool page** (`/admin/tournaments/[id]/events/[eventId]/pools/[poolId]`):
     nested under Pools, it keeps the event's tabs and has a back button in place
     of the header. It lists the pool's bouts (bout n of total, fencers, scores,
@@ -703,7 +722,12 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     edit a fencer's name, check-in status (present or absent), club, rating, gender,
     birth date and division, or delete a fencer after a confirmation
     (`DELETE /competitors/{id}`); one who has fenced a bout can't be deleted.
-  - **Results** and **Settings** (Planned): placeholders until their tickets land.
+  - **Results:** the event's final placings from `GET /events/{id}/results`
+    (place, name, club, rating), shown once a stage has ended; each row opens the
+    fencer's page. Placings are computed from the bouts and can't be changed by
+    hand. Ratings show with their year
+    (e.g. A26) once results include it (waiting on backend).
+  - **Settings** (Planned): a placeholder until its ticket lands.
 
 ---
 
@@ -790,7 +814,9 @@ listed on the pinned view.
 **Status:** Completed.
 
 `/pinned` is "View Pins", with tabs All / Fencers / Clubs / Pools / Tableaus and a
-Back link. All lists Fencers, Clubs, Pools and Tableaus in that order.
+Back link. The tab is in the URL (`?tab=fencers`, none for All), so it survives a
+reload and switching tabs keeps the page's tournament and Back target. All lists
+Fencers, Clubs, Pools and Tableaus in that order.
 
 - **Fencers:** each pinned fencer's card. Tapping it opens the Fencers tab's fencer
   dialog (§4.3), listing the events they're entered in.
@@ -1043,19 +1069,18 @@ URL must not change a result.
 
 ### 9.1 Server-side scoring rules
 
-**Status:** Planned. Issue: #179.
+**Status:** Partial. Issue: #179.
 
-- Reject touches, edits and revokes on bouts that are not `active` (409), and
-  touches for competitors outside the bout (400). Add the missing FK on
+- **Built:** touches, edits and revokes on bouts that are not `active` are refused
+  (409).
+- Reject touches for competitors outside the bout (400). Add the missing FK on
   `scorings.competitor_id`.
 - Refuse a touch, or a points edit, that would take a side past `points_to_win`.
 - Idempotency: a client-generated `request_id` on `POST /scoring` (unique per bout),
   so a retried touch is not double-counted.
 
-Today the server accepts touches on upcoming and ended bouts, and a touch revoked
-after the bout ends silently changes its result. Pool re-seat (§11.2) depends on
-this: it regenerates `upcoming` bouts, which fails on the scorings FK while they
-can hold touches.
+Touches already stored on `upcoming` bouts still block pool re-seat (§11.2) until
+the FK and cleanup land.
 
 ### 9.2 Bout result
 
@@ -1440,6 +1465,19 @@ Two reads share one standings function (`pool/standings.go`):
   Referees tab uses to warn before replacing one (§10.3). This is what the Pools tab and
   the pool screen read (§11.6). The list takes `event_id`, `ids` (up to 100 pools,
   which may span events, for pinned pools, §6), or both, and is paginated.
+  - Filters (all optional, combined with AND): `q` (max 120 chars, trimmed): a pool
+    matches when any of its fencers fuzzily matches by full name or club, or its
+    title ("Pool 3 · Strip 2") contains `q`; `fencer` and `club` (substrings of a
+    fencer's full name in "First Last", "Last First" or "Last, First" order, max 242 chars, and club, max 120); `status` (`upcoming`,
+    `active`, `ended`: neither, started but not completed, completed); `number` (pool number, >= 1). `sort` is
+    `number` (default), `start_time` or `strip` (natural order), the last two with
+    missing values last. Unfiltered, the order is unchanged. Bad values answer 422;
+    the existing 400s are unchanged.
+  - `total` counts the filtered pools. The response also carries `options`
+    (`pool_numbers`, `fencers` as "First Last", `clubs`) over the pools `event_id` /
+    `ids` select, ignoring the query, sort and page, so a screen can build its
+    filter choices and suggestions from one request. They are empty past the first
+    page (`offset` > 0). A fencer's club is their primary club, else their team, as on Pool Results.
   - It is a read-only view over `pools`, `bouts`, `scorings`, `competitors` and `users`,
     not a stored resource. It lives in the pool feature but reads those tables
     with its own SQL, because `bout` imports `pool` and `scoring` imports `bout`.
@@ -1451,10 +1489,18 @@ Two reads share one standings function (`pool/standings.go`):
   overall ranking of the event's latest pool stage, computed from ended bouts:
   each fencer's place (shared when tied), standing, club, pool number and status.
   The status is `pending` until the tableau is drawn, then `advanced` for fencers
-  with a DE entry and `eliminated` for the rest. It is paginated, returns an empty
-  list for an event with no pool stage, and not found for an unknown event. It
-  lives in the event result feature beside the final classification. Each pool's
-  grid comes from the pool sheet.
+  with a DE entry and `eliminated` for the rest. It returns every matching fencer
+  in one response, unpaginated on purpose: a live ranking shifts between page
+  requests, so offset pages repeat or skip fencers. It returns an empty list for
+  an event with no pool stage, and not found for an unknown event (a non-UUID id
+  is 422). It takes `q` (max 120 chars, trimmed; fuzzy match on fencer full name
+  or club), `status` (`pending`, `advanced`, `eliminated`) and `pool` (number,
+  >= 1); a bad value answers 422. The whole stage is ranked first and then
+  filtered, so `place` stays the overall stage place. The response also carries
+  `options`: `statuses` present across the whole stage (pending, advanced,
+  eliminated order) and `pool_numbers` (distinct, ascending), ignoring the query;
+  both are never null. It lives in the event result feature beside the final
+  classification. Each pool's grid comes from the pool sheet.
 
 | Column | Meaning |
 | --- | --- |
@@ -1478,7 +1524,8 @@ depend on §9.5.
 
 - **Built:** an admin starts and ends pools and the stage by hand. A stage needs at
   least one pool to start and every pool completed to end. A pool needs a referee
-  and an active stage to start, and every bout ended to end.
+  and an active stage to start, and every bout ended to end. Confirming the stage
+  (§2.6) ends it and fills the pools' timestamps.
 - **Planned:** these run automatically. A pool starts with its first bout and ends
   with its last; the stage starts with its first pool and ends with its last. Each
   runs under the stage row lock in the transaction that ends the bout. The manual
@@ -1498,21 +1545,28 @@ results, stored on the DE entry (§12.1).
 
 ### 11.6 Pooling tab and pool screen
 
-**Status:** Partial. Issue: #127. The pool list and pool page read the pool sheets
+**Status:** Partial. Issues: #127, #438. The pool list and pool page read the pool sheets
 API, and the pool results read the stage results (§11.3).
 
 - **Pool list:** the event's pools from `GET /pool-sheets?event_id=…`, each showing
   either its V/D grid or its standings (place, fencer, V, V/M, TS, TR, Ind), with a
   link to the pool page. Pools can be searched by fencer or club name (focusing the
-  empty search lists the first five of each, so it shows what can be searched),
+  empty search lists the first five of each, so it shows what can be searched; picking
+  one applies it as that fencer or club filter and clears the search),
   filtered by fencer, club, status and pool number, and sorted by pool number,
   start time or strip. A `?fencer=` link (from the fencer dialog, §4.3) opens it
-  with that fencer's filter applied. A pool can be pinned (§6.3), and pinned pools always lead the list.
+  with that fencer's filter applied. Search, filters and sort run on the server
+  (§11.3), and the list loads every matching pool at once, with no infinite scroll
+  (#438): one request for up to the endpoint's 100, and the remaining pages together
+  past that. The filter choices and suggestions come from the response `options`. A
+  pool can be pinned (§6.3), and pinned pools in the list lead it.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in
   the stage ranking with their place, club, status, V, V/M and TS. It can be
-  searched by fencer or club name and filtered by status and pool number. It shares
-  its search with the pool list while the Pools tab is open, so switching views
-  keeps what was typed and leaving the tab clears it; each view's filters are its own.
+  searched by fencer or club name and filtered by status and pool number, all on
+  the server (§11.3), and loads every matching fencer in one request (#438); the
+  legend and filter choices come from the response `options`. It shares its search
+  with the pool list while the Pools tab is open, so switching views keeps what was
+  typed and leaving the tab clears it; each view's filters are its own.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
   the grid shows that bout: its fencers, scores, winner, status and strip; a
@@ -1830,7 +1884,7 @@ ended bout without moving any status backwards.
 | --- | --- | --- | --- |
 | Tournament | `pending → active → ended` | `POST /tournaments/{id}/start`, `/complete` | Completed (§2.2); rules in §10.1 |
 | Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Planned (§10.2) |
-| PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
+| PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end`, `/confirm` (into `ended`) | Completed (§2.6); automatic in §11.4 |
 | Pool | no status; `started_at`, `completed_at` | `POST /pools/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
 | DirectElimination | `upcoming → active → ended` | `POST /direct-eliminations/{id}/start`, `/complete` | Completed (§2.7); completion in §12.4 |
 | Bout | `upcoming → active → ended` | `POST /bouts/{id}/start`, `/end` | Completed (§2.8); result in §9.2 |
