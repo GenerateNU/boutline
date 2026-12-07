@@ -42,7 +42,7 @@ export default async function TournamentDashboardLayout({
       <TabPageOnly basePath={`/admin/tournaments/${tournamentId}`}>
         <DashboardTabNav />
       </TabPageOnly>
-      <div className="mx-auto flex w-full max-w-mobile flex-col gap-10 px-4 pt-10 pb-20">
+      <div className="mx-auto flex w-full max-w-mobile flex-col gap-10 px-4 pt-10 pb-20 lg:max-w-none lg:px-10">
         {children}
       </div>
     </div>

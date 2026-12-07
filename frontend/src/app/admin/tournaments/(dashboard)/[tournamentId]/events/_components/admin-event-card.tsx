@@ -55,7 +55,7 @@ function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps
   }
 
   return (
-    <Card className="gap-3">
+    <Card className="h-full gap-3">
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <Text as="h2" variant="title" className="uppercase">
@@ -82,7 +82,7 @@ function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps
       </div>
 
       {editing ? null : (
-        <Button asChild variant="tonal" className="w-full">
+        <Button asChild variant="tonal" className="mt-auto w-full">
           <Link href={view.href}>{view.label}</Link>
         </Button>
       )}

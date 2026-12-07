@@ -11,10 +11,11 @@ export function DashboardTabNav() {
   const basePath = `/admin/tournaments/${tournamentId}`;
 
   return (
-    <div className="mx-auto w-full max-w-mobile px-4">
+    <div className="mx-auto w-full max-w-mobile px-4 lg:max-w-none lg:px-10">
       <NavigationBar
         aria-label="Tournament management sections"
         surface="light"
+        className="lg:*:flex-none lg:*:px-4"
         items={[
           { label: "Fencers", href: basePath, active: pathname === basePath, replace: true },
           { label: "Referees", href: `${basePath}/referees`, active: pathname.startsWith(`${basePath}/referees`), replace: true },

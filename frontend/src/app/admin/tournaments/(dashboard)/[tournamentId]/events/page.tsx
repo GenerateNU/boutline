@@ -75,7 +75,7 @@ export default async function EventsTab({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
           <SearchForm action={basePath} label="Search events" placeholder="Search events" defaultValue={search} />
           <EventFilterSheet eventDays={eventDays(events)} />
         </div>
@@ -97,7 +97,7 @@ export default async function EventsTab({
             : "No events match your search or filters."}
         </Text>
       ) : (
-        <ul className="flex flex-col gap-5">
+        <ul className="flex flex-col gap-5 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {shownEvents.map((event) => (
             <li key={event.id}>
               <AdminEventCard

@@ -65,12 +65,17 @@ function FencerRow({ competitor, tournamentId, editing, selected, onSelectedChan
           <p className="truncate text-sm font-medium text-obsidian uppercase">{name}</p>
           <RatingBadge tone="subtle">{ratingLabel(rating, ratingYear)}</RatingBadge>
         </div>
-        <div className="flex min-w-0 items-center gap-0.5 text-neutral-secondary">
+        <div className="flex min-w-0 items-center gap-0.5 text-neutral-secondary @3xl:hidden">
           <p className="truncate text-xs uppercase">{team || "No club"}</p>
           <ChevronRightOutlined aria-hidden className="size-4 shrink-0" />
         </div>
       </div>
+      {/* Wide list: club column, chevron last */}
+      <p className="hidden min-w-0 flex-1 truncate text-xs text-neutral-secondary uppercase @3xl:block">
+        {team || "No club"}
+      </p>
       <StatusBadge status={checkedInAt === null ? "absent" : "present"} />
+      <ChevronRightOutlined aria-hidden className="hidden size-4 shrink-0 text-neutral-secondary @3xl:block" />
     </>
   );
 
@@ -166,7 +171,7 @@ function FencerCheckInList({ competitors, total, checkedInTotal, pageSize, query
             {checkedInTotal}/{total} checked in
           </p>
         </div>
-        <ul className="divide-y divide-outline border-t border-outline">
+        <ul className="@container divide-y divide-outline border-t border-outline">
           {rows.map((competitor) => (
             <FencerRow
               key={competitor.id}

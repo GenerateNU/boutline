@@ -35,6 +35,14 @@ still look like the earlier outlined set. Components use tokens, never raw color
   spreads its table across the page, adding Club, Pool, TR and Ind columns. Tableau
   shows as many bracket rounds as fit, `w-32` round buttons, and its list view as a
   grid of 22rem cards. Fencers lays out like the tournament Fencers tab.
+- The admin tournament and event dashboards leave the mobile column on every tab
+  from `lg`: header, tab row and body all sit on a `px-10` margin, search rows and
+  forms stay at phone length, and the light tab row's tabs shrink to their labels
+  (`px-4`). Events and Referees lay their cards in a grid of cards at least 20rem
+  wide (Events' cards fill their row so the View buttons line up; Referees' keep
+  their own height as they expand), Pools in three columns, a pool's bouts in a grid
+  of cards at least 22rem wide, and the Fencers check-in list and an event's
+  Fencers move the club into its own column once the list is at least `@3xl` wide.
 - The tableau fills the screen under the tabs over its `Background` pattern at
   every width, so the back link and event title float over it. The round buttons,
   the bracket and its skeleton run off the screen edge past the page margin, and
@@ -73,7 +81,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   above the layout agrees.
 - **Admin dashboards** (tournament and event) use a light in-page tab row under their
   header instead of the obsidian row, and it stays in the page from `lg` too:
-  `text-sm` labels on a `border-outline` hairline, with the active tab
+  `text-sm` labels on a `border-outline` hairline (each as wide as its label from `lg`), with the active tab
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
   a newly chosen tab like the obsidian row's (`NavigationBar` with
   `surface="light"`). The event dashboard's row replaces the tournament's rather than
@@ -277,4 +285,4 @@ data changes when it lands. Controls that would act on unloaded data are disable
 ## Open questions
 
 - Dark mode, and whether `selected` stays blue.
-- Desktop layouts for the organizer console, which may outgrow 440px.
+- Desktop layouts for the admin tournament list and the creation form.

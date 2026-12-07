@@ -55,7 +55,7 @@ function EventFencerList({ competitors, total, pageSize, query, editing }: Event
 
   return (
     <>
-      <ul className="flex flex-col gap-3">
+      <ul className="@container flex flex-col gap-3">
         {items.map((competitor) => (
           <li key={competitor.id}>
             <FencerCard

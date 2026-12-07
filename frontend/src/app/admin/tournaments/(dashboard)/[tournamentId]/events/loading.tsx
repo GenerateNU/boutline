@@ -27,7 +27,7 @@ export default function EventsLoading() {
         <span role="status" className="sr-only">
           Loading events
         </span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
           <SearchForm
             action={`/admin/tournaments/${tournamentId}/events`}
             label="Search events"
@@ -35,7 +35,7 @@ export default function EventsLoading() {
           />
           <EventFilterSheet eventDays={[]} />
         </div>
-        <ul aria-hidden className="flex flex-col gap-5">
+        <ul aria-hidden className="flex flex-col gap-5 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {EVENT_CARDS.map((index) => (
             <li key={index}>
               <Card className="gap-3">

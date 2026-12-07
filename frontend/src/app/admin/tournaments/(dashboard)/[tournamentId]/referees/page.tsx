@@ -53,7 +53,7 @@ export default async function RefereesTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm action={basePath} label="Search referees" placeholder="Search referees" defaultValue={search} />
         <RefereeFilterSheet tournamentId={tournamentId} canSearchEmails={canSearchEmails} events={events} />
       </div>

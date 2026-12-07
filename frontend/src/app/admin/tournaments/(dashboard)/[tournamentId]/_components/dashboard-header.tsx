@@ -14,7 +14,7 @@ export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
   const location = [tournament.city, tournament.country].filter(Boolean).join(", ");
 
   return (
-    <header className="mx-auto flex w-full max-w-mobile flex-col gap-2 px-4 pt-4 pb-6 font-manrope">
+    <header className="mx-auto flex w-full max-w-mobile flex-col gap-2 px-4 pt-4 pb-6 font-manrope lg:max-w-none lg:px-10">
       <BackButton href="/admin/tournaments" className="self-start">
         All tournaments
       </BackButton>
