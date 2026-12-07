@@ -7,7 +7,7 @@ import { SegmentedButton, SegmentedButtonItem } from "@/components/primitives/se
 import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
-import { defaultPoolFilters } from "../_services/apply-pool-filters";
+import { useInitialPoolFilters } from "../_hooks/use-initial-pool-filters";
 import { poolDraftKeys } from "../pool-draft-helpers";
 
 import { VIEW_ITEM_CLASS } from "./pool-card";
@@ -24,7 +24,7 @@ export function PoolsSkeleton() {
   const { eventId } = useParams<{ eventId: string }>();
   const keys = poolDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearchWhileLoading(eventId);
-  const [filters, setFilters] = useLoadingDraft(keys.filters, defaultPoolFilters);
+  const [filters, setFilters] = useLoadingDraft(keys.filters, useInitialPoolFilters());
 
   return (
     <div className="flex flex-col gap-6 font-manrope">

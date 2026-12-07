@@ -26,6 +26,8 @@ interface FencerBrowserProps {
   query: SearchParams;
   // Set on an event's page, which lists only that event's fencers.
   eventId?: string;
+  // The event's name, for the fencer dialog on its tab.
+  eventName?: string;
   // Set on a club's page, which lists only that club's fencers and so offers no Club filter.
   club?: string;
   // Admins get the check-in card, with an Edit Mode button (?edit=1) that turns it into checkboxes.
@@ -57,6 +59,7 @@ async function FencerBrowser({
   basePath,
   query,
   eventId,
+  eventName,
   club,
   canEdit = false,
 }: FencerBrowserProps) {
@@ -136,7 +139,7 @@ async function FencerBrowser({
             pageSize={limit}
           />
         ) : (
-          <FencerList competitors={data} source={source} total={total} pageSize={limit} />
+          <FencerList competitors={data} source={source} total={total} pageSize={limit} eventName={eventName} />
         ))}
 
       {data.length === 0 && (

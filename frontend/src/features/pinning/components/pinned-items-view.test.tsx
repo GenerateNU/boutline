@@ -155,7 +155,7 @@ describe("PinnedItemsView", () => {
       "Dec 5 · 1:30 PMWomens EpeeCompleted",
       "Dec 6 · 9:00 AMMens FoilIn Progress",
     ]);
-    expect(rows[1]).toHaveAttribute("href", "/tournaments/t1/events/e1/pooling");
+    expect(rows[1]).toHaveAttribute("href", "/tournaments/t1/events/e1/pooling?fencer=Ann%20Smith");
   });
 
   it("unpins the fencer once the unpin is confirmed", async () => {

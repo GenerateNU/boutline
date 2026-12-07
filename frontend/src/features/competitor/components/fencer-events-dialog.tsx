@@ -81,7 +81,12 @@ function FencerEventsDialog({ tournamentId, fencer, open, onOpenChange }: Fencer
           <ul aria-label="Events" className="divide-y divide-outline">
             {events.map((event) => (
               <li key={event.id}>
-                <EventRow event={event} withDate />
+                <EventRow
+                  event={event}
+                  withDate
+                  // Opens Pools filtered to this fencer.
+                  href={`/tournaments/${event.tournament_id}/events/${event.id}/pooling?fencer=${encodeURIComponent(competitorName(fencer))}`}
+                />
               </li>
             ))}
           </ul>

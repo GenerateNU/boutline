@@ -549,7 +549,7 @@ back to `/tournaments`. An unknown ID is a 404.
   fencer's name, club, country and rating with a pin. Tapping a row opens the
   fencer dialog instead of a page: their name, club and country over the events
   they're entered in, each with its start day and time and status, linking to the
-  event. The dialog loads on open: the tournament's competitors with the fencer's
+  event's Pools tab filtered to the fencer (`?fencer=`, §11.6). The dialog loads on open: the tournament's competitors with the fencer's
   name, birthdate and gender (one row per event, §8.4), then each of those events
   (`GET /events/{id}`).
   Weapon and Age Category filter on the owning event, since competitors don't have
@@ -587,8 +587,12 @@ tournament. An event not in the tournament is a 404.
 - **Fencers** (Completed): the event's own competitors (§8.4), searchable by name
   and filterable by Club, Rating and Gender. Weapon and Age Category are uniform
   across an event, so they aren't filters here. Tournament admins see them in the
-  "Check in:" card (§10.5); everyone else gets the Fencers tab's rows and fencer
-  dialog (§4.3).
+  "Check in:" card (§10.5); everyone else gets the Fencers tab's rows (§4.3), but a
+  row opens a bout dialog: the fencer's active bout, else their next upcoming one
+  (`GET /competitors/{id}/bouts`), with the event name, the bout's status, its pool
+  number (or tableau round) and strip (`GET /bouts/{id}`), and a "Go to bout" link
+  to the pool page with that bout selected (`?bout=`), or to the Tableau tab. A
+  fencer with no bouts left shows "No upcoming bouts".
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
 - **Results** (Placeholder): static text. Replaced in §13.3.
@@ -1498,7 +1502,8 @@ API, and the pool results read the stage results (§11.3).
   link to the pool page. Pools can be searched by fencer or club name (focusing the
   empty search lists the first five of each, so it shows what can be searched),
   filtered by fencer, club, status and pool number, and sorted by pool number,
-  start time or strip. A pool can be pinned (§6.3), and pinned pools always lead the list.
+  start time or strip. A `?fencer=` link (from the fencer dialog, §4.3) opens it
+  with that fencer's filter applied. A pool can be pinned (§6.3), and pinned pools always lead the list.
 - **Pool results:** the tab's second view (`?view=results`) lists every fencer in
   the stage ranking with their place, club, status, V, V/M and TS. It can be
   searched by fencer or club name and filtered by status and pool number. It shares
@@ -1506,7 +1511,9 @@ API, and the pool results read the stage results (§11.3).
   keeps what was typed and leaving the tab clears it; each view's filters are its own.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
-  the grid shows that bout: its fencers, scores, winner, status and strip. For the
+  the grid shows that bout: its fencers, scores, winner, status and strip; a
+  `?bout=` link (from the event Fencers tab's bout dialog, §4.4) opens with that
+  bout shown. For the
   tournament's staff (any role from `GET /tournaments/{id}/role`) it links to that
   bout's referee screen (§5.1).
 - Club short codes and fencer country are not shown yet, since the data has neither.

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
+import { FencerBoutDialog } from "@/features/competitor/components/fencer-bout-dialog";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
 import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
@@ -16,10 +17,12 @@ interface FencerListProps {
   source: CompetitorQuery;
   total: number;
   pageSize: number;
+  // On an event's tab, a row opens the fencer's next bout instead of their events.
+  eventName?: string;
 }
 
 // The spectator's fencer list; a row opens that fencer's events.
-function FencerList({ competitors, source, total, pageSize }: FencerListProps) {
+function FencerList({ competitors, source, total, pageSize, eventName }: FencerListProps) {
   const [selected, setSelected] = useState<Competitor | null>(null);
   // Separate from `selected` so the dialog keeps its content while closing.
   const [open, setOpen] = useState(false);
@@ -46,14 +49,23 @@ function FencerList({ competitors, source, total, pageSize }: FencerListProps) {
         }))}
       />
       <InfiniteListEnd {...end} endLabel={`All ${items.length} fencers shown`} />
-      {selected && (
-        <FencerEventsDialog
-          tournamentId={source.tournamentId}
-          fencer={selected}
-          open={open}
-          onOpenChange={setOpen}
-        />
-      )}
+      {selected &&
+        (source.eventId ? (
+          <FencerBoutDialog
+            eventPath={`/tournaments/${source.tournamentId}/events/${source.eventId}`}
+            eventName={eventName ?? ""}
+            fencer={selected}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        ) : (
+          <FencerEventsDialog
+            tournamentId={source.tournamentId}
+            fencer={selected}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        ))}
     </div>
   );
 }

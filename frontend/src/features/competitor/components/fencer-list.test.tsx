@@ -77,6 +77,25 @@ function renderList() {
   );
 }
 
+function renderEventList() {
+  render(
+    <FencerList
+      competitors={[YAN_SABRE]}
+      source={{ tournamentId: "t1", eventId: "sabre" }}
+      total={1}
+      pageSize={20}
+      eventName="Cadet Men's Sabre"
+    />,
+  );
+}
+
+// Yan's bouts in fencing order, as the backend sends them from his side.
+function mockBouts(bouts: object[]) {
+  apiRequestMock.mockImplementation((path: string) =>
+    Promise.resolve(path.endsWith("/bouts") ? { data: bouts } : { location: "12" }),
+  );
+}
+
 describe("FencerList", () => {
   beforeAll(installFakeIntersectionObserver);
 
@@ -98,7 +117,7 @@ describe("FencerList", () => {
       "Dec 5 · 9:00 AMCadet Men's ÉpéeCompleted",
       "Dec 6 · 1:30 PMCadet Men's SabreIn Progress",
     ]);
-    expect(rows[1]).toHaveAttribute("href", "/tournaments/t1/events/sabre/pooling");
+    expect(rows[1]).toHaveAttribute("href", "/tournaments/t1/events/sabre/pooling?fencer=Yan%20Wang");
   });
 
   it("shows the error when the fencer's events can't load", async () => {
@@ -108,5 +127,54 @@ describe("FencerList", () => {
     fireEvent.click(screen.getByRole("button", { name: /^yan wang/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
+  });
+
+  it.each([
+    {
+      name: "the active bout before an upcoming one",
+      bouts: [
+        { id: "b1", status: "ended", pool_id: "p3", pool_number: 3, round_size: null },
+        { id: "b2", status: "upcoming", pool_id: "p3", pool_number: 3, round_size: null },
+        { id: "b3", status: "active", pool_id: "p3", pool_number: 3, round_size: null },
+      ],
+      tiles: ["Pool3", "Strip12"],
+      badge: "In Progress",
+      href: "/tournaments/t1/events/sabre/pooling/p3?bout=b3",
+    },
+    {
+      name: "the first upcoming tableau bout",
+      bouts: [
+        { id: "b1", status: "ended", pool_id: "p3", pool_number: 3, round_size: null },
+        { id: "b4", status: "upcoming", pool_id: null, pool_number: null, round_size: 8 },
+      ],
+      tiles: ["RoundTable of 8", "Strip12"],
+      badge: "Upcoming",
+      href: "/tournaments/t1/events/sabre/tableau",
+    },
+  ])("on an event's tab, opens $name", async ({ bouts, tiles, badge, href }) => {
+    mockBouts(bouts);
+    renderEventList();
+
+    fireEvent.click(screen.getByRole("button", { name: /^yan wang/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Yan Wang" });
+    const link = await within(dialog).findByRole("link", { name: "Go to bout" });
+    expect(link).toHaveAttribute("href", href);
+    expect(within(dialog).getByText("Cadet Men's Sabre")).toBeInTheDocument();
+    expect(within(dialog).getByText(badge)).toBeInTheDocument();
+    expect(
+      Array.from(dialog.querySelectorAll("[data-slot=stat-tile]")).map((tile) => tile.textContent),
+    ).toEqual(tiles);
+  });
+
+  it("on an event's tab, says when the fencer has no bouts left", async () => {
+    mockBouts([{ id: "b1", status: "ended", pool_id: "p3", pool_number: 3, round_size: null }]);
+    renderEventList();
+
+    fireEvent.click(screen.getByRole("button", { name: /^yan wang/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Yan Wang" });
+    expect(await within(dialog).findByText("No upcoming bouts")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
   });
 });
