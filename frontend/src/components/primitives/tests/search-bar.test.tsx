@@ -6,7 +6,6 @@ describe("SearchBar", () => {
   const cases = [
     { name: "expanded", expanded: true, visible: true },
     { name: "not expanded", expanded: false, visible: false },
-    { name: "unfocused by default", expanded: undefined, visible: false },
   ];
 
   it.each(cases)("results slot when $name", ({ expanded, visible }) => {

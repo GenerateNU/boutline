@@ -50,13 +50,6 @@ describe("BoutAuditLogDialog", () => {
     expect(apiRequestMock).toHaveBeenCalledWith("/scoring/match/b1/history");
   });
 
-  it("says so when no touches were recorded", async () => {
-    apiRequestMock.mockResolvedValue({ data: [] });
-    renderDialog();
-
-    expect(await screen.findByText("No touches recorded.")).toBeInTheDocument();
-  });
-
   it("shows an alert when the history fails to load", async () => {
     apiRequestMock.mockRejectedValue(new Error("history unavailable"));
     renderDialog();

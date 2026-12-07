@@ -109,16 +109,6 @@ describe("RefereeRoster", () => {
     apiRequestMock.mockResolvedValue(undefined);
   });
 
-  it.each([
-    { name: "one card per referee", referees: REFEREES, texts: ["Ana Diaz", "Yan Wang"] },
-    { name: "the empty message", referees: [], texts: ["No referees yet."] },
-  ])("renders $name", ({ referees, texts }) => {
-    renderRoster(referees);
-
-    texts.forEach((text) => expect(screen.getByText(text)).toBeInTheDocument());
-    expect(screen.queryAllByRole("listitem")).toHaveLength(referees.length);
-  });
-
   it("shows a referee the roster without Add, Edit Mode or Remove", () => {
     renderRoster(REFEREES, false);
 

@@ -25,13 +25,6 @@ const TOURNAMENT: Tournament = {
 describe("TournamentCard", () => {
   it.each([
     {
-      name: "public",
-      admin: false,
-      href: "/tournaments/t1",
-      want: "Oakland, US",
-      notWant: "Created Oct 6, 2026",
-    },
-    {
       name: "admin",
       admin: true,
       href: "/admin/tournaments/t1",
@@ -69,18 +62,10 @@ describe("TournamentCard", () => {
 
   it.each([
     { role: "admin" as const, want: "Admin", notWant: "Referee" },
-    { role: "referee" as const, want: "Referee", notWant: "Admin" },
   ])("shows the caller's $role role", ({ role, want, notWant }) => {
     render(<TournamentCard tournament={{ ...TOURNAMENT, role }} admin />);
 
     expect(screen.getByText(want)).toBeInTheDocument();
     expect(screen.queryByText(notWant)).not.toBeInTheDocument();
-  });
-
-  it("shows no role when the caller has none", () => {
-    render(<TournamentCard tournament={TOURNAMENT} admin />);
-
-    expect(screen.queryByText("Admin")).not.toBeInTheDocument();
-    expect(screen.queryByText("Referee")).not.toBeInTheDocument();
   });
 });

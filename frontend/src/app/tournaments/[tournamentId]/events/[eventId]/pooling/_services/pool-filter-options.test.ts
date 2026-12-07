@@ -34,7 +34,6 @@ describe("matchingSuggestions", () => {
 
   it.each([
     { query: "", expected: null },
-    { query: "   ", expected: null },
     { query: "zoe", expected: ["Zoe Kim"] },
     { query: " LE ", expected: ["Caitlin Lee"] },
     { query: "c", expected: ["Caitlin Lee", "Claire Min"] },

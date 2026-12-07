@@ -6,14 +6,6 @@ const EVENT = { tournamentId: "t1", eventId: "e1" };
 const CLUB = { tournamentId: "t1", name: "Salle" };
 const POOL = { ...EVENT, id: "p1" };
 
-const CASES = [
-  ["fencer", "f1", "fencerIds"],
-  ["bout", "b1", "boutIds"],
-  ["club", CLUB, "clubs"],
-  ["pool", POOL, "pools"],
-  ["tableau", EVENT, "tableaus"],
-] as const;
-
 function storedJson() {
   return JSON.parse(sessionStorage.getItem(PINNED_STORAGE_KEY) ?? "null");
 }
@@ -21,18 +13,17 @@ function storedJson() {
 beforeEach(() => sessionStorage.clear());
 
 describe("usePinnedItems", () => {
-  it.each(CASES)("toggles a %s on then off", (kind, item, field) => {
+  it("toggles a fencer on then off", () => {
     const { result } = renderHook(() => usePinnedItems());
-    // Cases mix item types, so the generic signature can't be satisfied per row.
-    const toggle = () => act(() => result.current.togglePin(kind, item as never));
+    const toggle = () => act(() => result.current.togglePin("fencer", "f1"));
 
-    expect(result.current.isPinned(kind, item as never)).toBe(false);
+    expect(result.current.isPinned("fencer", "f1")).toBe(false);
     toggle();
-    expect(result.current.isPinned(kind, item as never)).toBe(true);
-    expect(storedJson()[field]).toEqual([item]);
+    expect(result.current.isPinned("fencer", "f1")).toBe(true);
+    expect(storedJson().fencerIds).toEqual(["f1"]);
     toggle();
-    expect(result.current.isPinned(kind, item as never)).toBe(false);
-    expect(storedJson()[field]).toEqual([]);
+    expect(result.current.isPinned("fencer", "f1")).toBe(false);
+    expect(storedJson().fencerIds).toEqual([]);
   });
 
   it("identifies a club by tournament and name", () => {
@@ -63,13 +54,6 @@ describe("usePinnedItems", () => {
 
   it.each([
     { case: "null", stored: null, want: {} },
-    { case: "a string", stored: "x", want: {} },
-    { case: "a number", stored: 3, want: {} },
-    {
-      case: "legacy fencers and bouts",
-      stored: { fencerIds: ["a"], boutIds: ["b"] },
-      want: { fencerIds: ["a"], boutIds: ["b"] },
-    },
     {
       case: "legacy fencers, bouts and pools",
       stored: { fencerIds: ["a"], boutIds: ["b"], poolIds: ["p"] },

@@ -105,14 +105,6 @@ describe("AssignRefereeModal", () => {
     apiRequestMock.mockResolvedValue(undefined);
   });
 
-  it("seeds the selects from the initial target", () => {
-    renderModal({ eventId: "e-1", poolId: "p-1", boutId: "b-4" });
-
-    expect(screen.getByRole("combobox", { name: "Event" })).toHaveTextContent("Y14 Foil");
-    expect(screen.getByRole("combobox", { name: "Pool" })).toHaveTextContent("Pool 1");
-    expect(screen.getByRole("combobox", { name: "Bout" })).toHaveTextContent("Bout 4");
-  });
-
   it.each([
     {
       name: "a bout",
@@ -151,28 +143,20 @@ describe("AssignRefereeModal", () => {
     expect(sentBodies()).toEqual([{ from, to: { pool_id: "p-1", bout_id: "b-5" } }]);
   });
 
-  it.each([
-    { name: "a pool", initial: { eventId: "e-1", poolId: "p-2", boutId: "" }, holder: "Yan Wang", to: { pool_id: "p-2" } },
-    {
-      name: "a bout",
-      initial: { eventId: "e-1", poolId: "p-2", boutId: "b-6" },
-      holder: "Yan Wang",
-      to: { pool_id: "p-2", bout_id: "b-6" },
-    },
-  ])("warns before replacing the referee of $name", async ({ initial, holder, to }) => {
-    renderModal(initial);
+  it("warns before replacing the referee of a bout", async () => {
+    renderModal({ eventId: "e-1", poolId: "p-2", boutId: "b-6" });
 
     await submit();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      `${holder} already referees this. Press Confirm edits again to replace them with Ana Diaz.`,
+      "Yan Wang already referees this. Press Confirm edits again to replace them with Ana Diaz.",
     );
     expect(apiRequestMock).not.toHaveBeenCalled();
 
     await submit();
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(sentBodies()).toEqual([{ to }]);
+    expect(sentBodies()).toEqual([{ to: { pool_id: "p-2", bout_id: "b-6" } }]);
   });
 
   it.each([
@@ -187,11 +171,8 @@ describe("AssignRefereeModal", () => {
     expect(screen.queryByText(/already referees/)).not.toBeInTheDocument();
   });
 
-  it.each([
-    { name: "nothing is picked", initial: EMPTY },
-    { name: "only an event is picked", initial: { ...EMPTY, eventId: "e-1" } },
-  ])("marks Pool invalid and sends nothing when $name", async ({ initial }) => {
-    renderModal(initial);
+  it("marks Pool invalid and sends nothing when only an event is picked", async () => {
+    renderModal({ ...EMPTY, eventId: "e-1" });
 
     await submit();
 

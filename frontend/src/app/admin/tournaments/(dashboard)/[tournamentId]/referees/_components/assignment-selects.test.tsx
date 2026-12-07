@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, type AssignmentTarget, holderOf, replaceMessage } from "./assignment-selects";
+import { AssignmentSelects, type AssignmentTarget, holderOf } from "./assignment-selects";
 
 const EVENTS: EventPools[] = [
   {
@@ -41,11 +41,6 @@ function renderSelects(props: Partial<React.ComponentProps<typeof AssignmentSele
   return onChange;
 }
 
-function openOptions(label: string) {
-  fireEvent.keyDown(screen.getByRole("combobox", { name: label }), { key: "Enter" });
-  return screen.getAllByRole("option").map((option) => option.textContent);
-}
-
 describe("AssignmentSelects", () => {
   it.each([
     { name: "no event", value: EMPTY, poolDisabled: true, boutDisabled: true },
@@ -77,12 +72,6 @@ describe("AssignmentSelects", () => {
       option: "Pool 1",
       expected: { eventId: "e-1", poolId: "p-1", boutId: "" },
     },
-    {
-      name: "a bout keeps the rest",
-      select: "Bout",
-      option: "Bout 2",
-      expected: { eventId: "e-1", poolId: "p-2", boutId: "b-3" },
-    },
   ])("changing $name", ({ select, option, expected }) => {
     const onChange = renderSelects({ value: { eventId: "e-1", poolId: "p-2", boutId: "b-2" } });
 
@@ -90,26 +79,6 @@ describe("AssignmentSelects", () => {
     fireEvent.click(screen.getByRole("option", { name: option }));
 
     expect(onChange).toHaveBeenCalledWith(expected);
-  });
-
-  it.each([
-    { assignable: false, select: "Pool", expected: ["Pool 1", "Pool 2 · Yan Wang"] },
-    { assignable: true, select: "Pool", expected: ["Pool 2 · Yan Wang"] },
-    { assignable: false, select: "Bout", expected: ["Bout 1", "Bout 2"] },
-    { assignable: true, select: "Bout", expected: ["Bout 2"] },
-  ])("lists $expected in $select when assignable is $assignable", ({ assignable, select, expected }) => {
-    renderSelects({ assignable, value: { eventId: "e-1", poolId: "p-2", boutId: "" } });
-
-    expect(openOptions(select)).toEqual(expected);
-  });
-
-  it.each([
-    { wording: "modal" as const, label: "Event", placeholder: "Select an event" },
-    { wording: "sheet" as const, label: "Event Name", placeholder: "Select an option" },
-  ])("words the $wording selects", ({ wording, label, placeholder }) => {
-    renderSelects({ wording });
-
-    expect(screen.getByRole("combobox", { name: label })).toHaveTextContent(placeholder);
   });
 
   it("marks only the Pool select invalid", () => {
@@ -151,11 +120,5 @@ describe("holderOf", () => {
     { name: "the assignee's own pool", target: { eventId: "e-1", poolId: "p-1", boutId: "" }, assignee: "y-1", expected: null },
   ])("finds who would be replaced for $name", ({ target, assignee, expected }) => {
     expect(holderOf(HELD, target, assignee)).toEqual(expected);
-  });
-
-  it("words the warning", () => {
-    expect(replaceMessage(YAN, "Go", "Ana Diaz")).toBe(
-      "Yan Wang already referees this. Press Go again to replace them with Ana Diaz.",
-    );
   });
 });

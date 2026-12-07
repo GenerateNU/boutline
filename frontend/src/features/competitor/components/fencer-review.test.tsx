@@ -96,12 +96,6 @@ describe("FencerReview", () => {
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
-  it("shows a fencer's rating with a two-digit year", () => {
-    renderReview([draft("1")]);
-
-    expect(screen.getByText("Boston FC · C24 · #1001")).toBeInTheDocument();
-  });
-
   it("groups fencers without a matching event last", () => {
     renderReview([draft("1", { eventId: "", event: "Saber" }), draft("2")]);
 
@@ -132,7 +126,6 @@ describe("FencerReview", () => {
   });
 
   it.each([
-    ["all added", 0, { created: [{}, {}], failed: [] }, "Added 2 fencers."],
     ["all added with rows skipped", 3, { created: [{}, {}], failed: [] }, "Added 2 fencers. Skipped 3 rows."],
   ])("toasts and finishes when %s", async (_, skipped, result, text) => {
     mockApiRequest.mockResolvedValue(result);

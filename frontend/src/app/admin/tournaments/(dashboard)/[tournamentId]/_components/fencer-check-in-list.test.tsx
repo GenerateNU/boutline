@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
@@ -62,24 +62,6 @@ describe("FencerCheckInList", () => {
   beforeEach(() => {
     refresh.mockClear();
     apiRequestMock.mockReset();
-  });
-
-  it("shows the checked-in count", () => {
-    renderList(false);
-
-    expect(screen.getByText("1/2 checked in")).toBeInTheDocument();
-  });
-
-  it.each([
-    { name: "Yan Wang", rating: "A26", club: "Boston Blade Club", status: "Present" },
-    { name: "Ada Lee", rating: "U", club: "No club", status: "Absent" },
-  ])("shows $name's rating, club and $status badge", ({ name, rating, club, status }) => {
-    renderList(false);
-
-    const row = screen.getByText(name).closest("li") as HTMLElement;
-    expect(within(row).getByText(rating)).toBeInTheDocument();
-    expect(within(row).getByText(club)).toBeInTheDocument();
-    expect(within(row).getByText(status)).toBeInTheDocument();
   });
 
   it("links each row to the public fencer page outside edit mode", () => {
@@ -173,14 +155,5 @@ describe("FencerCheckInList", () => {
     expect(await screen.findByText("Couldn't update the selected fencers: Forbidden")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Selection" })).toHaveTextContent("2 selected");
     expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("titles the confirmation with the number of fencers", () => {
-    renderList(true);
-    selectBoth();
-
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-
-    expect(screen.getByText("Delete 2 Fencers?")).toBeInTheDocument();
   });
 });

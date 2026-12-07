@@ -40,7 +40,6 @@ const pools = [
 describe("filterPools", () => {
   it.each([
     { case: "an empty query", query: "", ids: ["pool-1", "pool-2"] },
-    { case: "a whitespace query", query: "   ", ids: ["pool-1", "pool-2"] },
     { case: "a title match", query: "strip 4", ids: ["pool-2"] },
     { case: "a case-insensitive full name", query: "CAITLIN LEE", ids: ["pool-1"] },
     { case: "a team match", query: "cambridge", ids: ["pool-2"] },

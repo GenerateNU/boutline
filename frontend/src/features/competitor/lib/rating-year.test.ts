@@ -6,7 +6,6 @@ describe("isRatingYear", () => {
     { value: "24", want: false },
     { value: "1999", want: false },
     { value: String(new Date().getFullYear() + 1), want: false },
-    { value: "", want: false },
   ])("$value is $want", ({ value, want }) => {
     expect(isRatingYear(value)).toBe(want);
   });

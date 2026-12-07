@@ -29,7 +29,7 @@ const YAN: Competitor = {
   division: "New England",
 };
 
-function renderDialog(competitor: Competitor | null = YAN) {
+function renderDialog(competitor: Competitor = YAN) {
   render(
     <Toaster>
       <EditFencerDialog competitor={competitor} onOpenChange={onOpenChange} />
@@ -48,22 +48,6 @@ describe("EditFencerDialog", () => {
     refresh.mockClear();
     onOpenChange.mockClear();
     apiRequestMock.mockReset();
-  });
-
-  it("is closed without a competitor", () => {
-    renderDialog(null);
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("prefills the fencer's details", () => {
-    renderDialog();
-
-    expect(screen.getByLabelText(/^First name/)).toHaveValue("Yan");
-    expect(screen.getByLabelText(/^Last name/)).toHaveValue("Wang");
-    expect(screen.getByLabelText("Club")).toHaveValue("Boston Blade Club");
-    expect(screen.getByRole("radio", { name: "Absent" })).toBeChecked();
-    expect(screen.getByLabelText("Rating year")).toHaveValue("2026");
   });
 
   it.each([

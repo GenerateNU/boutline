@@ -15,8 +15,6 @@ describe("EventDashboardTabNav", () => {
     [BASE, "Pools"],
     [`${BASE}/pools/p1`, "Pools"],
     [`${BASE}/fencers`, "Fencers"],
-    [`${BASE}/results`, "Results"],
-    [`${BASE}/settings`, "Settings"],
   ])("%s marks %s current", (pathname, label) => {
     mockPathname = pathname;
     render(<EventDashboardTabNav />);

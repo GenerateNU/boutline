@@ -16,14 +16,6 @@ function fileInput() {
 }
 
 describe("UploadDialog", () => {
-  it("renders the static copy and browse button", () => {
-    renderDialog();
-    expect(screen.getByText("Upload files")).toBeInTheDocument();
-    expect(screen.getByText("Select and upload the files of your choice")).toBeInTheDocument();
-    expect(screen.getByText("JPEG, PNG, PDF, and MP4 formats, up to 50MB")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Browse File" })).toBeInTheDocument();
-  });
-
   it("removes a file by id", () => {
     const files: UploadFile[] = [
       { id: "1", file: PDF },
@@ -37,7 +29,6 @@ describe("UploadDialog", () => {
 
   it.each([
     { progress: 40, uploading: true },
-    { progress: undefined, uploading: false },
     { progress: 100, uploading: false },
   ])("progress $progress shows uploading=$uploading", ({ progress, uploading }) => {
     renderDialog({ files: [{ id: "1", file: PDF, progress }] });

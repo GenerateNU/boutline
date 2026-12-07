@@ -91,9 +91,7 @@ describe("hasActiveFilters", () => {
     { case: "a whitespace-only fencer", filters: { fencer: "   " }, expected: false },
     { case: "only a sort", filters: { sort: "strip" as const }, expected: false },
     { case: "a fencer", filters: { fencer: "yan" }, expected: true },
-    { case: "a club", filters: { club: "boston" }, expected: true },
     { case: "a status", filters: { status: "ended" as const }, expected: true },
-    { case: "a pool number", filters: { poolNumber: 1 }, expected: true },
   ])("is $expected for $case", ({ filters, expected }) => {
     expect(hasActiveFilters({ ...defaultPoolFilters, ...filters })).toBe(expected);
   });

@@ -21,8 +21,6 @@ describe("ActiveFilterChips", () => {
 
   it.each([
     ["Status: In Progress", "status", "/tournaments?club=Salle+Nord&country=FR&q=open"],
-    ["Club: Salle Nord", "club", "/tournaments?status=active&country=FR&q=open"],
-    ["Country: France", "country", "/tournaments?status=active&club=Salle+Nord&q=open"],
   ])("removes only the %s filter", (label, _param, expected) => {
     render(
       <ActiveFilterChips

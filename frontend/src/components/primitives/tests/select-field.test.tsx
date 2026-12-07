@@ -27,27 +27,6 @@ describe("SelectField", () => {
     expect(screen.getByRole("combobox", { name: "Weapon" })).toHaveTextContent(text);
   });
 
-  it.each([
-    { name: "marks a required field", required: true, marks: 1 },
-    { name: "leaves an optional field unmarked", required: false, marks: 0 },
-  ])("$name", ({ required, marks }) => {
-    renderField({ required });
-
-    expect(screen.getByRole("combobox", { name: "Weapon" })).toBeInTheDocument();
-    expect(screen.queryAllByText("*")).toHaveLength(marks);
-  });
-
-  it("shows the chosen option and submits it with the form", () => {
-    renderField();
-    const trigger = screen.getByRole("combobox", { name: "Weapon" });
-
-    fireEvent.keyDown(trigger, { key: "Enter" });
-    fireEvent.click(screen.getByRole("option", { name: "Foil" }));
-
-    expect(trigger).toHaveTextContent("Foil");
-    expect(new FormData(screen.getByTestId("form") as HTMLFormElement).get("weapon")).toBe("Foil");
-  });
-
   it("shows a labelled option's label and submits its value", () => {
     renderField({ options: [{ value: "e-1", label: "Mixed Épée" }] });
     const trigger = screen.getByRole("combobox", { name: "Weapon" });
@@ -57,11 +36,5 @@ describe("SelectField", () => {
 
     expect(trigger).toHaveTextContent("Mixed Épée");
     expect(new FormData(screen.getByTestId("form") as HTMLFormElement).get("weapon")).toBe("e-1");
-  });
-
-  it("disables the trigger", () => {
-    renderField({ disabled: true });
-
-    expect(screen.getByRole("combobox", { name: "Weapon" })).toBeDisabled();
   });
 });

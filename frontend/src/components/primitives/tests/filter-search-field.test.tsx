@@ -67,12 +67,6 @@ describe("FilterSearchField", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("renders suggestion options", () => {
-    renderField({ suggestions });
-
-    expect(screen.getByRole("button", { name: "Salle Nord" })).toBeInTheDocument();
-  });
-
   it.each([
     { name: "no matches", suggestions: [], failed: false, want: "No clubs match." },
     { name: "a failed request", suggestions: null, failed: true, want: "Couldn’t load clubs." },

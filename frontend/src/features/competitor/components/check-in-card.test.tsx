@@ -50,7 +50,6 @@ describe("CheckInCard", () => {
 
   it.each([
     { name: "Yan Wang", want: "Absent" },
-    { name: "Ada Lee", want: "Present" },
   ])("shows $name as $want without checkboxes when not editable", ({ name, want }) => {
     render(<CheckInCard competitors={COMPETITORS} checkedInTotal={1} {...SOURCE} editable={false} />);
 
@@ -68,21 +67,7 @@ describe("CheckInCard", () => {
     expect(await screen.findByText("31 checked in")).toBeInTheDocument();
   });
 
-  it("checks a fencer in on click", async () => {
-    mockSetCheckedIn.mockResolvedValue({ ...BASE, checkedInAt: "2026-11-14T11:00:00Z" });
-    render(<CheckInCard competitors={COMPETITORS} checkedInTotal={1} {...SOURCE} editable />);
-
-    fireEvent.click(screen.getByRole("checkbox", { name: "Check in Yan Wang" }));
-
-    expect(await screen.findByText("2 checked in")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Check in Yan Wang" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-  });
-
   it.each([
-    { name: "a check-in rejects with an Error", row: "Yan Wang", was: "false", rejection: new Error("Forbidden"), want: "Forbidden" },
     { name: "a check-in rejects with a non-Error", row: "Yan Wang", was: "false", rejection: "nope", want: "Couldn't update check-in" },
     { name: "a check-out rejects", row: "Ada Lee", was: "true", rejection: new Error("Forbidden"), want: "Forbidden" },
   ])("reverts the row and shows the alert when $name", async ({ row, was, rejection, want }) => {

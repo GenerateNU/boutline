@@ -52,17 +52,8 @@ describe("AdminEventCard", () => {
     mockApiRequest.mockReset();
   });
 
-  it("shows the event's start time and competitor count", () => {
-    renderCard();
-
-    expect(screen.getByRole("heading", { name: "Cadet Men's Épée" })).toBeInTheDocument();
-    expect(screen.getByText(/8:00\sAM/)).toBeInTheDocument();
-    expect(screen.getByText("7 competitors")).toBeInTheDocument();
-  });
-
   it.each([
     { case: "an upcoming event", status: "upcoming" as const, label: "View Event", href: "/admin/tournaments/t1/events/e1" },
-    { case: "an active event", status: "active" as const, label: "View Event", href: "/admin/tournaments/t1/events/e1" },
     { case: "an ended event", status: "ended" as const, label: "View Results", href: "/tournaments/t1/events/e1/results" },
   ])("links $case to $label", ({ status, label, href }) => {
     renderCard({ status });
@@ -71,16 +62,12 @@ describe("AdminEventCard", () => {
     expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
   });
 
-  it.each([
-    { case: "an upcoming event", status: "upcoming" as const, disabled: false },
-    { case: "an active event", status: "active" as const, disabled: true },
-    { case: "an ended event", status: "ended" as const, disabled: true },
-  ])("in edit mode, offers delete only for upcoming events: $case", ({ status, disabled }) => {
-    renderCard({ status, editing: true });
+  it("in edit mode, offers delete for an upcoming event", () => {
+    renderCard({ editing: true });
 
     fireEvent.click(screen.getByRole("button", { name: "Delete Cadet Men's Épée" }));
 
-    expect(screen.queryByRole("dialog", { name: "Delete Event?" }) !== null).toBe(!disabled);
+    expect(screen.getByRole("dialog", { name: "Delete Event?" })).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 

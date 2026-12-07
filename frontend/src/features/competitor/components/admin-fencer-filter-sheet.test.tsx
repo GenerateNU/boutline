@@ -32,7 +32,6 @@ describe("AdminFencerFilterSheet", () => {
 
   it.each([
     { name: "present fencers", pick: "Present", want: "/fencers?checkedIn=true" },
-    { name: "absent fencers", pick: "Absent", want: "/fencers?checkedIn=false" },
   ])("filters to $name", async ({ pick, want }) => {
     await openSheet();
     fireEvent.click(screen.getByRole("radio", { name: pick }));

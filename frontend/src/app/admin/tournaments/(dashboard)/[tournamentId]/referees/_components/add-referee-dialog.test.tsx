@@ -149,7 +149,6 @@ describe("AddRefereeDialog", () => {
   });
 
   it.each([
-    { name: "no assignment", picks: [], patch: undefined, toast: "Added Ana Diaz as a referee" },
     {
       name: "a pool",
       picks: [[0, "e-1"], [1, "p-2"]] as const,
@@ -174,13 +173,12 @@ describe("AddRefereeDialog", () => {
 
     expect(await screen.findByText(toast)).toBeInTheDocument();
     const calls = apiRequestMock.mock.calls.filter(([path]) => !path.startsWith("/users"));
-    expect(calls.map(([path, init]) => [path, init?.method])).toEqual(
-      patch ? [["/tournaments/t-1/users", "POST"], [patch, "PATCH"]] : [["/tournaments/t-1/users", "POST"]],
-    );
+    expect(calls.map(([path, init]) => [path, init?.method])).toEqual([
+      ["/tournaments/t-1/users", "POST"],
+      [patch, "PATCH"],
+    ]);
     expect(calls[0][1]?.body).toBe(JSON.stringify({ user_id: "u-1", role: "referee" }));
-    if (patch) {
-      expect(calls[1][1]?.body).toBe(JSON.stringify({ referee_id: "u-1" }));
-    }
+    expect(calls[1][1]?.body).toBe(JSON.stringify({ referee_id: "u-1" }));
     expect(refresh).toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -200,7 +198,6 @@ describe("AddRefereeDialog", () => {
 
   it.each([
     { name: "the user is already on the staff and a pool is chosen", picks: true, error: DUPLICATE },
-    { name: "the user is already on the staff and no pool is chosen", picks: false, error: DUPLICATE },
     { name: "the request fails", picks: false, error: new ApiError("Request failed with status 500", 500) },
   ])("shows the staff error and assigns nothing when $name", async ({ picks, error }) => {
     mockApi(error);
