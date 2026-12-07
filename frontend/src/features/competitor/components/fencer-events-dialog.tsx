@@ -83,6 +83,8 @@ function FencerEventsDialog({ fencer, open, onOpenChange }: FencerEventsDialogPr
     <Modal
       open={open}
       onOpenChange={onOpenChange}
+      // A long event list scrolls inside the dialog rather than off a short screen.
+      className="max-h-[90dvh] overflow-y-auto"
       title={<span className="uppercase">{competitorName(fencer)}</span>}
       description={
         <span className="uppercase">
