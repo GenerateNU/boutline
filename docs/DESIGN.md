@@ -61,7 +61,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
 - **Global nav** (every page): an obsidian bar with the slanted blue plate and the
   BOUTLINE wordmark. Its menu slides a sidebar in from the left with the current
   route's item highlighted by a green bar, closed by an X at its top left. It is
-  light on public pages and obsidian with white items on admin pages.
+  light on public pages and obsidian with white items on admin pages, where a
+  logout icon also sits at the bar's right end.
 - **Tabs:** a full-width obsidian row directly under the global nav. From `lg` the
   row moves up into the global nav, right of the plate, with each tab as wide as its
   label, and the active tab's green underline spans the whole tab. The underline
@@ -70,11 +71,13 @@ still look like the earlier outlined set. Components use tokens, never raw color
   level's header. Each draws one back button, labelled with where it goes, in its
   place. `TabPageOnly` hides the level's header by URL depth, so a loading screen
   above the layout agrees.
-- **A nested level with its own tabs** (the admin event dashboard) replaces its
-  parent's tab row rather than stacking under it. Its tabs are a light in-page row
-  under its header: `text-sm` labels on a `border-outline` hairline, with the active
-  tab `font-semibold text-obsidian` over a 2px `accent-green` underline, which
-  slides to a newly chosen tab like the obsidian row's.
+- **Admin dashboards** (tournament and event) use a light in-page tab row under their
+  header instead of the obsidian row, and it stays in the page from `lg` too:
+  `text-sm` labels on a `border-outline` hairline, with the active tab
+  `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
+  a newly chosen tab like the obsidian row's (`NavigationBar` with
+  `surface="light"`). The event dashboard's row replaces the tournament's rather than
+  stacking under it.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
   `navigation-item`. `global-nav` renders `navbar` as its header. `navigation-bar`
   is the obsidian row of `navigation-item` tabs, and `tab-nav` renders it with the

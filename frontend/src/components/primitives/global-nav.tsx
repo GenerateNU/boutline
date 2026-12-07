@@ -64,7 +64,20 @@ function GlobalNav() {
           homeHref={onAdmin ? "/admin/tournaments" : "/tournaments"}
           menuRef={menuButton}
           wrapMenuButton={(button) => <Dialog.Trigger asChild>{button}</Dialog.Trigger>}
-        />
+        >
+          {onAdmin && (
+            <LogoutDialog>
+              <Button
+                variant="text"
+                size="icon"
+                aria-label="Log out"
+                className="relative mr-2 ml-auto text-white hover:bg-background/10 [&_svg]:size-6"
+              >
+                <LogoutOutlined aria-hidden />
+              </Button>
+            </LogoutDialog>
+          )}
+        </Navbar>
 
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-40 bg-obsidian/40 motion-safe:data-[state=open]:animate-fade-in motion-safe:data-[state=closed]:animate-fade-out" />

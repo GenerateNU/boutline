@@ -458,8 +458,9 @@ different roles in different tournaments.
   first and last name, which the backend requires. Failures show an error. On
   success it returns to `?next=` (validated so it can only point inside the
   site), else `/admin/tournaments`.
-- **Log out:** on `/admin` pages a profile button in the global nav asks for
-  confirmation, then clears the session and goes to `/login`.
+- **Log out:** on `/admin` pages a logout button at the global nav's top right, or
+  Logout in its menu, asks for confirmation, then clears the session and goes to
+  `/login`.
 - The `login` and `signup` Server Actions call the backend and store the token in
   an httpOnly, `sameSite=lax` cookie (`boutline_session`) with the token's
   lifetime, so page scripts never see it.
