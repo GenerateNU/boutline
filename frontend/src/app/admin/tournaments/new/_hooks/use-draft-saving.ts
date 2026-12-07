@@ -99,7 +99,6 @@ export function useDraftSaving({
     setTournamentSaving(true);
     setErrors((current) => ({ ...current, tournament: null }));
     try {
-      // Save is only reachable once missingTournamentFields passes, which requires a picked location.
       const body = tournamentRequest(draft as SavableTournamentDraft);
       if (draft.tournamentId) {
         await updateTournament(draft.tournamentId, body);

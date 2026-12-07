@@ -17,11 +17,9 @@ export interface EventDraft {
 }
 
 export interface DraftLocation {
-  // What the field shows; a label cannot be recovered from coordinates.
   label: string;
   latitude: number;
   longitude: number;
-  // The provider's locality, mapped to the tournament's own city at this boundary.
   city: string;
   state_code: string;
 }

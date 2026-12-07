@@ -41,8 +41,7 @@ export function localStartTime(date: string, time: string) {
   return new Date(`${date}T${time}`).toISOString();
 }
 
-// The form blocks save while draft.location is null (missingTournamentFields
-// catches it), so by the time this runs a location has always been picked.
+// Replace type "location: DraftLocation | null" with "DraftLocation" once the draft has been checked
 export type SavableTournamentDraft = Omit<TournamentDraft, "location"> & { location: DraftLocation };
 
 export function tournamentRequest(draft: SavableTournamentDraft): TournamentRequest {

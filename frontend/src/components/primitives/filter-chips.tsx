@@ -3,8 +3,7 @@ import { cn } from "cn";
 import { Chip } from "@/components/primitives/chip";
 
 interface ActiveFilter<P extends string = string> {
-  // A chip backed by more than one param (e.g. a radius and its label) clears
-  // them all together, since they only mean anything as a group.
+  // Chip may be tied to multiple params
   param: P | P[];
   name: string;
   value?: string;

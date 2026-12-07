@@ -58,7 +58,6 @@ function LocationRadiusField({
         onPick={onPick}
       />
       <Button
-        // Inside the sheet's form, so it has to say it is not the submit.
         type="button"
         variant="text"
         className="self-start"

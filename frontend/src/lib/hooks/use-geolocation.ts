@@ -8,14 +8,11 @@ type GeolocationStatus = "idle" | "locating" | "ready" | "denied" | "unavailable
 
 const TIMEOUT_MS = 10_000;
 
-// Wraps the browser's geolocation permission prompt. The point is formatted as
-// the "latitude,longitude" the tournament list's `near` filter takes.
+// Wraps the browser's geolocation permission prompt
 function useGeolocation() {
   const [status, setStatus] = useState<GeolocationStatus>("idle");
   const [point, setPoint] = useState<string | null>(null);
 
-  // onReady fires only once a device position actually lands, so callers can
-  // defer clearing other state until the request has something to replace it with.
   function request(onReady?: () => void) {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setStatus("unavailable");
@@ -37,8 +34,7 @@ function useGeolocation() {
     );
   }
 
-  // Adopts a point already in the URL, so reopening the sheet keeps the radius
-  // without prompting again.
+  // Adopts a point already in the URL
   function adopt(existing: string) {
     setPoint(existing);
     setStatus("ready");

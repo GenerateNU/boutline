@@ -34,8 +34,6 @@ function parseProximity(query: SearchParams) {
       ? Math.min(Math.max(radius, MIN_RADIUS_MI), MAX_RADIUS_MI)
       : DEFAULT_RADIUS_MI;
 
-  // An absent label means the point is the viewer's own position; a present one
-  // names the place that was searched for, so a shared link keeps its meaning.
   const label = readStringParam(query, "near_label").trim();
 
   return {

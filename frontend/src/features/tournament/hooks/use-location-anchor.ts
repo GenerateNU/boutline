@@ -7,8 +7,6 @@ import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters"
 import { formatPoint } from "@/lib/coordinates";
 import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
 
-// A radius measures from exactly one origin. A searched place carries a label;
-// the device's position has none, which is what tells the two apart in the URL.
 interface SearchedPlace {
   label: string;
   point: string;
@@ -20,24 +18,16 @@ const GEOLOCATION_MESSAGES: Partial<Record<GeolocationStatus, string>> = {
   unavailable: "Your browser couldn't share a location. Search for a place instead.",
 };
 
-// Everything the filter sheet needs to pick, display, and submit a search
-// origin — a searched place or the device's own position — and the radius
-// measured from it.
 function useLocationAnchor() {
   const [searched, setSearched] = useState<SearchedPlace | null>(null);
   const [radius, setRadius] = useState(DEFAULT_RADIUS_MI);
   const geo = useGeolocation();
   const location = useLocationSearch();
 
-  // Derived rather than mirrored, so the device's point needs no effect to
-  // adopt it and the two sources cannot drift apart. Each handler clears the
-  // other, which is what keeps them mutually exclusive.
   const anchor = searched ?? (geo.point ? { label: "my location", point: geo.point } : null);
   const message = GEOLOCATION_MESSAGES[geo.status];
 
   function requestMyLocation() {
-    // Clearing waits for a device position to actually land, so a denial or
-    // timeout leaves whatever place was already picked in place.
     geo.request(() => {
       setSearched(null);
       location.reset();
@@ -58,8 +48,6 @@ function useLocationAnchor() {
 
     geo.reset();
     setSearched({
-      // The locality reads better in a chip than the provider's full one-line
-      // address, but a result with no locality has nothing else to show.
       label: picked.locality
         ? [picked.locality, picked.state_code].filter(Boolean).join(", ")
         : picked.label,
@@ -67,8 +55,7 @@ function useLocationAnchor() {
     });
   }
 
-  // Adopts a point already in the URL so reopening the sheet neither forgets
-  // the radius nor asks for permission again.
+  // Adopts a point already in the URL
   function adopt(searchParams: URLSearchParams) {
     const existing = searchParams.get("near");
     const existingLabel = searchParams.get("near_label");

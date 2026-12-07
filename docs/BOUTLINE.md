@@ -1216,10 +1216,10 @@ Fencing, adding staff, and checking fencers in on the day.
 
 **Status:** Partial.
 
-- Built: venue, sanctioning authority (askFRED, USA Fencing, FIE, Other), and the
-  location picker. Picking a geocoder result sends it as the nested `location`
-  (`latitude`, `longitude`, and `city`/`state_code` when the result has them).
-  Still missing: organizer contact, fees, description.
+- Built: venue, sanctioning authority (ASA, USFA, USACFC, NCAA, NJSIAA, or
+  none), and the location picker. Picking a geocoder result sends it as the nested 
+  `location` (`latitude`, `longitude`, `country` and `city`/`state_code` when the 
+  result has them). Still missing: organizer contact, fees, description.
 - Starting a tournament requires at least one event. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.
 

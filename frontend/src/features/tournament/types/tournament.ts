@@ -13,7 +13,6 @@ export interface Tournament {
   city: string | null;
   country: string | null;
   venue: string | null;
-  // city, state_code, latitude, and longitude arrive together from the location picker.
   latitude: number | null;
   longitude: number | null;
   state_code: string | null;

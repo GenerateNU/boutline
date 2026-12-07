@@ -18,7 +18,6 @@ function Slider({
   value,
   defaultValue,
   onValueChange,
-  // Radix puts role="slider" on the thumb, so aria-label and disabled go there too.
   "aria-label": ariaLabel,
   disabled,
   ...props

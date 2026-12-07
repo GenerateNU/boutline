@@ -6,8 +6,7 @@ import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import { DraftLocation, EventDraft, TournamentDraft } from "../_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, isBlankEvent, newEventDraft } from "../tournament-draft-helpers";
 
-// Account-scoped so logging out clears it; "-v2" (2026-12-06) because location
-// became a DraftLocation object, and an old draft under that key would crash this form.
+// Account-scoped so logging out clears it; "-v2" (2026-12-06) since geocoder changes
 const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft-v2`;
 
 export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId" | "location">;

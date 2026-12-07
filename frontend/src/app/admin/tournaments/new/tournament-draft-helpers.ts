@@ -63,7 +63,6 @@ const REQUIRED_TOURNAMENT_TEXT_FIELDS = ["name", "venue", "date", "time", "autho
 
 export type RequiredTournamentTextField = (typeof REQUIRED_TOURNAMENT_TEXT_FIELDS)[number];
 
-// The picked location isn't a string field, so it's checked separately from the rest.
 export type RequiredTournamentField = RequiredTournamentTextField | "location";
 
 export function missingTournamentFields(draft: TournamentDraft): RequiredTournamentField[] {

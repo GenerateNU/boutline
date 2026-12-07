@@ -9,7 +9,6 @@ function tournamentLocation({ city, state_code }: Tournament): string {
   return state_code ? `${city}, ${state_code}` : city;
 }
 
-// The long form, for a filter chip that has room to spell the state out.
 function tournamentRegion({ state_code }: Tournament): string {
   return state_code ? stateName(state_code) : "";
 }

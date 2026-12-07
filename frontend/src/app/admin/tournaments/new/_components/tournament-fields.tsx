@@ -41,8 +41,6 @@ function TournamentFields({ draft, onField, onLocation, attempted }: TournamentF
       return;
     }
     onLocation({
-      // The locality reads better than the provider's full one-line address,
-      // but a result with no locality has nothing else to show.
       label: picked.locality
         ? [picked.locality, picked.state_code].filter(Boolean).join(", ")
         : picked.label,
@@ -63,7 +61,6 @@ function TournamentFields({ draft, onField, onLocation, attempted }: TournamentF
         onChange={(change) => onField("name", change.target.value)}
         required
       />
-      {/* No aria-invalid here, but "location" still joins the invalid set below. */}
       <div className="flex flex-col gap-1">
         <LocationField
           query={location.query}

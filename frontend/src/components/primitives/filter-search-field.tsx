@@ -31,7 +31,8 @@ interface FilterSearchFieldProps
   label: string;
   labelEnd?: React.ReactNode;
   belowLabel?: React.ReactNode;
-  // Opt in to free text: Enter commits the trimmed box contents as the filter value.
+  // Opt in to free text. Enter commits the trimmed box contents as the filter
+  // value; omit it to keep the field pick-only.
   onCommitText?: (text: string) => void;
 }
 
