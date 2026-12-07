@@ -39,12 +39,11 @@ function FencerEventsSkeleton() {
 }
 
 interface FencerEventsState {
-  fencerId: string;
   events: TournamentEvent[] | null;
   error: string | null;
 }
 
-// Fetched on open; tagged with the fencer so a stale reply never shows.
+// Fetched on mount, i.e. on each opening; a reply after unmount is dropped.
 function useFencerEvents(fencer: Competitor) {
   const [settled, setSettled] = useState<FencerEventsState | null>(null);
 
@@ -54,11 +53,11 @@ function useFencerEvents(fencer: Competitor) {
       try {
         const events = await listCompetitorEvents(fencer.id);
         if (!ignore) {
-          setSettled({ fencerId: fencer.id, events, error: null });
+          setSettled({ events, error: null });
         }
       } catch (caught) {
         if (!ignore) {
-          setSettled({ fencerId: fencer.id, events: null, error: errorMessage(caught) });
+          setSettled({ events: null, error: errorMessage(caught) });
         }
       }
     }
@@ -68,7 +67,7 @@ function useFencerEvents(fencer: Competitor) {
     };
   }, [fencer]);
 
-  return settled?.fencerId === fencer.id ? settled : { events: null, error: null };
+  return settled ?? { events: null, error: null };
 }
 
 interface FencerEventsDialogProps {

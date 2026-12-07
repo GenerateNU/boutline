@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { FencerList } from "@/features/competitor/components/fencer-list";
 import { TournamentEvent } from "@/features/event/types/event";
@@ -174,6 +174,34 @@ describe("FencerList", () => {
     expect(
       Array.from(dialog.querySelectorAll("[data-slot=stat-tile]")).map((tile) => tile.textContent),
     ).toEqual(tiles);
+  });
+
+  it("on an event's tab, fetches the next bout again when the dialog reopens", async () => {
+    mockBouts([{ id: "b1", status: "active", pool_id: "p3", pool_number: 3, round_size: null }]);
+    renderEventList();
+    const row = screen.getByRole("button", { name: /^yan wang/i });
+
+    fireEvent.click(row);
+    const first = await screen.findByRole("dialog", { name: "Yan Wang" });
+    expect(await within(first).findByRole("link", { name: "Go to bout" })).toHaveAttribute(
+      "href",
+      "/tournaments/t1/events/sabre/pooling/p3?bout=b1",
+    );
+    fireEvent.click(within(first).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    // b1 ended and b2 started while the dialog was closed.
+    mockBouts([
+      { id: "b1", status: "ended", pool_id: "p3", pool_number: 3, round_size: null },
+      { id: "b2", status: "active", pool_id: "p3", pool_number: 3, round_size: null },
+    ]);
+    fireEvent.click(row);
+
+    const second = await screen.findByRole("dialog", { name: "Yan Wang" });
+    expect(await within(second).findByRole("link", { name: "Go to bout" })).toHaveAttribute(
+      "href",
+      "/tournaments/t1/events/sabre/pooling/p3?bout=b2",
+    );
   });
 
   it("on an event's tab, says when the fencer has no bouts left", async () => {

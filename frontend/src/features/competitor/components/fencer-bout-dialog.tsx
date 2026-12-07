@@ -47,13 +47,12 @@ function FencerBoutSkeleton({ eventName }: FencerBoutSkeletonProps) {
 }
 
 interface FencerBoutState {
-  fencerId: string;
   // Null once loaded means no bout left.
   bout: NextFencerBout | null;
   error: string | null;
 }
 
-// Fetched on open; tagged with the fencer so a stale reply never shows.
+// Fetched on mount, i.e. on each opening; a reply after unmount is dropped.
 function useNextFencerBout(fencer: Competitor) {
   const [settled, setSettled] = useState<FencerBoutState | null>(null);
 
@@ -63,11 +62,11 @@ function useNextFencerBout(fencer: Competitor) {
       try {
         const bout = await getNextFencerBout(fencer.id);
         if (!ignore) {
-          setSettled({ fencerId: fencer.id, bout, error: null });
+          setSettled({ bout, error: null });
         }
       } catch (caught) {
         if (!ignore) {
-          setSettled({ fencerId: fencer.id, bout: null, error: errorMessage(caught) });
+          setSettled({ bout: null, error: errorMessage(caught) });
         }
       }
     }
@@ -77,7 +76,7 @@ function useNextFencerBout(fencer: Competitor) {
     };
   }, [fencer]);
 
-  return settled?.fencerId === fencer.id ? settled : null;
+  return settled;
 }
 
 interface FencerBoutDialogProps {

@@ -26,6 +26,8 @@ function FencerList({ competitors, source, total, pageSize, eventName }: FencerL
   const [selected, setSelected] = useState<Competitor | null>(null);
   // Separate from `selected` so the dialog keeps its content while closing.
   const [open, setOpen] = useState(false);
+  // A new key per opening remounts the dialog, so each opening fetches fresh data.
+  const [openings, setOpenings] = useState(0);
   const { items, ...end } = useInfiniteList(competitors, total, async (offset) => {
     const { data } = await listCompetitors(source, pageSize, offset);
     return data;
@@ -34,6 +36,7 @@ function FencerList({ competitors, source, total, pageSize, eventName }: FencerL
   function select(competitor: Competitor) {
     setSelected(competitor);
     setOpen(true);
+    setOpenings((count) => count + 1);
   }
 
   return (
@@ -52,6 +55,7 @@ function FencerList({ competitors, source, total, pageSize, eventName }: FencerL
       {selected &&
         (source.eventId ? (
           <FencerBoutDialog
+            key={openings}
             eventPath={`/tournaments/${source.tournamentId}/events/${source.eventId}`}
             eventName={eventName ?? ""}
             fencer={selected}
@@ -60,6 +64,7 @@ function FencerList({ competitors, source, total, pageSize, eventName }: FencerL
           />
         ) : (
           <FencerEventsDialog
+            key={openings}
             fencer={selected}
             open={open}
             onOpenChange={setOpen}
