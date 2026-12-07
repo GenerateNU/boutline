@@ -23,7 +23,7 @@ func (s DirectEliminationStatus) IsValid() bool {
 type DirectElimination struct {
 	ID          uuid.UUID               `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
 	Status      DirectEliminationStatus `gorm:"type:text;not null;index;default:upcoming;check:chk_direct_eliminations_status,status IN ('upcoming','active','ended')"`
-	EventID     uuid.UUID               `gorm:"type:uuid;not null;index"`
+	EventID     uuid.UUID               `gorm:"type:uuid;not null;uniqueIndex"`
 	StartedAt   *time.Time
 	CompletedAt *time.Time
 	CreatedAt   time.Time
