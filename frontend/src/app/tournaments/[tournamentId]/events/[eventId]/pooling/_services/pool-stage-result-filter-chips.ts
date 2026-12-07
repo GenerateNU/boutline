@@ -20,7 +20,8 @@ export function poolStageResultFilterChips(filters: PoolStageResultFilters): Act
 
 export function withoutPoolStageResultFilter(
   filters: PoolStageResultFilters,
-  param: PoolStageResultFilterParam,
+  param: PoolStageResultFilterParam | PoolStageResultFilterParam[],
 ): PoolStageResultFilters {
-  return { ...filters, [param]: NO_POOL_STAGE_RESULT_FILTERS[param] };
+  const params = Array.isArray(param) ? param : [param];
+  return { ...filters, ...Object.fromEntries(params.map((key) => [key, NO_POOL_STAGE_RESULT_FILTERS[key]])) };
 }

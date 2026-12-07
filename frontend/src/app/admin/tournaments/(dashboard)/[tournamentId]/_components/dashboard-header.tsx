@@ -5,6 +5,7 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
 import type { Tournament } from "@/features/tournament/types/tournament";
+import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
 import { TournamentStatusAction } from "./tournament-status-action";
 
@@ -15,7 +16,7 @@ interface DashboardHeaderProps {
 }
 
 export function DashboardHeader({ tournament, dates, isAdmin }: DashboardHeaderProps) {
-  const location = [tournament.city, tournament.country].filter(Boolean).join(", ");
+  const location = tournamentLocation(tournament);
 
   return (
     <header className="mx-auto flex w-full max-w-mobile flex-col gap-2 px-4 pt-4 pb-6 font-manrope lg:max-w-none lg:px-10">

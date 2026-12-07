@@ -48,6 +48,19 @@ const REQUIRED_EVENT_FIELDS = [
 
 export type RequiredEventField = (typeof REQUIRED_EVENT_FIELDS)[number];
 
+export const EVENT_FIELD_LABELS: Record<RequiredEventField, string> = {
+  name: "Event name",
+  type: "Type of event",
+  date: "Date",
+  time: "Time",
+  weapon: "Weapon",
+  genderMix: "Gender Mix",
+  ageCategory: "Age Category",
+  ratingLevel: "Rating Level",
+  format: "Event Format",
+  qualifier: "Qualifier",
+};
+
 export function missingEventFields(event: EventDraft): RequiredEventField[] {
   return REQUIRED_EVENT_FIELDS.filter((field) => event[field].trim() === "");
 }
@@ -59,18 +72,21 @@ export function isBlankEvent(event: EventDraft) {
   return untouched && !event.eventId;
 }
 
-const REQUIRED_TOURNAMENT_FIELDS = ["name", "location", "venue", "date", "time"] as const;
+const REQUIRED_TOURNAMENT_TEXT_FIELDS = ["name", "venue", "date", "time", "authority"] as const;
 
-export type RequiredTournamentField = (typeof REQUIRED_TOURNAMENT_FIELDS)[number];
+export type RequiredTournamentTextField = (typeof REQUIRED_TOURNAMENT_TEXT_FIELDS)[number];
+
+export type RequiredTournamentField = RequiredTournamentTextField | "location";
 
 export function missingTournamentFields(draft: TournamentDraft): RequiredTournamentField[] {
-  return REQUIRED_TOURNAMENT_FIELDS.filter((field) => draft[field].trim() === "");
+  const missingText = REQUIRED_TOURNAMENT_TEXT_FIELDS.filter((field) => draft[field].trim() === "");
+  return draft.location === null ? [...missingText, "location"] : missingText;
 }
 
 // Events are added one at a time from the Add Events page.
 export const EMPTY_TOURNAMENT_DRAFT: TournamentDraft = {
   name: "",
-  location: "",
+  location: null,
   venue: "",
   date: "",
   time: "",

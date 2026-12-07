@@ -197,27 +197,60 @@ for sharing it privately.
 
 - `tournaments`: `name` (1–120), `visibility` (`private` | `public`, default
   private), `code` (unique), `status` (`pending` | `active` | `ended`),
-  `created_by` (user), `start_time`, `started_at`, `completed_at`, `city`
-  (free text, optional; the creation form stores its Location here), `country`
-  (ISO 3166-1 alpha-2 such as `US`, optional), `venue` (free text, optional),
-  `sanctioning_authority` (`asa` | `usfa` | `usacfc` | `ncaa` | `njsiaa`, optional).
+  `created_by` (user), `start_time`, `started_at`, `completed_at`, `venue`
+  (free text, optional), `city`, `country`, `latitude`, `longitude`,
+  `state_code` (where the tournament actually is; see below),
+  `sanctioning_authority` (`asa` | `usfa` | `usacfc` | `ncaa` | `njsiaa`,
+  optional).
 - **Join code:** six characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, which
   leaves out the look-alikes 0/O and 1/I/L. Generated with `crypto/rand` and
   retried up to five times on collision. Lookup is case-insensitive and trims
   whitespace.
+- **Where a tournament is:** `venue` is an admin-supplied display string (so
+  e.g. an admin can pick an address in Roxbury Crossing and still call the
+  tournament "Boston"). `city`, `country`, `state_code`, `latitude` and
+  `longitude` form one group that arrives together from the location picker
+  (§2.2a) and are what the state, country and distance filters (§4.2) query
+  against: `latitude` and `longitude` are both null or both set together,
+  `state_code` can be null outside the US, `country` is an ISO 3166-1
+  alpha-2 code and null when unset, and `city` can be null for a rural
+  address with no locality. Create and PATCH bodies take this group as a
+  single nested `location` object (`{"latitude", "longitude", "city",
+  "state_code", "country_code"}`); the API response stays flat, with these
+  five as top-level fields (`country_code` becomes `country`). On PATCH,
+  omitting `location` leaves it unchanged and `"location": null` clears all
+  five fields at once.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| POST | `/tournaments` | create; the code is server-generated |
-| GET | `/tournaments?q&status&visibility&start_from&start_to&club&country&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, exact country code, and a club (any competitor whose primary or secondary club matches exactly). `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
+| POST | `/tournaments` | create; the code is server-generated. Also accepts a top-level `city`, deprecated and ignored — kept only so the frontend still on main doesn't 422; removed once that caller moves to `location.city` |
+| GET | `/tournaments?q&status&visibility&start_from&start_to&club&country&state&near&radius_mi&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, a club (any competitor whose primary or secondary club matches exactly), an exact ISO 3166-1 alpha-2 country code, an exact, case-insensitive USPS state code, and a great-circle radius in miles (`radius_mi`, default 100) around a `near=latitude,longitude` point. `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
+| GET | `/countries?visibility&limit&offset` | distinct countries with at least one tournament, each with its tournament count; `visibility` optionally restricts the count to that visibility; `limit` defaults to 250, capped at 250 |
 | GET | `/tournaments/{id}` | |
 | GET | `/tournaments/code/{code}` | open by code |
-| PATCH | `/tournaments/{id}` | name, visibility, start_time, city, country, venue, sanctioning_authority (an empty string clears city, country, venue or sanctioning_authority); 409 once ended |
-| GET | `/countries?visibility&limit&offset` | the countries that have tournaments, with a count each, sorted by code |
+| PATCH | `/tournaments/{id}` | name, visibility, start_time, venue, sanctioning_authority, location (an empty string clears venue; `location` as a nested object replaces city/country/state_code/latitude/longitude as a group, `null` clears the group); also accepts the same deprecated, ignored top-level `city` as POST; 409 once ended |
 | POST | `/tournaments/{id}/start` | `pending → active` |
 | POST | `/tournaments/{id}/complete` | `active → ended` |
 
 Tournaments cannot be deleted (on purpose; soft delete is under consideration).
+
+### 2.2a Location search
+
+**Status:** Completed.
+
+Proxy endpoint wrapping a Geoapify API call. Serves location autocomplete to
+the tournament filters (§4.2) and the creation form (§10.1).
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/locations?q&limit` | suggestions for `q`, 3 characters minimum; `limit` defaults to 5, capped at 10. Each result carries a display `label`, `locality`, `state_code` (empty outside the US), `state`, `country_code`, `latitude`/`longitude` and `result_type` — the geocoding provider's own field names, not tournament concepts. Nothing is stored server-side. |
+
+With no `GEOAPIFY_API_KEY` set, prod panics, but dev/test fall back to
+an embedded fixture for reproducability without Geoapify calls.
+
+The tournament's own `city` field (§2.2) is filled in from a result's
+`locality` at the application boundary, when the picker writes a chosen
+result into the tournament; the proxy itself never touches a tournament.
 
 ### 2.3 Tournament staff
 
@@ -508,10 +541,11 @@ from the venue floor.
 **Status:** Completed.
 
 - **Global nav** (every page): the BOUTLINE brand and a menu with Admin Login,
-  Search Tournaments, Find Private Tournament, and Settings. On admin pages the menu
-  holds Create Tournament, Manage Tournaments, Admin Settings (`/settings` until an
-  admin page exists) and Logout instead. The brand leads to
-  `/tournaments`, or to `/admin/tournaments` from an admin page; the landing page is
+  Search Tournaments, Find Private Tournament, and Settings. While signed in, on any
+  page, the menu holds Create Tournament, Manage Tournaments, Search Tournaments, Find
+  Private Tournament, Admin Settings (`/settings` until an admin page exists) and
+  Logout instead. The brand leads to `/tournaments`, or to `/admin/tournaments` while
+  signed in; the landing page is
   reached by its URL or the 404 link.
 - **`/settings`**: Profile, Accessibility and Language, Privacy Policy and Help.
   None has a page yet, so the rows are labels only.
@@ -544,15 +578,22 @@ from the venue floor.
   tournaments on every date, ungrouped. The caption under the heading names the
   picked day, or says the list covers all dates, and a picked day shows as a
   removable Date filter.
-- **Filters:** Status, Club and Country, each removable on its own once applied.
-  Club suggests names from `GET /clubs` and sets `?club=`, or takes typed text;
-  Country offers only countries that have tournaments, from `GET /countries`, and
-  sets `?country=` to the code. A Distance filter is shown but inert, since
-  tournaments have no coordinates (#122).
+- **Filters:** Status, Club, State and Location, each removable on its own once
+  applied. Club suggests names from `GET /clubs` and sets `?club=`, or takes typed
+  text; State suggests from a fixed list of USPS states and sets `?state=` to the
+  code. Location is one radius control with two interchangeable origins: pick a
+  place from the search box (§2.2a), or tap "Use my location" for the device's own
+  position. With an origin set, a slider sets the radius in miles (`?radius_mi=`,
+  10–500, default 50) around it (`?near=`); with no origin the slider is disabled.
+  A searched place also sets `?near_label=`, display-only text so a shared link's
+  chip reads "Within 50 mi of Boston, MA" instead of bare coordinates; an absent
+  label means "Within 50 mi of me" instead.
+  Refusing geolocation explains itself in place rather than in a toast, and leaves
+  the rest of the sheet usable.
 - A "Create tournament" card links to the creation form when the viewer is signed
   in.
-- Each card shows the tournament's city and country code (e.g. "Boston, US"), or a
-  placeholder when neither is set.
+- Each card shows the tournament's city and state, as picked from the
+  location search (§2.2a).
 
 ### 4.3 Tournament page (`/tournaments/[id]`)
 
@@ -562,7 +603,7 @@ Tabs: Overview · Fencers · Clubs · Events, under the tournament's name and a 
 back to `/tournaments`. An unknown ID is a 404.
 
 - **Overview:** the date range (from its events, else `start_time`), the location
-  (venue, city, country), the organizer, then the Ongoing, Upcoming and Completed
+  (venue, city, state), the organizer, then the Ongoing, Upcoming and Completed
   events with their start times. Missing values show as "TBC" placeholders, and the
   organizer contact always does, since none is stored.
 - **Fencers:** a searchable, infinitely scrolling list of the tournament's fencers from
@@ -1180,10 +1221,10 @@ Fencing, adding staff, and checking fencers in on the day.
 
 **Status:** Partial.
 
-- Built: venue and sanctioning authority (ASA, USFA, USACFC, NCAA, NJSIAA, or none). The
-  form's Location is stored in `city`. Still missing: organizer contact, fees,
-  description. They replace the hardcoded "City, Country" and "TBC" in §4.2 and
-  §4.3.
+- Built: venue, sanctioning authority (ASA, USFA, USACFC, NCAA, NJSIAA, or
+  none), and the location picker. Picking a geocoder result sends it as the nested 
+  `location` (`latitude`, `longitude`, and `city`/`state_code` when the 
+  result has them). Still missing: organizer contact, fees, description.
 - Starting a tournament requires at least one event. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.
 
@@ -1298,13 +1339,15 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
 
 ### 10.6 Creation form (`/admin/tournaments/new`)
 
-**Status:** Partial. Issues: #136, #252, #348.
+**Status:** Partial. Issues: #136, #252, #348, #474.
 
 - **Tournament page:** the tournament fields (§10.1), then a collapsible Create
   Events section listing one card per event by name ("Event 2" until it has one),
-  then Clear All and Continue. Add Events adds a blank event to the draft and opens
-  it on the event page. Edit Mode (disabled until there's an event) turns on edit
-  mode, where each card gets a checkbox and a pencil that reopens its event, until
+  then Discard Tournament and Continue. Add Events adds a blank event to the draft
+  and opens it on the event page; it stays available in edit mode. An unsent card still
+  missing required fields shows a red "Missing: ..." list of them. Edit Mode
+  (disabled until there's an event) turns on edit mode, where each card gets a
+  checkbox and a pencil that reopens its event, until
   Exit Edit Mode or until every event is removed. Checking events shows a selection
   bar ("2 selected", Clear) whose Remove asks to confirm, naming the events, before
   removing them. An event added but left with nothing filled in (Add Events, then
@@ -1313,7 +1356,11 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   and keeps it with an error under its card if that fails.
 - **Event page (`/admin/tournaments/new/event?id=`):** the attributes in §8.5 for
   one draft event, with Weapon and Gender Mix as chip rows. Edits go straight into
-  the draft. Continue checks the event and goes back; Clear All empties its fields.
+  the draft. Continue checks the event and goes back. Discard Event asks to
+  confirm, then drops the event and goes back; one an earlier Continue already
+  sent is deleted on the server first, and stays with an error if that fails.
+  Back always goes back, keeping an unfinished event in the draft for its card to
+  flag.
   An id that isn't in the draft says so and links back.
 - **Continue:** checks the tournament fields (marking empty ones), that there is
   at least one event, and that every unsent event is complete, naming any that
@@ -1325,14 +1372,15 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   next Continue sends only what failed. Editing a sent tournament or event marks it
   to be sent again. The form is disabled while anything saves.
 - Authority is optional: None, or one of the authorities in §2.2.
-- The form sends the location as `city`, the date and time as the admin's local
-  time converted to an instant, and a blank rating as `U`.
+- The form sends the picked location as the nested `location` object (dropping
+  `city`/`state_code` when the geocoder result has none), the date and time as
+  the admin's local time converted to an instant, and a blank rating as `U`.
 - **Draft:** the whole form, events included, is kept in sessionStorage, so a
   reload or the trip to the event page doesn't lose it. Its key starts with
   `account:`, so logging out clears it, and so does signing in as a different
   account than the one that owned it (an expired session skips logout). The same
-  account signing back in keeps its draft. Clear All on the tournament page empties
-  it.
+  account signing back in keeps its draft. Discard Tournament on the tournament
+  page asks to confirm, then empties it, events included.
 - **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
   form no longer holds or sends them.
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds

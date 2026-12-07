@@ -16,6 +16,7 @@ export function poolFilterChips(filters: PoolFilters): ActiveFilter<PoolFilterPa
   ];
 }
 
-export function withoutPoolFilter(filters: PoolFilters, param: PoolFilterParam): PoolFilters {
-  return { ...filters, [param]: DEFAULT_POOL_FILTERS[param] };
+export function withoutPoolFilter(filters: PoolFilters, param: PoolFilterParam | PoolFilterParam[]): PoolFilters {
+  const params = Array.isArray(param) ? param : [param];
+  return { ...filters, ...Object.fromEntries(params.map((key) => [key, DEFAULT_POOL_FILTERS[key]])) };
 }
