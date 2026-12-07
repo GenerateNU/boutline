@@ -586,9 +586,9 @@ tournament. An event not in the tournament is a 404.
 
 - **Fencers** (Completed): the event's own competitors (§8.4), searchable by name
   and filterable by Club, Rating and Gender. Weapon and Age Category are uniform
-  across an event, so they aren't filters here. Tournament admins see them in the
-  "Check in:" card (§10.5); everyone else gets the Fencers tab's rows (§4.3), but a
-  row opens a bout dialog: the fencer's active bout, else their next upcoming one
+  across an event, so they aren't filters here. Everyone, admins included, gets the
+  Fencers tab's rows (§4.3); check-in lives on the dashboard (§10.5). A row opens a
+  bout dialog: the fencer's active bout, else their next upcoming one
   (`GET /competitors/{id}/bouts`), with the event name, the bout's status, its pool
   number (or tableau round) and strip (`GET /bouts/{id}`), and a "Go to bout" link
   to the pool page with that bout selected (`?bout=`), or to the Tableau tab. A
@@ -1234,12 +1234,10 @@ clears it, admin only (§2.5). `GET /competitors` filters by `eventId`, and
 `GET /tournaments/{id}/role` tells the frontend whether to show admin controls
 (§2.3).
 
-On the public event Fencers tab (§4.4), tournament admins, and only they, see a
-"Check in:" card with an "N checked in" count, and the management dashboard's
-Fencers tabs (§4.6) show "N/M checked in": each fencer is marked Present or Absent.
-On the public event tab, admins also get an Edit Mode button (`?edit=1`, "Done" leaves it) that turns the badges into
-checkboxes, blank until checked, each saving instantly. On the dashboard, Edit Mode
-("Exit Edit Mode" leaves it) instead selects rows, and a bottom bar marks the
+Check-in happens only on the management dashboard's Fencers tabs (§4.6); the public
+spectator screens show no admin controls, whoever is signed in. The dashboard shows
+"N/M checked in", with each fencer marked Present or Absent. Its Edit Mode
+("Exit Edit Mode" leaves it) selects rows, and a bottom bar marks the
 selection Present or Absent with one `POST /competitors/batch-check-in` (§2.5). The count covers every fencer matching the
 search and filters, not just the ones loaded: `GET /competitors` returns it as
 `checkedIn` next to `total`.

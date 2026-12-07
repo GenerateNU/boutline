@@ -1,10 +1,5 @@
-import Link from "next/link";
-
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
-import { Button } from "@/components/primitives/button";
 import { Text } from "@/components/primitives/text";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
-import { CheckInCard } from "@/features/competitor/components/check-in-card";
 import { FencerFilterSheet } from "@/features/competitor/components/fencer-filter-sheet";
 import { FencerList } from "@/features/competitor/components/fencer-list";
 import {
@@ -18,7 +13,7 @@ import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { CompetitorQuery } from "@/features/competitor/services/listCompetitors";
 import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
 import { SearchForm } from "@/features/tournament/components/search-form";
-import { readStringParam, type SearchParams } from "@/lib/search-params";
+import { SearchParams } from "@/lib/search-params";
 
 interface FencerBrowserProps {
   tournamentId: string;
@@ -30,8 +25,6 @@ interface FencerBrowserProps {
   eventName?: string;
   // Set on a club's page, which lists only that club's fencers and so offers no Club filter.
   club?: string;
-  // Admins get the check-in card, with an Edit Mode button (?edit=1) that turns it into checkboxes.
-  canEdit?: boolean;
 }
 
 interface EmptyMessageInput {
@@ -61,7 +54,6 @@ async function FencerBrowser({
   eventId,
   eventName,
   club,
-  canEdit = false,
 }: FencerBrowserProps) {
   const filters = parseFencerFilters(query);
   const { search, rating, gender } = filters;
@@ -70,10 +62,9 @@ async function FencerBrowser({
   // An event has one weapon and age category, so those filters only mean something tournament-wide.
   const weapon = eventId ? undefined : filters.weapon;
   const ageCategory = eventId ? undefined : filters.ageCategory;
-  const editing = canEdit && readStringParam(query, "edit") === "1";
 
   const source: CompetitorQuery = { tournamentId, eventId, query: search, team, exactTeam, rating, gender, weapon, ageCategory };
-  const { data, total, checkedIn, limit } = await getCompetitors(tournamentId, FENCER_PAGE_SIZE, 0, source);
+  const { data, total, limit } = await getCompetitors(tournamentId, FENCER_PAGE_SIZE, 0, source);
 
   const activeFilters = [
     { param: "team", name: "Club", value: club ? undefined : team },
@@ -107,40 +98,9 @@ async function FencerBrowser({
 
       <ActiveFilterChips filters={activeFilters} />
 
-      {canEdit && (
-        <div className="flex gap-2">
-          <Button asChild size="sm">
-            <Link href={editing ? basePath : `${basePath}?edit=1`}>{editing ? "Done" : "Edit Mode"}</Link>
-          </Button>
-          {editing && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span tabIndex={0}>
-                  <Button size="sm" variant="outline" disabled>
-                    Add fencers
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>Coming soon</TooltipContent>
-            </Tooltip>
-          )}
-        </div>
+      {data.length > 0 && (
+        <FencerList competitors={data} source={source} total={total} pageSize={limit} eventName={eventName} />
       )}
-
-      {/* Check-in is admin only. */}
-      {data.length > 0 &&
-        (canEdit ? (
-          <CheckInCard
-            competitors={data}
-            checkedInTotal={checkedIn}
-            editable={editing}
-            source={source}
-            total={total}
-            pageSize={limit}
-          />
-        ) : (
-          <FencerList competitors={data} source={source} total={total} pageSize={limit} eventName={eventName} />
-        ))}
 
       {data.length === 0 && (
         <Text variant="muted">{emptyMessage({ search, hasFilters, eventId })}</Text>
