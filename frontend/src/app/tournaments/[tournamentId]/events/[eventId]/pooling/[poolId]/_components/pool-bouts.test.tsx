@@ -8,7 +8,6 @@ import { PoolBouts } from "./pool-bouts";
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
 
 const fencersPath = "/tournaments/t/events/e/fencers";
-const boutsPath = "/tournaments/t/events/e/bout";
 const pool = buildPool({
   number: 1,
   strip: "Strip 3",
@@ -24,8 +23,8 @@ const pool = buildPool({
   ],
 });
 
-function renderBouts(canReferee = false) {
-  render(<PoolBouts pool={pool} fencersPath={fencersPath} boutsPath={boutsPath} canReferee={canReferee} />);
+function renderBouts() {
+  render(<PoolBouts pool={pool} fencersPath={fencersPath} />);
 }
 
 function tap(name: string) {
@@ -55,7 +54,7 @@ describe("PoolBouts", () => {
     { name: "an unknown bout", boutId: "missing", want: null },
   ])("opens on $name linked with ?bout=", ({ boutId, want }) => {
     render(
-      <PoolBouts pool={pool} fencersPath={fencersPath} boutsPath={boutsPath} canReferee={false} initialBoutId={boutId} />,
+      <PoolBouts pool={pool} fencersPath={fencersPath} initialBoutId={boutId} />,
     );
 
     const region = card();
@@ -103,24 +102,14 @@ describe("PoolBouts", () => {
     expect(within(card()!).getByRole("link", { name: "Yan Wang" })).toHaveAttribute("href", fencersPath);
   });
 
-  it.each([
-    ["staff", true, `${boutsPath}/pool-1-bout-1/referee`],
-    ["spectators", false, null],
-  ])("links the tapped bout to the referee screen for %s only", (_, canReferee, href) => {
-    renderBouts(canReferee);
-    tap("Wang, Yan vs Lee, Caitlin");
+  it.each(["Wang, Yan vs Lee, Caitlin", "Lee, Caitlin vs Min, Claire"])(
+    "offers no way to referee %s, since refereeing starts from the admin pool page",
+    (bout) => {
+      renderBouts();
+      tap(bout);
 
-    const link = within(card()!).queryByRole("link", { name: "Referee bout" });
-    expect(link?.getAttribute("href") ?? null).toBe(href);
-  });
-
-  it("asks how to referee a bout that hasn't ended", async () => {
-    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ referee_mode: null }) })) as unknown as typeof fetch;
-    renderBouts(true);
-    tap("Lee, Caitlin vs Min, Claire");
-
-    fireEvent.click(within(card()!).getByRole("button", { name: "Referee bout" }));
-
-    expect(await screen.findByRole("dialog", { name: "Referee bout" })).toBeInTheDocument();
-  });
+      expect(within(card()!).queryByRole("link", { name: "Referee bout" })).not.toBeInTheDocument();
+      expect(within(card()!).queryByRole("button", { name: "Referee bout" })).not.toBeInTheDocument();
+    },
+  );
 });

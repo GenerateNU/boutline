@@ -3,8 +3,10 @@ import { CardKind } from "@/types/scoring";
 export type ScoringAction =
   | { kind: "start" }
   | { kind: "touch"; competitorId: string }
+  | { kind: "double" }
   // competitorId is the carded fencer.
   | { kind: "card"; card: CardKind; competitorId: string }
+  | { kind: "overtime" }
   | { kind: "undo" }
   | { kind: "end" };
 

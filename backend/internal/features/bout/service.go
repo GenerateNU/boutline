@@ -130,7 +130,7 @@ func (s *boutService) CreateBout(ctx context.Context, input *BoutCreateInput) (*
 		return nil, errs.HumaError(fmt.Errorf("create bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 func validateBoutFields(competitor1ID, competitor2ID uuid.UUID, pointsToWin int, timeLimitSeconds *int, groupNumber int) error {
@@ -195,7 +195,7 @@ func (s *boutService) GetBoutByID(ctx context.Context, input *BoutIDInput) (*Bou
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*BoutListOutput, error) {
@@ -242,7 +242,7 @@ func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*Bou
 
 	data := make([]BoutResponse, 0, len(bouts))
 	for _, listed := range bouts {
-		data = append(data, newBoutResponse(listed))
+		data = append(data, NewBoutResponse(listed))
 	}
 
 	return &BoutListOutput{Body: BoutListBody{
@@ -504,7 +504,7 @@ func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) 
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	if bout.TimeLimitSeconds != nil && input.Body.ElapsedMs > int64(*bout.TimeLimitSeconds)*1000 {
+	if input.Body.ElapsedMs > bout.ClockLimitMs() {
 		return nil, errs.HumaError(errs.Public("elapsed_ms must not exceed the bout's time limit", errs.ErrInvalidInput))
 	}
 
@@ -562,7 +562,7 @@ func (s *boutService) afterUpdate(
 		return nil, errs.HumaError(fmt.Errorf("get updated bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 // MoveReferee assigns a tournament's referee to a pool or bout, first clearing what

@@ -21,6 +21,7 @@ type TableauBoutResponse struct {
 	Bottom      FencerResponse `json:"bottom"`
 	TopScore    *int           `json:"top_score" nullable:"true" doc:"Null until the bout has started"`
 	BottomScore *int           `json:"bottom_score" nullable:"true" doc:"Null until the bout has started"`
+	WinnerID    *string        `json:"winner_id" format:"uuid" doc:"Null until the bout ends; on a tied score, the fencer with advantage"`
 }
 
 type RoundResponse struct {

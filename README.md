@@ -279,6 +279,7 @@ erDiagram
       timestamptz updated_at
       text kind
       uuid carded_competitor_id
+      uuid pair_id
     }
     scorings }o--o| bouts : fk_scorings_bout
     scorings }o--o| users : fk_scorings_creator

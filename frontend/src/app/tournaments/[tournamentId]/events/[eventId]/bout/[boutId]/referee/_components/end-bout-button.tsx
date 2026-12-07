@@ -26,7 +26,7 @@ export function EndBoutButton({ blocker, earlyResult, onEnd }: EndBoutButtonProp
         <FlagOutlined />
         End bout
       </Button>
-      {blocker && <p className="-mt-1 text-center text-xs text-muted-foreground">{blocker}</p>}
+      {blocker && <p className="-mt-1 text-center text-xs text-neutral-secondary">{blocker}</p>}
       {earlyResult && (
         <Modal open={asking} onOpenChange={setAsking} title="End the bout?" description={earlyResult}>
           <ModalFooter>

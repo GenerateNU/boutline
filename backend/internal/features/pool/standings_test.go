@@ -209,12 +209,18 @@ func TestPoolSheetWinnerID(t *testing.T) {
 	t.Parallel()
 
 	one, two := competitorID(1), competitorID(2)
+	tiedWithAdvantage := boutOf("ended", 1, 4, 2, 4)
+	tiedWithAdvantage.AdvantageCompetitorID = &two
+	aheadWithOtherAdvantage := boutOf("ended", 1, 5, 2, 3)
+	aheadWithOtherAdvantage.AdvantageCompetitorID = &two
 
 	tests := []struct {
 		name string
 		bout PoolSheetBoutRow
 		want *uuid.UUID
 	}{
+		{name: "ended tied goes to advantage", bout: tiedWithAdvantage, want: &two},
+		{name: "higher score beats advantage", bout: aheadWithOtherAdvantage, want: &one},
 		{name: "ended with competitor 1 ahead", bout: boutOf("ended", 1, 5, 2, 3), want: &one},
 		{name: "ended with competitor 2 ahead", bout: boutOf("ended", 1, 2, 2, 5), want: &two},
 		{name: "ended tied", bout: boutOf("ended", 1, 4, 2, 4)},
@@ -296,4 +302,44 @@ func TestRankPoolStage(t *testing.T) {
 			assert.Equal(t, tt.want, gotPlaced)
 		})
 	}
+}
+
+func TestWinnerID(t *testing.T) {
+	t.Parallel()
+
+	a, b := competitorID(1), competitorID(2)
+	tests := []struct {
+		name      string
+		s1, s2    int
+		advantage *uuid.UUID
+		want      *uuid.UUID
+	}{
+		{"higher first score wins", 5, 3, nil, &a},
+		{"higher second score wins", 3, 5, nil, &b},
+		{"higher score beats advantage", 5, 3, &b, &a},
+		{"tie goes to advantage", 4, 4, &b, &b},
+		{"tie without advantage has no winner", 4, 4, nil, nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, WinnerID(a, b, tt.s1, tt.s2, tt.advantage))
+		})
+	}
+}
+
+func TestRankPoolFencersAdvantageWinsTiedBout(t *testing.T) {
+	t.Parallel()
+
+	tied := boutOf("ended", 1, 4, 2, 4)
+	advantage := competitorID(2)
+	tied.AdvantageCompetitorID = &advantage
+
+	got := RankPoolFencers(fencersOf(1, 2), []PoolSheetBoutRow{tied})
+
+	assert.Equal(t, 1, got[competitorID(2)].Victories)
+	assert.Equal(t, 0, got[competitorID(1)].Victories)
+	assert.Equal(t, 1, got[competitorID(2)].Place)
 }

@@ -37,6 +37,10 @@ func TestPlaceDirectEliminationFencers(t *testing.T) {
 			Competitor2ID: ids[s2], Competitor2Score: score2,
 		}
 	}
+	withAdvantage := func(b deBout, seed int) deBout {
+		b.AdvantageCompetitorID = &ids[seed]
+		return b
+	}
 	// placings expects (seed, place) pairs in order.
 	placings := func(pairs ...int) []directelimination.DirectEliminationPlacing {
 		out := make([]directelimination.DirectEliminationPlacing, 0, len(pairs)/2)
@@ -110,6 +114,26 @@ func TestPlaceDirectEliminationFencers(t *testing.T) {
 				bout(4, ended, 1, 15, 4, 3),
 			},
 			want: placings(1, 1, 4, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8),
+		},
+		{
+			name:     "level ended final goes to the fencer with advantage",
+			entrants: entrantsFor(1, 2, 3, 4),
+			bouts: []deBout{
+				bout(4, ended, 1, 15, 4, 3),
+				bout(4, ended, 2, 15, 3, 10),
+				withAdvantage(bout(2, ended, 1, 7, 2, 7), 2),
+			},
+			want: placings(2, 1, 1, 2, 3, 3, 4, 3),
+		},
+		{
+			name:     "advantage does not override a higher score",
+			entrants: entrantsFor(1, 2, 3, 4),
+			bouts: []deBout{
+				bout(4, ended, 1, 15, 4, 3),
+				bout(4, ended, 2, 15, 3, 10),
+				withAdvantage(bout(2, ended, 1, 15, 2, 7), 2),
+			},
+			want: placings(1, 1, 2, 2, 3, 3, 4, 3),
 		},
 		{
 			name:     "level ended final shares first and semifinal losers share third",

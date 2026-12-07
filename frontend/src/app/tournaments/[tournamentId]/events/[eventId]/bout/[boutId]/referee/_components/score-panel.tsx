@@ -2,6 +2,7 @@ import { cn } from "cn";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 
 import { Button } from "@/components/primitives/button";
+import { Tag } from "@/components/primitives/tag";
 import { CardKind, RecordedCard } from "@/types/scoring";
 
 import { CardButtons } from "./card-buttons";
@@ -13,29 +14,33 @@ interface ScorePanelProps {
   score: number;
   cards: RecordedCard[];
   scoringClosed: boolean;
+  advantage: boolean;
   // TODO: restore the referee gate once the fallback scorer is removed.
   // disabled: boolean;
   onTouch: () => void;
   onCard: (card: CardKind) => void;
 }
 
-export function ScorePanel({ name, team, score, cards, scoringClosed, /* disabled, */ onTouch, onCard }: ScorePanelProps) {
+export function ScorePanel({ name, team, score, cards, scoringClosed, advantage, /* disabled, */ onTouch, onCard }: ScorePanelProps) {
   return (
     <div
       className={cn(
         // min-w-0 lets the grid column shrink below a long name instead of overflowing.
-        "flex min-w-0 flex-col items-center gap-4 rounded-lg border border-foreground px-3",
+        "flex min-w-0 flex-col items-center gap-4 rounded-[12px] border border-outline bg-card px-3 shadow-sm",
         scoringClosed ? "py-10" : "py-6",
       )}
     >
       <div className="flex w-full flex-col items-center gap-1 text-center">
-        <p className="w-full text-sm font-medium break-words">{name}</p>
-        <p className="w-full truncate text-xs text-muted-foreground">{team || "No club"}</p>
-        <CardSwatches name={name} cards={cards} />
+        <p className="w-full text-base font-semibold break-words text-obsidian uppercase">{name}</p>
+        <p className="w-full truncate text-xs text-neutral-secondary uppercase">{team || "No club"}</p>
+        <div className="flex h-6 items-center gap-2">
+          {advantage && <Tag>Advantage</Tag>}
+          <CardSwatches name={name} cards={cards} />
+        </div>
       </div>
       <output
         aria-label={`${name} score`}
-        className={cn("font-medium tabular-nums", scoringClosed ? "text-9xl" : "text-8xl")}
+        className={cn("font-semibold text-obsidian tabular-nums", scoringClosed ? "text-9xl" : "text-8xl")}
       >
         {score}
       </output>

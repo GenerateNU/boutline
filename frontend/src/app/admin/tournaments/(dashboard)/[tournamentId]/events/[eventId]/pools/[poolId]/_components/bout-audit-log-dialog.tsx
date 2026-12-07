@@ -23,6 +23,14 @@ type HistoryState =
   | { status: "failed"; message: string }
   | { status: "loaded"; entries: ScoringHistoryEntry[] };
 
+function entryLabel(entry: ScoringHistoryEntry, scorerName: (competitorId: string) => string) {
+  if (entry.kind === "double") {
+    return "Double touch";
+  }
+  const name = scorerName(entry.competitor_id);
+  return entry.kind === "overtime" ? `Overtime, advantage ${name}` : `Touch ${name}`;
+}
+
 export function BoutAuditLogDialog({ bout, pool, onOpenChange }: BoutAuditLogDialogProps) {
   const [history, setHistory] = useState<HistoryState>({ status: "loading" });
 
@@ -76,7 +84,7 @@ export function BoutAuditLogDialog({ bout, pool, onOpenChange }: BoutAuditLogDia
               <li key={entry.id} className="flex items-center justify-between gap-3 py-2">
                 <div className="flex flex-col">
                   <Text variant="caption">{new Date(entry.created_at).toLocaleTimeString("en-US")}</Text>
-                  <Text>Touch {scorerName(entry.competitor_id)}</Text>
+                  <Text>{entryLabel(entry, scorerName)}</Text>
                   {entry.revoked_at && <p className="text-xs text-neutral-muted">Revoked</p>}
                 </div>
                 <Text variant="subtitle">

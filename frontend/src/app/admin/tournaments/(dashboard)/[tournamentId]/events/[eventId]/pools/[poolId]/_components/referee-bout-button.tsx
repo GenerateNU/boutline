@@ -12,11 +12,12 @@ import { DialogStep, RefereeBoutDialog } from "./referee-bout-dialog";
 interface RefereeBoutButtonProps {
   detail: PoolBoutDetail;
   refereePath: string;
+  label: string;
 }
 
 // The referee mode is read fresh on each tap, so a bout whose referee already chose
 // goes straight to that choice instead of asking again.
-export function RefereeBoutButton({ detail, refereePath }: RefereeBoutButtonProps) {
+export function RefereeBoutButton({ detail, refereePath, label }: RefereeBoutButtonProps) {
   const router = useRouter();
   const [step, setStep] = useState<DialogStep | null>(null);
   const [checking, setChecking] = useState(false);
@@ -40,8 +41,8 @@ export function RefereeBoutButton({ detail, refereePath }: RefereeBoutButtonProp
 
   return (
     <>
-      <Button disabled={checking} onClick={open}>
-        Referee bout
+      <Button size="sm" disabled={checking} onClick={open}>
+        {label}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

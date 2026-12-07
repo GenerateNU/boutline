@@ -6,14 +6,18 @@ import (
 	"github.com/google/uuid"
 )
 
+// historyKindOvertime only appears in the scoring history and is never stored.
+const historyKindOvertime ScoringKind = "overtime"
+
 type ScoringResponse struct {
 	ID                 int64       `json:"id"`
 	CreatedBy          string      `json:"created_by" format:"uuid"`
-	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red,yellow_red"`
+	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red,yellow_red,double"`
 	Points             int         `json:"points" doc:"Points granted for this score"`
 	CompetitorID       string      `json:"competitor_id" format:"uuid" doc:"Competitor the points go to"`
 	CardedCompetitorID *string     `json:"carded_competitor_id" format:"uuid" doc:"Competitor who got the card; null for a touch"`
 	BoutID             string      `json:"bout_id" format:"uuid"`
+	PairID             *string     `json:"pair_id" format:"uuid" doc:"Shared by the two rows of a double touch; null otherwise"`
 	RevokedAt          *time.Time  `json:"revoked_at" doc:"Set when a referee revokes the score (soft delete), otherwise null"`
 	RevokedBy          *string     `json:"revoked_by" format:"uuid" doc:"Referee who revoked the score, otherwise null"`
 	CreatedAt          time.Time   `json:"created_at"`
@@ -35,6 +39,7 @@ func newScoringResponse(scoring Scoring) ScoringResponse {
 		CompetitorID:       scoring.CompetitorID.String(),
 		CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
 		BoutID:             scoring.BoutID.String(),
+		PairID:             optionalUUIDString(scoring.PairID),
 		RevokedAt:          scoring.RevokedAt,
 		RevokedBy:          revokedBy,
 		CreatedAt:          scoring.CreatedAt,
@@ -106,7 +111,7 @@ type ScoringHistoryInput struct {
 
 type ScoringHistoryEntry struct {
 	ID                 int64       `json:"id"`
-	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red,yellow_red"`
+	Kind               ScoringKind `json:"kind" enum:"touch,yellow,red,yellow_red,double,overtime" doc:"overtime marks when overtime started; its competitor_id is the fencer given priority"`
 	CompetitorID       string      `json:"competitor_id" format:"uuid" doc:"Competitor the points go to"`
 	CardedCompetitorID *string     `json:"carded_competitor_id" format:"uuid" doc:"Competitor who got the card; null for a touch"`
 	Points             int         `json:"points"`
@@ -144,5 +149,18 @@ type BoutResultInput struct {
 }
 
 type BoutResultOutput struct {
+	Body ScoringListBody
+}
+
+type DoubleTouchBody struct {
+	CreatedBy string `json:"created_by" format:"uuid" doc:"User recording the double touch"`
+	BoutID    string `json:"bout_id" format:"uuid" doc:"Épée bout the double touch belongs to"`
+}
+
+type DoubleTouchInput struct {
+	Body DoubleTouchBody
+}
+
+type DoubleTouchOutput struct {
 	Body ScoringListBody
 }

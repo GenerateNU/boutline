@@ -1,4 +1,4 @@
-h1:O5Glkn1D/Unrgk3u/jfW5D9tmSeLBBqTFKtqdeyeMjI=
+h1:Pc0KTwAD5T3MuG+/aNvmVEi6URIXiKWHSjLGLVqqevc=
 20260912065155_create_examples.sql h1:0KjoBLsLY6UbTg23Ctie16NbsSEZPGfFV/QxvOV7NHE=
 20260919030549_create_tournaments.sql h1:x/6bQNnr7O+E76TEIpBmjwvZeZDH9AYV8c6v8SEB0w4=
 20260921045710_create_users.sql h1:sYJ+YDgRgLEeCsWY1twv4IioM7e9VT5NQwjkT99CngM=
@@ -38,3 +38,5 @@ h1:O5Glkn1D/Unrgk3u/jfW5D9tmSeLBBqTFKtqdeyeMjI=
 20261207000300_add_scoring_yellow_red.sql h1:/+UtnQOAKW/paDn1ahYgWLW5eHgFIFnpahYNVasZQFc=
 20261207000400_add_bouts_timed.sql h1:dmyapObXsNC9yadLbQX3uH6fhWP2+Wtiy81+KgZSfCg=
 20261207000500_replace_bouts_timed_with_referee_mode.sql h1:slowogmCnuiHb7BWxe9oqRkYNo6tmEmKXH7Ytsimf4g=
+20261207000600_add_scoring_double_touch.sql h1:LF5/UWYH8PtwpwBWOW0imo/eB0JCYtWDjbHkZkjX/NA=
+20261207000700_add_bouts_overtime.sql h1:sg5s0LP0e/8dSNp47DRXoKJcRjdjTvEym4n7aa1z1+Y=

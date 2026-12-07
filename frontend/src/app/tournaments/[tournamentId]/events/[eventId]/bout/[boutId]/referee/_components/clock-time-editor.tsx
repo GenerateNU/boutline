@@ -45,7 +45,7 @@ export function ClockTimeEditor({ remainingMs, limitMs, onSave, onCancel }: Cloc
               onCancel();
             }
           }}
-          className="h-14 flex-1 text-3xl tabular-nums"
+          className="h-14 flex-1 text-3xl text-obsidian tabular-nums"
         />
         <Button type="submit" className="h-14 touch-manipulation rounded-xl px-5 text-base">
           Set
@@ -60,7 +60,7 @@ export function ClockTimeEditor({ remainingMs, limitMs, onSave, onCancel }: Cloc
         </Button>
       </div>
       {invalid && (
-        <p id="clock-time-error" role="alert" className="text-xs text-destructive">
+        <p id="clock-time-error" role="alert" className="text-xs text-red-dark">
           Enter the time as m:ss, up to {formatClock(limitMs)}.
         </p>
       )}

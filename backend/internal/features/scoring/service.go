@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"boutline/internal/errs"
@@ -28,6 +29,7 @@ type ScoringService interface {
 	UpdateScoringByID(ctx context.Context, input *ScoringUpdateInput) (*ScoringOutput, error)
 	GetScoringHistory(ctx context.Context, input *ScoringHistoryInput) (*ScoringHistoryOutput, error)
 	RecordBoutResult(ctx context.Context, input *BoutResultInput) (*BoutResultOutput, error)
+	CreateDoubleTouch(ctx context.Context, input *DoubleTouchInput) (*DoubleTouchOutput, error)
 }
 
 // BoutLookup is the slice of bout.BoutRepository the scoring service needs.
@@ -51,19 +53,32 @@ func NewScoringService(
 
 // requireAssignedReferee loads the bout and checks the caller is its assigned referee.
 func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid.UUID) (*bout.Bout, error) {
-	match, err := s.bouts.GetBoutByID(ctx, boutID)
+	return loadAssignedBout(ctx, s.bouts, s.memberships, boutID)
+}
+
+func loadAssignedBout(
+	ctx context.Context,
+	bouts BoutLookup,
+	memberships tournamentuser.MembershipLookup,
+	boutID uuid.UUID,
+) (*bout.Bout, error) {
+	match, err := bouts.GetBoutByID(ctx, boutID)
 	if err != nil {
 		return nil, fmt.Errorf("get bout: %w", err)
 	}
 
-	if err := tournamentuser.RequireAssignedReferee(ctx, s.memberships, match.TournamentID, match.RefereeID); err != nil {
+	if err := tournamentuser.RequireAssignedReferee(ctx, memberships, match.TournamentID, match.RefereeID); err != nil {
 		return nil, err
 	}
 
 	return match, nil
 }
 
-var errBoutNotActivePublic = errs.Public("scores can only change while the bout is active", errs.ErrConflict)
+var (
+	errBoutNotActivePublic    = errs.Public("scores can only change while the bout is active", errs.ErrConflict)
+	errBeforeOvertimePublic   = errs.Public("touches from before overtime can't be changed", errs.ErrConflict)
+	errDoubleInOvertimePublic = errs.Public("no double touches in overtime", errs.ErrConflict)
+)
 
 func (s *scoringService) CreateScoring(
 	ctx context.Context,
@@ -201,9 +216,17 @@ func (s *scoringService) UpdateScoringByID(
 	if match.Status != bout.BoutStatusActive {
 		return nil, errs.HumaError(errBoutNotActivePublic)
 	}
+	if lockedByOvertime(match, scoring) {
+		return nil, errs.HumaError(errBeforeOvertimePublic)
+	}
 	if scoring.CardedCompetitorID != nil {
 		return nil, errs.HumaError(errs.Public(
 			"a card can't be edited; revoke it and give a new one", errs.ErrConflict))
+	}
+
+	if scoring.PairID != nil {
+		return nil, errs.HumaError(errs.Public(
+			"a double touch can't be edited; undo it and record it again", errs.ErrConflict))
 	}
 
 	if input.Body.Points == nil && input.Body.CompetitorID == nil {
@@ -225,6 +248,9 @@ func (s *scoringService) UpdateScoringByID(
 	if err := s.repo.UpdateScoring(ctx, scoring); err != nil {
 		if errors.Is(err, errBoutNotActive) {
 			return nil, errs.HumaError(errBoutNotActivePublic)
+		}
+		if errors.Is(err, errBeforeOvertime) {
+			return nil, errs.HumaError(errBeforeOvertimePublic)
 		}
 		return nil, errs.HumaError(fmt.Errorf("update scoring: %w", err))
 	}
@@ -258,6 +284,10 @@ func (s *scoringService) RevokeScoring(
 		return nil, errs.HumaError(errBoutNotActivePublic)
 	}
 
+	if lockedByOvertime(match, scoring) {
+		return nil, errs.HumaError(errBeforeOvertimePublic)
+	}
+
 	now := time.Now()
 	scoring.RevokedAt = &now
 	scoring.RevokedBy = &revokedBy
@@ -266,6 +296,9 @@ func (s *scoringService) RevokeScoring(
 		if errors.Is(err, errBoutNotActive) {
 			return nil, errs.HumaError(errBoutNotActivePublic)
 		}
+		if errors.Is(err, errBeforeOvertime) {
+			return nil, errs.HumaError(errBeforeOvertimePublic)
+		}
 		if errors.Is(err, errs.ErrConflict) {
 			return nil, errs.HumaError(errs.Public("score has already been revoked", errs.ErrConflict))
 		}
@@ -273,6 +306,11 @@ func (s *scoringService) RevokeScoring(
 	}
 
 	return &ScoringOutput{Body: newScoringResponse(*scoring)}, nil
+}
+
+// lockedByOvertime reports whether the touch predates overtime, so changing it could undo the tie that started it.
+func lockedByOvertime(match *bout.Bout, scoring *Scoring) bool {
+	return match.OvertimeStartedAt != nil && scoring.CreatedAt.Before(*match.OvertimeStartedAt)
 }
 
 func (s *scoringService) GetScoringHistory(
@@ -298,36 +336,80 @@ func (s *scoringService) GetScoringHistory(
 }
 
 // newHistoryEntries replays the scores, which arrive newest first, from the oldest.
+// A double touch's two rows become one entry, built where its first row is met. Overtime's start
+// is slotted in by time.
 func newHistoryEntries(match *bout.Bout, scores []Scoring) []ScoringHistoryEntry {
 	competitor1, competitor2 := 0, 0
+	emittedPairs := map[uuid.UUID]bool{}
 
-	entries := make([]ScoringHistoryEntry, len(scores))
+	entries := make([]ScoringHistoryEntry, 0, len(scores)+1)
+	overtimeShown := match.OvertimeStartedAt == nil
+	addOvertime := func() {
+		overtimeShown = true
+		entries = append(entries, ScoringHistoryEntry{
+			Kind:             historyKindOvertime,
+			CompetitorID:     match.AdvantageCompetitorID.String(),
+			CreatedAt:        *match.OvertimeStartedAt,
+			Competitor1Score: competitor1,
+			Competitor2Score: competitor2,
+		})
+	}
+
 	for i := len(scores) - 1; i >= 0; i-- {
 		scoring := scores[i]
+		if !overtimeShown && scoring.CreatedAt.After(*match.OvertimeStartedAt) {
+			addOvertime()
+		}
+		if scoring.PairID != nil {
+			if emittedPairs[*scoring.PairID] {
+				continue
+			}
+			emittedPairs[*scoring.PairID] = true
+		}
+
 		scored1, scored2 := competitor1, competitor2
-		switch scoring.CompetitorID {
-		case match.Competitor1ID:
-			scored1 += scoring.Points
-		case match.Competitor2ID:
-			scored2 += scoring.Points
+		if scoring.Kind == ScoringKindDouble {
+			scored1++
+			scored2++
+		} else {
+			switch scoring.CompetitorID {
+			case match.Competitor1ID:
+				scored1 += scoring.Points
+			case match.Competitor2ID:
+				scored2 += scoring.Points
+			}
 		}
 		// A revoked score still shows the score it produced, but later scores no longer build on it.
 		if scoring.RevokedAt == nil {
 			competitor1, competitor2 = scored1, scored2
 		}
 
-		entries[i] = ScoringHistoryEntry{
-			ID:                 scoring.ID,
-			Kind:               scoring.Kind,
-			CompetitorID:       scoring.CompetitorID.String(),
-			CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
-			Points:             scoring.Points,
-			CreatedAt:          scoring.CreatedAt,
-			RevokedAt:          scoring.RevokedAt,
-			Competitor1Score:   scored1,
-			Competitor2Score:   scored2,
-		}
+		entries = append(entries, newHistoryEntry(match, scoring, scored1, scored2))
 	}
+	if !overtimeShown {
+		addOvertime()
+	}
+	slices.Reverse(entries)
 
 	return entries
+}
+
+func newHistoryEntry(match *bout.Bout, scoring Scoring, scored1, scored2 int) ScoringHistoryEntry {
+	entry := ScoringHistoryEntry{
+		ID:                 scoring.ID,
+		Kind:               scoring.Kind,
+		CompetitorID:       scoring.CompetitorID.String(),
+		CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
+		Points:             scoring.Points,
+		CreatedAt:          scoring.CreatedAt,
+		RevokedAt:          scoring.RevokedAt,
+		Competitor1Score:   scored1,
+		Competitor2Score:   scored2,
+	}
+	if scoring.Kind == ScoringKindDouble {
+		// Competitor 1's row inserted first, so the oldest-first replay meets it first.
+		entry.CompetitorID = match.Competitor1ID.String()
+	}
+
+	return entry
 }

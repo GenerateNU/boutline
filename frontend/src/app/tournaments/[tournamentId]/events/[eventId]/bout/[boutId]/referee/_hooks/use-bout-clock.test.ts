@@ -90,7 +90,7 @@ describe("useBoutClock", () => {
   ])("$name", async ({ saved = 0, failSave = false, steps, remainingMs, running, stored, saveFailed = false }) => {
     const { backend } = installBackend([], { clockElapsedMs: saved });
     backend.failNextClock = failSave;
-    const { result } = renderHook(() => useBoutClock(BOUT_ID, 180, saved));
+    const { result } = renderHook(() => useBoutClock(BOUT_ID, 180, saved, null));
 
     for (const step of steps) {
       act(() => {
@@ -117,12 +117,31 @@ describe("useBoutClock", () => {
 
   it("shows a saved time that arrives after the first render", () => {
     installBackend([]);
-    const { result, rerender } = renderHook(({ saved }) => useBoutClock(BOUT_ID, 180, saved), {
+    const { result, rerender } = renderHook(({ saved }) => useBoutClock(BOUT_ID, 180, saved, null), {
       initialProps: { saved: 0 },
     });
 
     rerender({ saved: 30_000 });
 
     expect(result.current.remainingMs).toBe(150_000);
+  });
+
+  it("drops its local time when the period changes and shows the saved time against the new limit", async () => {
+    installBackend([]);
+    const { result, rerender } = renderHook(
+      ({ limit, period }) => useBoutClock(BOUT_ID, limit, 0, period),
+      { initialProps: { limit: 180, period: null as string | null } },
+    );
+    act(() => result.current.start());
+    act(() => {
+      jest.advanceTimersByTime(4_000);
+    });
+    await flushSaves();
+    expect(result.current.running).toBe(true);
+
+    rerender({ limit: 60, period: "2026-10-14T12:30:00Z" });
+
+    expect(result.current.remainingMs).toBe(60_000);
+    expect(result.current.running).toBe(false);
   });
 });

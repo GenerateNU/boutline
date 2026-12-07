@@ -52,6 +52,32 @@ describe("BoutAuditLogDialog", () => {
     expect(apiRequestMock).toHaveBeenCalledWith("/scoring/match/b1/history");
   });
 
+  it("labels a double touch without a scorer", async () => {
+    apiRequestMock.mockResolvedValue({ data: [{ ...entry(1, "a", [1, 1], false), kind: "double" }] });
+    renderDialog();
+
+    expect(await screen.findByText("Double touch")).toBeInTheDocument();
+    expect(screen.queryByText(/ADA QUINN/)).not.toBeInTheDocument();
+  });
+
+  it("shows the overtime entry in order among the touches with the tied score", async () => {
+    apiRequestMock.mockResolvedValue({
+      data: [
+        entry(3, "a", [2, 1], false),
+        { ...entry(0, "b", [1, 1], false), kind: "overtime", points: 0 },
+        entry(1, "a", [1, 0], false),
+      ],
+    });
+    renderDialog();
+
+    expect(await screen.findByText("Overtime, advantage BO RIVERA")).toBeInTheDocument();
+    const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows[0]).toContain("Touch ADA QUINN");
+    expect(rows[1]).toContain("Overtime, advantage BO RIVERA");
+    expect(rows[1]).toContain("1 - 1");
+    expect(rows[2]).toContain("1 - 0");
+  });
+
   it("says so when no touches were recorded", async () => {
     apiRequestMock.mockResolvedValue({ data: [] });
     renderDialog();

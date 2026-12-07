@@ -1,27 +1,33 @@
 "use client";
 
-import { Section } from "@/components/primitives/section";
+import { Text } from "@/components/primitives/text";
 
 import { useBoutClock } from "../_hooks/use-bout-clock";
 import { useBoutScoring } from "../_hooks/use-bout-scoring";
 import { endBlocker } from "../end-rule";
+import { OVERTIME_SECONDS, overtimeBlocker } from "../overtime-rule";
 import { competitorIdsOf, winnerFirst } from "../tally-helper";
 
+import { AdvantageBanner } from "./advantage-banner";
 import { BoutClock } from "./bout-clock";
+import { DoubleTouchButton } from "./double-touch-button";
 import { PhaseControls } from "./phase-controls";
 import { PhaseHeader } from "./phase-header";
+import { RefereeHeader } from "./referee-header";
 import { ScoreHistory } from "./score-history";
 import { ScorePanel } from "./score-panel";
 import { ScoreboardSkeleton } from "./scoreboard-skeleton";
+import { StartOvertimeButton } from "./start-overtime-button";
 
 // Bouts created without a limit get the pool-bout default the server uses (§11).
 const DEFAULT_TIME_LIMIT_SECONDS = 180;
 
 interface ScoreboardProps {
   boutId: string;
+  eventId: string;
 }
 
-export function Scoreboard({ boutId }: ScoreboardProps) {
+export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
   // TODO: restore the referee gate once the fallback scorer is removed.
   // const { matchup, error, canScore, canUndo, locked, tally, touch, undo } = useBoutScoring(boutId);
   const {
@@ -31,28 +37,34 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
     starting,
     canUndo,
     tally,
+    canDoubleTouch,
+    doubleTouchBlocker,
+    advantageId,
+    inOvertime,
+    startingOvertime,
     history,
     cardsOf,
     start,
     touch,
+    doubleTouch,
     card,
     undo,
+    startOvertime,
     end,
-  } = useBoutScoring(boutId);
+  } = useBoutScoring(boutId, eventId);
   const clock = useBoutClock(
     boutId,
-    matchup?.bout.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS,
+    matchup?.bout.overtime_started_at ? OVERTIME_SECONDS : (matchup?.bout.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS),
     matchup?.bout.clock_elapsed_ms ?? 0,
+    matchup?.bout.overtime_started_at ?? null,
   );
 
   if (!matchup || !tally || !phase) {
     if (error) {
       return (
-        <Section title="Referee view">
-          <p role="alert" className="text-sm text-muted-foreground">
-            {error}
-          </p>
-        </Section>
+        <Text role="alert" variant="muted">
+          {error}
+        </Text>
       );
     }
     return <ScoreboardSkeleton />;
@@ -68,14 +80,34 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
   const mode = matchup.bout.referee_mode;
   const keepingTime = mode ? mode === "timed" : matchup.bout.clock_elapsed_ms > 0;
   const leader = tally.leaderId ?? competitorIds[0];
-  const blocker = endBlocker({ phase, scores: tally.scores, timed: keepingTime, timeUp: clock.remainingMs === 0 });
+  const timeUp = clock.remainingMs === 0;
+  const blocker = endBlocker({
+    phase,
+    scores: tally.scores,
+    timed: keepingTime,
+    timeUp,
+    inOvertime,
+  });
   const [leading, trailing] = winnerFirst(tally.scores, competitorIds, leader);
-  const earlyResult = phase.kind === "scoring" ? `${nameOf(leader)} wins ${leading} - ${trailing}.` : null;
+  const tied = tally.scores[0] === tally.scores[1];
+  const canStartOvertime = phase.kind === "scoring" && !inOvertime && tied;
+  const overtimeHint = overtimeBlocker({ scores: tally.scores, timed: keepingTime, timeUp });
+  let earlyResult: string | null = null;
+  if (phase.kind === "scoring") {
+    earlyResult =
+      inOvertime && tied && advantageId
+        ? `${nameOf(advantageId)} wins on priority, ${leading} - ${trailing}.`
+        : `${nameOf(leader)} wins ${leading} - ${trailing}.`;
+  }
+  const overtimeBanner =
+    inOvertime && advantageId && (phase.kind === "scoring" || phase.kind === "decided") ? (
+      <AdvantageBanner advantageName={nameOf(advantageId)} />
+    ) : null;
 
   return (
     <>
-      <Section title="Referee view">
-        <p className="text-xs text-muted-foreground">First to {matchup.bout.points_to_win}</p>
+      <section className="flex flex-col gap-4">
+        <RefereeHeader pointsToWin={matchup.bout.points_to_win} />
         {keepingTime && phase.kind !== "over" && (
           <BoutClock
             remainingMs={clock.remainingMs}
@@ -90,6 +122,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
             onAddRemaining={clock.addRemaining}
           />
         )}
+        {overtimeBanner}
         <PhaseHeader
           phase={phase}
           scores={tally.scores}
@@ -107,6 +140,7 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
               score={tally.scores[side]}
               cards={cardsOf(id)}
               scoringClosed={phase.kind !== "scoring"}
+              advantage={inOvertime && id === advantageId}
               // TODO: restore the referee gate once the fallback scorer is removed.
               // disabled={!canScore}
               // Touches and cards are given at a halt, and the clock stops at every halt.
@@ -121,6 +155,26 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
             />
           ))}
         </div>
+        {canDoubleTouch && phase.kind === "scoring" && (
+          <DoubleTouchButton
+            blocker={doubleTouchBlocker}
+            onDoubleTouch={() => {
+              clock.stop();
+              doubleTouch();
+            }}
+          />
+        )}
+        {canStartOvertime && (
+          <StartOvertimeButton
+            blocker={overtimeHint}
+            score={tally.scores[0]}
+            pending={startingOvertime}
+            onStart={() => {
+              clock.stop();
+              startOvertime();
+            }}
+          />
+        )}
         <PhaseControls
           phase={phase}
           canUndo={canUndo}
@@ -134,16 +188,14 @@ export function Scoreboard({ boutId }: ScoreboardProps) {
         />
         {/* TODO: restore the referee gate once the fallback scorer is removed.
         {!canScore && (
-          <p className="text-sm text-muted-foreground">
-            Assign a referee to this bout before scoring.
-          </p>
+          <Text variant="muted">Assign a referee to this bout before scoring.</Text>
         )} */}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-red-dark">
             {error}
           </p>
         )}
-      </Section>
+      </section>
       <ScoreHistory rows={history} nameOf={nameOf} />
     </>
   );

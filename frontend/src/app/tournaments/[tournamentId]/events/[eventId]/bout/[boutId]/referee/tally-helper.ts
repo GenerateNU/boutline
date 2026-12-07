@@ -5,7 +5,12 @@ import { HistoryRow } from "./_types/history-row";
 import { ScoringAction, ScoringPhase } from "./_types/scoring-state";
 import { Tally, Touch } from "./_types/tally";
 
-export function tally(touches: Touch[], competitorIds: [string, string], pointsToWin: number): Tally {
+export function tally(
+  touches: Touch[],
+  competitorIds: [string, string],
+  pointsToWin: number,
+  advantageId: string | null,
+): Tally {
   const scores: [number, number] = [0, 0];
   for (const touch of touches) {
     const side = competitorIds.indexOf(touch.competitor_id);
@@ -15,10 +20,11 @@ export function tally(touches: Touch[], competitorIds: [string, string], pointsT
   }
 
   const winner = scores.findIndex((score) => score >= pointsToWin);
-  const winnerId = winner === -1 ? null : competitorIds[winner];
   const leaderId = scores[0] === scores[1] ? null : competitorIds[scores[0] > scores[1] ? 0 : 1];
+  // In overtime the first touch or red card decides, whatever the target score.
+  const winnerId = winner !== -1 ? competitorIds[winner] : advantageId ? leaderId : null;
 
-  return { scores, winnerId, leaderId };
+  return { scores, winnerId, leaderId, advantageId };
 }
 
 // Matches the backend's history order: oldest first by created_at, id breaking ties.
@@ -54,7 +60,16 @@ export function optimisticTouches(
   const touches = [...confirmed];
   for (const action of pending) {
     if (action.kind === "undo") {
+      const wasDouble = touches.at(-1)?.kind === "double";
       touches.pop();
+      if (wasDouble) {
+        touches.pop();
+      }
+    }
+    if (action.kind === "double") {
+      for (const competitorId of competitorIds) {
+        touches.push({ kind: "double", competitor_id: competitorId, carded_competitor_id: null, points: 1 });
+      }
     }
     if (action.kind === "touch") {
       touches.push({ kind: "touch", competitor_id: action.competitorId, carded_competitor_id: null, points: 1 });
@@ -69,16 +84,18 @@ export function optimisticTouches(
 
 export function cardsOf(touches: Touch[], competitorId: string): RecordedCard[] {
   return touches.flatMap(({ kind, carded_competitor_id }) =>
-    kind !== "touch" && carded_competitor_id === competitorId ? [kind] : [],
+    kind !== "touch" && kind !== "double" && carded_competitor_id === competitorId ? [kind] : [],
   );
 }
 
 export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringAction[]): HistoryRow[] {
   const saving = pending
-    .flatMap((action) =>
-      action.kind === "touch" || action.kind === "card"
-        ? [{ kind: action.kind === "card" ? action.card : action.kind, fencerId: action.competitorId }]
-        : [],
+    .flatMap((action): Pick<HistoryRow, "kind" | "fencerId">[] =>
+      action.kind === "double"
+        ? [{ kind: "double", fencerId: null }]
+        : action.kind === "touch" || action.kind === "card"
+          ? [{ kind: action.kind === "card" ? action.card : action.kind, fencerId: action.competitorId }]
+          : [],
     )
     .map(({ kind, fencerId }, index): HistoryRow => ({
       key: `saving-${index}`,
@@ -92,7 +109,7 @@ export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringActi
   const saved = entries.map((entry): HistoryRow => ({
     key: String(entry.id),
     kind: entry.kind,
-    fencerId: entry.carded_competitor_id ?? entry.competitor_id,
+    fencerId: entry.kind === "double" ? null : (entry.carded_competitor_id ?? entry.competitor_id),
     recordedAt: entry.created_at,
     scores: [entry.competitor_1_score, entry.competitor_2_score],
     revoked: entry.revoked_at !== null,
@@ -102,14 +119,14 @@ export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringActi
 
 export function scoringPhase(
   status: BoutStatus,
-  { winnerId, leaderId }: Tally,
+  { winnerId, leaderId, advantageId }: Tally,
   pending: ScoringAction[],
 ): ScoringPhase {
   const isEnding = pending.some((action) => action.kind === "end");
   const isOver = status === "ended" || isEnding;
   const isUpcoming = status === "upcoming";
   if (isOver) {
-    return { kind: "over", winnerId: winnerId ?? leaderId };
+    return { kind: "over", winnerId: winnerId ?? leaderId ?? advantageId };
   }
   if (isUpcoming) {
     return { kind: "not-started" };
@@ -120,9 +137,17 @@ export function scoringPhase(
   return { kind: "scoring" };
 }
 
-export function canUndo(phase: ScoringPhase, touchCount: number) {
+// Touches from before overtime are locked by the server, so they can't be undone.
+export function preOvertimeCount(scores: Scoring[], overtimeStartedAt: string | null) {
+  if (!overtimeStartedAt) {
+    return 0;
+  }
+  return scores.filter((score) => Date.parse(score.created_at) <= Date.parse(overtimeStartedAt)).length;
+}
+
+export function canUndo(phase: ScoringPhase, undoableCount: number) {
   const isUndoablePhase = phase.kind === "scoring" || phase.kind === "decided";
-  return isUndoablePhase && touchCount > 0;
+  return isUndoablePhase && undoableCount > 0;
 }
 
 export function winnerFirst(

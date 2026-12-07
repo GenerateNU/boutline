@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/cache"
+	"boutline/internal/features/event"
 
 	"github.com/google/uuid"
 )
@@ -54,6 +55,16 @@ func (r *cachedScoringRepository) CreateScoring(ctx context.Context, scoring *Sc
 	return nil
 }
 
+func (r *cachedScoringRepository) CreateDoubleTouch(ctx context.Context, pair []Scoring) error {
+	if err := r.inner.CreateDoubleTouch(ctx, pair); err != nil {
+		return err
+	}
+
+	r.clearHistoryCache(ctx, pair[0].BoutID)
+
+	return nil
+}
+
 func (r *cachedScoringRepository) UpdateScoring(ctx context.Context, scoring *Scoring) error {
 	if err := r.inner.UpdateScoring(ctx, scoring); err != nil {
 		return err
@@ -97,4 +108,12 @@ func (r *cachedScoringRepository) RecordBoutResult(ctx context.Context, boutID u
 	r.clearHistoryCache(ctx, boutID)
 
 	return nil
+}
+
+func (r *cachedScoringRepository) SumLiveScores(ctx context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error) {
+	return r.inner.SumLiveScores(ctx, boutID)
+}
+
+func (r *cachedScoringRepository) GetBoutWeapon(ctx context.Context, boutID uuid.UUID) (*event.EventWeapon, error) {
+	return r.inner.GetBoutWeapon(ctx, boutID)
 }

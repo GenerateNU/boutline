@@ -36,6 +36,12 @@ const (
 	RefereeModeResult  RefereeMode = "result"
 )
 
+const (
+	OvertimeSeconds = 60
+	// DefaultClockSeconds is what the referee screen counts down from when a bout has no time limit.
+	DefaultClockSeconds = 180
+)
+
 // Two competitor columns hard-code the number of sides into the table. That is
 // knowingly worse than a join table, but every bout here has exactly two.
 type Bout struct {
@@ -65,6 +71,11 @@ type Bout struct {
 	// ClockRecordedAt is when the referee's screen read the saved time; a save
 	// recorded earlier than it is stale and ignored.
 	ClockRecordedAt *time.Time
+	// AdvantageCompetitorID is the fencer with priority, drawn at random when
+	// overtime starts; a bout that ends tied goes to them. Once OvertimeStartedAt
+	// is set, ClockElapsedMs measures the overtime minute.
+	AdvantageCompetitorID *uuid.UUID `gorm:"type:uuid;check:chk_bouts_advantage_competitor,advantage_competitor_id IN (competitor_1_id, competitor_2_id)"`
+	OvertimeStartedAt     *time.Time `gorm:"check:chk_bouts_overtime,(overtime_started_at IS NULL) = (advantage_competitor_id IS NULL)"`
 	// RefereeMode is how the referee chose to referee the bout, made once; nil until then.
 	RefereeMode *RefereeMode `gorm:"type:text;check:chk_bouts_referee_mode,referee_mode IN ('timed','untimed','result')"`
 	PointsToWin int          `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
@@ -82,6 +93,16 @@ type Bout struct {
 
 func (Bout) TableName() string {
 	return "bouts"
+}
+
+func (b Bout) ClockLimitMs() int64 {
+	if b.OvertimeStartedAt != nil {
+		return OvertimeSeconds * 1000
+	}
+	if b.TimeLimitSeconds != nil {
+		return int64(*b.TimeLimitSeconds) * 1000
+	}
+	return DefaultClockSeconds * 1000
 }
 
 func BoutEditableStatuses() []BoutStatus {

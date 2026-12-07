@@ -8,12 +8,9 @@ import type { BoutStatus } from "@/types/bout";
 
 import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bout-detail";
 
-import { RefereeBoutButton } from "./referee-bout-button";
-
 interface BoutCardProps {
   detail: PoolBoutDetail;
   fencersPath: string;
-  refereePath: string | null;
   onShowAll: () => void;
 }
 
@@ -58,7 +55,7 @@ function InfoCell({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function BoutCard({ detail, fencersPath, refereePath, onShowAll }: BoutCardProps) {
+export function BoutCard({ detail, fencersPath, onShowAll }: BoutCardProps) {
   const headingId = useId();
 
   return (
@@ -97,13 +94,6 @@ export function BoutCard({ detail, fencersPath, refereePath, onShowAll }: BoutCa
           </Button>
         ))}
       </div>
-      {/* An ended bout has nothing left to choose, so it links straight to its result. */}
-      {refereePath && detail.status === "ended" && (
-        <Button asChild>
-          <Link href={refereePath}>Referee bout</Link>
-        </Button>
-      )}
-      {refereePath && detail.status !== "ended" && <RefereeBoutButton detail={detail} refereePath={refereePath} />}
     </section>
   );
 }

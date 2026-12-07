@@ -9,4 +9,6 @@ export interface Tally {
   winnerId: string | null;
   // Ahead on the score; null while tied. Wins a bout ended at time.
   leaderId: string | null;
+  // The fencer with priority once overtime has started.
+  advantageId: string | null;
 }

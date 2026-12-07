@@ -64,12 +64,12 @@ func TestCreateScoring(t *testing.T) {
 	match := TestBoutID.String()
 
 	tests := []struct {
-		name       string
-		caller     uuid.UUID // uuid.Nil means no caller
-		input      *scoring.ScoringCreateInput
-		wantPoints int
-		wantCode   int
-		wantDetail string
+		name         string
+		caller       uuid.UUID // uuid.Nil means no caller
+		input        *scoring.ScoringCreateInput
+		wantPoints   int
+		wantKindsode int
+		wantDetail   string
 	}{
 		{
 			name:       "stores the score with the given points",
@@ -90,72 +90,72 @@ func TestCreateScoring(t *testing.T) {
 			wantPoints: 1,
 		},
 		{
-			name:       "refuses a score on an upcoming bout",
-			caller:     TestRefereeID,
-			input:      createInput(creator, competitor, TestUpcomingBoutID.String(), 1),
-			wantCode:   http.StatusConflict,
-			wantDetail: notActiveDetail,
+			name:         "refuses a score on an upcoming bout",
+			caller:       TestRefereeID,
+			input:        createInput(creator, competitor, TestUpcomingBoutID.String(), 1),
+			wantKindsode: http.StatusConflict,
+			wantDetail:   notActiveDetail,
 		},
 		{
-			name:       "refuses a score on an ended bout",
-			caller:     TestRefereeID,
-			input:      createInput(creator, competitor, TestEndedBoutID.String(), 1),
-			wantCode:   http.StatusConflict,
-			wantDetail: notActiveDetail,
+			name:         "refuses a score on an ended bout",
+			caller:       TestRefereeID,
+			input:        createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			wantKindsode: http.StatusConflict,
+			wantDetail:   notActiveDetail,
 		},
 		{
-			name:     "refuses an admin who is not the bout's referee",
-			caller:   TestAdminID,
-			input:    createInput(creator, competitor, match, 1),
-			wantCode: http.StatusForbidden,
+			name:         "refuses an admin who is not the bout's referee",
+			caller:       TestAdminID,
+			input:        createInput(creator, competitor, match, 1),
+			wantKindsode: http.StatusForbidden,
 		},
 		{
-			name:       "refuses an admin who is not the ended bout's referee before reporting it ended",
-			caller:     TestAdminID,
-			input:      createInput(creator, competitor, TestEndedBoutID.String(), 1),
-			wantCode:   http.StatusForbidden,
-			wantDetail: notAssignedDetail,
+			name:         "refuses an admin who is not the ended bout's referee before reporting it ended",
+			caller:       TestAdminID,
+			input:        createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			wantKindsode: http.StatusForbidden,
+			wantDetail:   notAssignedDetail,
 		},
 		{
-			name:     "refuses a caller outside the tournament on an ended bout",
-			caller:   TestOutsiderID,
-			input:    createInput(creator, competitor, TestEndedBoutID.String(), 1),
-			wantCode: http.StatusForbidden,
+			name:         "refuses a caller outside the tournament on an ended bout",
+			caller:       TestOutsiderID,
+			input:        createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			wantKindsode: http.StatusForbidden,
 		},
 		{
-			name:     "refuses a request with no caller",
-			input:    createInput(creator, competitor, match, 1),
-			wantCode: http.StatusForbidden,
+			name:         "refuses a request with no caller",
+			input:        createInput(creator, competitor, match, 1),
+			wantKindsode: http.StatusForbidden,
 		},
 		{
-			name:     "refuses a caller outside the tournament",
-			caller:   TestOutsiderID,
-			input:    createInput(creator, competitor, match, 1),
-			wantCode: http.StatusForbidden,
+			name:         "refuses a caller outside the tournament",
+			caller:       TestOutsiderID,
+			input:        createInput(creator, competitor, match, 1),
+			wantKindsode: http.StatusForbidden,
 		},
 		{
-			name:     "reports an unknown bout as not found",
-			caller:   TestRefereeID,
-			input:    createInput(creator, competitor, uuid.NewString(), 1),
-			wantCode: http.StatusNotFound,
+			name:         "reports an unknown bout as not found",
+			caller:       TestRefereeID,
+			input:        createInput(creator, competitor, uuid.NewString(), 1),
+			wantKindsode: http.StatusNotFound,
 		},
 		{
-			name:     "rejects a created_by that is not a uuid",
-			caller:   TestRefereeID,
-			input:    createInput("not-a-uuid", competitor, match, 1),
-			wantCode: http.StatusBadRequest,
+			name:         "rejects a created_by that is not a uuid",
+			caller:       TestRefereeID,
+			input:        createInput("not-a-uuid", competitor, match, 1),
+			wantKindsode: http.StatusBadRequest,
 		},
 		{
-			name:     "rejects a competitor_id that is not a uuid",
-			caller:   TestRefereeID,
-			input:    createInput(creator, "not-a-uuid", match, 1),
-			wantCode: http.StatusBadRequest,
+			name:         "rejects a competitor_id that is not a uuid",
+			caller:       TestRefereeID,
+			input:        createInput(creator, "not-a-uuid", match, 1),
+			wantKindsode: http.StatusBadRequest,
 		},
 		{
-			name:     "rejects a bout_id that is not a uuid",
-			caller:   TestRefereeID,
-			input:    createInput(creator, competitor, "not-a-uuid", 1),
-			wantCode: http.StatusBadRequest,
+			name:         "rejects a bout_id that is not a uuid",
+			caller:       TestRefereeID,
+			input:        createInput(creator, competitor, "not-a-uuid", 1),
+			wantKindsode: http.StatusBadRequest,
 		},
 	}
 
@@ -167,9 +167,9 @@ func TestCreateScoring(t *testing.T) {
 			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).
 				CreateScoring(callerCtx(t, tt.caller), tt.input)
 
-			if tt.wantCode != 0 {
+			if tt.wantKindsode != 0 {
 				code, detail := apiError(t, err)
-				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantKindsode, code)
 				if tt.wantDetail != "" {
 					assert.Equal(t, tt.wantDetail, detail)
 				}
@@ -266,14 +266,14 @@ func TestListScoring(t *testing.T) {
 	}
 
 	tests := []struct {
-		name       string
-		input      *scoring.ScoringListInput
-		wantIDs    []int64
-		wantTotal  int64
-		wantLimit  int
-		wantOffset int
-		wantCode   int
-		wantNoRows bool
+		name         string
+		input        *scoring.ScoringListInput
+		wantIDs      []int64
+		wantTotal    int64
+		wantLimit    int
+		wantOffset   int
+		wantKindsode int
+		wantNoRows   bool
 	}{
 		{
 			name:      "returns only active scores for the match, newest first",
@@ -316,9 +316,9 @@ func TestListScoring(t *testing.T) {
 			wantNoRows: true,
 		},
 		{
-			name:     "rejects a match id that is not a uuid",
-			input:    &scoring.ScoringListInput{BoutID: "not-a-uuid"},
-			wantCode: http.StatusBadRequest,
+			name:         "rejects a match id that is not a uuid",
+			input:        &scoring.ScoringListInput{BoutID: "not-a-uuid"},
+			wantKindsode: http.StatusBadRequest,
 		},
 	}
 
@@ -329,9 +329,9 @@ func TestListScoring(t *testing.T) {
 			out, err := scoring.NewScoringService(NewFakeScoringRepository(seed...), NewFakeBoutLookup(), NewTestMemberships()).
 				ListScoring(t.Context(), tt.input)
 
-			if tt.wantCode != 0 {
+			if tt.wantKindsode != 0 {
 				code, _ := apiError(t, err)
-				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantKindsode, code)
 				assert.Nil(t, out)
 
 				return
@@ -366,16 +366,16 @@ func TestUpdateScoringByID(t *testing.T) {
 	newCompetitor := uuid.New().String()
 
 	tests := []struct {
-		name           string
-		caller         uuid.UUID // uuid.Nil means no caller
-		bout           uuid.UUID // uuid.Nil means TestBoutID
-		seedRevoked    bool
-		body           scoring.ScoringUpdateBody
-		useUnknownID   bool
-		wantPoints     int
-		wantCompetitor string // empty means "unchanged"
-		wantCode       int
-		wantDetail     string
+		name               string
+		caller             uuid.UUID // uuid.Nil means no caller
+		bout               uuid.UUID // uuid.Nil means TestBoutID
+		seedRevoked        bool
+		body               scoring.ScoringUpdateBody
+		useUnknownID       bool
+		wantPoints         int
+		wantKindsompetitor string // empty means "unchanged"
+		wantKindsode       int
+		wantDetail         string
 	}{
 		{
 			name:       "changes the points without touching the competitor",
@@ -384,11 +384,11 @@ func TestUpdateScoringByID(t *testing.T) {
 			wantPoints: 3,
 		},
 		{
-			name:           "reassigns the competitor without touching the points",
-			caller:         TestRefereeID,
-			body:           scoring.ScoringUpdateBody{CompetitorID: ptr(newCompetitor)},
-			wantPoints:     1,
-			wantCompetitor: newCompetitor,
+			name:               "reassigns the competitor without touching the points",
+			caller:             TestRefereeID,
+			body:               scoring.ScoringUpdateBody{CompetitorID: ptr(newCompetitor)},
+			wantPoints:         1,
+			wantKindsompetitor: newCompetitor,
 		},
 		{
 			name:   "changes both fields at once",
@@ -397,62 +397,62 @@ func TestUpdateScoringByID(t *testing.T) {
 				Points:       ptr(2),
 				CompetitorID: ptr(newCompetitor),
 			},
-			wantPoints:     2,
-			wantCompetitor: newCompetitor,
+			wantPoints:         2,
+			wantKindsompetitor: newCompetitor,
 		},
 		{
-			name:       "refuses a patch that would change nothing",
-			caller:     TestRefereeID,
-			body:       scoring.ScoringUpdateBody{},
-			wantCode:   http.StatusBadRequest,
-			wantDetail: "no fields to update",
+			name:         "refuses a patch that would change nothing",
+			caller:       TestRefereeID,
+			body:         scoring.ScoringUpdateBody{},
+			wantKindsode: http.StatusBadRequest,
+			wantDetail:   "no fields to update",
 		},
 		{
-			name:       "rejects a competitor_id that is not a uuid",
-			caller:     TestRefereeID,
-			body:       scoring.ScoringUpdateBody{CompetitorID: ptr("not-a-uuid")},
-			wantCode:   http.StatusBadRequest,
-			wantDetail: "",
+			name:         "rejects a competitor_id that is not a uuid",
+			caller:       TestRefereeID,
+			body:         scoring.ScoringUpdateBody{CompetitorID: ptr("not-a-uuid")},
+			wantKindsode: http.StatusBadRequest,
+			wantDetail:   "",
 		},
 		{
-			name:        "refuses to edit a revoked score",
-			caller:      TestRefereeID,
-			seedRevoked: true,
-			body:        scoring.ScoringUpdateBody{Points: ptr(2)},
-			wantCode:    http.StatusConflict,
-			wantDetail:  "score has been revoked and can no longer be edited",
+			name:         "refuses to edit a revoked score",
+			caller:       TestRefereeID,
+			seedRevoked:  true,
+			body:         scoring.ScoringUpdateBody{Points: ptr(2)},
+			wantKindsode: http.StatusConflict,
+			wantDetail:   "score has been revoked and can no longer be edited",
 		},
 		{
-			name:        "reports a revoked score on an ended bout as revoked",
-			caller:      TestRefereeID,
-			bout:        TestEndedBoutID,
-			seedRevoked: true,
-			body:        scoring.ScoringUpdateBody{Points: ptr(2)},
-			wantCode:    http.StatusConflict,
-			wantDetail:  "score has been revoked and can no longer be edited",
+			name:         "reports a revoked score on an ended bout as revoked",
+			caller:       TestRefereeID,
+			bout:         TestEndedBoutID,
+			seedRevoked:  true,
+			body:         scoring.ScoringUpdateBody{Points: ptr(2)},
+			wantKindsode: http.StatusConflict,
+			wantDetail:   "score has been revoked and can no longer be edited",
 		},
 		{
 			name:         "reports an unknown id as not found",
 			caller:       TestRefereeID,
 			body:         scoring.ScoringUpdateBody{Points: ptr(2)},
 			useUnknownID: true,
-			wantCode:     http.StatusNotFound,
+			wantKindsode: http.StatusNotFound,
 		},
 		{
-			name:       "refuses to edit a score on an upcoming bout",
-			caller:     TestRefereeID,
-			bout:       TestUpcomingBoutID,
-			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
-			wantCode:   http.StatusConflict,
-			wantDetail: notActiveDetail,
+			name:         "refuses to edit a score on an upcoming bout",
+			caller:       TestRefereeID,
+			bout:         TestUpcomingBoutID,
+			body:         scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantKindsode: http.StatusConflict,
+			wantDetail:   notActiveDetail,
 		},
 		{
-			name:       "refuses to edit a score on an ended bout",
-			caller:     TestRefereeID,
-			bout:       TestEndedBoutID,
-			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
-			wantCode:   http.StatusConflict,
-			wantDetail: notActiveDetail,
+			name:         "refuses to edit a score on an ended bout",
+			caller:       TestRefereeID,
+			bout:         TestEndedBoutID,
+			body:         scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantKindsode: http.StatusConflict,
+			wantDetail:   notActiveDetail,
 		},
 		{
 			name:       "lets an admin edit a score on a bout they are assigned to",
@@ -462,37 +462,37 @@ func TestUpdateScoringByID(t *testing.T) {
 			wantPoints: 3,
 		},
 		{
-			name:       "refuses an admin who is not the bout's referee",
-			caller:     TestAdminID,
-			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
-			wantCode:   http.StatusForbidden,
-			wantDetail: notAssignedDetail,
+			name:         "refuses an admin who is not the bout's referee",
+			caller:       TestAdminID,
+			body:         scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantKindsode: http.StatusForbidden,
+			wantDetail:   notAssignedDetail,
 		},
 		{
-			name:       "refuses an admin who is not the ended bout's referee before reporting it ended",
-			caller:     TestAdminID,
-			bout:       TestEndedBoutID,
-			body:       scoring.ScoringUpdateBody{Points: ptr(3)},
-			wantCode:   http.StatusForbidden,
-			wantDetail: notAssignedDetail,
+			name:         "refuses an admin who is not the ended bout's referee before reporting it ended",
+			caller:       TestAdminID,
+			bout:         TestEndedBoutID,
+			body:         scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantKindsode: http.StatusForbidden,
+			wantDetail:   notAssignedDetail,
 		},
 		{
-			name:     "refuses a caller outside the tournament on an ended bout",
-			caller:   TestOutsiderID,
-			bout:     TestEndedBoutID,
-			body:     scoring.ScoringUpdateBody{Points: ptr(3)},
-			wantCode: http.StatusForbidden,
+			name:         "refuses a caller outside the tournament on an ended bout",
+			caller:       TestOutsiderID,
+			bout:         TestEndedBoutID,
+			body:         scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantKindsode: http.StatusForbidden,
 		},
 		{
-			name:     "refuses a request with no caller",
-			body:     scoring.ScoringUpdateBody{Points: ptr(3)},
-			wantCode: http.StatusForbidden,
+			name:         "refuses a request with no caller",
+			body:         scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantKindsode: http.StatusForbidden,
 		},
 		{
-			name:     "refuses a caller outside the tournament",
-			caller:   TestOutsiderID,
-			body:     scoring.ScoringUpdateBody{Points: ptr(3)},
-			wantCode: http.StatusForbidden,
+			name:         "refuses a caller outside the tournament",
+			caller:       TestOutsiderID,
+			body:         scoring.ScoringUpdateBody{Points: ptr(3)},
+			wantKindsode: http.StatusForbidden,
 		},
 	}
 
@@ -518,9 +518,9 @@ func TestUpdateScoringByID(t *testing.T) {
 			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).
 				UpdateScoringByID(callerCtx(t, tt.caller), &scoring.ScoringUpdateInput{ID: id, Body: tt.body})
 
-			if tt.wantCode != 0 {
+			if tt.wantKindsode != 0 {
 				code, detail := apiError(t, err)
-				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantKindsode, code)
 				if tt.wantDetail != "" {
 					assert.Equal(t, tt.wantDetail, detail)
 				}
@@ -531,18 +531,18 @@ func TestUpdateScoringByID(t *testing.T) {
 				return
 			}
 
-			wantCompetitor := stored.CompetitorID.String()
-			if tt.wantCompetitor != "" {
-				wantCompetitor = tt.wantCompetitor
+			wantKindsompetitor := stored.CompetitorID.String()
+			if tt.wantKindsompetitor != "" {
+				wantKindsompetitor = tt.wantKindsompetitor
 			}
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantPoints, out.Body.Points)
-			assert.Equal(t, wantCompetitor, out.Body.CompetitorID)
+			assert.Equal(t, wantKindsompetitor, out.Body.CompetitorID)
 			assert.Equal(t, stored.BoutID.String(), out.Body.BoutID)
 
 			assert.Equal(t, tt.wantPoints, repo.Scores[stored.ID].Points)
-			assert.Equal(t, wantCompetitor, repo.Scores[stored.ID].CompetitorID.String())
+			assert.Equal(t, wantKindsompetitor, repo.Scores[stored.ID].CompetitorID.String())
 			assert.Equal(t, stored.BoutID, repo.Scores[stored.ID].BoutID)
 		})
 	}
@@ -560,54 +560,54 @@ func TestRevokeScoring(t *testing.T) {
 		seedRevoked  bool
 		revokedBy    string
 		useUnknownID bool
-		wantCode     int
+		wantKindsode int
 		wantDetail   string
 	}{
 		{name: "marks the score as revoked", caller: TestRefereeID, revokedBy: referee},
 		{name: "lets an admin revoke a score on a bout they are assigned to", caller: TestAdminID, bout: TestAdminBoutID, revokedBy: referee},
 		{
 			name: "refuses to revoke a score on an upcoming bout", caller: TestRefereeID, bout: TestUpcomingBoutID,
-			revokedBy: referee, wantCode: http.StatusConflict, wantDetail: notActiveDetail,
+			revokedBy: referee, wantKindsode: http.StatusConflict, wantDetail: notActiveDetail,
 		},
 		{
 			name: "refuses to revoke a score on an ended bout", caller: TestRefereeID, bout: TestEndedBoutID,
-			revokedBy: referee, wantCode: http.StatusConflict, wantDetail: notActiveDetail,
+			revokedBy: referee, wantKindsode: http.StatusConflict, wantDetail: notActiveDetail,
 		},
-		{name: "refuses an admin who is not the bout's referee", caller: TestAdminID, revokedBy: referee, wantCode: http.StatusForbidden},
+		{name: "refuses an admin who is not the bout's referee", caller: TestAdminID, revokedBy: referee, wantKindsode: http.StatusForbidden},
 		{
 			name: "refuses an admin who is not the ended bout's referee before reporting it ended", caller: TestAdminID, bout: TestEndedBoutID,
-			revokedBy: referee, wantCode: http.StatusForbidden, wantDetail: notAssignedDetail,
+			revokedBy: referee, wantKindsode: http.StatusForbidden, wantDetail: notAssignedDetail,
 		},
 		{
 			name: "refuses a caller outside the tournament on an ended bout", caller: TestOutsiderID, bout: TestEndedBoutID,
-			revokedBy: referee, wantCode: http.StatusForbidden,
+			revokedBy: referee, wantKindsode: http.StatusForbidden,
 		},
-		{name: "refuses a request with no caller", revokedBy: referee, wantCode: http.StatusForbidden},
-		{name: "refuses a caller outside the tournament", caller: TestOutsiderID, revokedBy: referee, wantCode: http.StatusForbidden},
+		{name: "refuses a request with no caller", revokedBy: referee, wantKindsode: http.StatusForbidden},
+		{name: "refuses a caller outside the tournament", caller: TestOutsiderID, revokedBy: referee, wantKindsode: http.StatusForbidden},
 		{
-			name:        "refuses a score that is already revoked",
-			caller:      TestRefereeID,
-			seedRevoked: true,
-			revokedBy:   referee,
-			wantCode:    http.StatusConflict,
-			wantDetail:  "score has already been revoked",
+			name:         "refuses a score that is already revoked",
+			caller:       TestRefereeID,
+			seedRevoked:  true,
+			revokedBy:    referee,
+			wantKindsode: http.StatusConflict,
+			wantDetail:   "score has already been revoked",
 		},
 		{
 			name: "reports a repeat revoke after the bout ended as already revoked", caller: TestRefereeID, bout: TestEndedBoutID,
-			seedRevoked: true, revokedBy: referee, wantCode: http.StatusConflict, wantDetail: "score has already been revoked",
+			seedRevoked: true, revokedBy: referee, wantKindsode: http.StatusConflict, wantDetail: "score has already been revoked",
 		},
 		{
-			name:      "rejects a revoked_by that is not a uuid",
-			caller:    TestRefereeID,
-			revokedBy: "not-a-uuid",
-			wantCode:  http.StatusBadRequest,
+			name:         "rejects a revoked_by that is not a uuid",
+			caller:       TestRefereeID,
+			revokedBy:    "not-a-uuid",
+			wantKindsode: http.StatusBadRequest,
 		},
 		{
 			name:         "reports an unknown id as not found",
 			caller:       TestRefereeID,
 			revokedBy:    referee,
 			useUnknownID: true,
-			wantCode:     http.StatusNotFound,
+			wantKindsode: http.StatusNotFound,
 		},
 	}
 
@@ -636,9 +636,9 @@ func TestRevokeScoring(t *testing.T) {
 					Body: scoring.ScoringRevokeBody{RevokedBy: tt.revokedBy},
 				})
 
-			if tt.wantCode != 0 {
+			if tt.wantKindsode != 0 {
 				code, detail := apiError(t, err)
-				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantKindsode, code)
 				if tt.wantDetail != "" {
 					assert.Equal(t, tt.wantDetail, detail)
 				}
@@ -756,13 +756,13 @@ func TestGetScoringHistory(t *testing.T) {
 	emptyMatch := bout.Bout{ID: uuid.New(), Competitor1ID: uuid.New(), Competitor2ID: uuid.New()}
 
 	tests := []struct {
-		name       string
-		boutID     string
-		repoErr    error
-		lookupErr  error
-		want       []historyEntryWant
-		wantCode   int
-		wantDetail string
+		name         string
+		boutID       string
+		repoErr      error
+		lookupErr    error
+		want         []historyEntryWant
+		wantKindsode int
+		wantDetail   string
 	}{
 		{
 			name:   "lists every score newest first; a revoked one shows the score it produced but later scores skip it",
@@ -782,29 +782,29 @@ func TestGetScoringHistory(t *testing.T) {
 			want:   []historyEntryWant{},
 		},
 		{
-			name:       "reports an unknown bout as not found",
-			boutID:     uuid.New().String(),
-			wantCode:   http.StatusNotFound,
-			wantDetail: "not found",
+			name:         "reports an unknown bout as not found",
+			boutID:       uuid.New().String(),
+			wantKindsode: http.StatusNotFound,
+			wantDetail:   "not found",
 		},
 		{
-			name:     "rejects a bout id that is not a uuid",
-			boutID:   "not-a-uuid",
-			wantCode: http.StatusBadRequest,
+			name:         "rejects a bout id that is not a uuid",
+			boutID:       "not-a-uuid",
+			wantKindsode: http.StatusBadRequest,
 		},
 		{
-			name:       "reports a repository failure as a server error",
-			boutID:     match.ID.String(),
-			repoErr:    errors.New("connection refused"),
-			wantCode:   http.StatusInternalServerError,
-			wantDetail: "internal server error",
+			name:         "reports a repository failure as a server error",
+			boutID:       match.ID.String(),
+			repoErr:      errors.New("connection refused"),
+			wantKindsode: http.StatusInternalServerError,
+			wantDetail:   "internal server error",
 		},
 		{
-			name:       "reports a bout lookup failure as a server error",
-			boutID:     match.ID.String(),
-			lookupErr:  errors.New("connection refused"),
-			wantCode:   http.StatusInternalServerError,
-			wantDetail: "internal server error",
+			name:         "reports a bout lookup failure as a server error",
+			boutID:       match.ID.String(),
+			lookupErr:    errors.New("connection refused"),
+			wantKindsode: http.StatusInternalServerError,
+			wantDetail:   "internal server error",
 		},
 	}
 
@@ -820,9 +820,9 @@ func TestGetScoringHistory(t *testing.T) {
 			out, err := scoring.NewScoringService(repo, bouts, NewTestMemberships()).
 				GetScoringHistory(t.Context(), &scoring.ScoringHistoryInput{BoutID: tt.boutID})
 
-			if tt.wantCode != 0 {
+			if tt.wantKindsode != 0 {
 				code, detail := apiError(t, err)
-				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantKindsode, code)
 				if tt.wantDetail != "" {
 					assert.Equal(t, tt.wantDetail, detail)
 				}
@@ -838,6 +838,104 @@ func TestGetScoringHistory(t *testing.T) {
 				got = append(got, historyEntryWant{entry.ID, entry.Competitor1Score, entry.Competitor2Score, entry.RevokedAt != nil})
 			}
 			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// overtimeFixture is a bout tied 1-1 before overtime started, with one touch after it by competitor 1.
+func overtimeFixture() (bout.Bout, []scoring.Scoring) {
+	c1, c2 := uuid.New(), uuid.New()
+	started := time.Now()
+	match := bout.Bout{
+		ID: uuid.New(), TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive,
+		Competitor1ID: c1, Competitor2ID: c2, OvertimeStartedAt: &started, AdvantageCompetitorID: &c2,
+	}
+	before1, before2, after := touch(1, match.ID, c1, 1), touch(2, match.ID, c2, 1), touch(3, match.ID, c1, 1)
+	for _, row := range []*scoring.Scoring{&before1, &before2, &after} {
+		row.Kind = scoring.ScoringKindTouch
+	}
+	before1.CreatedAt = started.Add(-2 * time.Minute)
+	before2.CreatedAt = started.Add(-time.Minute)
+	after.CreatedAt = started.Add(time.Second)
+
+	return match, []scoring.Scoring{before1, before2, after}
+}
+
+func TestGetScoringHistoryOvertimeEntry(t *testing.T) {
+	t.Parallel()
+
+	match, seed := overtimeFixture()
+	noTouchesAfter := seed[:2]
+
+	tests := []struct {
+		name       string
+		seed       []scoring.Scoring
+		wantKinds  []string // kind per entry, newest first
+		wantScores [][2]int
+	}{
+		{
+			name: "sits between the last pre-overtime touch and the first overtime touch",
+			seed: seed, wantKinds: []string{"touch", "overtime", "touch", "touch"}, wantScores: [][2]int{{2, 1}, {1, 1}, {1, 1}, {1, 0}},
+		},
+		{
+			name: "is newest when no touch followed it",
+			seed: noTouchesAfter, wantKinds: []string{"overtime", "touch", "touch"}, wantScores: [][2]int{{1, 1}, {1, 1}, {1, 0}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			out, err := scoring.NewScoringService(NewFakeScoringRepository(tt.seed...), NewFakeBoutLookup(match), NewTestMemberships()).
+				GetScoringHistory(t.Context(), &scoring.ScoringHistoryInput{BoutID: match.ID.String()})
+
+			require.NoError(t, err)
+			kinds, scores := []string{}, [][2]int{}
+			for _, entry := range out.Body.Data {
+				kinds = append(kinds, string(entry.Kind))
+				scores = append(scores, [2]int{entry.Competitor1Score, entry.Competitor2Score})
+				if entry.Kind == "overtime" {
+					assert.Equal(t, match.AdvantageCompetitorID.String(), entry.CompetitorID)
+					assert.Equal(t, int64(0), entry.ID)
+					assert.Equal(t, 0, entry.Points)
+					assert.Nil(t, entry.CardedCompetitorID)
+					assert.Nil(t, entry.RevokedAt)
+					assert.True(t, entry.CreatedAt.Equal(*match.OvertimeStartedAt))
+				}
+			}
+			assert.Equal(t, tt.wantKinds, kinds)
+			assert.Equal(t, tt.wantScores, scores)
+		})
+	}
+}
+
+func TestOvertimeLocksEarlierTouches(t *testing.T) {
+	t.Parallel()
+
+	const lockedDetail = "touches from before overtime can't be changed"
+	match, seed := overtimeFixture()
+	newService := func() scoring.ScoringService {
+		return scoring.NewScoringService(NewFakeScoringRepository(seed...), NewFakeBoutLookup(match), NewTestMemberships())
+	}
+	ctx := callerCtx(t, TestRefereeID)
+	revoke := func(id int64) error {
+		_, err := newService().RevokeScoring(ctx, &scoring.ScoringRevokeInput{ID: id, Body: scoring.ScoringRevokeBody{RevokedBy: uuid.NewString()}})
+		return err
+	}
+	edit := func(id int64) error {
+		_, err := newService().UpdateScoringByID(ctx, &scoring.ScoringUpdateInput{ID: id, Body: scoring.ScoringUpdateBody{Points: ptr(2)}})
+		return err
+	}
+
+	for name, fn := range map[string]func(int64) error{"revoke": revoke, "edit": edit} {
+		t.Run(name+" refuses a touch from before overtime", func(t *testing.T) {
+			code, detail := apiError(t, fn(1))
+			assert.Equal(t, http.StatusConflict, code)
+			assert.Equal(t, lockedDetail, detail)
+		})
+		t.Run(name+" still takes an overtime touch", func(t *testing.T) {
+			assert.NoError(t, fn(3))
 		})
 	}
 }

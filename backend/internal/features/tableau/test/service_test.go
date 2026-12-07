@@ -188,3 +188,41 @@ func TestGetTableauBouts(t *testing.T) {
 	assert.Equal(t, ptr(0), finals[0].TopScore, "a started bout with no scorings is 0")
 	assert.Equal(t, ptr(0), finals[0].BottomScore)
 }
+
+func TestGetTableauWinnerID(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		status    bout.BoutStatus
+		top, bot  int
+		advantage func(b tableau.BoutRow) *uuid.UUID
+		winner    func(b tableau.BoutRow) *string
+	}{
+		{"higher score wins", bout.BoutStatusEnded, 15, 9, nil, func(b tableau.BoutRow) *string { return ptr(b.TopID.String()) }},
+		{"tie goes to advantage", bout.BoutStatusEnded, 7, 7, func(b tableau.BoutRow) *uuid.UUID { return &b.BottomID }, func(b tableau.BoutRow) *string { return ptr(b.BottomID.String()) }},
+		{"higher score beats advantage", bout.BoutStatusEnded, 15, 9, func(b tableau.BoutRow) *uuid.UUID { return &b.BottomID }, func(b tableau.BoutRow) *string { return ptr(b.TopID.String()) }},
+		{"tie without advantage has no winner", bout.BoutStatusEnded, 7, 7, nil, func(tableau.BoutRow) *string { return nil }},
+		{"active bout has no winner", bout.BoutStatusActive, 15, 9, nil, func(tableau.BoutRow) *string { return nil }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			row := boutRow(2, 1, tt.status)
+			if tt.advantage != nil {
+				row.AdvantageID = tt.advantage(row)
+			}
+			fx := newFixture(2, row)
+			fx.repo.Scorings = []scoring.Scoring{
+				{BoutID: row.ID, CompetitorID: row.TopID, Points: tt.top},
+				{BoutID: row.ID, CompetitorID: row.BottomID, Points: tt.bot},
+			}
+
+			out, err := fx.service().GetTableau(t.Context(), &tableau.TableauInput{ID: fx.eventID.String()})
+			require.NoError(t, err)
+			assert.Equal(t, tt.winner(row), out.Body.Rounds[0].Bouts[0].WinnerID)
+		})
+	}
+}

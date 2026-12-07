@@ -10,6 +10,10 @@ interface ClockState {
   startedAt: number | null;
 }
 
+interface LocalClock extends ClockState {
+  period: string | null;
+}
+
 function elapsedAt({ bankedMs, startedAt }: ClockState, now: number) {
   return startedAt === null ? bankedMs : bankedMs + Math.max(0, now - startedAt);
 }
@@ -17,14 +21,17 @@ function elapsedAt({ bankedMs, startedAt }: ClockState, now: number) {
 // Time is derived from wall-clock timestamps, so a throttled background tab doesn't
 // drift the clock; the intervals only drive re-renders and periodic saves. Until the
 // referee runs the clock here, it shows what the server saved, which arrives after the
-// first render.
-export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedMs: number) {
+// first render. The local clock belongs to one period (the bout's overtime start, or
+// null before it); when the period changes it is dropped for the server's saved time.
+export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedMs: number, period: string | null) {
   const limitMs = limitSeconds * 1000;
-  const [local, setLocal] = useState<ClockState | null>(null);
+  const [stored, setStored] = useState<LocalClock | null>(null);
+  const local = stored?.period === period ? stored : null;
+  const setLocal = (next: ClockState) => setStored({ ...next, period });
   const [now, setNow] = useState(0);
   const [saveFailed, setSaveFailed] = useState(false);
   const lastRecordedAt = useRef(0);
-  const clock = local ?? { bankedMs: Math.min(limitMs, savedElapsedMs), startedAt: null };
+  const clock: ClockState = local ?? { bankedMs: Math.min(limitMs, savedElapsedMs), startedAt: null };
 
   // Saves are fire-and-forget: the server keeps the reading with the latest
   // recorded_at, so an out-of-order save can't overwrite a newer one, and the next save
@@ -51,7 +58,7 @@ export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedM
     const tickId = setInterval(() => {
       const tick = Date.now();
       if (elapsedAt(running, tick) >= limitMs) {
-        setLocal({ bankedMs: limitMs, startedAt: null });
+        setStored({ bankedMs: limitMs, startedAt: null, period });
         save(limitMs);
       }
       setNow(tick);
@@ -61,7 +68,7 @@ export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedM
       clearInterval(tickId);
       clearInterval(saveId);
     };
-  }, [bankedMs, startedAt, limitMs, save]);
+  }, [bankedMs, startedAt, limitMs, period, save]);
 
   // A running clock keeps running from the new time, unless the new time is up.
   function setRemaining(remainingMs: number) {

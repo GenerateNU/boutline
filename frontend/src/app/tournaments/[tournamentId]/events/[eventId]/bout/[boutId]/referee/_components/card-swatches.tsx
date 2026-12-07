@@ -15,7 +15,6 @@ const SWATCH_COLORS: Record<RecordedCard, string> = {
   yellow_red: "bg-[linear-gradient(135deg,var(--yellow)_50%,var(--red)_50%)]",
 };
 
-// The row keeps its height with no cards, so a first card doesn't push the panel down.
 export function CardSwatches({ name, cards }: CardSwatchesProps) {
   return (
     <div className="flex h-4 items-center">

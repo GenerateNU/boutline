@@ -21,6 +21,7 @@ func TestSaveBoutClock(t *testing.T) {
 		name       string
 		status     bout.BoutStatus
 		limit      *int
+		overtime   bool
 		stored     int64
 		storedAt   *time.Time // when the stored time was recorded; nil means never saved
 		caller     uuid.UUID
@@ -52,6 +53,24 @@ func TestSaveBoutClock(t *testing.T) {
 			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not exceed the bout's time limit",
 		},
 		{
+			name: "accepts exactly the default limit without a time limit", status: bout.BoutStatusActive,
+			caller: TestRefereeID, elapsedMs: 180_000, wantStored: 180_000,
+		},
+		{
+			name: "refuses more than the default limit without a time limit", status: bout.BoutStatusActive,
+			caller: TestRefereeID, elapsedMs: 180_001,
+			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not exceed the bout's time limit",
+		},
+		{
+			name: "accepts exactly the overtime minute", status: bout.BoutStatusActive, limit: ptr(180), overtime: true,
+			caller: TestRefereeID, elapsedMs: 60_000, wantStored: 60_000,
+		},
+		{
+			name: "refuses more than the overtime minute", status: bout.BoutStatusActive, limit: ptr(180), overtime: true,
+			caller: TestRefereeID, elapsedMs: 60_001,
+			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not exceed the bout's time limit",
+		},
+		{
 			name: "refuses a negative time", status: bout.BoutStatusActive, caller: TestRefereeID, elapsedMs: -1,
 			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not be negative",
 		},
@@ -75,6 +94,10 @@ func TestSaveBoutClock(t *testing.T) {
 
 			stored := seededBout(tt.status, uuid.New())
 			stored.TimeLimitSeconds = tt.limit
+			if tt.overtime {
+				stored.OvertimeStartedAt = ptr(recordedAt)
+				stored.AdvantageCompetitorID = &stored.Competitor1ID
+			}
 			stored.ClockElapsedMs = tt.stored
 			stored.ClockRecordedAt = tt.storedAt
 			repo := NewFakeBoutRepository(stored)

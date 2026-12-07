@@ -8,10 +8,10 @@ export function WinnerBanner({ winnerName, score }: WinnerBannerProps) {
     <div
       role="status"
       aria-label="Result"
-      className="flex flex-col items-center gap-2 rounded-xl bg-primary px-4 py-8 text-center text-primary-foreground"
+      className="flex flex-col items-center gap-2 rounded-[12px] bg-blue px-4 py-8 text-center text-white shadow-sm"
     >
       <p className="w-full text-3xl font-semibold break-words">
-        {winnerName} wins {score[0]} - {score[1]}
+        <span className="uppercase">{winnerName}</span> wins {score[0]} - {score[1]}
       </p>
     </div>
   );

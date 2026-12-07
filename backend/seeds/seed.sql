@@ -517,6 +517,56 @@ FROM generate_series(1, 14) AS p,
   ) AS pairs
 ON CONFLICT DO NOTHING;
 
+-- Harbor Cup is started with its pools drawn but nothing fenced, so Jordan can referee a
+-- bout from the very first touch. Bouts have no referee yet, so any staff member can claim one.
+INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, started_at, completed_at, created_at, updated_at, city, country) VALUES
+  ('b0000000-0000-4000-8000-00000000001b', 'Harbor Cup 2026', 'public', 'H8CPX4', 'active', 'a0000000-0000-4000-8000-000000000002', now() - interval '30 minutes', now() - interval '30 minutes', NULL, now() - interval '7 days', now(), 'Boston', 'US')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO tournament_users (user_id, tournament_id, role, created_at, updated_at) VALUES
+  ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-00000000001b', 'admin', now(), now())
+ON CONFLICT DO NOTHING;
+
+INSERT INTO events (id, tournament_id, name, status, start_time, started_at, completed_at, created_at, updated_at, weapon, age_category) VALUES
+  ('c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Open Foil', 'active', now() - interval '30 minutes', now() - interval '30 minutes', NULL, now() - interval '7 days', now(), 'foil', 'open')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO competitors (id, event_id, tournament_id, first_name, last_name, rating, team, gender, birthdate, division, created_at, updated_at, primary_club, secondary_club) VALUES
+  ('d0000000-0000-4000-8000-000000000301', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Rafael', 'Ortega', 'A', 'Boston Fencing Club', 'M', '1996-05-02', 'Division I-A', now(), now(), 'Boston Fencing Club', NULL),
+  ('d0000000-0000-4000-8000-000000000302', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Ingrid', 'Solberg', 'B', 'Cambridge FC', 'F', '1999-09-14', 'Division I-A', now(), now(), 'Cambridge FC', NULL),
+  ('d0000000-0000-4000-8000-000000000303', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Kwame', 'Asante', 'C', 'Northeastern Fencing', 'M', '2001-02-20', 'Division I (C & above)', now(), now(), 'Northeastern Fencing', NULL),
+  ('d0000000-0000-4000-8000-000000000304', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Lucia', 'Ferrari', 'U', '', 'F', '2004-07-11', 'Unrated only', now(), now(), NULL, NULL),
+  ('d0000000-0000-4000-8000-000000000305', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Henrik', 'Dahl', 'A', 'Boston Fencing Club', 'M', '1994-12-08', 'Division I-A', now(), now(), 'Boston Fencing Club', NULL),
+  ('d0000000-0000-4000-8000-000000000306', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Naomi', 'Brooks', 'B', 'Boston Fencing Club', 'F', '2000-03-27', 'Division I-A', now(), now(), 'Boston Fencing Club', NULL),
+  ('d0000000-0000-4000-8000-000000000307', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Viktor', 'Ivanov', 'D', 'Cambridge FC', 'M', '2002-10-19', 'Division III (D & under)', now(), now(), 'Cambridge FC', NULL),
+  ('d0000000-0000-4000-8000-000000000308', 'c0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Sana', 'Malik', 'E', 'Northeastern Fencing', 'F', '2003-06-05', 'E & under', now(), now(), 'Northeastern Fencing', NULL)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO pool_stages (id, event_id, max_competitor_per_pool, status, start_time, started_at, completed_at, created_at, updated_at) VALUES
+  ('f0000000-0000-4000-8000-000000000201', 'c0000000-0000-4000-8000-000000000201', 4, 'active', now() - interval '30 minutes', now() - interval '30 minutes', NULL, now() - interval '7 days', now())
+ON CONFLICT DO NOTHING;
+
+INSERT INTO pools (id, pool_stage_id, number, strip, referee_id, start_time, started_at, completed_at, created_at, updated_at) VALUES
+  ('f1000000-0000-4000-8000-000000000201', 'f0000000-0000-4000-8000-000000000201', 1, 'Strip 1', NULL, now() - interval '30 minutes', now() - interval '30 minutes', NULL, now() - interval '1 hour', now()),
+  ('f1000000-0000-4000-8000-000000000202', 'f0000000-0000-4000-8000-000000000201', 2, 'Strip 2', NULL, now() - interval '30 minutes', now() - interval '30 minutes', NULL, now() - interval '1 hour', now())
+ON CONFLICT DO NOTHING;
+
+-- Each pool's six round-robin bouts, in the same order as Fall Open's.
+INSERT INTO bouts (id, tournament_id, location, start_time, started_at, completed_at, referee_id, time_limit_seconds, points_to_win, group_number, status, competitor_1_id, competitor_2_id, pool_id, direct_elimination_id, round_size, slot, created_at, updated_at) VALUES
+  ('e0000000-0000-4000-8000-000000000201', 'b0000000-0000-4000-8000-00000000001b', 'Strip 1', now() + interval '5 minutes',  NULL, NULL, NULL, 180, 5, 1, 'upcoming', 'd0000000-0000-4000-8000-000000000301', 'd0000000-0000-4000-8000-000000000302', 'f1000000-0000-4000-8000-000000000201', NULL, NULL, 1, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000202', 'b0000000-0000-4000-8000-00000000001b', 'Strip 1', now() + interval '20 minutes', NULL, NULL, NULL, 180, 5, 1, 'upcoming', 'd0000000-0000-4000-8000-000000000303', 'd0000000-0000-4000-8000-000000000304', 'f1000000-0000-4000-8000-000000000201', NULL, NULL, 2, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000203', 'b0000000-0000-4000-8000-00000000001b', 'Strip 1', now() + interval '35 minutes', NULL, NULL, NULL, 180, 5, 1, 'upcoming', 'd0000000-0000-4000-8000-000000000301', 'd0000000-0000-4000-8000-000000000303', 'f1000000-0000-4000-8000-000000000201', NULL, NULL, 3, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000204', 'b0000000-0000-4000-8000-00000000001b', 'Strip 1', now() + interval '50 minutes', NULL, NULL, NULL, 180, 5, 1, 'upcoming', 'd0000000-0000-4000-8000-000000000302', 'd0000000-0000-4000-8000-000000000304', 'f1000000-0000-4000-8000-000000000201', NULL, NULL, 4, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000205', 'b0000000-0000-4000-8000-00000000001b', 'Strip 1', now() + interval '65 minutes', NULL, NULL, NULL, 180, 5, 1, 'upcoming', 'd0000000-0000-4000-8000-000000000301', 'd0000000-0000-4000-8000-000000000304', 'f1000000-0000-4000-8000-000000000201', NULL, NULL, 5, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000206', 'b0000000-0000-4000-8000-00000000001b', 'Strip 1', now() + interval '80 minutes', NULL, NULL, NULL, 180, 5, 1, 'upcoming', 'd0000000-0000-4000-8000-000000000302', 'd0000000-0000-4000-8000-000000000303', 'f1000000-0000-4000-8000-000000000201', NULL, NULL, 6, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000207', 'b0000000-0000-4000-8000-00000000001b', 'Strip 2', now() + interval '5 minutes',  NULL, NULL, NULL, 180, 5, 2, 'upcoming', 'd0000000-0000-4000-8000-000000000305', 'd0000000-0000-4000-8000-000000000306', 'f1000000-0000-4000-8000-000000000202', NULL, NULL, 1, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000208', 'b0000000-0000-4000-8000-00000000001b', 'Strip 2', now() + interval '20 minutes', NULL, NULL, NULL, 180, 5, 2, 'upcoming', 'd0000000-0000-4000-8000-000000000307', 'd0000000-0000-4000-8000-000000000308', 'f1000000-0000-4000-8000-000000000202', NULL, NULL, 2, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000209', 'b0000000-0000-4000-8000-00000000001b', 'Strip 2', now() + interval '35 minutes', NULL, NULL, NULL, 180, 5, 2, 'upcoming', 'd0000000-0000-4000-8000-000000000305', 'd0000000-0000-4000-8000-000000000307', 'f1000000-0000-4000-8000-000000000202', NULL, NULL, 3, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000210', 'b0000000-0000-4000-8000-00000000001b', 'Strip 2', now() + interval '50 minutes', NULL, NULL, NULL, 180, 5, 2, 'upcoming', 'd0000000-0000-4000-8000-000000000306', 'd0000000-0000-4000-8000-000000000308', 'f1000000-0000-4000-8000-000000000202', NULL, NULL, 4, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000211', 'b0000000-0000-4000-8000-00000000001b', 'Strip 2', now() + interval '65 minutes', NULL, NULL, NULL, 180, 5, 2, 'upcoming', 'd0000000-0000-4000-8000-000000000305', 'd0000000-0000-4000-8000-000000000308', 'f1000000-0000-4000-8000-000000000202', NULL, NULL, 5, now() - interval '1 hour', now()),
+  ('e0000000-0000-4000-8000-000000000212', 'b0000000-0000-4000-8000-00000000001b', 'Strip 2', now() + interval '80 minutes', NULL, NULL, NULL, 180, 5, 2, 'upcoming', 'd0000000-0000-4000-8000-000000000306', 'd0000000-0000-4000-8000-000000000307', 'f1000000-0000-4000-8000-000000000202', NULL, NULL, 6, now() - interval '1 hour', now())
+ON CONFLICT DO NOTHING;
+
 -- Fixed ids bypass the sequence, so move it past them or the API's next insert collides.
 -- This has to run after the inserts: before them there is nothing to move it past.
 DO $$ BEGIN PERFORM setval('scorings_id_seq', (SELECT max(id) FROM scorings)); END $$;

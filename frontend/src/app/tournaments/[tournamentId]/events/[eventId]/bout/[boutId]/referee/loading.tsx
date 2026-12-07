@@ -11,11 +11,11 @@ export default function RefereeViewPageLoading() {
   const { tournamentId, eventId } = useParams<{ tournamentId: string; eventId: string }>();
 
   return (
-    <>
-      <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/pooling`} className="self-start">
+    <div className="flex flex-col gap-6 font-manrope">
+      <BackButton href={`/admin/tournaments/${tournamentId}/events/${eventId}`} className="self-start">
         Pools
       </BackButton>
       <ScoreboardSkeleton />
-    </>
+    </div>
   );
 }

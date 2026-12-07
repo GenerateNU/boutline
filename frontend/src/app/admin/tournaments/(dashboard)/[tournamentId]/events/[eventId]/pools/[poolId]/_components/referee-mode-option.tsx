@@ -12,9 +12,6 @@ interface RefereeModeOptionProps {
   onTap: () => void;
 }
 
-// Arming slides a sleeve in from the right edge over the whole option, carrying the
-// confirm message; disarming slides it back out to the right. It's a transition, so
-// both directions come from one rule, and the option clips the sleeve while it's away.
 export function RefereeModeOption({ icon, title, description, armed, disabled, onTap }: RefereeModeOptionProps) {
   return (
     <Button

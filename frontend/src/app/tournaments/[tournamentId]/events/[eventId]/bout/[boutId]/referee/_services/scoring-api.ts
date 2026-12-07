@@ -1,3 +1,4 @@
+import { TournamentEvent } from "@/features/event/types/event";
 import { apiRequest } from "@/services/api-request";
 import { Bout } from "@/types/bout";
 import { Competitor } from "@/types/competitor";
@@ -21,6 +22,10 @@ export function endBout(boutId: string) {
   return apiRequest<Bout>(`/bouts/${boutId}/end`, { method: "POST" });
 }
 
+export function startOvertime(boutId: string) {
+  return apiRequest<Bout>(`/bouts/${boutId}/overtime`, { method: "POST" });
+}
+
 export function saveBoutClock(boutId: string, elapsedMs: number, recordedAt: number) {
   return apiRequest<Bout>(`/bouts/${boutId}/clock`, {
     method: "PUT",
@@ -32,13 +37,17 @@ export function getCompetitor(competitorId: string) {
   return apiRequest<Competitor>(`/competitors/${competitorId}`);
 }
 
-export async function getMatchup(boutId: string): Promise<Matchup> {
-  const bout = await getBout(boutId);
+export function getEvent(eventId: string) {
+  return apiRequest<TournamentEvent>(`/events/${eventId}`);
+}
+
+export async function getMatchup(boutId: string, eventId: string): Promise<Matchup> {
+  const [bout, event] = await Promise.all([getBout(boutId), getEvent(eventId)]);
   const competitors = await Promise.all([
     getCompetitor(bout.competitor_1_id),
     getCompetitor(bout.competitor_2_id),
   ]);
-  return { bout, competitors };
+  return { bout, competitors, weapon: event.weapon };
 }
 
 // A bout has at most a few dozen live touches, so one maximum-size page holds all of them.
@@ -57,6 +66,14 @@ export function createScoring(boutId: string, competitorId: string, createdBy: s
     method: "POST",
     body: JSON.stringify({ bout_id: boutId, competitor_id: competitorId, created_by: createdBy }),
   });
+}
+
+export async function createDoubleTouch(boutId: string, createdBy: string) {
+  const { data } = await apiRequest<{ data: Scoring[] }>("/scoring/double-touch", {
+    method: "POST",
+    body: JSON.stringify({ bout_id: boutId, created_by: createdBy }),
+  });
+  return data;
 }
 
 export function createCard(boutId: string, card: CardKind, cardedId: string, createdBy: string) {

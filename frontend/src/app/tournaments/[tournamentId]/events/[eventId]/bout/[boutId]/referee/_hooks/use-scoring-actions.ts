@@ -7,12 +7,14 @@ import { errorMessage } from "@/utils/error-message";
 import {
   claimBout,
   createCard,
+  createDoubleTouch,
   createScoring,
   endBout,
   getBout,
   listScoring,
   revokeScoring,
   startBout,
+  startOvertime,
 } from "../_services/scoring-api";
 import { Matchup } from "../_types/matchup";
 import { ScoringAction } from "../_types/scoring-state";
@@ -33,7 +35,7 @@ interface ScoringActionsOptions {
   refreshHistory: () => Promise<void>;
 }
 
-// Sends the referee's actions (start, touch, card, undo, end) to the server one at a time,
+// Sends the referee's actions (start, touch, double touch, card, overtime, undo, end) to the server one at a time,
 // and recovers when one fails. A tap while an action is saving is ignored.
 export function useScoringActions({
   boutId,
@@ -90,8 +92,12 @@ export function useScoringActions({
         return endMatch();
       case "touch":
         return recordTouch(action.competitorId);
+      case "double":
+        return recordDoubleTouch();
       case "card":
         return recordCard(action.card, action.competitorId);
+      case "overtime":
+        return beginOvertime();
       case "undo":
         return undoLastTouch();
     }
@@ -108,6 +114,11 @@ export function useScoringActions({
     setBout(await endBout(boutId));
   }
 
+  async function beginOvertime() {
+    setBout(await startOvertime(boutId));
+    await refreshHistoryQuietly();
+  }
+
   // The touch stays pending until this returns, and the optimistic score already counts
   // it, so it joins the saved scores last. Adding it before the history refresh would
   // count it twice until the refresh finished.
@@ -117,13 +128,19 @@ export function useScoringActions({
     setConfirmed(byRecordedOrder([...confirmed.current, created]));
   }
 
+  async function recordDoubleTouch() {
+    const created = await createDoubleTouch(boutId, scorerId);
+    await refreshHistoryQuietly();
+    setConfirmed(byRecordedOrder([...confirmed.current, ...created]));
+  }
+
   async function recordCard(card: CardKind, cardedId: string) {
     const created = await createCard(boutId, card, cardedId, scorerId);
     await refreshHistoryQuietly();
     setConfirmed(byRecordedOrder([...confirmed.current, created]));
   }
 
-  // Revokes the latest saved touch or card. Only one action runs at a time, so that is the
+  // Revokes the latest saved touch, card or double touch. Only one action runs at a time, so that is the
   // touch the referee saw last when they tapped undo. Like recordTouch, it updates the
   // saved scores last, so the pending undo isn't applied twice.
   async function undoLastTouch() {
@@ -133,7 +150,12 @@ export function useScoringActions({
     }
     await revokeScoring(latest.id, scorerId);
     await refreshHistoryQuietly();
-    setConfirmed(confirmed.current.filter((score) => score.id !== latest.id));
+    // The server revokes both rows of a double touch together.
+    setConfirmed(
+      confirmed.current.filter(
+        (score) => score.id !== latest.id && (latest.pair_id === null || score.pair_id !== latest.pair_id),
+      ),
+    );
   }
 
   async function refreshHistoryQuietly() {

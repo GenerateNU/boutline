@@ -9,6 +9,7 @@ import {
   cardsOf,
   historyRows,
   optimisticTouches,
+  preOvertimeCount,
   scoringPhase,
   tally,
   winnerFirst,
@@ -23,6 +24,13 @@ const touch = (competitor_id: string, points = 1): Touch => ({
 });
 const tap = (competitorId: string): ScoringAction => ({ kind: "touch", competitorId });
 const card = (kind: "yellow" | "red", competitorId: string): ScoringAction => ({ kind: "card", card: kind, competitorId });
+const DOUBLE: ScoringAction = { kind: "double" };
+const double = (competitor_id: string): Touch => ({
+  kind: "double",
+  competitor_id,
+  carded_competitor_id: null,
+  points: 1,
+});
 const UNDO: ScoringAction = { kind: "undo" };
 const END: ScoringAction = { kind: "end" };
 
@@ -32,7 +40,7 @@ describe("tally", () => {
     { name: "counts points above one", touches: [touch("a", 3), touch("b", 2)], scores: [3, 2] },
     { name: "ignores an unknown scorer", touches: [touch("zzz"), touch("a")], scores: [1, 0] },
   ])("$name", ({ touches, scores }) => {
-    expect(tally(touches, IDS, 5).scores).toEqual(scores);
+    expect(tally(touches, IDS, 5, null).scores).toEqual(scores);
   });
 
   it.each([
@@ -40,14 +48,49 @@ describe("tally", () => {
     { name: "first side reaching the target", touches: [touch("a", 5)], winnerId: "a" },
     { name: "second side reaching the target", touches: [touch("a", 2), touch("b", 6)], winnerId: "b" },
   ])("winner: $name", ({ touches, winnerId }) => {
-    expect(tally(touches, IDS, 5).winnerId).toBe(winnerId);
+    expect(tally(touches, IDS, 5, null).winnerId).toBe(winnerId);
   });
 
   it.each([
     { name: "the side ahead", touches: [touch("a", 2), touch("b", 3)], leaderId: "b" },
     { name: "nobody while tied", touches: [touch("a", 2), touch("b", 2)], leaderId: null },
   ])("leader: $name", ({ touches, leaderId }) => {
-    expect(tally(touches, IDS, 5).leaderId).toBe(leaderId);
+    expect(tally(touches, IDS, 5, null).leaderId).toBe(leaderId);
+  });
+});
+
+describe("tally in overtime", () => {
+  it.each([
+    { name: "tied: nobody has won", touches: [touch("a", 2), touch("b", 2)], winnerId: null, leaderId: null },
+    { name: "one touch ahead wins, short of the target", touches: [touch("a", 2), touch("b", 2), touch("b")], winnerId: "b", leaderId: "b" },
+    { name: "reaching the target still wins", touches: [touch("a", 5), touch("b", 5), touch("a")], winnerId: "a", leaderId: "a" },
+  ])("$name", ({ touches, winnerId, leaderId }) => {
+    expect(tally(touches, IDS, 5, "a")).toMatchObject({ winnerId, leaderId, advantageId: "a" });
+  });
+
+  it("a one-touch lead wins nothing outside overtime", () => {
+    expect(tally([touch("a", 2), touch("b", 2), touch("b")], IDS, 5, null).winnerId).toBeNull();
+  });
+});
+
+describe("preOvertimeCount", () => {
+  const at = (created_at: string, id: number) => ({
+    id,
+    kind: "touch" as const,
+    competitor_id: "a",
+    carded_competitor_id: null,
+    points: 1,
+    pair_id: null,
+    created_at,
+  });
+  const scores = [at("2026-10-14T12:00:00Z", 1), at("2026-10-14T12:10:00Z", 2), at("2026-10-14T12:31:00Z", 3)];
+
+  it.each([
+    { name: "no overtime", startedAt: null, count: 0 },
+    { name: "rows at or before the start", startedAt: "2026-10-14T12:10:00Z", count: 2 },
+    { name: "overtime touches excluded", startedAt: "2026-10-14T12:30:00Z", count: 2 },
+  ])("$name", ({ startedAt, count }) => {
+    expect(preOvertimeCount(scores, startedAt)).toBe(count);
   });
 });
 
@@ -86,14 +129,17 @@ describe("optimisticTouches", () => {
         { kind: "yellow", competitor_id: "b", carded_competitor_id: "b", points: 0 },
       ],
     },
-    { name: "start and end are ignored", confirmed: [touch("a")], pending: [{ kind: "start" } as const, END], expected: [touch("a")] },
+    { name: "a pending double gives each side a point", confirmed: [touch("a")], pending: [DOUBLE], expected: [touch("a"), double("a"), double("b")] },
+    { name: "a pending undo pops both rows of a confirmed double", confirmed: [touch("a"), double("a"), double("b")], pending: [UNDO], expected: [touch("a")] },
+    { name: "a pending undo pops a pending double", confirmed: [touch("a")], pending: [DOUBLE, UNDO], expected: [touch("a")] },
+    { name: "start, overtime and end are ignored", confirmed: [touch("a")], pending: [{ kind: "start" } as const, { kind: "overtime" } as const, END], expected: [touch("a")] },
   ])("$name", ({ confirmed, pending, expected }) => {
     expect(optimisticTouches(confirmed, pending, IDS)).toEqual(expected);
   });
 
   it("a red card at match point decides the bout for the opponent", () => {
     const touches = optimisticTouches([touch("a", 4)], [card("red", "b")], IDS);
-    expect(tally(touches, IDS, 5).winnerId).toBe("a");
+    expect(tally(touches, IDS, 5, null).winnerId).toBe("a");
   });
 
   it("does not mutate the confirmed list", () => {
@@ -107,6 +153,10 @@ describe("cardsOf", () => {
   it("lists the cards given to one fencer in order, not the touches they won from them", () => {
     const touches = optimisticTouches([touch("a")], [card("yellow", "b"), card("red", "b"), card("red", "a")], IDS);
     expect(cardsOf(touches, "b")).toEqual(["yellow", "red"]);
+  });
+
+  it("ignores doubles", () => {
+    expect(cardsOf([double("a"), double("b")], "a")).toEqual([]);
   });
 });
 
@@ -154,6 +204,21 @@ describe("historyRows", () => {
     ]);
   });
 
+  it("shows a double as one row with no fencer, saving or saved", () => {
+    const saved: ScoringHistoryEntry = { ...entry(3, [2, 2]), kind: "double", competitor_id: "a" };
+    expect(historyRows([saved], [DOUBLE]).map(({ kind, fencerId }) => [kind, fencerId])).toEqual([
+      ["double", null],
+      ["double", null],
+    ]);
+  });
+
+  it("lists the overtime entry under the advantage fencer, with no saving row", () => {
+    const overtime: ScoringHistoryEntry = { ...entry(0, [2, 2]), kind: "overtime", competitor_id: "b" };
+    expect(historyRows([overtime], [{ kind: "overtime" }]).map(({ key, kind, fencerId, scores }) => [key, kind, fencerId, scores])).toEqual([
+      ["0", "overtime", "b", [2, 2]],
+    ]);
+  });
+
   it("never marks a saving row as revoked", () => {
     expect(historyRows([], [tap("a")])[0].revoked).toBe(false);
   });
@@ -164,6 +229,7 @@ describe("scoringPhase", () => {
     scores: [0, 0] as [number, number],
     winnerId,
     leaderId,
+    advantageId: null as string | null,
   });
 
   it.each<{ name: string; status: BoutStatus; tally: Tally; pending: ScoringAction[]; phase: ScoringPhase }>([
@@ -180,6 +246,13 @@ describe("scoringPhase", () => {
       pending: [],
       phase: { kind: "over", winnerId: "b" },
     },
+    {
+      name: "ended tied in overtime goes to advantage",
+      status: "ended",
+      tally: { ...result(null), advantageId: "b" },
+      pending: [],
+      phase: { kind: "over", winnerId: "b" },
+    },
     { name: "ended with a winner", status: "ended", tally: result("a"), pending: [], phase: { kind: "over", winnerId: "a" } },
   ])("$name -> $phase.kind", ({ status, tally, pending, phase }) => {
     expect(scoringPhase(status, tally, pending)).toEqual(phase);
@@ -193,6 +266,7 @@ describe("canUndo", () => {
     { phase: { kind: "scoring" }, touchCount: 0, expected: false },
     { phase: { kind: "not-started" }, touchCount: 3, expected: false },
     { phase: { kind: "over", winnerId: "a" }, touchCount: 3, expected: false },
+    { phase: { kind: "scoring" }, touchCount: 0, expected: false },
   ])("$phase.kind with $touchCount touches -> $expected", ({ phase, touchCount, expected }) => {
     expect(canUndo(phase, touchCount)).toBe(expected);
   });
@@ -211,6 +285,7 @@ describe("byRecordedOrder", () => {
       competitor_id: "a",
       carded_competitor_id: null,
       points: 1,
+      pair_id: null,
       created_at,
     }));
     const input = scores.map((score) => score.id);

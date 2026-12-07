@@ -1,10 +1,10 @@
-import { ScoringKind } from "@/types/scoring";
+import { HistoryEntryKind } from "@/types/scoring";
 
 export interface HistoryRow {
   key: string;
-  kind: ScoringKind;
-  // Who scored a touch, or who got a card.
-  fencerId: string;
+  kind: HistoryEntryKind;
+  // Who scored a touch, who got a card, or who has advantage in overtime; null for a double touch.
+  fencerId: string | null;
   recordedAt: string | null;
   // Null while the row is still saving.
   scores: [number, number] | null;

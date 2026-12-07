@@ -14,4 +14,7 @@ export interface Bout {
   clock_elapsed_ms: number;
   referee_mode: RefereeMode | null;
   status: BoutStatus;
+  overtime_started_at: string | null;
+  // The fencer with priority in overtime; null until overtime starts.
+  advantage_competitor_id: string | null;
 }

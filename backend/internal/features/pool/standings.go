@@ -43,8 +43,9 @@ func RankPoolFencers(competitorIDs []uuid.UUID, bouts []PoolSheetBoutRow) map[uu
 		if bout.Status != endedBoutStatus {
 			continue
 		}
-		recordBoutSide(standings, bout.Competitor1ID, bout.Competitor1Score, bout.Competitor2Score)
-		recordBoutSide(standings, bout.Competitor2ID, bout.Competitor2Score, bout.Competitor1Score)
+		winner := poolSheetWinnerID(bout)
+		recordBoutSide(standings, bout.Competitor1ID, bout.Competitor1Score, bout.Competitor2Score, winner)
+		recordBoutSide(standings, bout.Competitor2ID, bout.Competitor2Score, bout.Competitor1Score, winner)
 	}
 
 	for id, standing := range standings {
@@ -70,7 +71,7 @@ func RankPoolFencers(competitorIDs []uuid.UUID, bouts []PoolSheetBoutRow) map[uu
 	return ranked
 }
 
-func recordBoutSide(standings map[uuid.UUID]PoolStanding, id uuid.UUID, scored, received int) {
+func recordBoutSide(standings map[uuid.UUID]PoolStanding, id uuid.UUID, scored, received int, winner *uuid.UUID) {
 	standing, ok := standings[id]
 	if !ok {
 		return
@@ -79,7 +80,7 @@ func recordBoutSide(standings map[uuid.UUID]PoolStanding, id uuid.UUID, scored, 
 	standing.Matches++
 	standing.TouchesScored += scored
 	standing.TouchesReceived += received
-	if scored > received {
+	if winner != nil && *winner == id {
 		standing.Victories++
 	}
 	standings[id] = standing
@@ -106,12 +107,5 @@ func poolSheetWinnerID(bout PoolSheetBoutRow) *uuid.UUID {
 		return nil
 	}
 
-	switch {
-	case bout.Competitor1Score > bout.Competitor2Score:
-		return &bout.Competitor1ID
-	case bout.Competitor2Score > bout.Competitor1Score:
-		return &bout.Competitor2ID
-	default:
-		return nil
-	}
+	return WinnerID(bout.Competitor1ID, bout.Competitor2ID, bout.Competitor1Score, bout.Competitor2Score, bout.AdvantageCompetitorID)
 }

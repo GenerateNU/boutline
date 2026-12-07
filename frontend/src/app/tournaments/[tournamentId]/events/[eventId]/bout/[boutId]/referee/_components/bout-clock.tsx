@@ -42,7 +42,7 @@ export function BoutClock({
   const time = (
     <output
       aria-label="Time remaining"
-      className={cn("text-5xl font-medium tabular-nums", expired && "text-destructive")}
+      className={cn("text-5xl font-semibold text-obsidian tabular-nums", expired && "text-red-dark")}
     >
       {formatClock(remainingMs)}
     </output>
@@ -50,7 +50,7 @@ export function BoutClock({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-3 rounded-lg border border-foreground px-4 py-3">
+      <div className="flex flex-col gap-3 rounded-[12px] border border-outline bg-card px-4 py-3 shadow-sm">
         {editing ? (
           <ClockTimeEditor
             remainingMs={remainingMs}
@@ -73,7 +73,7 @@ export function BoutClock({
                   onStop();
                   setEditing(true);
                 }}
-                className="flex-1 touch-manipulation justify-start text-foreground"
+                className="flex-1 touch-manipulation justify-start"
               >
                 {time}
               </Button>
@@ -81,7 +81,7 @@ export function BoutClock({
               <div className="flex-1">{time}</div>
             )}
             {expired ? (
-              <p className="text-base font-medium tracking-wide text-destructive uppercase">Time</p>
+              <p className="text-base font-semibold tracking-wide text-red-dark uppercase">Time</p>
             ) : running ? (
               <Button variant="outline" onClick={onStop} className="h-14 touch-manipulation rounded-xl px-6 text-base">
                 <PauseOutlined />
@@ -97,7 +97,7 @@ export function BoutClock({
         )}
         <div className="grid grid-cols-2 gap-2">
           <Button
-            variant="outline"
+            variant="tonal"
             aria-label="Take 10 seconds off the clock"
             disabled={!canAdjust || remainingMs === 0}
             onClick={() => onAddRemaining(-NUDGE_MS)}
@@ -106,7 +106,7 @@ export function BoutClock({
             −10s
           </Button>
           <Button
-            variant="outline"
+            variant="tonal"
             aria-label="Put 10 seconds back on the clock"
             disabled={!canAdjust || remainingMs === limitMs}
             onClick={() => onAddRemaining(NUDGE_MS)}
@@ -117,7 +117,7 @@ export function BoutClock({
         </div>
       </div>
       {saveFailed && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-red-dark">
           The clock couldn&apos;t be saved. It will try again at the next save.
         </p>
       )}
