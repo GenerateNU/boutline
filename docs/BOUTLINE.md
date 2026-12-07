@@ -649,6 +649,10 @@ redirected to login by the proxy (§3.3).
 
 The header shows the tournament's name, status (Completed, In Progress or
 Scheduled), date range (as on the Overview in §4.3) and location.
+Admins also get a Start Tournament button while it is Scheduled and a Complete
+Tournament button while it is In Progress (`POST /tournaments/{id}/start` and
+`/complete`, §2.3). Each opens a confirmation, and the status updates on success.
+Referees see neither, and nothing shows once it is Completed.
 
 Tabs: Fencers (the index page) · Referees · Events · Settings.
 
@@ -1160,8 +1164,8 @@ into it.
 
 ## 10. Tournament setup
 
-**Status:** Partial. The creation form saves; staff, check-in and starting are
-still to build.
+**Status:** Partial. The creation form saves and the dashboard starts and completes
+a tournament; staff and check-in are still to build.
 
 **What it is:** everything an organizer does before the first bout. That means
 creating the tournament and its events, importing fencers from askFRED or USA
@@ -1346,7 +1350,7 @@ the admin home (§4.5). The admin home already lists the caller's tournaments wi
 endpoint exists. The tournament dashboard (§4.6) is the console's per-tournament
 page.
 
-On the day, the admin checks fencers in, starts the tournament, generates pools
+On the day, the admin checks fencers in, starts the tournament from its dashboard (§4.6), generates pools
 (which creates bouts, so it needs the tournament `active`), assigns referees, and
 generates the DE once pools end.
 

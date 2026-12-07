@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
+jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
+
 import type { Tournament } from "@/features/tournament/types/tournament";
 
 import { DashboardHeader } from "./dashboard-header";
@@ -50,7 +52,7 @@ describe("DashboardHeader", () => {
       absent: ["Oakland, US", "October 12"],
     },
   ])("renders $name", ({ tournament, dates, badge, present, absent }) => {
-    render(<DashboardHeader tournament={tournament} dates={dates} />);
+    render(<DashboardHeader tournament={tournament} dates={dates} isAdmin={false} />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Northeastern Open");
     expect(screen.getByText("Tournament Management Dashboard")).toBeInTheDocument();
@@ -65,5 +67,18 @@ describe("DashboardHeader", () => {
     for (const text of absent) {
       expect(screen.queryByText(text)).not.toBeInTheDocument();
     }
+  });
+
+  it.each([
+    { status: "pending", isAdmin: true, button: "Start Tournament" },
+    { status: "active", isAdmin: true, button: "Complete Tournament" },
+    { status: "ended", isAdmin: true, button: null },
+    { status: "pending", isAdmin: false, button: null },
+    { status: "active", isAdmin: false, button: null },
+  ])("shows $button for $status when admin is $isAdmin", ({ status, isAdmin, button }) => {
+    render(<DashboardHeader tournament={{ ...TOURNAMENT, status } as Tournament} dates={null} isAdmin={isAdmin} />);
+
+    const buttons = screen.queryAllByRole("button", { name: /Tournament$/ });
+    expect(buttons.map((b) => b.textContent)).toEqual(button ? [button] : []);
   });
 });

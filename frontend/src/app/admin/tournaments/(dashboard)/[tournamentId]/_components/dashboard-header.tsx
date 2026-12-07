@@ -6,12 +6,15 @@ import { Text } from "@/components/primitives/text";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
 import type { Tournament } from "@/features/tournament/types/tournament";
 
+import { TournamentStatusAction } from "./tournament-status-action";
+
 interface DashboardHeaderProps {
   tournament: Tournament;
   dates: string | null;
+  isAdmin: boolean;
 }
 
-export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
+export function DashboardHeader({ tournament, dates, isAdmin }: DashboardHeaderProps) {
   const location = [tournament.city, tournament.country].filter(Boolean).join(", ");
 
   return (
@@ -41,6 +44,13 @@ export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
             </Text>
           )}
         </div>
+      )}
+      {isAdmin && tournament.status !== "ended" && (
+        <TournamentStatusAction
+          key={tournament.status}
+          tournamentId={tournament.id}
+          action={tournament.status === "pending" ? "start" : "complete"}
+        />
       )}
     </header>
   );
