@@ -30,7 +30,7 @@ export default async function EventDashboardLayout({
         <EventDashboardHeader event={event} competitorCount={competitors.total} />
       </TabPageOnly>
       <EventDashboardTabNav />
-      <div className="pt-10">{children}</div>
+      <div className="pt-6">{children}</div>
     </div>
   );
 }

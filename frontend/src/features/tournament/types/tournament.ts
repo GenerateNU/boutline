@@ -13,6 +13,9 @@ export interface Tournament {
   city: string | null;
   country: string | null;
   venue: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  state_code: string | null;
   sanctioning_authority: string | null;
   started_at: string | null;
   completed_at: string | null;
@@ -29,7 +32,10 @@ export interface TournamentListFilters {
   date?: string;
   timeZone?: string;
   club?: string;
-  country?: string;
+  state?: string;
+  // "latitude,longitude" to measure a radius from.
+  near?: string;
+  radiusMi?: number;
   // Only tournaments the caller created or is staff in. Sent as `mine=true`,
   // which the API refuses without a session token.
   mine?: boolean;

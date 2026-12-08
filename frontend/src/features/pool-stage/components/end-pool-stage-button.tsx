@@ -39,7 +39,7 @@ function EndPoolStageButton({ poolStageId, redirectTo }: EndPoolStageButtonProps
   }
 
   return (
-    <Button onClick={handleClick} disabled={pending}>
+    <Button onClick={handleClick} disabled={pending} className="self-start">
       End pool stage
     </Button>
   );

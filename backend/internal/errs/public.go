@@ -38,6 +38,17 @@ func ClientMessage(err error) string {
 		return public.message
 	}
 
+	// APIError.Message is `any` because ValidationError stores []FieldError
+	// there; that variant never reaches this path (it's built directly into a
+	// Fiber response), but this guard keeps ClientMessage from panicking if one
+	// is ever constructed and passed through here anyway.
+	var apiErr APIError
+	if errors.As(err, &apiErr) {
+		if message, ok := apiErr.Message.(string); ok {
+			return message
+		}
+	}
+
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return ErrNotFound.Error()
@@ -57,6 +68,11 @@ func ClientMessage(err error) string {
 // StatusFor is the one place a sentinel becomes an HTTP status; both the Fiber
 // ErrorHandler and HumaError read it, so the two paths cannot drift.
 func StatusFor(err error) int {
+	var apiErr APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.StatusCode
+	}
+
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return http.StatusNotFound

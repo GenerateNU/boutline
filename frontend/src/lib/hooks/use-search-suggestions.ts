@@ -43,6 +43,9 @@ function useSearchSuggestions<T>(fetchSuggestions: (term: string) => Promise<T[]
 
   function change(value: string) {
     setQuery(value);
+    latestRequestId.current++;
+    setSuggestions(null);
+    setFailed(false);
     debouncedSearch(value.trim());
   }
 

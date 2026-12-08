@@ -11,7 +11,13 @@ import { GENDER_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filte
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
 
 import { EventDraft } from "../_types/tournament-draft";
-import { EVENT_FORMATS, EVENT_TYPES, missingEventFields, RequiredEventField } from "../tournament-draft-helpers";
+import {
+  EVENT_FIELD_LABELS,
+  EVENT_FORMATS,
+  EVENT_TYPES,
+  missingEventFields,
+  RequiredEventField,
+} from "../tournament-draft-helpers";
 import { AGE_CATEGORIES, QUALIFIER_OPTIONS, RATING_LEVELS } from "../tournament-request-helpers";
 
 interface EventFieldsProps {
@@ -32,9 +38,9 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-6">
       <TextField
-        label="Event name"
+        label={EVENT_FIELD_LABELS.name}
         placeholder="Y14 Women's Foil"
         value={event.name}
         {...invalidProps("name")}
@@ -42,7 +48,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
         required
       />
       <SelectField
-        label="Type of event"
+        label={EVENT_FIELD_LABELS.type}
         options={EVENT_TYPES}
         value={event.type}
         {...invalidProps("type")}
@@ -51,14 +57,14 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
       />
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         <DateField
-          label="Date"
+          label={EVENT_FIELD_LABELS.date}
           value={parseDateParam(event.date)}
           {...invalidProps("date")}
           onValueChange={(date) => onChange({ date: formatDateParam(date) })}
           required
         />
         <TimeField
-          label="Time"
+          label={EVENT_FIELD_LABELS.time}
           value={event.time}
           {...invalidProps("time")}
           onValueChange={(time) => onChange({ time })}
@@ -66,7 +72,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
         />
       </div>
       <ChipGroup
-        label="Weapon"
+        label={EVENT_FIELD_LABELS.weapon}
         value={event.weapon}
         {...invalidProps("weapon")}
         onValueChange={(weapon) => weapon && onChange({ weapon })}
@@ -74,7 +80,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
         <ChipGroupOptions options={WEAPON_OPTIONS} />
       </ChipGroup>
       <ChipGroup
-        label="Gender Mix"
+        label={EVENT_FIELD_LABELS.genderMix}
         value={event.genderMix}
         {...invalidProps("genderMix")}
         onValueChange={(genderMix) => genderMix && onChange({ genderMix })}
@@ -82,7 +88,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
         <ChipGroupOptions options={GENDER_OPTIONS} />
       </ChipGroup>
       <SelectField
-        label="Age Category"
+        label={EVENT_FIELD_LABELS.ageCategory}
         options={AGE_CATEGORIES}
         value={event.ageCategory}
         {...invalidProps("ageCategory")}
@@ -90,7 +96,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
         required
       />
       <SelectField
-        label="Event Format"
+        label={EVENT_FIELD_LABELS.format}
         options={EVENT_FORMATS}
         value={event.format}
         {...invalidProps("format")}
@@ -98,7 +104,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
         required
       />
       <SelectField
-        label="Rating Level"
+        label={EVENT_FIELD_LABELS.ratingLevel}
         options={RATING_LEVELS}
         value={event.ratingLevel}
         {...invalidProps("ratingLevel")}
@@ -106,7 +112,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
         required
       />
       <SelectField
-        label="Qualifier"
+        label={EVENT_FIELD_LABELS.qualifier}
         options={QUALIFIER_OPTIONS}
         value={event.qualifier}
         {...invalidProps("qualifier")}
@@ -115,7 +121,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
       />
 
       {invalid.size > 0 ? (
-        <p id={errorId} role="alert" className="text-xs text-red-dark">
+        <p id={errorId} role="alert" className="text-xs text-red-dark lg:col-span-2">
           Fill in the highlighted fields to add this event.
         </p>
       ) : null}

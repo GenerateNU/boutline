@@ -14,6 +14,9 @@ const TOURNAMENT: Tournament = {
   city: "Boston",
   country: "US",
   venue: null,
+  latitude: null,
+  longitude: null,
+  state_code: null,
   sanctioning_authority: null,
   started_at: null,
   completed_at: null,
@@ -36,7 +39,7 @@ describe("TournamentResultsCard", () => {
     );
 
     expect(screen.getByText(want)).toBeInTheDocument();
-    expect(screen.getByText("Boston, US")).toBeInTheDocument();
+    expect(screen.getByText("Boston")).toBeInTheDocument();
     expect(screen.getByText("Completed")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View Results" })).toHaveAttribute(
       "href",
