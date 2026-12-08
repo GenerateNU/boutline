@@ -45,8 +45,8 @@ func (r *overtimeRepository) StartOvertime(
 	decide func(OvertimeState) (*OvertimeStart, error),
 ) error {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var locked bout.Bout
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", boutID).First(&locked).Error; err != nil {
+		var lockedBout bout.Bout
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", boutID).First(&lockedBout).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return fmt.Errorf("lock bout %s: %w", boutID, errs.ErrNotFound)
 			}
@@ -54,29 +54,15 @@ func (r *overtimeRepository) StartOvertime(
 		}
 
 		// A separate statement: a subquery in the UPDATE would read the snapshot taken before the lock was granted.
-		var rows []struct {
-			CompetitorID uuid.UUID
-			Total        int
-		}
-		err := tx.Raw(
-			`SELECT competitor_id, SUM(points) AS total FROM scorings WHERE bout_id = ? AND revoked_at IS NULL GROUP BY competitor_id`,
-			boutID,
-		).Scan(&rows).Error
+		live, err := sumLiveScores(tx, boutID)
 		if err != nil {
-			return fmt.Errorf("sum live scores for bout %s: %w", boutID, err)
+			return err
 		}
 
-		state := OvertimeState{Bout: locked}
-		for _, row := range rows {
-			switch row.CompetitorID {
-			case locked.Competitor1ID:
-				state.Scores[0] = row.Total
-			case locked.Competitor2ID:
-				state.Scores[1] = row.Total
-			}
-		}
-
-		start, err := decide(state)
+		start, err := decide(OvertimeState{
+			Bout:   lockedBout,
+			Scores: [2]int{live[lockedBout.Competitor1ID], live[lockedBout.Competitor2ID]},
+		})
 		if err != nil || start == nil {
 			return err
 		}

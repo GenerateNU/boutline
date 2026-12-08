@@ -298,16 +298,20 @@ func (r *scoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UU
 }
 
 func (r *scoringRepository) SumLiveScores(ctx context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error) {
+	return sumLiveScores(r.db.WithContext(ctx), boutID)
+}
+
+func sumLiveScores(db *gorm.DB, boutID uuid.UUID) (map[uuid.UUID]int, error) {
 	var rows []struct {
 		CompetitorID uuid.UUID
 		Total        int
 	}
-	err := r.db.WithContext(ctx).Raw(
+	err := db.Raw(
 		`SELECT competitor_id, SUM(points) AS total FROM scorings WHERE bout_id = ? AND revoked_at IS NULL GROUP BY competitor_id`,
 		boutID,
 	).Scan(&rows).Error
 	if err != nil {
-		return nil, fmt.Errorf("sum live scores for match %s: %w", boutID, err)
+		return nil, fmt.Errorf("sum live scores for bout %s: %w", boutID, err)
 	}
 
 	totals := make(map[uuid.UUID]int, len(rows))
