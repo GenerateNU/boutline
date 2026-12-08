@@ -27,7 +27,7 @@ export function StartOvertimeButton({ blocker, score, pending, onStart }: StartO
         open={asking}
         onOpenChange={setAsking}
         title="Start overtime?"
-        description={`Tied ${score} - ${score}. Advantage is drawn at random, and overtime can't be undone.`}
+        description={`Tied\u00A0${score}\u00A0-\u00A0${score}. Advantage is drawn at random, and overtime can't be undone.`}
       >
         <ModalFooter>
           <Button type="button" variant="outline" onClick={() => setAsking(false)}>
