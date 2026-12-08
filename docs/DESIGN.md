@@ -51,6 +51,11 @@ still look like the earlier outlined set. Components use tokens, never raw color
   the bracket still snaps its columns to the margin (`scroll-px`). Picking a round
   scrolls the page only when that round's first bout is out of view, then
   highlights its column once; a search that jumps to a round highlights it too.
+- The other tournament and event tabs, and View Pins, each sit over a `Background`
+  pattern at 50% opacity that fills the screen under the tabs. Below `lg` the page
+  spans the screen through its padding rather than the mobile column, so the
+  pattern isn't cropped to the column while the content stays in it. Cards on a
+  pattern take a solid `card` fill and the `Card` border and shadow.
 - A list split by start time (a day's tournaments, a day's events) uses `TimeGroup`:
   a `title` time heading over its cards, one column on phones and, from `lg`, a
   grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is

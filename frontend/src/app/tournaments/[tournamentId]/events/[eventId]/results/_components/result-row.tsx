@@ -19,7 +19,7 @@ function ResultRow({ standing, fencerHref, place }: ResultRowProps) {
 
   return (
     <Dialog.Root>
-      <Dialog.Trigger className="flex w-full cursor-pointer items-center gap-3 rounded-md border border-foreground px-3 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+      <Dialog.Trigger className="flex w-full cursor-pointer items-center gap-3 rounded-[12px] border border-outline bg-card shadow-sm px-3 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
         {place && <p className="w-6 shrink-0 font-mono text-sm">{place}</p>}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm uppercase">

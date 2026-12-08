@@ -26,7 +26,7 @@ function PoolStandings({ standings, fencerBasePath, action }: PoolStandingsProps
         <p className="text-sm">
           {qualifiers.length} Qualifiers · {eliminated.length} Eliminated
         </p>
-        <div className="self-start rounded-md border border-foreground px-3 py-2">
+        <div className="self-start rounded-[12px] border border-outline bg-card shadow-sm px-3 py-2">
           <p className="font-mono text-xl font-medium">
             {Math.round((qualifiers.length / standings.length) * 100)} %
           </p>
