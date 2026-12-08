@@ -32,10 +32,10 @@ const EVENT: TournamentEvent = {
   updated_at: "2026-10-01T00:00:00.000Z",
 };
 
-function renderForm(event: Partial<TournamentEvent> = {}, canManage = true) {
+function renderForm(event: Partial<TournamentEvent> = {}) {
   render(
     <Toaster>
-      <EventSettingsForm event={{ ...EVENT, ...event }} canManage={canManage} />
+      <EventSettingsForm event={{ ...EVENT, ...event }} />
     </Toaster>,
   );
 }
@@ -62,19 +62,13 @@ describe("EventSettingsForm", () => {
   });
 
   it.each([
-    { name: "an admin can edit an upcoming event", status: "upcoming", canManage: true, edit: "enabled", note: false },
-    { name: "an admin can't edit a started event", status: "active", canManage: true, edit: "disabled", note: true },
-    { name: "an admin can't edit an ended event", status: "ended", canManage: true, edit: "disabled", note: true },
-    { name: "a referee gets no Edit button", status: "upcoming", canManage: false, edit: "absent", note: false },
-  ] as const)("$name", ({ status, canManage, edit, note }) => {
-    renderForm({ status }, canManage);
+    { name: "an upcoming event can be edited", status: "upcoming", disabled: false, note: false },
+    { name: "a started event can't be edited", status: "active", disabled: true, note: true },
+    { name: "an ended event can't be edited", status: "ended", disabled: true, note: true },
+  ] as const)("$name", ({ status, disabled, note }) => {
+    renderForm({ status });
 
-    const button = screen.queryByRole("button", { name: "Edit" });
-    if (edit === "absent") {
-      expect(button).not.toBeInTheDocument();
-    } else {
-      expect(button).toHaveProperty("disabled", edit === "disabled");
-    }
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveProperty("disabled", disabled);
     expect(screen.queryByText("Events can only be edited before they start.") !== null).toBe(note);
   });
 
@@ -116,12 +110,12 @@ describe("EventSettingsForm", () => {
   it("shows a refreshed event when not editing", () => {
     const { rerender } = render(
       <Toaster>
-        <EventSettingsForm event={EVENT} canManage />
+        <EventSettingsForm event={EVENT} />
       </Toaster>,
     );
     rerender(
       <Toaster>
-        <EventSettingsForm event={{ ...EVENT, weapon: "epee" }} canManage />
+        <EventSettingsForm event={{ ...EVENT, weapon: "epee" }} />
       </Toaster>,
     );
 

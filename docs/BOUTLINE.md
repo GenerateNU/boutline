@@ -793,6 +793,7 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
     format and rating level. An admin can edit them while the event is `upcoming`
     (`PATCH /events/{id}`, §2.4), and setting type or age category back to None
     clears it. Format is read-only, and a started event's settings are read-only.
+    Referees see the same values as a read-only summary.
 
 ---
 
