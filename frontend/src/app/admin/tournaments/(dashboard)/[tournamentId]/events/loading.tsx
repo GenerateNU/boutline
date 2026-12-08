@@ -36,7 +36,7 @@ export default function EventsLoading() {
           />
           <EventFilterSheet eventDays={[]} />
         </div>
-        <EditModeRowSkeleton className="self-start" />
+        <EditModeRowSkeleton addLabels={["Add Events"]} className="self-start" />
         <ul aria-hidden className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {EVENT_CARDS.map((index) => (
             <li key={index}>

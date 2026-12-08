@@ -73,9 +73,7 @@ export default async function FencersTab({
 
       {isAdmin && (
         <div className="flex gap-3">
-          {!editing && (
-            <AddFencerSheet tournamentId={tournamentId} events={events.map(({ id, name }) => ({ id, name }))} />
-          )}
+          <AddFencerSheet tournamentId={tournamentId} events={events.map(({ id, name }) => ({ id, name }))} />
           <EditModeLink editing={editing} path={basePath} searchParams={query} />
         </div>
       )}

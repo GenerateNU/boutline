@@ -1,6 +1,8 @@
 import { format } from "date-fns";
+import Link from "next/link";
 
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
+import { Button } from "@/components/primitives/button";
 import { Text } from "@/components/primitives/text";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
@@ -12,6 +14,7 @@ import {
 import { getEvents } from "@/features/event/services/getEvents";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
+import { getTournament } from "@/features/tournament/services/getTournament";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 import { eventDay, eventDays, searchEvents } from "@/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
@@ -42,9 +45,14 @@ export default async function EventsTab({
   ];
   const basePath = `/admin/tournaments/${tournamentId}/events`;
 
-  const [events, role] = await Promise.all([getEvents(tournamentId), getTournamentRole(tournamentId)]);
+  const [events, role, tournament] = await Promise.all([
+    getEvents(tournamentId),
+    getTournamentRole(tournamentId),
+    getTournament(tournamentId),
+  ]);
   // The layout lets referees in to look; only admins get edit mode.
   const canEdit = role === "admin";
+  const canAdd = canEdit && tournament?.status !== "ended";
   const editing = canEdit && readStringParam(query, "edit") === "1";
 
   const shownEvents = searchEvents(
@@ -67,7 +75,16 @@ export default async function EventsTab({
       </div>
       <ActiveFilterChips filters={chips} />
 
-      {canEdit && <EditModeLink editing={editing} path={basePath} searchParams={query} className="self-start" />}
+      {canEdit && (
+        <div className="flex gap-3 self-start">
+          {canAdd && (
+            <Button asChild size="sm" fromDisabled>
+              <Link href={`${basePath}/new`}>Add Events</Link>
+            </Button>
+          )}
+          <EditModeLink editing={editing} path={basePath} searchParams={query} />
+        </div>
+      )}
 
       {shownEvents.length === 0 ? (
         <Text variant="muted">

@@ -729,7 +729,9 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
   shows the start time, competitor count and status, and links to the event dashboard
   below, or to the public results once the event has ended. Admins get Edit Mode,
   where each card offers delete after a confirmation; only upcoming events can be
-  deleted (§2.4).
+  deleted (§2.4). Until the tournament ends, admins also get Add Events, which
+  opens a page with the creation form's event fields (§10.6) and creates the event
+  (`POST /events`) on submit.
 - **Settings:** the tournament's name, location, venue, sanctioning authority, and
   start date and time. An admin can edit them until the tournament ends
   (`PATCH /tournaments/{id}`, §2.2); a blank location or venue, or an authority of

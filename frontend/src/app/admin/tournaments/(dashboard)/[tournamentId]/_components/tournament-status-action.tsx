@@ -110,7 +110,7 @@ export function TournamentStatusAction({
       title={label}
       description={<span className="text-base">{description}</span>}
       trigger={
-        <Button className="self-start" disabled={Boolean(blockedReason)}>
+        <Button className="mt-2 self-start" disabled={Boolean(blockedReason)}>
           {label}
         </Button>
       }
@@ -136,7 +136,7 @@ export function TournamentStatusAction({
     return modal;
   }
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       {modal}
       <Text variant="caption">{blockedReason}</Text>
     </div>

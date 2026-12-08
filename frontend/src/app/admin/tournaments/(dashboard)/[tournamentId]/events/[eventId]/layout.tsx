@@ -4,6 +4,7 @@ import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { getEvent } from "@/features/event/services/getEvent";
 
+import { PatternEdgeFade } from "../../_components/pattern-edge-fade";
 import { EventDashboardHeader } from "./_components/event-dashboard-header";
 import { EventDashboardTabNav } from "./_components/event-dashboard-tab-nav";
 
@@ -31,7 +32,10 @@ export default async function EventDashboardLayout({
       </TabPageOnly>
       <EventDashboardTabNav />
       {/* Each tab's pattern starts under these tabs and runs edge to edge to the bottom. */}
-      <div className="relative isolate -mx-4 -mb-20 flex-1 px-4 pt-6 pb-20 lg:-mx-10 lg:px-10">{children}</div>
+      <div className="relative isolate -mx-4 -mb-20 flex-1 px-4 pt-6 pb-20 lg:-mx-10 lg:px-10">
+        <PatternEdgeFade />
+        {children}
+      </div>
     </div>
   );
 }
