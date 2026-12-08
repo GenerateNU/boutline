@@ -24,6 +24,7 @@ type PoolStageRepository interface {
 	GetPoolStageTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListPoolStages(ctx context.Context, filter PoolStageListFilter) ([]PoolStage, int64, error)
 	UpdatePoolStageByID(ctx context.Context, id uuid.UUID, update PoolStageUpdate) error
+	StartPoolStageByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error
 	TransitionPoolStageByID(ctx context.Context, id uuid.UUID, transition PoolStageTransition) error
 	CountPoolStagePools(ctx context.Context, id uuid.UUID) (total, open int64, err error)
 	DeletePoolStageByID(ctx context.Context, id uuid.UUID) error
@@ -53,16 +54,12 @@ func (p PoolStageUpdate) columns() map[string]any {
 
 type PoolStageTransition struct {
 	To          PoolStageStatus
-	StartedAt   *time.Time
 	CompletedAt *time.Time
 	From        []PoolStageStatus
 }
 
 func (t PoolStageTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
-	if t.StartedAt != nil {
-		columns["started_at"] = *t.StartedAt
-	}
 	if t.CompletedAt != nil {
 		columns["completed_at"] = *t.CompletedAt
 	}
@@ -195,6 +192,17 @@ func (r *poolStageRepository) ListPoolStages(
 
 func (r *poolStageRepository) UpdatePoolStageByID(ctx context.Context, id uuid.UUID, update PoolStageUpdate) error {
 	return r.updateByID(ctx, id, update.columns(), PoolStageEditableStatuses())
+}
+
+func (r *poolStageRepository) StartPoolStageByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		columns := map[string]any{"status": PoolStageStatusActive, "started_at": startedAt}
+		if err := (&poolStageRepository{db: tx}).updateByID(ctx, id, columns, []PoolStageStatus{PoolStageStatusUpcoming}); err != nil {
+			return err
+		}
+
+		return StartEventOfPoolStageTx(tx, id)
+	})
 }
 
 func (r *poolStageRepository) TransitionPoolStageByID(
