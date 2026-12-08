@@ -13,13 +13,16 @@ import (
 )
 
 const poolSheetPoolColumns = "pools.id, pools.pool_stage_id, pools.number, pools.strip, " +
-	"pools.start_time, pools.started_at, pools.completed_at"
+	"pools.start_time, pools.started_at, pools.completed_at, " +
+	"pools.referee_id, referees.first_name AS referee_first_name, referees.last_name AS referee_last_name"
+
+const poolSheetRefereeJoin = "LEFT JOIN users referees ON referees.id = pools.referee_id"
 
 // A pool's fencers are the competitors in its bouts, positioned by registration order.
 const poolSheetFencersQuery = `
 SELECT m.pool_id, c.id AS competitor_id,
        row_number() OVER (PARTITION BY m.pool_id ORDER BY c.created_at, c.id) AS position,
-       c.first_name, c.last_name, c.team
+       c.first_name, c.last_name, COALESCE(c.primary_club, c.team) AS team
 FROM (
     SELECT pool_id, competitor_1_id AS competitor_id FROM bouts WHERE pool_id IN ?
     UNION
@@ -31,23 +34,33 @@ ORDER BY m.pool_id, position`
 // SUM(bigint) is numeric in Postgres, hence the casts back to bigint.
 const poolSheetBoutsQuery = `
 SELECT b.id, b.pool_id, b.slot, b.status, b.competitor_1_id, b.competitor_2_id, b.location, b.start_time,
+       b.referee_id, u.first_name AS referee_first_name, u.last_name AS referee_last_name,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_1_id), 0)::bigint AS competitor_1_score,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_2_id), 0)::bigint AS competitor_2_score
 FROM bouts b
+LEFT JOIN users u ON u.id = b.referee_id
 LEFT JOIN scorings s ON s.bout_id = b.id AND s.revoked_at IS NULL
 WHERE b.pool_id IN ?
-GROUP BY b.id
+GROUP BY b.id, u.id
 ORDER BY b.pool_id, b.slot`
 
 type PoolSheetListFilter struct {
 	EventID *uuid.UUID
 	IDs     []uuid.UUID
+	Q       string
+	Fencer  string
+	Club    string
+	Status  *PoolSheetStatus
+	Number  *int
+	Sort    PoolSheetSort
 	Limit   int
 	Offset  int
 }
 
 type PoolSheetRepository interface {
 	ListPoolSheets(ctx context.Context, filter PoolSheetListFilter) ([]PoolSheetPoolRow, int64, error)
+	// ListPoolSheetOptions covers the pools picked by EventID and IDs, ignoring every other filter.
+	ListPoolSheetOptions(ctx context.Context, filter PoolSheetListFilter) (PoolSheetOptionRows, error)
 	GetPoolSheetByID(ctx context.Context, id uuid.UUID) (*PoolSheetPoolRow, error)
 	ListPoolSheetFencers(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetFencerRow, error)
 	ListPoolSheetBouts(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetBoutRow, error)
@@ -73,16 +86,7 @@ func (r *poolSheetRepository) ReadSnapshot(ctx context.Context, read func(repo P
 
 func (r *poolSheetRepository) ListPoolSheets(ctx context.Context, filter PoolSheetListFilter) ([]PoolSheetPoolRow, int64, error) {
 	base := func() *gorm.DB {
-		query := r.db.WithContext(ctx).
-			Table("pools").
-			Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id")
-		if filter.EventID != nil {
-			query = query.Where("pool_stages.event_id = ?", *filter.EventID)
-		}
-		if len(filter.IDs) > 0 {
-			query = query.Where("pools.id IN ?", filter.IDs)
-		}
-		return query
+		return applyPoolSheetFilters(poolSheetScope(r.db.WithContext(ctx), filter), filter)
 	}
 
 	var total int64
@@ -92,8 +96,9 @@ func (r *poolSheetRepository) ListPoolSheets(ctx context.Context, filter PoolShe
 
 	rows := make([]PoolSheetPoolRow, 0, filter.Limit)
 	err := base().
+		Joins(poolSheetRefereeJoin).
 		Select(poolSheetPoolColumns).
-		Order("pool_stages.created_at, pool_stages.id, pools.number").
+		Order(poolSheetOrder(filter.Sort)).
 		Limit(filter.Limit).
 		Offset(filter.Offset).
 		Scan(&rows).Error
@@ -109,6 +114,7 @@ func (r *poolSheetRepository) GetPoolSheetByID(ctx context.Context, id uuid.UUID
 
 	err := r.db.WithContext(ctx).
 		Table("pools").
+		Joins(poolSheetRefereeJoin).
 		Select(poolSheetPoolColumns).
 		Where("pools.id = ?", id).
 		Take(&row).Error

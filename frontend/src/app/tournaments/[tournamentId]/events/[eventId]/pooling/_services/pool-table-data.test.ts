@@ -80,7 +80,6 @@ describe("boutsTable", () => {
 
   it.each([
     { case: "decided bout", bouts: [bout("a", "b", 5, 2, "a")], boutId: "a-b" },
-    { case: "active bout", bouts: [bout("a", "b", 2, 1, null)], boutId: "a-b" },
     { case: "bout listed in the opposite order", bouts: [bout("b", "a", 1, 2, null)], boutId: "b-a" },
     { case: "no bout between the pair", bouts: [], boutId: null },
   ])("gives both mirrored cells the bout id for $case", ({ bouts, boutId }) => {

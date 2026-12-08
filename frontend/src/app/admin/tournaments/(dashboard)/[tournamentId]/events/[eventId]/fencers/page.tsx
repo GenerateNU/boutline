@@ -1,38 +1,42 @@
+import { Background } from "@/components/primitives/background";
+import { notFound } from "next/navigation";
+
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { Text } from "@/components/primitives/text";
 import {
+  CHECK_IN_OPTIONS,
   FENCER_PAGE_SIZE,
   GENDER_OPTIONS,
   optionLabel,
+  parseAdminFencerFilters,
   parseFencerFilters,
 } from "@/features/competitor/lib/fencer-filters";
+import { AddFencerSheet } from "@/features/competitor/components/add-fencer-sheet";
+import { AdminFencerFilterSheet } from "@/features/competitor/components/admin-fencer-filter-sheet";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
+import { getEvent } from "@/features/event/services/getEvent";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 import { readStringParam } from "@/lib/search-params";
 
-import { EditModeLink } from "../_components/edit-mode-link";
-import { AddFencerSheet } from "./_components/add-fencer-sheet";
-import { EventFencerFilterSheet } from "./_components/event-fencer-filter-sheet";
+import { EditModeLink } from "../../../_components/edit-mode-link";
 import { EventFencerList } from "./_components/event-fencer-list";
-import { parseBirthdateFilter } from "./_lib/birthdate-filter";
-import { CHECK_IN_OPTIONS, parseCheckInFilter } from "./_lib/check-in-filter";
-import { DIVISION_CHOICES } from "./constants";
 
 export default async function AdminEventFencersTab({
   params,
   searchParams,
 }: PageProps<"/admin/tournaments/[tournamentId]/events/[eventId]/fencers">) {
   const [{ tournamentId, eventId }, query] = await Promise.all([params, searchParams]);
-  const role = await getTournamentRole(tournamentId);
+  const [role, event] = await Promise.all([getTournamentRole(tournamentId), getEvent(eventId)]);
+  if (!event) {
+    notFound();
+  }
+  const eventOption = { id: event.id, name: event.name };
   const canManage = role === "admin";
   const editing = canManage && readStringParam(query, "edit") === "1";
 
   const { search, team, rating, gender } = parseFencerFilters(query);
-  const checkedIn = parseCheckInFilter(readStringParam(query, "checkedIn"));
-  const birthdate = parseBirthdateFilter(readStringParam(query, "birthdate"));
-  const divisionParam = readStringParam(query, "division");
-  const division = DIVISION_CHOICES.includes(divisionParam) ? divisionParam : undefined;
+  const { checkedIn, birthdate, division } = parseAdminFencerFilters(query);
   const source = { tournamentId, eventId, query: search, team, rating, gender, birthdate, division, checkedIn };
   const { data, total, limit } = await getCompetitors(tournamentId, FENCER_PAGE_SIZE, 0, source);
 
@@ -51,8 +55,9 @@ export default async function AdminEventFencersTab({
   const emptyMessage = search ? `No fencers match “${search}”.` : filteredMessage;
 
   return (
-    <>
-      <div className="flex items-center gap-2.5">
+    <div className="flex flex-col gap-4">
+      <Background version={6} className="opacity-25" />
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={basePath}
           label="Search fencers"
@@ -60,14 +65,14 @@ export default async function AdminEventFencersTab({
           defaultValue={search}
           suggest={{ tournamentId, sources: [{ kind: "fencers", href: basePath }] }}
         />
-        <EventFencerFilterSheet tournamentId={tournamentId} />
+        <AdminFencerFilterSheet tournamentId={tournamentId} />
       </div>
 
       <ActiveFilterChips filters={activeFilters} />
 
       {canManage && (
         <div className="flex gap-3">
-          {!editing && <AddFencerSheet eventId={eventId} />}
+          {!editing && <AddFencerSheet tournamentId={tournamentId} events={[eventOption]} fixedEvent={eventOption} />}
           <EditModeLink editing={editing} path={basePath} searchParams={query} />
         </div>
       )}
@@ -85,6 +90,6 @@ export default async function AdminEventFencersTab({
       ) : (
         <Text variant="muted">{emptyMessage}</Text>
       )}
-    </>
+    </div>
   );
 }

@@ -56,21 +56,16 @@ describe("getTournaments", () => {
   });
 
   it.each([
-    {
-      name: "club and country",
-      filters: { club: "Allez Fencing", country: "CA" },
-      expected: { club: "Allez Fencing", country: "CA" },
-    },
-    { name: "neither", filters: {}, expected: { club: null, country: null } },
-  ])("sends the right club and country params for $name", async ({ filters, expected }) => {
+    { name: "a club", filters: { club: "Allez Fencing" }, expected: "Allez Fencing" },
+    { name: "no club", filters: {}, expected: null },
+  ])("sends the right club param for $name", async ({ filters, expected }) => {
     const body = { data: [], total: 0, limit: 20, offset: 0 };
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => body });
 
     await getTournaments(20, 0, filters);
 
     const { searchParams } = new URL(fetchMock.mock.calls[0][0] as string);
-    expect(searchParams.get("club")).toBe(expected.club);
-    expect(searchParams.get("country")).toBe(expected.country);
+    expect(searchParams.get("club")).toBe(expected);
   });
 
   it.each([
@@ -142,5 +137,44 @@ describe("getTournaments", () => {
     fetchMock.mockResolvedValue({ ok: false, status: 500 });
 
     await expect(getTournaments(20, 0)).rejects.toThrow("Request failed with status 500");
+  });
+
+  it.each([
+    {
+      name: "a state and a radius together",
+      filters: { state: "MA", near: "42.3601,-71.0589", radiusMi: 25 },
+      expected: { state: "MA", near: "42.3601,-71.0589", radius_mi: "25" },
+    },
+    {
+      name: "a radius with no point, which the API would ignore anyway",
+      filters: { radiusMi: 25 },
+      expected: { state: null, near: null, radius_mi: "25" },
+    },
+    {
+      name: "no location filters",
+      filters: {},
+      expected: { state: null, near: null, radius_mi: null },
+    },
+  ])("sends the right location params for $name", async ({ filters, expected }) => {
+    const body = { data: [], total: 0, limit: 20, offset: 0 };
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => body });
+
+    await getTournaments(20, 0, filters);
+
+    const { searchParams } = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(searchParams.get("state")).toBe(expected.state);
+    expect(searchParams.get("near")).toBe(expected.near);
+    expect(searchParams.get("radius_mi")).toBe(expected.radius_mi);
+  });
+
+  // near_label is display only and must never reach the API, where it would 422.
+  it("never sends near_label", async () => {
+    const body = { data: [], total: 0, limit: 20, offset: 0 };
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => body });
+
+    await getTournaments(20, 0, { near: "42.3601,-71.0589", radiusMi: 25 });
+
+    const { searchParams } = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(searchParams.has("near_label")).toBe(false);
   });
 });

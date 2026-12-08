@@ -3,6 +3,7 @@ package tests
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"testing"
 
@@ -172,9 +173,140 @@ func TestPoolSheetsAgainstRealDatabase(t *testing.T) {
 		assert.Len(t, data, 1)
 	})
 
+	listNumbers := func(t *testing.T, query map[string]string) (pool.PoolSheetListBody, []int) {
+		t.Helper()
+
+		query["event_id"] = fallOpenEpee
+		got := testkit.New(t).
+			Request(testkit.Request{App: app, Route: "/api/v1/pool-sheets", Method: testkit.GET, Query: query}).
+			AssertStatus(http.StatusOK).
+			GetBody()
+		raw, err := json.Marshal(got)
+		require.NoError(t, err)
+		var parsed pool.PoolSheetListBody
+		require.NoError(t, json.Unmarshal(raw, &parsed))
+
+		numbers := make([]int, 0, len(parsed.Data))
+		for _, sheet := range parsed.Data {
+			numbers = append(numbers, sheet.Number)
+		}
+
+		return parsed, numbers
+	}
+
+	filterTests := []struct {
+		name        string
+		query       map[string]string
+		wantNumbers []int
+	}{
+		{name: "default sort is stage then pool number", query: map[string]string{}, wantNumbers: []int{1, 2}},
+		{name: "q matches a fencer name", query: map[string]string{"q": "Sato"}, wantNumbers: []int{2}},
+		{name: "q matches a pool title", query: map[string]string{"q": "pool 1"}, wantNumbers: []int{1}},
+		{name: "q matches a strip in the title", query: map[string]string{"q": "Strip 2"}, wantNumbers: []int{2}},
+		{name: "q matches a club", query: map[string]string{"q": "Cambridge"}, wantNumbers: []int{1, 2}},
+		{name: "fencer is a case-insensitive substring of the full name", query: map[string]string{"fencer": "aya che"}, wantNumbers: []int{1}},
+		{name: "club filter", query: map[string]string{"club": "northeast"}, wantNumbers: []int{1, 2}},
+		{name: "club filter with no match", query: map[string]string{"club": "Allez"}, wantNumbers: []int{}},
+		{name: "fencer and club must hold for the same pool", query: map[string]string{"fencer": "Hana", "club": "Boston"}, wantNumbers: []int{2}},
+		{name: "status active", query: map[string]string{"status": "active"}, wantNumbers: []int{1, 2}},
+		{name: "status ended", query: map[string]string{"status": "ended"}, wantNumbers: []int{}},
+		{name: "status upcoming", query: map[string]string{"status": "upcoming"}, wantNumbers: []int{}},
+		{name: "number", query: map[string]string{"number": "2"}, wantNumbers: []int{2}},
+		{name: "start_time sort breaks ties by number", query: map[string]string{"sort": "start_time"}, wantNumbers: []int{1, 2}},
+		{name: "strip sort", query: map[string]string{"sort": "strip"}, wantNumbers: []int{1, 2}},
+		{name: "q intersects ids", query: map[string]string{"q": "Sato", "ids": pool1ID}, wantNumbers: []int{}},
+	}
+
+	for _, tt := range filterTests {
+		t.Run(tt.name, func(t *testing.T) {
+			body, numbers := listNumbers(t, maps.Clone(tt.query))
+
+			assert.Equal(t, tt.wantNumbers, numbers)
+			assert.EqualValues(t, len(tt.wantNumbers), body.Total)
+		})
+	}
+
+	t.Run("options ignore the filters and the page", func(t *testing.T) {
+		body, _ := listNumbers(t, map[string]string{"q": "Sato", "limit": "1"})
+
+		assert.EqualValues(t, 1, body.Total)
+		assert.Equal(t, []int{1, 2}, body.Options.PoolNumbers)
+		assert.Equal(t, []string{"Boston Fencing Club", "Cambridge FC", "Northeastern Fencing"}, body.Options.Clubs)
+		assert.Len(t, body.Options.Fencers, 8)
+		assert.Equal(t, "Amara Okafor", body.Options.Fencers[0])
+	})
+
+	t.Run("options are empty past the first page", func(t *testing.T) {
+		body, _ := listNumbers(t, map[string]string{"limit": "1", "offset": "1"})
+
+		assert.Equal(t, []int{}, body.Options.PoolNumbers)
+		assert.Equal(t, []string{}, body.Options.Fencers)
+		assert.Equal(t, []string{}, body.Options.Clubs)
+	})
+
 	t.Run("an unknown pool is not found", func(t *testing.T) {
 		testkit.New(t).
 			Request(testkit.Request{App: app, Route: "/api/v1/pool-sheets/" + uuid.NewString(), Method: testkit.GET}).
 			AssertStatus(http.StatusNotFound)
+	})
+}
+
+// A competitor with a primary club and no team still has that club on the sheet.
+func TestPoolSheetsClubFallsBackToPrimaryClub(t *testing.T) {
+	app, _, db := testkit.GetDBAndCacheTestApp(t)
+	const (
+		fallOpenEpee = "c0000000-0000-4000-8000-000000000001"
+		mayaChen     = "d0000000-0000-4000-8000-000000000001"
+		club         = "Brookline Blades"
+	)
+
+	require.NoError(t, db.Exec("UPDATE competitors SET team = '', primary_club = ? WHERE id = ?", club, mayaChen).Error)
+	t.Cleanup(func() {
+		require.NoError(t, db.Exec(
+			"UPDATE competitors SET team = 'Boston Fencing Club', primary_club = 'Boston Fencing Club' WHERE id = ?",
+			mayaChen).Error)
+	})
+
+	list := func(t *testing.T, query map[string]string) pool.PoolSheetListBody {
+		t.Helper()
+
+		query["event_id"] = fallOpenEpee
+		got := testkit.New(t).
+			Request(testkit.Request{App: app, Route: "/api/v1/pool-sheets", Method: testkit.GET, Query: query}).
+			AssertStatus(http.StatusOK).
+			GetBody()
+		raw, err := json.Marshal(got)
+		require.NoError(t, err)
+		var parsed pool.PoolSheetListBody
+		require.NoError(t, json.Unmarshal(raw, &parsed))
+
+		return parsed
+	}
+
+	tests := []struct {
+		name  string
+		query map[string]string
+	}{
+		{name: "club filter", query: map[string]string{"club": "brookline"}},
+		{name: "q", query: map[string]string{"q": "Brookline"}},
+		{name: "fencer as Last First", query: map[string]string{"fencer": "Chen Maya"}},
+		{name: "fencer as Last, First", query: map[string]string{"fencer": "chen, maya"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := list(t, maps.Clone(tt.query))
+
+			require.EqualValues(t, 1, body.Total)
+			assert.Equal(t, 1, body.Data[0].Number)
+		})
+	}
+
+	t.Run("the fencer card and the clubs option show the primary club", func(t *testing.T) {
+		body := list(t, map[string]string{})
+
+		require.NotEmpty(t, body.Data[0].Fencers)
+		assert.Equal(t, mayaChen, body.Data[0].Fencers[0].CompetitorID)
+		assert.Equal(t, club, body.Data[0].Fencers[0].Team)
+		assert.Contains(t, body.Options.Clubs, club)
 	})
 }

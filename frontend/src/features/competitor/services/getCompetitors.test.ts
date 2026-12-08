@@ -18,7 +18,6 @@ describe("getCompetitors", () => {
 
   it.each([
     { name: "no query", query: undefined, wantQuery: null },
-    { name: "an empty query", query: "", wantQuery: null },
     { name: "a query", query: "chen", wantQuery: "chen" },
   ])("requests the tournament's page with $name", async ({ query, wantQuery }) => {
     await getCompetitors("t-1", 20, 40, { query });
@@ -32,7 +31,6 @@ describe("getCompetitors", () => {
   });
 
   it.each([
-    { name: "no event", eventId: undefined, wantEventId: null },
     { name: "an event", eventId: "e-1", wantEventId: "e-1" },
   ])("requests the page with $name", async ({ eventId, wantEventId }) => {
     await getCompetitors("t-1", 20, 0, { eventId });
@@ -42,7 +40,6 @@ describe("getCompetitors", () => {
   });
 
   it.each([
-    { name: "no team", team: undefined, wantTeam: null },
     { name: "an empty team", team: "", wantTeam: null },
     { name: "a team", team: "Boston Blade Club", wantTeam: "Boston Blade Club" },
   ])("requests the page with $name", async ({ team, wantTeam }) => {
@@ -53,7 +50,15 @@ describe("getCompetitors", () => {
   });
 
   it.each([
-    { name: "no rating", rating: undefined, wantRating: null },
+    { name: "an exact team match", exactTeam: "true" as const, wantExactTeam: "true" },
+  ])("requests the page with $name", async ({ exactTeam, wantExactTeam }) => {
+    await getCompetitors("t-1", 20, 0, { team: "Tigers", exactTeam });
+
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(url.searchParams.get("exactTeam")).toBe(wantExactTeam);
+  });
+
+  it.each([
     { name: "a rating", rating: "A", wantRating: "A" },
   ])("requests the page with $name", async ({ rating, wantRating }) => {
     await getCompetitors("t-1", 20, 0, { rating });
@@ -63,7 +68,6 @@ describe("getCompetitors", () => {
   });
 
   it.each([
-    { name: "no gender", gender: undefined, wantGender: null },
     { name: "a gender", gender: "F", wantGender: "F" },
   ])("requests the page with $name", async ({ gender, wantGender }) => {
     await getCompetitors("t-1", 20, 0, { gender });

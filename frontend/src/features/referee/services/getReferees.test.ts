@@ -13,25 +13,26 @@ describe("getReferees", () => {
 
   it.each([
     {
-      name: "without a search",
-      limit: 20,
-      offset: 0,
-      filters: undefined,
-      expected: "/api/v1/tournaments/t-1/users?role=referee&limit=20&offset=0",
-    },
-    {
-      name: "with a search",
-      limit: 10,
-      offset: 30,
-      filters: { query: "ana" },
-      expected: "/api/v1/tournaments/t-1/users?role=referee&limit=10&offset=30&q=ana",
-    },
-    {
       name: "with an email and a pool",
       limit: 20,
       offset: 0,
       filters: { email: "sam@", pool: "p-1" },
       expected: "/api/v1/tournaments/t-1/users?role=referee&limit=20&offset=0&email=sam%40&pool=p-1",
+    },
+    {
+      name: "with a status, event, pool and bout",
+      limit: 20,
+      offset: 0,
+      filters: { status: "scheduled" as const, event: "e-1", pool: "p-1", bout: "b-1" },
+      expected:
+        "/api/v1/tournaments/t-1/users?role=referee&limit=20&offset=0&status=scheduled&event=e-1&pool=p-1&bout=b-1",
+    },
+    {
+      name: "leaving out unset filters",
+      limit: 20,
+      offset: 0,
+      filters: { status: "available" as const, event: undefined, bout: undefined },
+      expected: "/api/v1/tournaments/t-1/users?role=referee&limit=20&offset=0&status=available",
     },
   ])("builds the URL $name", async ({ limit, offset, filters, expected }) => {
     fetchMock.mockResolvedValue({

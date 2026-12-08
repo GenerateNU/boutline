@@ -15,7 +15,7 @@ interface EventDashboardHeaderProps {
 
 export function EventDashboardHeader({ event, competitorCount }: EventDashboardHeaderProps) {
   return (
-    <header className="flex flex-col gap-2 font-manrope">
+    <header className="flex flex-col gap-2 pb-6 font-manrope">
       <BackButton href={`/admin/tournaments/${event.tournament_id}/events`} className="self-start">
         Events
       </BackButton>
@@ -23,13 +23,13 @@ export function EventDashboardHeader({ event, competitorCount }: EventDashboardH
         <Text variant="caption">Event Management Dashboard</Text>
         <EventStatusBadge status={event.status} />
       </div>
-      <Text as="h1" variant="heading" className="uppercase">
+      <Text as="h1" variant="title" className="uppercase">
         {event.name}
       </Text>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {event.start_time && (
           <Text variant="caption" className="flex items-center gap-1">
-            <ScheduleOutlined className="size-3 shrink-0" aria-hidden />
+            <ScheduleOutlined className="size-4 shrink-0" aria-hidden />
             {formatTimeLabel(event.start_time)}
           </Text>
         )}

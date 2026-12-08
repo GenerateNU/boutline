@@ -1,5 +1,4 @@
 import { Text } from "@/components/primitives/text";
-import { ClubFilterSheet } from "@/features/competitor/components/club-filter-sheet";
 import { getTeams } from "@/features/competitor/services/getTeams";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { readStringParam } from "@/lib/search-params";
@@ -21,7 +20,7 @@ export default async function ClubsTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={basePath}
           label="Search clubs"
@@ -35,7 +34,6 @@ export default async function ClubsTab({
             ],
           }}
         />
-        <ClubFilterSheet />
       </div>
 
       {data.length === 0 ? (

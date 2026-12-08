@@ -258,6 +258,9 @@ func (f *FakePoolRepository) UpdatePoolByID(_ context.Context, id uuid.UUID, upd
 
 	if update.RefereeID != nil {
 		stored.RefereeID = update.RefereeID
+		if *update.RefereeID == uuid.Nil {
+			stored.RefereeID = nil
+		}
 	}
 	if update.Number != nil {
 		stored.Number = *update.Number

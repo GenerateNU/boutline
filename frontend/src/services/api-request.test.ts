@@ -1,4 +1,4 @@
-import { ApiError, apiRequest, onUnauthorized } from "./api-request";
+import { ApiError, apiPost, apiRequest, onUnauthorized } from "./api-request";
 import { RequestTimeoutError } from "./request-timeout-error";
 
 function respondWith(status: number, body: unknown) {
@@ -180,5 +180,20 @@ describe("apiRequest", () => {
       expect(second).toHaveBeenCalledTimes(1);
       unregisterSecond();
     });
+  });
+});
+
+describe("apiPost", () => {
+  it.each([
+    { name: "a JSON body", body: { event_id: "e1" }, sent: JSON.stringify({ event_id: "e1" }) },
+    { name: "no body", body: undefined, sent: undefined },
+  ])("posts $name", async ({ body, sent }) => {
+    respondWith(200, { id: "de1" });
+
+    await expect(apiPost("/direct-eliminations", body)).resolves.toEqual({ id: "de1" });
+    const [url, init] = jest.mocked(global.fetch).mock.calls[0];
+    expect(url).toBe("/api/v1/direct-eliminations");
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(sent);
   });
 });

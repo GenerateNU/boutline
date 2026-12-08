@@ -1,3 +1,4 @@
+import { Background } from "@/components/primitives/background";
 import { notFound } from "next/navigation";
 
 import { getEvent } from "@/features/event/services/getEvent";
@@ -16,5 +17,10 @@ export default async function SettingsTab({
   }
 
   // Only admins get the form; the backend guards the write anyway.
-  return role === "admin" ? <EventSettingsForm event={event} /> : <EventSettingsDetails event={event} />;
+  return (
+    <>
+      <Background version={6} className="opacity-25" />
+      {role === "admin" ? <EventSettingsForm event={event} /> : <EventSettingsDetails event={event} />}
+    </>
+  );
 }

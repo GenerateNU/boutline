@@ -16,11 +16,25 @@ INSERT INTO users (id, email, password, first_name, last_name, created_at, updat
 ON CONFLICT DO NOTHING;
 
 -- Codes use the service's alphabet, which leaves out 0, 1, I, L and O.
-INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, started_at, completed_at, created_at, updated_at, city, country) VALUES
-  ('b0000000-0000-4000-8000-000000000001', 'Fall Open 2026',           'public',  'F7KQ2M', 'active',  'a0000000-0000-4000-8000-000000000001', now() - interval '3 hours',  now() - interval '3 hours',  NULL,                                          now() - interval '14 days', now(), 'Boston', 'US'),
-  ('b0000000-0000-4000-8000-000000000002', 'Winter Classic 2026',      'private', 'W9TXH3', 'pending', 'a0000000-0000-4000-8000-000000000004', now() + interval '30 days',  NULL,                        NULL,                                          now() - interval '2 days',  now(), 'Toronto', 'CA'),
-  ('b0000000-0000-4000-8000-000000000003', 'Summer Invitational 2026', 'public',  'S4NPR8', 'ended',   'a0000000-0000-4000-8000-000000000001', now() - interval '90 days',  now() - interval '90 days',  now() - interval '90 days' + interval '9 hours', now() - interval '120 days', now(), 'Paris', 'FR'),
-  ('b0000000-0000-4000-8000-00000000001a', 'Spring Regional 2027',     'public',  'J5RGN7', 'pending', 'a0000000-0000-4000-8000-000000000002', now() + interval '60 days',  NULL,                        NULL,                                          now() - interval '1 day',   now(), 'Providence', 'US')
+-- Toronto and Paris deliberately carry no coordinates: they exercise the
+-- city-only display path, and a tournament with no point is never "nearby".
+INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, started_at, completed_at, created_at, updated_at, city, latitude, longitude, state_code, country) VALUES
+  ('b0000000-0000-4000-8000-000000000001', 'Fall Open 2026',           'public',  'F7KQ2M', 'active',  'a0000000-0000-4000-8000-000000000001', now() - interval '3 hours',  now() - interval '3 hours',  NULL,                                          now() - interval '14 days', now(), 'Boston', 42.3601, -71.0589, 'MA', 'US'),
+  ('b0000000-0000-4000-8000-000000000002', 'Winter Classic 2026',      'private', 'W9TXH3', 'pending', 'a0000000-0000-4000-8000-000000000004', now() + interval '30 days',  NULL,                        NULL,                                          now() - interval '2 days',  now(), 'Toronto', NULL, NULL, NULL, 'CA'),
+  ('b0000000-0000-4000-8000-000000000003', 'Summer Invitational 2026', 'public',  'S4NPR8', 'ended',   'a0000000-0000-4000-8000-000000000001', now() - interval '90 days',  now() - interval '90 days',  now() - interval '90 days' + interval '9 hours', now() - interval '120 days', now(), 'Paris', NULL, NULL, NULL, 'FR'),
+  ('b0000000-0000-4000-8000-00000000001a', 'Spring Regional 2027',     'public',  'J5RGN7', 'pending', 'a0000000-0000-4000-8000-000000000002', now() + interval '60 days',  NULL,                        NULL,                                          now() - interval '1 day',   now(), 'Providence', 41.8240, -71.4128, 'RI', 'US')
+ON CONFLICT DO NOTHING;
+
+-- Spread around Boston so a radius search has something to include and exclude:
+-- Cambridge 2.8mi out, Worcester 38.6, Providence 41.2, New York 186.1,
+-- Chicago 848.6, Los Angeles 2590.9. A 50-mile radius around Boston should
+-- return the first three of these plus Fall Open above.
+INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, started_at, completed_at, created_at, updated_at, city, latitude, longitude, state_code, country) VALUES
+  ('b0000000-0000-4000-8000-000000000020', 'Cambridge Cup 2027',       'public', 'C2MB20', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '20 days', NULL, NULL, now() - interval '20 days', now(), 'Cambridge',   42.3736, -71.1097, 'MA', 'US'),
+  ('b0000000-0000-4000-8000-000000000021', 'Worcester Open 2027',      'public', 'W0RC21', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '21 days', NULL, NULL, now() - interval '21 days', now(), 'Worcester',   42.2626, -71.8023, 'MA', 'US'),
+  ('b0000000-0000-4000-8000-000000000022', 'New York Invitational',    'public', 'N2YC22', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '22 days', NULL, NULL, now() - interval '22 days', now(), 'New York',    40.7128, -74.0060, 'NY', 'US'),
+  ('b0000000-0000-4000-8000-000000000023', 'Chicago Challenge',        'public', 'C4HG23', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '23 days', NULL, NULL, now() - interval '23 days', now(), 'Chicago',     41.8781, -87.6298, 'IL', 'US'),
+  ('b0000000-0000-4000-8000-000000000024', 'Los Angeles Open',         'public', 'L5AX24', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '24 days', NULL, NULL, now() - interval '24 days', now(), 'Los Angeles', 34.0522, -118.2437, 'CA', 'US')
 ON CONFLICT DO NOTHING;
 
 -- Bare tournaments with no events or competitors, solely to push the unfiltered
@@ -91,7 +105,12 @@ INSERT INTO tournament_users (user_id, tournament_id, role, created_at, updated_
   ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'referee', now(), now()),
   ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000003', 'admin',   now(), now()),
   ('a0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000003', 'referee', now(), now()),
-  ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-00000000001a', 'admin',   now(), now())
+  ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-00000000001a', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000020', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000021', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000022', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000023', 'admin',   now(), now()),
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000024', 'admin',   now(), now())
 ON CONFLICT DO NOTHING;
 
 INSERT INTO events (id, tournament_id, name, status, start_time, started_at, completed_at, created_at, updated_at, weapon, age_category) VALUES
@@ -462,6 +481,59 @@ INSERT INTO competitors (id, event_id, tournament_id, first_name, last_name, rat
   ('d0000000-0000-4000-8000-000000000116', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Ximena', 'Rojas', 'A', 'Garden State Fencing', 'F', '1996-10-13', 'Division I-A', now(), now(), 'Garden State Fencing', NULL),
   ('d0000000-0000-4000-8000-000000000117', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Yusuf', 'Demir', 'C', 'Adirondack Fencing', 'M', '1997-11-14', 'Division I (C & above)', now(), now(), 'Adirondack Fencing', NULL),
   ('d0000000-0000-4000-8000-000000000118', 'c0000000-0000-4000-8000-000000000101', 'b0000000-0000-4000-8000-00000000001a', 'Zoe', 'Lambert', 'U', 'Champlain Fencing', 'F', '1998-12-15', 'Unrated only', now(), now(), 'Champlain Fencing', NULL)
+ON CONFLICT DO NOTHING;
+
+-- Pooling infinite-scroll fixtures: Veteran Foil draws 70 fencers into 14 pools of five
+-- ahead of the tournament, past one page of Pools (12) and one of Pool Results (50).
+-- Generated, since each pool is a full round robin; n numbers the fencer from 0.
+INSERT INTO events (id, tournament_id, name, status, start_time, started_at, completed_at, created_at, updated_at, weapon, age_category) VALUES
+  ('c0000000-0000-4000-8000-000000000102', 'b0000000-0000-4000-8000-00000000001a', 'Veteran Foil', 'upcoming', now() + interval '60 days', NULL, NULL, now() - interval '1 day', now(), 'foil', 'veteran')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO competitors (id, event_id, tournament_id, first_name, last_name, rating, team, gender, birthdate, division, created_at, updated_at, primary_club, secondary_club)
+SELECT
+  format('d0000000-0000-4000-8000-%s', lpad(to_hex(512 + n), 12, '0'))::uuid,
+  'c0000000-0000-4000-8000-000000000102', 'b0000000-0000-4000-8000-00000000001a',
+  (ARRAY['Aaron','Beatrix','Callum','Dora','Elias','Freya','Gustav','Hana','Ivo','Juno'])[n % 10 + 1],
+  (ARRAY['Abbott','Brennan','Castillo','Dumont','Eriksen','Fontaine','Grieve'])[n % 7 + 1],
+  (ARRAY['A','B','C','D','E','U'])[n % 6 + 1],
+  (ARRAY['Bay State Fencing','Hartford Blades','Quinnipiac Fencing','Seacoast Fencing','Pioneer Valley Fencing'])[n % 5 + 1],
+  CASE WHEN n % 2 = 0 THEN 'M' ELSE 'F' END,
+  date '1970-01-01' + n * 97, 'Veteran', now(), now(),
+  (ARRAY['Bay State Fencing','Hartford Blades','Quinnipiac Fencing','Seacoast Fencing','Pioneer Valley Fencing'])[n % 5 + 1], NULL
+FROM generate_series(0, 69) AS n
+ON CONFLICT DO NOTHING;
+
+INSERT INTO pool_stages (id, event_id, max_competitor_per_pool, status, start_time, started_at, completed_at, created_at, updated_at) VALUES
+  ('f0000000-0000-4000-8000-000000000101', 'c0000000-0000-4000-8000-000000000102', 5, 'upcoming', now() + interval '60 days', NULL, NULL, now() - interval '1 day', now())
+ON CONFLICT DO NOTHING;
+
+-- Referees are the Spring Regional fixtures above, one per pool.
+INSERT INTO pools (id, pool_stage_id, number, strip, referee_id, start_time, started_at, completed_at, created_at, updated_at)
+SELECT
+  format('f1000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid,
+  'f0000000-0000-4000-8000-000000000101', p, 'Strip ' || p,
+  format('a0000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid,
+  now() + interval '60 days', NULL, NULL, now() - interval '1 day', now()
+FROM generate_series(1, 14) AS p
+ON CONFLICT DO NOTHING;
+
+-- Pool p holds fencers 5(p-1) to 5(p-1)+4; i and j are seats in it.
+INSERT INTO bouts (id, tournament_id, location, start_time, started_at, completed_at, referee_id, time_limit_seconds, points_to_win, group_number, status, competitor_1_id, competitor_2_id, pool_id, direct_elimination_id, round_size, slot, created_at, updated_at)
+SELECT
+  format('e0000000-0000-4000-8000-%s', lpad(to_hex(4096 + (p - 1) * 10 + slot), 12, '0'))::uuid,
+  'b0000000-0000-4000-8000-00000000001a', 'Strip ' || p, now() + interval '60 days' + (slot - 1) * interval '10 minutes', NULL, NULL,
+  format('a0000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid, 180, 5, p, 'upcoming',
+  format('d0000000-0000-4000-8000-%s', lpad(to_hex(512 + (p - 1) * 5 + i), 12, '0'))::uuid,
+  format('d0000000-0000-4000-8000-%s', lpad(to_hex(512 + (p - 1) * 5 + j), 12, '0'))::uuid,
+  format('f1000000-0000-4000-8000-%s', lpad(to_hex(256 + p), 12, '0'))::uuid,
+  NULL, NULL, slot, now() - interval '1 day', now()
+FROM generate_series(1, 14) AS p,
+  LATERAL (
+    SELECT i, j, row_number() OVER (ORDER BY i, j)::int AS slot
+    FROM generate_series(0, 4) AS i, generate_series(0, 4) AS j
+    WHERE i < j
+  ) AS pairs
 ON CONFLICT DO NOTHING;
 
 -- Fixed ids bypass the sequence, so move it past them or the API's next insert collides.

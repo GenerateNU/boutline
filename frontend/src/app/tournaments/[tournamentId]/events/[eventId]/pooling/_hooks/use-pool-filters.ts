@@ -1,20 +1,25 @@
 import { useState } from "react";
 
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 
 import { usePoolingSearch } from "../_components/pooling-search-provider";
 import { poolDraftKeys } from "../pool-draft-helpers";
-import { applyPoolFilters, defaultPoolFilters } from "../_services/apply-pool-filters";
-import { filterPools } from "../_services/filter-pools";
-import { poolFilterOptions } from "../_services/pool-filter-options";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { poolListParams, poolQueryKey } from "../_services/pool-list-query";
+import { useInitialPoolFilters } from "./use-initial-pool-filters";
 
-export function usePoolFilters(pools: PoolBoard[], eventId: string) {
+const SEARCH_DEBOUNCE_MS = 300;
+
+// Search debounced; filters apply at once.
+export function usePoolFilters(eventId: string) {
   const keys = poolDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearch(eventId);
-  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, defaultPoolFilters));
+  const initialFilters = useInitialPoolFilters();
+  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, initialFilters));
+  const settledSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  // Clearing applies at once, so a picked suggestion fetches without the old text.
+  const debouncedSearch = search.trim() === "" ? "" : settledSearch;
 
-  const matches = applyPoolFilters(filterPools(pools, search), filters);
-
-  return { search, setSearch, filters, setFilters, matches, options: poolFilterOptions(pools) };
+  const params = poolListParams(eventId, debouncedSearch, filters);
+  return { search, setSearch, filters, setFilters, debouncedSearch, params, queryKey: poolQueryKey(params) };
 }

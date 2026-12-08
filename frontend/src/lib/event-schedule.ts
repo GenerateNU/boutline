@@ -14,6 +14,12 @@ const LONG_DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+const SHORT_DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
 const TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "2-digit",
@@ -115,4 +121,9 @@ export function formatEventDateRange(
 // The UTC clock time without a zone label, e.g. "9:00 AM".
 export function formatTimeLabel(startTime: string): string {
   return TIME_FORMAT.format(new Date(startTime));
+}
+
+// The UTC day and clock time, e.g. "Dec 6 · 9:00 AM".
+export function formatDayTimeLabel(startTime: string): string {
+  return `${SHORT_DAY_FORMAT.format(new Date(startTime))} · ${formatTimeLabel(startTime)}`;
 }

@@ -1,34 +1,11 @@
-import { Card } from "@/components/primitives/card";
-import { Skeleton } from "@/components/primitives/skeleton";
-import { Text } from "@/components/primitives/text";
-
-const FIELD_LABELS = [
-  "Type of Event",
-  "Date",
-  "Time",
-  "Weapon",
-  "Gender Mix",
-  "Age Category",
-  "Event Format",
-  "Rating Level",
-];
+import { SettingsCardSkeleton } from "../../../_components/settings-card-skeleton";
+import { EVENT_SETTINGS_LABELS } from "./_lib/event-settings-labels";
 
 export default function SettingsLoading() {
   return (
-    <Card className="gap-4 rounded-[20px] p-5 font-manrope">
-      <p role="status" className="sr-only">
-        Loading event settings
-      </p>
-      <Text as="h2" variant="title">
-        Event Information
-      </Text>
-      {FIELD_LABELS.map((label) => (
-        <div key={label} aria-hidden className="flex flex-col gap-1">
-          <Text variant="caption">{label}</Text>
-          <Skeleton className="h-11" />
-        </div>
-      ))}
-      <Skeleton className="h-10" />
-    </Card>
+    <SettingsCardSkeleton
+      title="Event Information"
+      fieldLabels={Object.values(EVENT_SETTINGS_LABELS)}
+    />
   );
 }

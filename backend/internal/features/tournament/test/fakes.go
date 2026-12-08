@@ -3,6 +3,7 @@ package test
 import (
 	"context"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -152,6 +153,13 @@ func (f *FakeTournamentRepository) ListTournaments(
 		if filter.Country != "" && (candidate.Country == nil || *candidate.Country != filter.Country) {
 			continue
 		}
+		if filter.StateCode != "" &&
+			(candidate.StateCode == nil || *candidate.StateCode != filter.StateCode) {
+			continue
+		}
+		if near := filter.Near; near != nil && !withinRadius(candidate, near) {
+			continue
+		}
 		if filter.AssociatedUserID != uuid.Nil && candidate.CreatedBy != filter.AssociatedUserID &&
 			!f.hasMember(candidate.ID, filter.AssociatedUserID) {
 			continue
@@ -221,17 +229,28 @@ func (f *FakeTournamentRepository) UpdateTournamentByID(
 	if update.StartTime != nil {
 		stored.StartTime = update.StartTime
 	}
-	if update.City != nil {
-		stored.City = nilIfEmpty(*update.City)
-	}
-	if update.Country != nil {
-		stored.Country = nilIfEmpty(*update.Country)
-	}
 	if update.Venue != nil {
 		stored.Venue = nilIfEmpty(*update.Venue)
 	}
+	if update.Location != nil {
+		stored.Latitude = &update.Location.Latitude
+		stored.Longitude = &update.Location.Longitude
+		stored.City = nilIfEmptyFakePtr(update.Location.City)
+		stored.StateCode = nilIfEmptyFakePtr(update.Location.StateCode)
+		stored.Country = nilIfEmptyFakePtr(update.Location.Country)
+	}
+	if update.ClearLocation {
+		stored.Latitude = nil
+		stored.Longitude = nil
+		stored.City = nil
+		stored.StateCode = nil
+		stored.Country = nil
+	}
 	if update.SanctioningAuthority != nil {
 		stored.SanctioningAuthority = update.SanctioningAuthority
+		if *update.SanctioningAuthority == "" {
+			stored.SanctioningAuthority = nil
+		}
 	}
 
 	f.save(id, stored)
@@ -245,6 +264,14 @@ func nilIfEmpty(value string) *string {
 	}
 
 	return &value
+}
+
+func nilIfEmptyFakePtr(value *string) *string {
+	if value == nil || *value == "" {
+		return nil
+	}
+
+	return value
 }
 
 func (f *FakeTournamentRepository) ListTournamentCountries(
@@ -350,7 +377,13 @@ type FakeTournamentUserRepository struct {
 	// Emails per user id, and the pools each one referees in the tournament.
 	Emails map[uuid.UUID]string
 	Pools  map[uuid.UUID][]uuid.UUID
-	Err    error
+	// Events and Bouts are the ones each user referees; Statuses and Assignments
+	// are what the real query would compute for them.
+	Events      map[uuid.UUID][]uuid.UUID
+	Bouts       map[uuid.UUID][]uuid.UUID
+	Statuses    map[uuid.UUID]tournamentuser.MemberStatus
+	Assignments map[uuid.UUID]*tournamentuser.MemberAssignment
+	Err         error
 }
 
 func NewFakeTournamentUserRepository(seed ...tournamentuser.TournamentUser) *FakeTournamentUserRepository {
@@ -455,12 +488,27 @@ func (f *FakeTournamentUserRepository) ListMembersByTournament(
 		if filter.PoolID != nil && !slices.Contains(f.Pools[candidate.UserID], *filter.PoolID) {
 			continue
 		}
+		if filter.EventID != nil && !slices.Contains(f.Events[candidate.UserID], *filter.EventID) {
+			continue
+		}
+		if filter.BoutID != nil && !slices.Contains(f.Bouts[candidate.UserID], *filter.BoutID) {
+			continue
+		}
+		status := f.Statuses[candidate.UserID]
+		if status == "" {
+			status = tournamentuser.MemberStatusAvailable
+		}
+		if filter.Status != "" && status != filter.Status {
+			continue
+		}
 
 		matched = append(matched, tournamentuser.TournamentMember{
 			TournamentUser: candidate,
 			FirstName:      name[0],
 			LastName:       name[1],
 			Email:          email,
+			Status:         status,
+			Assignment:     f.Assignments[candidate.UserID],
 		})
 	}
 
@@ -553,8 +601,36 @@ func (f *FakeTournamentUserRepository) DeleteTournamentUser(
 	if _, ok := f.Memberships[key]; !ok {
 		return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
 	}
+	if f.Statuses[userID] == tournamentuser.MemberStatusOccupied {
+		return fmt.Errorf("delete occupied tournament user %s/%s: %w", tournamentID, userID, errs.ErrConflict)
+	}
 
 	delete(f.Memberships, key)
 
 	return nil
+}
+
+// Mirrors the repository's box-then-haversine query rather than just the box, so
+// a fake-backed test and the real query agree at the circle's corners.
+func withinRadius(candidate tournament.Tournament, near *tournament.NearFilter) bool {
+	if candidate.Latitude == nil || candidate.Longitude == nil {
+		return false
+	}
+
+	latitude, longitude := *candidate.Latitude, *candidate.Longitude
+	if latitude < near.MinLat || latitude > near.MaxLat ||
+		longitude < near.MinLon || longitude > near.MaxLon {
+		return false
+	}
+
+	return haversineMiles(latitude, longitude, near.Latitude, near.Longitude) <= near.RadiusMi
+}
+
+func haversineMiles(lat1, lon1, lat2, lon2 float64) float64 {
+	radians := func(degrees float64) float64 { return degrees * math.Pi / 180 }
+
+	return 7917.5117 * math.Asin(math.Sqrt(
+		math.Pow(math.Sin(radians(lat1-lat2)/2), 2)+
+			math.Cos(radians(lat2))*math.Cos(radians(lat1))*
+				math.Pow(math.Sin(radians(lon1-lon2)/2), 2)))
 }

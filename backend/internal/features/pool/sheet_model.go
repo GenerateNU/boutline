@@ -14,14 +14,32 @@ const (
 	PoolSheetStatusEnded    PoolSheetStatus = "ended"
 )
 
+type PoolSheetSort string
+
+const (
+	PoolSheetSortNumber    PoolSheetSort = "number"
+	PoolSheetSortStartTime PoolSheetSort = "start_time"
+	PoolSheetSortStrip     PoolSheetSort = "strip"
+)
+
+// PoolSheetOptionRows are the distinct values a list's filters can offer.
+type PoolSheetOptionRows struct {
+	PoolNumbers []int
+	Fencers     []string
+	Clubs       []string
+}
+
 type PoolSheetPoolRow struct {
-	ID          uuid.UUID
-	PoolStageID uuid.UUID
-	Number      int
-	Strip       *string
-	StartTime   *time.Time
-	StartedAt   *time.Time
-	CompletedAt *time.Time
+	ID               uuid.UUID
+	PoolStageID      uuid.UUID
+	Number           int
+	Strip            *string
+	StartTime        *time.Time
+	StartedAt        *time.Time
+	CompletedAt      *time.Time
+	RefereeID        *uuid.UUID
+	RefereeFirstName *string
+	RefereeLastName  *string
 }
 
 func (p PoolSheetPoolRow) Status() PoolSheetStatus {
@@ -62,4 +80,7 @@ type PoolSheetBoutRow struct {
 	Competitor2Score int       `gorm:"column:competitor_2_score"`
 	Location         *string
 	StartTime        *time.Time
+	RefereeID        *uuid.UUID
+	RefereeFirstName *string
+	RefereeLastName  *string
 }

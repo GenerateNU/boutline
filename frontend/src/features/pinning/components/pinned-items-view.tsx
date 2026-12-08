@@ -1,19 +1,21 @@
 "use client";
 
-import { Dialog } from "radix-ui";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
+import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
 import { ListCard } from "@/components/primitives/list-card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/primitives/tabs";
+import { TimeGroupList } from "@/components/primitives/time-group";
 import { Text } from "@/components/primitives/text";
 import { ClubCard } from "@/features/competitor/components/club-card";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
-import { PinnedFencerDialog } from "@/features/pinning/components/pinned-fencer-dialog";
+import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
+import { ConfirmUnpinModal, PendingUnpin } from "@/features/pinning/components/confirm-unpin-modal";
 import { PinnedItemsSkeleton } from "@/features/pinning/components/pinned-items-skeleton";
 import { usePinnedFencers } from "@/features/pinning/hooks/use-pinned-fencers";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import { type PinnedPoolEntry, usePinnedPools } from "@/features/pinning/hooks/use-pinned-pools";
+import { PinnedSectionKind, PinnedTab, pinnedSections } from "@/features/pinning/services/pinned-tab";
 import type { PinnedItems } from "@/features/pinning/types/pinning";
 import type { Competitor } from "@/types/competitor";
 
@@ -51,23 +53,24 @@ interface PinnedSectionProps {
   isEmpty: boolean;
   // A section whose request failed shows why, while the other sections stay usable.
   error?: string | null;
+  listClassName?: string;
   children: React.ReactNode;
 }
 
-// The Figma's section headings are black and sentence case, unlike the shared
-// Section's small gray caps.
-function PinnedSection({ title, empty, isEmpty, error, children }: PinnedSectionProps) {
+function PinnedSection({ title, empty, isEmpty, error, listClassName, children }: PinnedSectionProps) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-base font-medium text-obsidian">{title}</h2>
+      <Text as="h2" variant="title">
+        {title}
+      </Text>
       {error ? (
         <p role="alert" className="text-sm text-red-dark">
           {error}
         </p>
       ) : isEmpty ? (
-        <p className="text-sm text-neutral-secondary">{empty}</p>
+        <Text variant="muted">{empty}</Text>
       ) : (
-        <ul className="flex flex-col gap-2">{children}</ul>
+        <TimeGroupList className={listClassName}>{children}</TimeGroupList>
       )}
     </section>
   );
@@ -77,11 +80,18 @@ interface PinnedItemsViewProps {
   tournamentId?: string;
   // Event id to name, for the tournament's events.
   eventNames: Record<string, string>;
+  tab?: PinnedTab;
 }
 
-function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
+function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsViewProps) {
   const { pinned, togglePin } = usePinnedItems();
   const [selected, setSelected] = useState<Competitor | null>(null);
+  // Separate from `selected` so the dialog keeps its content while closing.
+  const [open, setOpen] = useState(false);
+  // A new key per opening remounts the dialog, so each opening fetches fresh data.
+  const [openings, setOpenings] = useState(0);
+  // Unpins here ask first.
+  const [pendingUnpin, setPendingUnpin] = useState<PendingUnpin | null>(null);
   const scoped = useMemo(
     () => pinnedInTournament(pinned, eventNames, tournamentId),
     [pinned, eventNames, tournamentId],
@@ -91,7 +101,7 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
 
   // Wait until each request has either loaded or failed, so no section flashes its empty message.
   if ((!fencers && !fencersError) || (!pools && !poolsError)) {
-    return <PinnedItemsSkeleton />;
+    return <PinnedItemsSkeleton tab={tab} />;
   }
 
   const fencerSection = (
@@ -100,10 +110,24 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
       empty="No pinned fencers yet"
       isEmpty={!fencers?.length}
       error={fencersError}
+      listClassName="@container lg:flex"
     >
       {fencers?.map((fencer) => (
         <li key={fencer.id}>
-          <FencerCard competitor={fencer} onSelect={() => setSelected(fencer)} />
+          <FencerCard
+            competitor={fencer}
+            onSelect={() => {
+              setSelected(fencer);
+              setOpen(true);
+              setOpenings((count) => count + 1);
+            }}
+            onTogglePin={() =>
+              setPendingUnpin({
+                name: `${fencer.firstName} ${fencer.lastName}`,
+                unpin: () => togglePin("fencer", fencer.id),
+              })
+            }
+          />
         </li>
       ))}
     </PinnedSection>
@@ -112,13 +136,23 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
     <PinnedSection title="Clubs" empty="No pinned clubs yet" isEmpty={scoped.clubs.length === 0}>
       {scoped.clubs.map((club) => (
         <li key={`${club.tournamentId}/${club.name}`}>
-          <ClubCard name={club.name} tournamentId={club.tournamentId} />
+          <ClubCard
+            name={club.name}
+            tournamentId={club.tournamentId}
+            onTogglePin={() => setPendingUnpin({ name: club.name, unpin: () => togglePin("club", club) })}
+          />
         </li>
       ))}
     </PinnedSection>
   );
   const poolSection = (
-    <PinnedSection title="Pools" empty="No pinned pools yet" isEmpty={!pools?.length} error={poolsError}>
+    <PinnedSection
+      title="Pools"
+      empty="No pinned pools yet"
+      isEmpty={!pools?.length}
+      error={poolsError}
+      listClassName="gap-6 lg:grid-cols-3 lg:gap-6"
+    >
       {sortPools(pools ?? [], eventNames).map(({ pool, pin }) => (
         <li key={pool.id} className="flex flex-col gap-2">
           <Text variant="caption">{eventNames[pin.eventId]}</Text>
@@ -126,6 +160,10 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
             pool={pool}
             poolingPath={`/tournaments/${encodeURIComponent(pin.tournamentId)}/events/${encodeURIComponent(pin.eventId)}/pooling`}
             event={pin}
+            className="flex-1"
+            onTogglePin={() =>
+              setPendingUnpin({ name: poolTitle(pool), unpin: () => togglePin("pool", pin) })
+            }
           />
         </li>
       ))}
@@ -140,45 +178,41 @@ function PinnedItemsView({ tournamentId, eventNames }: PinnedItemsViewProps) {
             description="Tableau"
             href={`/tournaments/${encodeURIComponent(tableau.tournamentId)}/events/${encodeURIComponent(tableau.eventId)}/tableau`}
             pinned
-            onTogglePin={() => togglePin("tableau", tableau)}
+            onTogglePin={() =>
+              setPendingUnpin({
+                name: `${eventNames[tableau.eventId] ?? "this"} tableau`,
+                unpin: () => togglePin("tableau", tableau),
+              })
+            }
           />
         </li>
       ))}
     </PinnedSection>
   );
 
+  const sections: Record<PinnedSectionKind, React.ReactNode> = {
+    fencers: fencerSection,
+    clubs: clubSection,
+    pools: poolSection,
+    tableaus: tableauSection,
+  };
+
   return (
     <>
-      <Tabs defaultValue="all">
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="fencers">Fencers</TabsTrigger>
-          <TabsTrigger value="clubs">Clubs</TabsTrigger>
-          <TabsTrigger value="pools">Pools</TabsTrigger>
-          <TabsTrigger value="tableaus">Tableaus</TabsTrigger>
-        </TabsList>
-        <TabsContent value="all" className="flex flex-col gap-6 pt-4">
-          {fencerSection}
-          {clubSection}
-          {poolSection}
-          {tableauSection}
-        </TabsContent>
-        <TabsContent value="fencers" className="pt-4">
-          {fencerSection}
-        </TabsContent>
-        <TabsContent value="clubs" className="pt-4">
-          {clubSection}
-        </TabsContent>
-        <TabsContent value="pools" className="pt-4">
-          {poolSection}
-        </TabsContent>
-        <TabsContent value="tableaus" className="pt-4">
-          {tableauSection}
-        </TabsContent>
-      </Tabs>
-      <Dialog.Root open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-        {selected && <PinnedFencerDialog fencer={selected} />}
-      </Dialog.Root>
+      <div className="flex flex-col gap-10">
+        {pinnedSections(tab).map((kind) => (
+          <Fragment key={kind}>{sections[kind]}</Fragment>
+        ))}
+      </div>
+      {selected && (
+        <FencerEventsDialog
+          key={openings}
+          fencer={selected}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      )}
+      <ConfirmUnpinModal pending={pendingUnpin} onClose={() => setPendingUnpin(null)} />
     </>
   );
 }

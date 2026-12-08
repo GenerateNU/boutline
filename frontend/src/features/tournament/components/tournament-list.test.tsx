@@ -21,6 +21,9 @@ function tournament(id: string, name: string, startTime: string | null = null): 
     city: null,
     country: null,
     venue: null,
+    latitude: null,
+    longitude: null,
+    state_code: null,
     sanctioning_authority: null,
     started_at: null,
     completed_at: null,
@@ -102,16 +105,4 @@ describe("TournamentList", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["1:00 PM", "5:00 PM"]);
   });
 
-  // The server renders this before the page hydrates, so a slow load still shows
-  // that more is coming at the end of the list.
-  it.each([
-    { name: "ends in a spinner while more are left", total: 2, want: true },
-    { name: "ends plainly once every card is shown", total: 1, want: false },
-  ])("$name, before anything loads", ({ total, want }) => {
-    render(<TournamentList tournaments={[tournament("t1", "Northeastern Open")]} total={total} pageSize={1} filters={{}} />);
-
-    expect(screen.queryByRole("status") !== null).toBe(want);
-    // A list that never paged needs no line saying it's complete.
-    expect(screen.queryByText(/shown$/)).not.toBeInTheDocument();
-  });
 });

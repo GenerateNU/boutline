@@ -6,6 +6,7 @@ export interface CompetitorFilters {
   eventId?: string;
   query?: string;
   team?: string;
+  exactTeam?: "true";
   rating?: string;
   gender?: string;
   birthdate?: string;

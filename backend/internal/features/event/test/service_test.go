@@ -583,3 +583,62 @@ func TestEventRepositoryFailureIsNotAClientError(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, code)
 	assert.Equal(t, "internal server error", detail)
 }
+
+func TestListCompetitorEvents(t *testing.T) {
+	t.Parallel()
+
+	tournamentID := uuid.New()
+	foil := seededEvent(event.EventStatusActive, tournamentID)
+	epee := seededEvent(event.EventStatusUpcoming, tournamentID)
+	competitorID := uuid.New()
+
+	tests := []struct {
+		name     string
+		id       string
+		repoErr  error
+		wantIDs  []string
+		wantCode int
+	}{
+		{
+			name:    "lists the events the competitor's fencer is entered in",
+			id:      competitorID.String(),
+			wantIDs: []string{foil.ID.String(), epee.ID.String()},
+		},
+		{name: "reports an unknown competitor as not found", id: uuid.NewString(), wantCode: http.StatusNotFound},
+		{name: "rejects a bad uuid", id: "nope", wantCode: http.StatusBadRequest},
+		{
+			name:     "reports a repository failure as a server error",
+			id:       competitorID.String(),
+			repoErr:  errors.New("connection reset"),
+			wantCode: http.StatusInternalServerError,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := NewFakeEventRepository(foil, epee)
+			repo.Entries = map[uuid.UUID][]uuid.UUID{competitorID: {foil.ID, epee.ID}}
+			repo.Err = tt.repoErr
+
+			out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).
+				ListCompetitorEvents(t.Context(), &event.CompetitorEventsInput{ID: tt.id})
+
+			if tt.wantCode != 0 {
+				code, _ := apiError(t, err)
+				assert.Equal(t, tt.wantCode, code)
+				assert.Nil(t, out)
+
+				return
+			}
+
+			require.NoError(t, err)
+			ids := make([]string, 0, len(out.Body.Data))
+			for _, listed := range out.Body.Data {
+				ids = append(ids, listed.ID)
+			}
+			assert.Equal(t, tt.wantIDs, ids)
+		})
+	}
+}

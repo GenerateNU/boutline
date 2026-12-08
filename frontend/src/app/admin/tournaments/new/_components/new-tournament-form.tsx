@@ -1,77 +1,32 @@
 "use client";
 
-import EditOutlined from "@mui/icons-material/EditOutlined";
 import { cn } from "cn";
 import ExpandMoreOutlined from "@mui/icons-material/ExpandMoreOutlined";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/primitives/button";
-import { Card, CardTitle } from "@/components/primitives/card";
-import { Checkbox } from "@/components/primitives/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
+import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
+import { SelectionBar } from "@/components/primitives/selection-bar";
 import { Text } from "@/components/primitives/text";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
-import { useTournamentDraft } from "../_hooks/use-tournament-draft";
+import { TournamentField, useTournamentDraft } from "../_hooks/use-tournament-draft";
 import {
+  EVENT_FIELD_LABELS,
   eventTitle,
   isBlankEvent,
   missingEventFields,
   missingTournamentFields,
-  RequiredTournamentField,
 } from "../tournament-draft-helpers";
-import { SelectionBar } from "./selection-bar";
+import { DraftLocation } from "../_types/tournament-draft";
+import { EventRow } from "./event-row";
 import { TournamentFields } from "./tournament-fields";
 
 function eventPagePath(localId: string) {
   return `/admin/tournaments/new/event?id=${encodeURIComponent(localId)}`;
-}
-
-interface EventRowEdit {
-  href: string;
-  selected: boolean;
-  onSelectedChange: (selected: boolean) => void;
-}
-
-interface EventRowProps {
-  title: string;
-  // Set in edit mode. Links ignore the disabled fieldset, so the form leaves it unset while saving.
-  edit?: EventRowEdit;
-  errors: string[];
-}
-
-function EventRow({ title, edit, errors }: EventRowProps) {
-  return (
-    <li className="flex flex-col gap-1">
-      <Card orientation="horizontal" className="gap-2.5 py-3.5 pr-3">
-        {edit ? (
-          <Checkbox
-            checked={edit.selected}
-            aria-label={`Select ${title}`}
-            onCheckedChange={(checked) => edit.onSelectedChange(checked === true)}
-          />
-        ) : null}
-        <CardTitle className="min-w-0 flex-1 truncate text-sm font-medium text-obsidian uppercase">{title}</CardTitle>
-        {edit ? (
-          <Button asChild variant="text" size="icon" className="-my-2 size-8 text-neutral-secondary">
-            <Link href={edit.href} aria-label={`Edit ${title}`}>
-              <EditOutlined aria-hidden />
-            </Link>
-          </Button>
-        ) : null}
-      </Card>
-      {errors.length > 0 ? (
-        <ul role="alert" className="flex flex-col gap-1 text-xs text-red-dark">
-          {errors.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
-    </li>
-  );
 }
 
 function NewTournamentForm() {
@@ -79,6 +34,7 @@ function NewTournamentForm() {
   const {
     draft,
     setField,
+    setLocation,
     setTournamentId,
     setTournamentSaved,
     addEvent,
@@ -93,10 +49,12 @@ function NewTournamentForm() {
   // Local ids of the events checked in edit mode.
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   // Captured when the confirmation opens, so its title doesn't change while it fades out.
   const [removalTitles, setRemovalTitles] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [locationResetKey, setLocationResetKey] = useState(0);
   const { tournamentSaving, savingEvents, removingEvents, errors, removeEventCard, saveUnsaved } = useDraftSaving({
     draft,
     setTournamentId,
@@ -128,8 +86,15 @@ function NewTournamentForm() {
   }, [removeBlankEvents]);
 
   // A tournament already sent by an earlier, partly failed Continue is sent again once edited.
-  function handleField(field: RequiredTournamentField, value: string) {
+  function handleField(field: TournamentField, value: string) {
     setField(field, value);
+    if (draft.saved) {
+      setTournamentSaved(false);
+    }
+  }
+
+  function handleLocation(location: DraftLocation | null) {
+    setLocation(location);
     if (draft.saved) {
       setTournamentSaved(false);
     }
@@ -178,13 +143,17 @@ function NewTournamentForm() {
     await Promise.all(ids.map((localId) => removeEventCard(localId)));
   }
 
-  function handleClear() {
+  // Remounting TournamentFields drops its location search state along with the draft,
+  // instead of leaving a typed query and suggestions stranded under a cleared field.
+  function handleDiscard() {
+    setConfirmingDiscard(false);
     clear();
     setAttempted(false);
     setEditing(false);
     setSelected(new Set());
     setSubmitError(null);
     setSaveFailed(false);
+    setLocationResetKey((key) => key + 1);
   }
 
   // The browser's required check accepts a field of spaces, and events are filled in
@@ -239,7 +208,13 @@ function NewTournamentForm() {
   return (
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", editing && selected.size > 0 && "pb-36")}>
       <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-6">
-        <TournamentFields draft={draft} onField={handleField} attempted={attempted} />
+        <TournamentFields
+          key={locationResetKey}
+          draft={draft}
+          onField={handleField}
+          onLocation={handleLocation}
+          attempted={attempted}
+        />
 
         <Collapsible defaultOpen>
           <div className="relative flex items-center justify-between">
@@ -263,11 +238,9 @@ function NewTournamentForm() {
           <CollapsibleContent className="-mx-1 -mb-1 px-1 pb-1">
             <div className="flex flex-col gap-3 pt-3">
               <div className="flex gap-2">
-                {editing ? null : (
-                  <Button type="button" size="sm" onClick={handleAddEvent}>
-                    Add Events
-                  </Button>
-                )}
+                <Button type="button" size="sm" onClick={handleAddEvent}>
+                  Add Events
+                </Button>
                 <Button
                   type="button"
                   size="sm"
@@ -278,7 +251,10 @@ function NewTournamentForm() {
                   {editing ? "Exit Edit Mode" : "Edit Mode"}
                 </Button>
               </div>
-              <ul aria-label="Events" className="flex flex-col gap-3">
+              <ul
+                aria-label="Events"
+                className="flex flex-col gap-3 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-4"
+              >
                 {listedEvents.map((draftEvent, index) => (
                   <EventRow
                     key={draftEvent.id}
@@ -293,6 +269,9 @@ function NewTournamentForm() {
                         : undefined
                     }
                     errors={errors.events[draftEvent.id] ?? []}
+                    missing={
+                      draftEvent.saved ? [] : missingEventFields(draftEvent).map((field) => EVENT_FIELD_LABELS[field])
+                    }
                   />
                 ))}
               </ul>
@@ -301,14 +280,20 @@ function NewTournamentForm() {
         </Collapsible>
       </fieldset>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:max-w-mobile">
         {submitMessage ? (
           <p role="alert" className="text-xs text-red-dark">
             {submitMessage}
           </p>
         ) : null}
-        <Button type="button" variant="tonal" className="w-full" disabled={isSaving} onClick={handleClear}>
-          Clear All
+        <Button
+          type="button"
+          variant="tonal"
+          className="w-full"
+          disabled={isSaving}
+          onClick={() => setConfirmingDiscard(true)}
+        >
+          Discard Tournament
         </Button>
         <Button type="submit" className="w-full" disabled={isSaving}>
           Continue
@@ -338,6 +323,14 @@ function NewTournamentForm() {
           </Button>
         </ModalFooter>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title="Discard Tournament?"
+        pending={false}
+        onConfirm={handleDiscard}
+      />
     </form>
   );
 }

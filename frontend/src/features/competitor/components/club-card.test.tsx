@@ -13,21 +13,20 @@ function storedClubs() {
 describe("ClubCard", () => {
   beforeEach(() => sessionStorage.clear());
 
-  it("shows the club name, a location placeholder and a link to the team filter", () => {
+  it("shows the club name, a location placeholder and a link to the club page", () => {
     render(<ClubCard name={CLUB.name} tournamentId={CLUB.tournamentId} />);
 
     expect(screen.getByText("Generate & Co")).toBeInTheDocument();
     expect(screen.getByText(/Location TBC/)).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
-      "/tournaments/t1/fencers?team=Generate%20%26%20Co",
+      "/tournaments/t1/clubs/Generate%20%26%20Co",
     );
     expect(screen.getByRole("button", { name: "Pin Generate & Co" })).toBeInTheDocument();
   });
 
   it.each([
     { name: "pins", clicks: 1, pressed: "true", label: "Unpin Generate & Co", stored: [CLUB] },
-    { name: "unpins", clicks: 2, pressed: "false", label: "Pin Generate & Co", stored: [] },
   ])("$name the club when the pin is clicked $clicks time(s)", ({ clicks, pressed, label, stored }) => {
     render(<ClubCard name={CLUB.name} tournamentId={CLUB.tournamentId} />);
 

@@ -1,13 +1,13 @@
-import { FencerDraft, EventDraft, TournamentDraft } from "./_types/tournament-draft";
-import { CompetitorRequest, EventRequest, TournamentRequest } from "./_types/tournament-requests";
+import { SANCTIONING_AUTHORITY_OPTIONS } from "@/features/tournament/lib/sanctioning-authorities";
+
+import { DraftLocation, EventDraft, TournamentDraft } from "./_types/tournament-draft";
+import { EventRequest, TournamentRequest } from "./_types/tournament-requests";
 
 // The form keeps display labels; these map each label to what the API accepts.
 // Weapon and gender mix come from the shared event options, which already hold API values.
 export const AUTHORITY_VALUES: Record<string, string> = {
-  askFRED: "askfred",
-  "USA Fencing": "usa_fencing",
-  FIE: "fie",
-  Other: "other",
+  None: "",
+  ...Object.fromEntries(SANCTIONING_AUTHORITY_OPTIONS.map(({ label, value }) => [label, value])),
 };
 export const EVENT_TYPE_VALUES: Record<string, string> = { Individual: "individual" };
 export const AGE_CATEGORY_VALUES: Record<string, string> = {
@@ -41,13 +41,21 @@ export function localStartTime(date: string, time: string) {
   return new Date(`${date}T${time}`).toISOString();
 }
 
-export function tournamentRequest(draft: TournamentDraft): TournamentRequest {
+// Replace type "location: DraftLocation | null" with "DraftLocation" once the draft has been checked
+export type SavableTournamentDraft = Omit<TournamentDraft, "location"> & { location: DraftLocation };
+
+export function tournamentRequest(draft: SavableTournamentDraft): TournamentRequest {
   return {
     name: draft.name.trim(),
-    city: draft.location.trim(),
     venue: draft.venue.trim(),
     start_time: localStartTime(draft.date, draft.time),
     sanctioning_authority: AUTHORITY_VALUES[draft.authority],
+    location: {
+      latitude: draft.location.latitude,
+      longitude: draft.location.longitude,
+      ...(draft.location.city ? { city: draft.location.city } : {}),
+      ...(draft.location.state_code ? { state_code: draft.location.state_code } : {}),
+    },
   };
 }
 
@@ -61,20 +69,5 @@ export function eventRequest(event: EventDraft): EventRequest {
     age_category: AGE_CATEGORY_VALUES[event.ageCategory],
     rating_limit: RATING_LEVEL_VALUES[event.ratingLevel],
     qualifier: QUALIFIER_VALUES[event.qualifier],
-  };
-}
-
-export function competitorRequest(fencer: FencerDraft): CompetitorRequest {
-  return {
-    firstName: fencer.firstName.trim(),
-    lastName: fencer.lastName.trim(),
-    gender: fencer.gender,
-    birthdate: fencer.birthdate,
-    division: fencer.division.trim(),
-    rating: fencer.rating || "U",
-    // The parser keeps four-digit years; the API takes the last two.
-    ratingYear: fencer.ratingYear === undefined ? undefined : fencer.ratingYear % 100,
-    primaryClub: fencer.club.trim(),
-    memberNumber: fencer.memberNumber.trim(),
   };
 }

@@ -39,6 +39,8 @@ type CompetitorRepository interface {
 	ListCompetitors(ctx context.Context, filter CompetitorListFilter) ([]Competitor, int64, int64, error)
 	UpdateCompetitorByID(ctx context.Context, id uuid.UUID, update CompetitorUpdate) error
 	DeleteCompetitor(ctx context.Context, id uuid.UUID) error
+	ListCompetitorIDsInTournament(ctx context.Context, tournamentID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error)
+	SetCompetitorsCheckedInAt(ctx context.Context, ids []uuid.UUID, checkedInAt time.Time) error
 	SetCompetitorAthlete(ctx context.Context, id uuid.UUID, memberNumber string, athleteID uuid.UUID) error
 	ListCompetitorTeams(ctx context.Context, filter CompetitorTeamListFilter) ([]CompetitorTeamCount, int64, error)
 	ListCompetitorClubs(ctx context.Context, filter CompetitorClubListFilter) ([]CompetitorTeamCount, int64, error)
@@ -91,6 +93,7 @@ type CompetitorListFilter struct {
 	Division     *string                 // nil means don't filter by division
 	CheckedIn    *bool                   // nil means don't filter by check-in
 	Team         *string                 // nil means don't filter by team
+	ExactTeam    bool                    // match Team exactly rather than as a substring
 	Weapon       *event.EventWeapon      // nil means don't filter by weapon
 	AgeCategory  *event.EventAgeCategory // nil means don't filter by age category
 	Term         string                  // fuzzy match against name; empty means don't filter
@@ -253,7 +256,11 @@ func (r *competitorRepository) ListCompetitors(
 		query = query.Where("event_id IN (?)", events)
 	}
 	if filter.Team != nil {
-		query = utils.SubstringMatch(query, competitorTeamSearchColumns, *filter.Team)
+		if filter.ExactTeam {
+			query = query.Where(competitorTeamColumn+" = ?", *filter.Team)
+		} else {
+			query = utils.SubstringMatch(query, competitorTeamSearchColumns, *filter.Team)
+		}
 	}
 	if len(filter.IDs) > 0 {
 		query = query.Where("id IN ?", filter.IDs)
@@ -377,6 +384,38 @@ func (r *competitorRepository) DeleteCompetitor(ctx context.Context, id uuid.UUI
 		return fmt.Errorf("delete competitor %s: %w", id, errs.ErrNotFound)
 	}
 
+	return nil
+}
+
+func (r *competitorRepository) ListCompetitorIDsInTournament(
+	ctx context.Context,
+	tournamentID uuid.UUID,
+	ids []uuid.UUID,
+) ([]uuid.UUID, error) {
+	var found []uuid.UUID
+	err := r.db.WithContext(ctx).Model(&Competitor{}).
+		Where("tournament_id = ? AND id IN ?", tournamentID, ids).
+		Pluck("id", &found).Error
+	if err != nil {
+		return nil, fmt.Errorf("list competitor ids in tournament %s: %w", tournamentID, err)
+	}
+	return found, nil
+}
+
+// SetCompetitorsCheckedInAt clears the check-in when checkedInAt is the zero time.
+func (r *competitorRepository) SetCompetitorsCheckedInAt(
+	ctx context.Context,
+	ids []uuid.UUID,
+	checkedInAt time.Time,
+) error {
+	var value any
+	if !checkedInAt.IsZero() {
+		value = checkedInAt
+	}
+	err := r.db.WithContext(ctx).Model(&Competitor{}).Where("id IN ?", ids).Update("checked_in_at", value).Error
+	if err != nil {
+		return fmt.Errorf("set competitors checked in: %w", err)
+	}
 	return nil
 }
 

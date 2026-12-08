@@ -1,21 +1,9 @@
-import { FencerBrowser } from "@/features/competitor/components/fencer-browser";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { redirect } from "next/navigation";
 
-export default async function FencersTab({
+// The dashboard has no overview tab, so the bare URL lands on the first tab.
+export default async function TournamentDashboardPage({
   params,
-  searchParams,
 }: PageProps<"/admin/tournaments/[tournamentId]">) {
-  const [{ tournamentId }, query] = await Promise.all([params, searchParams]);
-  const role = await getTournamentRole(tournamentId);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <FencerBrowser
-        tournamentId={tournamentId}
-        basePath={`/admin/tournaments/${tournamentId}`}
-        query={query}
-        canEdit={role === "admin"}
-      />
-    </div>
-  );
+  const { tournamentId } = await params;
+  redirect(`/admin/tournaments/${tournamentId}/events`);
 }

@@ -21,7 +21,7 @@ function EventListCard({ title, events, emptyMessage }: EventListCardProps) {
           {emptyMessage}
         </Text>
       ) : (
-        <ul>
+        <ul className="divide-y divide-outline">
           {events.map((event) => (
             <li key={event.id}>
               <EventRow event={event} />

@@ -13,6 +13,7 @@ import { TournamentEvent } from "@/features/event/types/event";
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { SearchForm } from "@/features/tournament/components/search-form";
+import { fitsOnePage } from "@/features/tournament/lib/strip-days";
 import { WeekStrip } from "@/features/tournament/components/week-strip";
 import {
   eventDay,
@@ -22,6 +23,8 @@ import {
   selectEventDay,
 } from "@/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
+
+const STRIP_DAYS = 4;
 
 interface EventItemsProps {
   events: TournamentEvent[];
@@ -76,23 +79,30 @@ export default async function EventsTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5">
+      <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm action={basePath} label="Search events" placeholder="Search events" defaultValue={search} />
         <EventFilterSheet />
       </div>
       <ActiveFilterChips filters={chips} />
 
       {selectedDay && (
-        <div className="flex items-center gap-1">
+        <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-1">
           <div className="min-w-0 flex-1">
-            <WeekStrip surface="light" defaultDay={selectedDay} days={days} />
+            <WeekStrip
+              surface="light"
+              defaultDay={selectedDay}
+              days={days}
+              maxVisibleDays={STRIP_DAYS}
+            />
           </div>
-          <CalendarButton
-            submitLabel="Show Events"
-            onlyEventDays
-            defaultDay={selectedDay}
-            eventDays={days}
-          />
+          {!fitsOnePage(days, STRIP_DAYS) && (
+            <CalendarButton
+              submitLabel="Show Events"
+              onlyEventDays
+              defaultDay={selectedDay}
+              eventDays={days}
+            />
+          )}
         </div>
       )}
 

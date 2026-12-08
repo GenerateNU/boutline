@@ -34,8 +34,7 @@ function TournamentList({ tournaments, total, pageSize, filters, admin, classNam
     ));
 
   // A picked day splits every loaded card by start time, so a later page can add to
-  // an earlier group. The admin home stays a phone column; only the public list
-  // becomes a grid on desktop.
+  // an earlier group.
   let list: React.ReactNode;
   if (filters.date) {
     list = groupByStartTime(items).map(({ startTime, tournaments: group }) => (
@@ -46,8 +45,6 @@ function TournamentList({ tournaments, total, pageSize, filters, admin, classNam
         {cards(group)}
       </TimeGroup>
     ));
-  } else if (admin) {
-    list = <ul className="flex flex-col gap-5">{cards(items)}</ul>;
   } else {
     list = <TimeGroupList className="gap-5">{cards(items)}</TimeGroupList>;
   }

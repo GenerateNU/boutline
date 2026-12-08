@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/utils"
 )
 
 type TournamentResponse struct {
@@ -16,7 +17,10 @@ type TournamentResponse struct {
 	City                 *string                            `json:"city" doc:"Where the tournament is held, if set"`
 	Country              *string                            `json:"country" doc:"ISO 3166-1 alpha-2 code, uppercase; null when unset"`
 	Venue                *string                            `json:"venue" doc:"Venue name, if set"`
-	SanctioningAuthority *TournamentSanctioningAuthority    `json:"sanctioning_authority" enum:"askfred,usa_fencing,fie,other" doc:"Body that sanctions the tournament; null when unset"`
+	Latitude             *float64                           `json:"latitude" doc:"Picked location's latitude; null when no location was picked"`
+	Longitude            *float64                           `json:"longitude" doc:"Picked location's longitude; null when no location was picked"`
+	StateCode            *string                            `json:"state_code" doc:"USPS code where the geocoder had one; null outside the US"`
+	SanctioningAuthority *TournamentSanctioningAuthority    `json:"sanctioning_authority" enum:"asa,usfa,usacfc,ncaa,njsiaa" doc:"Body that sanctions the tournament; null when unset"`
 	StartTime            *time.Time                         `json:"start_time" doc:"Scheduled start, if one was set"`
 	StartedAt            *time.Time                         `json:"started_at" doc:"When the tournament actually went active"`
 	CompletedAt          *time.Time                         `json:"completed_at"`
@@ -36,6 +40,9 @@ func NewTournamentResponse(tournament Tournament) TournamentResponse {
 		City:                 tournament.City,
 		Country:              tournament.Country,
 		Venue:                tournament.Venue,
+		Latitude:             tournament.Latitude,
+		Longitude:            tournament.Longitude,
+		StateCode:            tournament.StateCode,
 		SanctioningAuthority: tournament.SanctioningAuthority,
 		StartTime:            tournament.StartTime,
 		StartedAt:            tournament.StartedAt,
@@ -49,10 +56,11 @@ type TournamentCreateBody struct {
 	Name                 string                          `json:"name" minLength:"1" maxLength:"120" doc:"Display name for the tournament"`
 	Visibility           TournamentVisibility            `json:"visibility,omitempty" enum:"private,public" doc:"Defaults to private"`
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"Scheduled start"`
-	City                 string                          `json:"city,omitempty" maxLength:"120"`
-	Country              string                          `json:"country,omitempty" pattern:"^[A-Z]{2}$" doc:"ISO 3166-1 alpha-2, uppercase"`
 	Venue                string                          `json:"venue,omitempty" maxLength:"120"`
-	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other"`
+	Location             *LocationBody                   `json:"location,omitempty" doc:"The picked place; omit for a tournament with no location"`
+	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:",asa,usfa,usacfc,ncaa,njsiaa" doc:"an empty string means none"`
+	// Temporarily deprecated, will be removed after frontend geocoding PR
+	City string `json:"city,omitempty" maxLength:"120" deprecated:"true" doc:"Ignored; send location instead"`
 }
 
 type TournamentCreateInput struct {
@@ -79,10 +87,11 @@ type TournamentUpdateBody struct {
 	Name                 *string                         `json:"name,omitempty" minLength:"1" maxLength:"120" doc:"New name"`
 	Visibility           *TournamentVisibility           `json:"visibility,omitempty" enum:"private,public" doc:"New visibility"`
 	StartTime            *time.Time                      `json:"start_time,omitempty" doc:"New scheduled start"`
-	City                 *string                         `json:"city,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
-	Country              *string                         `json:"country,omitempty" pattern:"^([A-Z]{2})?$" doc:"ISO 3166-1 alpha-2; send an empty string to clear it"`
 	Venue                *string                         `json:"venue,omitempty" maxLength:"120" doc:"send an empty string to clear it"`
-	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:"askfred,usa_fencing,fie,other" doc:"New sanctioning authority"`
+	Location             OptionalLocation                `json:"location,omitempty" doc:"Replaces the whole picked location; null clears it; omit to leave it alone"`
+	SanctioningAuthority *TournamentSanctioningAuthority `json:"sanctioning_authority,omitempty" enum:",asa,usfa,usacfc,ncaa,njsiaa" doc:"send an empty string to clear it"`
+	// Temporarily deprecated, will be removed after frontend geocoding PR
+	City string `json:"city,omitempty" maxLength:"120" deprecated:"true" doc:"Ignored; send location instead"`
 }
 
 type TournamentUpdateInput struct {
@@ -102,6 +111,11 @@ type TournamentListInput struct {
 	Club       string               `query:"club" maxLength:"120" doc:"Only tournaments with a competitor whose primary or secondary club contains this text; omit to return every tournament"`
 	Country    string               `query:"country" pattern:"^[A-Z]{2}$" doc:"Only tournaments in this country (exact ISO 3166-1 alpha-2 code)"`
 	Mine       bool                 `query:"mine" doc:"Only tournaments the signed-in caller created or is staff in (admin or referee); requires a signed-in caller"`
+
+	State string `query:"state" pattern:"^([A-Za-z]{2})?$" doc:"Only tournaments whose picked location is in this USPS state; case-insensitive, since this travels in shareable links"`
+	// lat/lon are combined here so "not given" is a valid value, couldn't do that with two float fields
+	Near     string  `query:"near" maxLength:"50" doc:"A point as \"latitude,longitude\" to measure a radius from; a tournament with no location is never nearby"`
+	RadiusMi float64 `query:"radius_mi" minimum:"1" maximum:"3000" doc:"Great-circle radius in miles around near; defaults to 100"`
 }
 
 type TournamentCountryListInput struct {
@@ -162,11 +176,64 @@ func newTournamentUserResponse(membership tournamentuser.TournamentUser) Tournam
 // The list's row: the membership plus what the list query joins in.
 type TournamentMemberResponse struct {
 	TournamentUserResponse
-	FirstName  string  `json:"first_name"`
-	LastName   string  `json:"last_name"`
-	Email      *string `json:"email,omitempty" doc:"Only for the tournament's admins"`
-	Occupied   bool    `json:"occupied" doc:"Running a pool or refereeing an active bout in this tournament"`
-	PoolNumber *int    `json:"pool_number" doc:"The unfinished pool they're running, else the next one they're assigned; null when none"`
+	FirstName  string                      `json:"first_name"`
+	LastName   string                      `json:"last_name"`
+	Email      *string                     `json:"email,omitempty" doc:"Only for the tournament's admins"`
+	Status     tournamentuser.MemberStatus `json:"status" enum:"available,scheduled,occupied" doc:"occupied: running a pool or refereeing an active bout; scheduled: down for an upcoming bout or unfinished pool; else available"`
+	Assignment *TournamentMemberAssignment `json:"assignment" doc:"The bout they're refereeing now, else the next one they're down for; null when none"`
+}
+
+type TournamentMemberFencer struct {
+	CompetitorID string  `json:"competitor_id" format:"uuid"`
+	FirstName    string  `json:"first_name"`
+	LastName     string  `json:"last_name"`
+	Club         *string `json:"club"`
+	Score        *int    `json:"score" doc:"Non-revoked touches; null while the bout is upcoming"`
+}
+
+type TournamentMemberAssignment struct {
+	BoutID      string                   `json:"bout_id" format:"uuid"`
+	BoutStatus  string                   `json:"bout_status" enum:"upcoming,active"`
+	EventID     string                   `json:"event_id" format:"uuid"`
+	EventName   string                   `json:"event_name"`
+	PoolID      *string                  `json:"pool_id" format:"uuid" doc:"Null for a tableau bout"`
+	PoolNumber  *int                     `json:"pool_number" doc:"Null for a tableau bout"`
+	PoolReferee bool                     `json:"pool_referee" doc:"The member referees the whole pool, so unassigning them clears the pool rather than this bout"`
+	RoundSize   *int                     `json:"round_size" doc:"Fencers in the tableau round; null for a pool bout"`
+	BoutNumber  int                      `json:"bout_number" doc:"The bout's slot in its pool or tableau round"`
+	BoutCount   int                      `json:"bout_count" doc:"Bouts in that pool or tableau round"`
+	Strip       *string                  `json:"strip"`
+	StartTime   *time.Time               `json:"start_time"`
+	Fencers     []TournamentMemberFencer `json:"fencers" doc:"Competitor 1 first"`
+}
+
+func newTournamentMemberAssignment(assignment tournamentuser.MemberAssignment) TournamentMemberAssignment {
+	fencers := make([]TournamentMemberFencer, 0, len(assignment.Fencers))
+	for _, fencer := range assignment.Fencers {
+		fencers = append(fencers, TournamentMemberFencer{
+			CompetitorID: fencer.CompetitorID.String(),
+			FirstName:    fencer.FirstName,
+			LastName:     fencer.LastName,
+			Club:         fencer.Club,
+			Score:        fencer.Score,
+		})
+	}
+
+	return TournamentMemberAssignment{
+		BoutID:      assignment.BoutID.String(),
+		BoutStatus:  assignment.BoutStatus,
+		EventID:     assignment.EventID.String(),
+		EventName:   assignment.EventName,
+		PoolID:      utils.OptionalUUIDString(assignment.PoolID),
+		PoolNumber:  assignment.PoolNumber,
+		PoolReferee: assignment.PoolReferee,
+		RoundSize:   assignment.RoundSize,
+		BoutNumber:  assignment.BoutNumber,
+		BoutCount:   assignment.BoutCount,
+		Strip:       assignment.Strip,
+		StartTime:   assignment.StartTime,
+		Fencers:     fencers,
+	}
 }
 
 func newTournamentMemberResponse(member tournamentuser.TournamentMember, showEmail bool) TournamentMemberResponse {
@@ -174,8 +241,11 @@ func newTournamentMemberResponse(member tournamentuser.TournamentMember, showEma
 		TournamentUserResponse: newTournamentUserResponse(member.TournamentUser),
 		FirstName:              member.FirstName,
 		LastName:               member.LastName,
-		Occupied:               member.Occupied,
-		PoolNumber:             member.PoolNumber,
+		Status:                 member.Status,
+	}
+	if member.Assignment != nil {
+		assignment := newTournamentMemberAssignment(*member.Assignment)
+		resp.Assignment = &assignment
 	}
 	if showEmail {
 		resp.Email = &member.Email
@@ -194,14 +264,17 @@ type TournamentUserAddInput struct {
 	Body         TournamentUserAddBody
 }
 
-// Pool has no format:"uuid", since Huma rejects an empty optional query string against
-// that format; the service parses it only when it's set.
+// Pool, Event and Bout have no format:"uuid", since Huma rejects an empty optional
+// query string against that format; the service parses them only when set.
 type TournamentUserListInput struct {
 	TournamentID string                            `path:"id" format:"uuid" doc:"Tournament ID"`
 	Role         tournamentuser.TournamentUserRole `query:"role" enum:"referee,admin" doc:"Filter by role; omit for all"`
 	Query        string                            `query:"q" maxLength:"120" doc:"Fuzzy match against the member's full name; omit to return every member"`
 	Email        string                            `query:"email" maxLength:"254" doc:"Substring of the member's email, ignoring case; tournament admins only"`
-	Pool         string                            `query:"pool" doc:"Pool ID: only members refereeing that pool of the tournament; omit for any"`
+	Pool         string                            `query:"pool" doc:"Pool ID: only members refereeing that pool or one of its bouts; omit for any"`
+	Event        string                            `query:"event" doc:"Event ID: only members refereeing a pool or bout of that event; omit for any"`
+	Bout         string                            `query:"bout" doc:"Bout ID: only the member refereeing that bout; omit for any"`
+	Status       tournamentuser.MemberStatus       `query:"status" enum:"available,scheduled,occupied" doc:"Filter by status; omit for all"`
 	Limit        int                               `query:"limit" default:"20" minimum:"1" maximum:"100"`
 	Offset       int                               `query:"offset" default:"0" minimum:"0"`
 }

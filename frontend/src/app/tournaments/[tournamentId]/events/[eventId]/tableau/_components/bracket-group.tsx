@@ -10,7 +10,6 @@ type Slot = TableauBout | undefined;
 interface BracketGroupProps {
   slots: Slot[];
   query: string;
-  boutBasePath: string;
   // A pair is the two bouts whose winners meet in the next round. pullPair
   // moves them closer together than the gap to the next pair. Only the first
   // round uses it; later bouts stay centered between the two they come from.
@@ -20,7 +19,6 @@ interface BracketGroupProps {
 function BracketGroup({
   slots,
   query,
-  boutBasePath,
   pullPair = false,
 }: BracketGroupProps) {
   const searching = query.trim() !== "";
@@ -42,7 +40,6 @@ function BracketGroup({
             {bout ? (
               <BracketMatch
                 bout={bout}
-                href={`${boutBasePath}/${bout.id}`}
                 dimmed={!matchesQuery(bout, query)}
                 matched={searching && matchesQuery(bout, query)}
               />

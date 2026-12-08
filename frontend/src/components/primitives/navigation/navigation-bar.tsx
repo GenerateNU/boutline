@@ -5,6 +5,12 @@ import {
   type NavigationSurface,
 } from "@/components/primitives/navigation/navigation-item";
 
+// Own anchor names, so a light bar under the dark one doesn't grab its tab.
+const INDICATORS: Record<NavigationSurface, string> = {
+  dark: "bottom-2 h-0.75 [position-anchor:--active-tab]",
+  light: "bottom-0 h-0.5 [position-anchor:--active-subtab]",
+};
+
 interface NavigationBarItem {
   label: string;
   href: string;
@@ -25,7 +31,8 @@ function NavigationBar({ items, surface = "dark", className, ...props }: Navigat
       data-slot="navigation-bar"
       className={cn(
         "relative flex",
-        surface === "light" ? "border-b border-outline" : "rounded-xl bg-obsidian",
+        // From lg light tabs shrink to their labels, and the hairline stops at the last one.
+        surface === "light" ? "border-b border-outline lg:w-fit lg:*:flex-none lg:*:px-4" : "rounded-xl bg-obsidian",
         className,
       )}
       {...props}
@@ -41,11 +48,14 @@ function NavigationBar({ items, surface = "dark", className, ...props }: Navigat
         />
       ))}
       {/* One indicator anchored to the active tab, so it slides along when the anchor moves to another. */}
-      {surface === "dark" && activeIndex !== -1 && (
+      {activeIndex !== -1 && (
         <span
           aria-hidden
           data-slot="navigation-indicator"
-          className="absolute right-[anchor(right)] bottom-2 left-[anchor(left)] hidden h-0.75 rounded-t-sm bg-accent-green [position-anchor:--active-tab] supports-[anchor-name:--a]:block motion-safe:transition-[left,right] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.65,0,0.35,1)]"
+          className={cn(
+            "absolute right-[anchor(right)] left-[anchor(left)] hidden rounded-t-sm bg-accent-green supports-[anchor-name:--a]:block motion-safe:transition-[left,right] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.65,0,0.35,1)]",
+            INDICATORS[surface],
+          )}
         />
       )}
     </nav>

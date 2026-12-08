@@ -21,7 +21,7 @@ export default function TournamentDashboardLoading() {
         Loading tournament
       </p>
       <TabPageOnly basePath={`/admin/tournaments/${tournamentId}`}>
-        <header className="mx-auto flex w-full max-w-mobile flex-col gap-2 px-4 pt-4 pb-6 font-manrope">
+        <header className="mx-auto flex w-full max-w-mobile flex-col gap-2 px-4 pt-4 pb-6 font-manrope lg:max-w-none lg:px-10">
           <BackButton href="/admin/tournaments" className="self-start">
             All tournaments
           </BackButton>
@@ -29,7 +29,7 @@ export default function TournamentDashboardLoading() {
             <Text variant="caption">Tournament Management Dashboard</Text>
             <Skeleton className="h-6 w-24 rounded-full" />
           </div>
-          <Skeleton className="h-7 w-3/4" />
+          <Skeleton className="h-7 w-3/4 max-w-80" />
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <div className="flex items-center gap-1 text-xs text-neutral-secondary">
               <CalendarTodayOutlined className="size-4 shrink-0" aria-hidden />

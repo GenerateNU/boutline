@@ -571,6 +571,52 @@ func TestUpdatePoolByID(t *testing.T) {
 	}
 }
 
+func TestUpdatePoolByIDUnassignsTheReferee(t *testing.T) {
+	t.Parallel()
+
+	startedAt := time.Date(2026, 10, 24, 9, 30, 0, 0, time.UTC)
+
+	tests := []struct {
+		name       string
+		startedAt  *time.Time
+		wantCode   int
+		wantDetail string
+	}{
+		{name: "an empty referee_id unassigns a pool that hasn't started"},
+		{
+			name:       "a started pool keeps its referee",
+			startedAt:  &startedAt,
+			wantCode:   http.StatusConflict,
+			wantDetail: "a pool that has started keeps a referee; assign another instead",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			stored := seededPool(uuid.New())
+			stored.RefereeID = ptr(uuid.New())
+			stored.StartedAt = tt.startedAt
+			repo := NewFakePoolRepository(stored)
+
+			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
+				UpdatePoolByID(CallerAdmin.Context(t.Context()), &pool.PoolUpdateInput{ID: stored.ID.String(), Body: pool.PoolUpdateBody{RefereeID: ptr("")}})
+
+			if tt.wantCode != 0 {
+				code, detail := apiError(t, err)
+				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantDetail, detail)
+				assert.Equal(t, stored.RefereeID, repo.Pools[stored.ID].RefereeID)
+				return
+			}
+			require.NoError(t, err)
+			assert.Nil(t, out.Body.RefereeID)
+			assert.Nil(t, repo.Pools[stored.ID].RefereeID)
+		})
+	}
+}
+
 func TestDeletePoolByID(t *testing.T) {
 	t.Parallel()
 

@@ -8,6 +8,8 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/pool"
+	"boutline/internal/features/poolstage"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -22,6 +24,14 @@ type BoutRepository interface {
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
+	MoveReferee(ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
+}
+
+// RefereePlace is a pool, or one bout of it, that a referee is assigned to. A tableau
+// bout has no pool, so its PoolID is uuid.Nil.
+type RefereePlace struct {
+	PoolID uuid.UUID
+	BoutID *uuid.UUID
 }
 
 // boutScoreRow is one fencer's unrevoked touches in one bout.
@@ -68,7 +78,7 @@ func (e BoutUpdate) columns() map[string]any {
 		columns["start_time"] = *e.StartTime
 	}
 	if e.RefereeID != nil {
-		columns["referee_id"] = *e.RefereeID
+		columns["referee_id"] = utils.NullableUUID(*e.RefereeID)
 	}
 	if e.TimeLimitSeconds != nil {
 		columns["time_limit_seconds"] = *e.TimeLimitSeconds
@@ -281,22 +291,38 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 	return nil
 }
 
+// errPoolStageConfirmed doesn't wrap errs.ErrConflict, which DeleteBoutByID reads as "active".
+var errPoolStageConfirmed = errors.New("pool stage confirmed")
+
 func (r *boutRepository) DeleteBoutByID(ctx context.Context, id uuid.UUID) error {
-	result := r.db.WithContext(ctx).
-		Where("id = ? AND status IN ?", id, BoutDeletableStatuses()).
-		Delete(&Bout{})
-	if result.Error != nil {
-		return fmt.Errorf("delete bout %s: %w", id, result.Error)
-	}
-
-	if result.RowsAffected == 0 {
-		if _, err := r.GetBoutByID(ctx, id); err != nil {
-			return err
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Waits out a pool stage confirm, which holds this row for update.
+		var stage struct {
+			Status poolstage.PoolStageStatus
 		}
-		return fmt.Errorf("delete bout %s: %w", id, errs.ErrConflict)
-	}
+		err := tx.Raw(`SELECT s.status FROM pool_stages s JOIN pools p ON p.pool_stage_id = s.id
+			JOIN bouts b ON b.pool_id = p.id WHERE b.id = ? FOR SHARE OF s`, id).Scan(&stage).Error
+		if err != nil {
+			return fmt.Errorf("lock pool stage of bout %s: %w", id, err)
+		}
+		if stage.Status == poolstage.PoolStageStatusEnded {
+			return fmt.Errorf("delete bout %s: %w", id, errPoolStageConfirmed)
+		}
 
-	return nil
+		result := tx.Where("id = ? AND status IN ?", id, BoutDeletableStatuses()).Delete(&Bout{})
+		if result.Error != nil {
+			return fmt.Errorf("delete bout %s: %w", id, result.Error)
+		}
+
+		if result.RowsAffected == 0 {
+			if _, err := NewBoutRepository(tx).GetBoutByID(ctx, id); err != nil {
+				return err
+			}
+			return fmt.Errorf("delete bout %s: %w", id, errs.ErrConflict)
+		}
+
+		return nil
+	})
 }
 
 func translateBoutWriteError(op string, err error) error {
@@ -370,4 +396,67 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 	}
 
 	return rows, nil
+}
+
+// MoveReferee clears the referee off from, if they still hold it, then assigns them
+// to, in one transaction: a failure changes nothing, and a retry lands the same way
+// because the clear only touches what is still theirs.
+func (r *boutRepository) MoveReferee(
+	ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if from != nil {
+			if err := clearHeldPlace(tx, tournamentID, refereeID, *from); err != nil {
+				return err
+			}
+		}
+		return assignPlace(tx, refereeID, to)
+	})
+}
+
+// A bout is scoped by its tournament rather than its pool, so a tableau bout can be cleared
+// and a bout of another tournament can't.
+func clearHeldPlace(tx *gorm.DB, tournamentID, refereeID uuid.UUID, place RefereePlace) error {
+	if place.BoutID != nil {
+		err := tx.Model(&Bout{}).
+			Where("id = ? AND tournament_id = ? AND referee_id = ? AND status IN ?",
+				*place.BoutID, tournamentID, refereeID, BoutEditableStatuses()).
+			Update("referee_id", nil).Error
+		if err != nil {
+			return fmt.Errorf("clear referee of bout %s: %w", *place.BoutID, err)
+		}
+		return nil
+	}
+
+	// Locked in the pool update's order (stage, then pool) so a concurrent pool edit
+	// waits rather than deadlocks, and can't reassign the pool between check and clear.
+	if err := pool.LockPoolStage(tx, place.PoolID); err != nil {
+		return err
+	}
+	var held int64
+	err := tx.Model(&pool.Pool{}).Where("id = ? AND referee_id = ?", place.PoolID, refereeID).Count(&held).Error
+	if err != nil {
+		return fmt.Errorf("select referee of pool %s: %w", place.PoolID, err)
+	}
+	if held == 0 {
+		return nil
+	}
+	return pool.UpdatePoolTx(tx, place.PoolID, pool.PoolUpdate{RefereeID: &uuid.Nil})
+}
+
+func assignPlace(tx *gorm.DB, refereeID uuid.UUID, place RefereePlace) error {
+	if place.BoutID == nil {
+		return pool.UpdatePoolTx(tx, place.PoolID, pool.PoolUpdate{RefereeID: &refereeID})
+	}
+
+	result := tx.Model(&Bout{}).
+		Where("id = ? AND pool_id = ? AND status IN ?", *place.BoutID, place.PoolID, BoutEditableStatuses()).
+		Update("referee_id", refereeID)
+	if result.Error != nil {
+		return translateBoutWriteError(fmt.Sprintf("assign referee to bout %s", *place.BoutID), result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("assign referee to bout %s: %w", *place.BoutID, errs.ErrConflict)
+	}
+	return nil
 }

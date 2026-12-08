@@ -367,3 +367,43 @@ func TestUpdateEndpointAttributes(t *testing.T) {
 		})
 	}
 }
+
+func TestCompetitorEventsEndpoint(t *testing.T) {
+	t.Parallel()
+
+	entered := seededEvent(event.EventStatusActive, uuid.New())
+	competitorID := uuid.New()
+	repo := NewFakeEventRepository(entered)
+	repo.Entries = map[uuid.UUID][]uuid.UUID{competitorID: {entered.ID}}
+	_, api := humatest.New(t)
+	event.RegisterEventService(api, event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()))
+
+	tests := []struct {
+		name       string
+		id         string
+		wantStatus int
+		wantIDs    []any
+	}{
+		{name: "lists the fencer's events", id: competitorID.String(), wantStatus: http.StatusOK, wantIDs: []any{entered.ID.String()}},
+		{name: "reports an unknown competitor as not found", id: uuid.NewString(), wantStatus: http.StatusNotFound},
+		{name: "rejects a malformed id", id: "nope", wantStatus: http.StatusUnprocessableEntity},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			resp := api.Get("/api/v1/competitors/" + tt.id + "/events")
+
+			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
+			if tt.wantIDs == nil {
+				return
+			}
+			ids := []any{}
+			for _, listed := range decodeBody(t, resp.Body.Bytes())["data"].([]any) {
+				ids = append(ids, listed.(map[string]any)["id"])
+			}
+			assert.Equal(t, tt.wantIDs, ids)
+		})
+	}
+}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { GlobalNav } from "@/components/primitives/global-nav";
 
@@ -8,6 +8,8 @@ jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
   useRouter: () => ({ push: jest.fn() }),
 }));
+// next/jest rewrites the @/ alias in imports but not in jest.mock paths.
+jest.mock("../../../features/auth/services/auth-actions", () => ({ logout: jest.fn() }));
 
 describe("GlobalNav", () => {
   beforeEach(() => {
@@ -15,36 +17,73 @@ describe("GlobalNav", () => {
   });
 
   it.each([
-    { pathname: "/", href: "/tournaments" },
-    { pathname: "/tournaments/t1/events", href: "/tournaments" },
-    { pathname: "/settings", href: "/tournaments" },
-    { pathname: "/admin/tournaments/t1", href: "/admin/tournaments" },
-  ])("links the wordmark to $href from $pathname", ({ pathname, href }) => {
-    mockPathname = pathname;
-
-    render(<GlobalNav />);
+    { signedIn: false, href: "/tournaments" },
+    { signedIn: true, href: "/admin/tournaments" },
+  ])("links the wordmark to $href when signed in: $signedIn", ({ signedIn, href }) => {
+    render(<GlobalNav signedIn={signedIn} />);
 
     expect(screen.getByRole("link", { name: "BOUTLINE" })).toHaveAttribute("href", href);
   });
 
-  it("closes the drawer from its X button", () => {
-    render(<GlobalNav />);
-
+  it.each([
+    {
+      signedIn: false,
+      items: ["Admin Login", "Search Tournaments", "Find Private Tournament", "Settings"],
+    },
+    {
+      signedIn: true,
+      items: [
+        "Create Tournament",
+        "Manage Tournaments",
+        "Search Tournaments",
+        "Find Private Tournament",
+        "Admin Settings",
+        "Logout",
+      ],
+    },
+  ])("lists the sidebar items in order when signed in: $signedIn", ({ signedIn, items }) => {
+    render(<GlobalNav signedIn={signedIn} />);
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const drawer = screen.getByRole("dialog");
+    const labels = Array.from(drawer.querySelectorAll("a, button"), (item) => item.textContent)
+      .filter((label) => label && items.includes(label));
+    expect(labels).toEqual(items);
   });
 
-  it("exposes the menu button as the drawer's trigger", () => {
-    render(<GlobalNav />);
+  it.each([true, false])("shows the navbar's logout button when signed in: %s", (signedIn) => {
+    mockPathname = "/tournaments";
 
-    const menu = screen.getByRole("button", { name: "Open menu" });
-    expect(menu).toHaveAttribute("aria-haspopup", "dialog");
-    expect(menu).toHaveAttribute("aria-expanded", "false");
+    render(<GlobalNav signedIn={signedIn} />);
 
-    fireEvent.click(menu);
+    expect(screen.queryByRole("button", { name: "Log out" }) !== null).toBe(signedIn);
+  });
 
-    expect(menu).toHaveAttribute("aria-expanded", "true");
+  it("marks Search Tournaments as the current item on /tournaments while signed in", () => {
+    render(<GlobalNav signedIn />);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+
+    expect(
+      within(screen.getByRole("dialog")).getByRole("link", { name: "Search Tournaments" }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("opens the private tournament dialog from the signed-in menu", async () => {
+    render(<GlobalNav signedIn />);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Find Private Tournament" }));
+
+    expect(await screen.findByRole("dialog", { name: "Private tournament" })).toBeInTheDocument();
+  });
+
+  it("closes the admin drawer once logout succeeds", async () => {
+    mockPathname = "/admin/tournaments";
+
+    render(<GlobalNav signedIn />);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, log out" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

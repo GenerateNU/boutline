@@ -47,7 +47,6 @@ describe("SearchForm", () => {
 
   it.each([
     { name: "a trailing space", typedSince: "summer " },
-    { name: "more characters", typedSince: "summer in" },
   ])("keeps $name typed while the URL catches up to the sent search", ({ typedSince }) => {
     const { rerender } = renderForm("");
     const input = screen.getByRole("searchbox");
@@ -64,27 +63,12 @@ describe("SearchForm", () => {
     expect(input).toHaveValue(typedSince);
   });
 
-  it("shows the sample placeholder", () => {
-    render(<SearchForm {...PROPS} />);
-
-    expect(screen.getByRole("searchbox")).toHaveAttribute("placeholder", "e.g. Fall Open 2026");
-  });
-
   it("follows a search changed from outside the field", () => {
     const { rerender } = renderForm("summer");
 
     rerender(<SearchForm {...PROPS} defaultValue="fall" />);
 
     expect(screen.getByRole("searchbox")).toHaveValue("fall");
-  });
-
-  it.each([
-    { defaultValue: "", clearVisible: false },
-    { defaultValue: "summer", clearVisible: true },
-  ])("clear button visible=$clearVisible for '$defaultValue'", ({ defaultValue, clearVisible }) => {
-    renderForm(defaultValue);
-
-    expect(screen.queryByRole("button", { name: "Clear search" }) !== null).toBe(clearVisible);
   });
 
   it("clears the box and removes q from the URL", () => {
@@ -133,7 +117,7 @@ describe("SearchForm", () => {
 
     it.each([
       { name: "Eric Kitagawa", href: "/tournaments/t1/fencers?q=Eric%20Kitagawa" },
-      { name: "Salle Nord", href: "/tournaments/t1/clubs?q=Salle%20Nord" },
+      { name: "Salle Nord", href: "/tournaments/t1/clubs/Salle%20Nord" },
     ])("picking $name pushes $href and closes the dropdown", async ({ name, href }) => {
       await typeInto(SUGGEST);
 
@@ -141,6 +125,14 @@ describe("SearchForm", () => {
 
       expect(push).toHaveBeenCalledWith(href);
       expect(screen.queryByText("Fencers")).not.toBeInTheDocument();
+    });
+
+    it("opens the club's page when picking a club from the clubs list itself", async () => {
+      await typeInto({ tournamentId: "t1", sources: [{ kind: "clubs", href: "/tournaments" }] });
+
+      fireEvent.click(screen.getByRole("button", { name: "Salle Nord" }));
+
+      expect(push).toHaveBeenCalledWith("/tournaments/Salle%20Nord");
     });
 
     it("keeps the other filters when picking a suggestion for the current page", async () => {

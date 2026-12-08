@@ -16,9 +16,33 @@ interface FencerCardProps {
   selectIcon?: React.ReactNode;
   actions?: React.ReactNode;
   staff?: boolean;
+  // Overrides the pin toggle.
+  onTogglePin?: () => void;
 }
 
-function FencerCard({ competitor, onSelect, selectIcon, actions, staff = false }: FencerCardProps) {
+interface FencerClubProps {
+  team: string;
+}
+
+function FencerCardDescription({ team }: FencerClubProps) {
+  return (
+    <Text variant="caption" className="truncate uppercase @3xl:hidden">
+      <MockCountry /> &middot; {team || "No club"}
+    </Text>
+  );
+}
+
+// In a wide list, club and country get their own columns.
+function FencerCardColumns({ team }: FencerClubProps) {
+  return (
+    <Text variant="caption" className="hidden min-w-0 flex-[2] grid-cols-[1fr_6rem] gap-4 uppercase @3xl:grid">
+      <span className="truncate">{team || "No club"}</span>
+      <MockCountry />
+    </Text>
+  );
+}
+
+function FencerCard({ competitor, onSelect, selectIcon, actions, staff = false, onTogglePin }: FencerCardProps) {
   const { id, eventId, tournamentId, firstName, lastName, rating, ratingYear, team } = competitor;
   const { isPinned, togglePin } = usePinnedItems();
   const pinned = !staff && isPinned("fencer", id);
@@ -30,17 +54,14 @@ function FencerCard({ competitor, onSelect, selectIcon, actions, staff = false }
   return (
     <ListCard
       title={`${firstName} ${lastName}`}
-      description={
-        <Text variant="caption" className="truncate uppercase">
-          <MockCountry /> &middot; {team || "No club"}
-        </Text>
-      }
+      description={<FencerCardDescription team={team} />}
+      details={<FencerCardColumns team={team} />}
       badge={<RatingBadge tone={pinned ? "filled" : "subtle"}>{ratingLabel(rating, ratingYear)}</RatingBadge>}
       href={onSelect ? undefined : href || undefined}
       onSelect={onSelect}
       selectIcon={selectIcon}
       pinned={staff ? undefined : pinned}
-      onTogglePin={() => togglePin("fencer", id)}
+      onTogglePin={onTogglePin ?? (() => togglePin("fencer", id))}
       actions={actions}
       chevron={!staff}
     />

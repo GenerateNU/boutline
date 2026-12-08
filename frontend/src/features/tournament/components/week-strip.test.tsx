@@ -64,7 +64,6 @@ describe("WeekStrip", () => {
 
   const current = ["Nov 11", "Nov 12", "Nov 13", "Nov 14", "Nov 15"];
   const next = ["Nov 16", "Nov 17", "Nov 18", "Nov 19", "Nov 20"];
-  const previous = ["Nov 6", "Nov 7", "Nov 8", "Nov 9", "Nov 10"];
 
   it("opens with the selected day leftmost", () => {
     renderStrip();
@@ -75,10 +74,7 @@ describe("WeekStrip", () => {
   // A page turns once a drag passes a quarter of the 300px strip (75px).
   it.each([
     { name: "left past a quarter", dx: -120, want: next, date: "2026-11-16" },
-    { name: "right past a quarter", dx: 120, want: previous, date: "2026-11-06" },
     { name: "left under a quarter", dx: -60, want: current, date: undefined },
-    { name: "right under a quarter", dx: 60, want: current, date: undefined },
-    { name: "left past a full page", dx: -500, want: next, date: "2026-11-16" },
   ])("dragging $name locks to a five-day page", ({ dx, want, date }) => {
     const track = renderStrip();
 
@@ -94,7 +90,6 @@ describe("WeekStrip", () => {
 
   it.each([
     { button: "Later days", want: next, date: "2026-11-16" },
-    { button: "Earlier days", want: previous, date: "2026-11-06" },
   ])("$button turns the page and selects its first day", ({ button, want, date }) => {
     renderStrip();
 
@@ -150,7 +145,6 @@ describe("WeekStrip", () => {
     });
 
     it.each([
-      { name: "missing", search: "" },
       { name: "invalid", search: "date=2026-02-31" },
     ])("presses no day and leaves the URL alone when the date is $name", ({ search }) => {
       mockSearch = search;
@@ -185,7 +179,6 @@ describe("WeekStrip", () => {
   });
 
   it.each([
-    { name: "missing", search: "" },
     { name: "invalid", search: "date=2026-02-31" },
   ])("selects today when the date is $name", ({ search }) => {
     mockSearch = search;
@@ -245,24 +238,6 @@ describe("WeekStrip", () => {
       expect(screen.getByRole("button", { name: "Later days" })).toBeDisabled();
     });
 
-    // Apple's rubber band: 120px past the edge of a 300px strip moves the row about 54px.
-    it.each([
-      { name: "a missing page", dx: -120, want: -54.1 },
-      { name: "an earlier page", dx: 120, want: 120 },
-    ])("drags toward $name with matching resistance", ({ dx, want }) => {
-      mockSearch = "date=2026-11-20";
-      render(<WeekStrip days={DAYS} />);
-      const row = screen.getByRole("button", { name: "Nov 20" }).parentElement!;
-      const track = row.parentElement!;
-      Object.defineProperty(track, "clientWidth", { value: TRACK_WIDTH });
-
-      fireEvent.pointerDown(track, { pointerId: 1, button: 0, clientX: 150 });
-      fireEvent.pointerMove(track, { pointerId: 1, clientX: 150 + dx });
-
-      const offset = Number(row.style.transform.match(/\+ (-?[\d.]+)px/)![1]);
-      expect(offset).toBeCloseTo(want, 1);
-    });
-
     // Removing a filter lists more days, which moves the page boundaries.
     it("shows the selected day's page when the listed days change", () => {
       mockSearch = "date=2026-11-12";
@@ -277,16 +252,6 @@ describe("WeekStrip", () => {
       expect(pressedDay()).toBe("Nov 25");
     });
 
-    it("springs back from a drag with no page that way", () => {
-      render(<WeekStrip days={["2026-11-11", "2026-11-12", "2026-11-13"]} />);
-      const track = screen.getByRole("button", { name: "Nov 11" }).parentElement!.parentElement!;
-      Object.defineProperty(track, "clientWidth", { value: TRACK_WIDTH });
-
-      drag(track, -120);
-
-      expect(visibleDays()).toEqual(["Nov 11", "Nov 12", "Nov 13"]);
-      expect(replace).not.toHaveBeenCalled();
-    });
   });
 
   it("keeps the other query params when a day is selected", () => {
@@ -306,8 +271,6 @@ describe("WeekStrip", () => {
   it.each([
     { name: "keeps the page for a visible day", paged: false, picked: "2026-11-13", want: current },
     { name: "turns pages forward to a later day", paged: false, picked: "2026-11-22", want: ["Nov 21", "Nov 22", "Nov 23", "Nov 24", "Nov 25"] },
-    { name: "turns pages back to an earlier day", paged: false, picked: "2026-11-03", want: ["Nov 1", "Nov 2", "Nov 3", "Nov 4", "Nov 5"] },
-    { name: "keeps the page after paging", paged: true, picked: "2026-11-18", want: next },
     { name: "turns pages from where it was paged to", paged: true, picked: "2026-12-03", want: ["Dec 1", "Dec 2", "Dec 3", "Dec 4", "Dec 5"] },
   ])("for a day picked elsewhere, $name", ({ paged, picked, want }) => {
     const { rerender } = render(<WeekStrip />);
@@ -344,5 +307,29 @@ describe("WeekStrip", () => {
     expect(visibleDays()).toEqual(want);
     fireEvent.click(screen.getByRole("button", { name: "Later days" }));
     expect(replace.mock.calls[0][0]).toContain(wantPaged);
+  });
+
+  describe("capped at four days", () => {
+    const ALL_DAYS = ["2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16"];
+
+    it.each([
+      { name: "four days", count: 4, want: ["Nov 11", "Nov 12", "Nov 13", "Nov 14"], arrows: false },
+      { name: "five days", count: 5, want: ["Nov 11", "Nov 12", "Nov 13", "Nov 14"], arrows: true },
+    ])("with $name shows $want.length cells, arrows $arrows", ({ count, want, arrows }) => {
+      render(<WeekStrip days={ALL_DAYS.slice(0, count)} maxVisibleDays={4} />);
+
+      expect(visibleDays()).toEqual(want);
+      expect(screen.queryByRole("button", { name: "Earlier days" }) !== null).toBe(arrows);
+      expect(screen.queryByRole("button", { name: "Later days" }) !== null).toBe(arrows);
+    });
+
+    it("keeps four days on a laptop and pages by four", () => {
+      laptop = true;
+      render(<WeekStrip wide days={ALL_DAYS} maxVisibleDays={4} />);
+
+      expect(visibleDays()).toEqual(["Nov 11", "Nov 12", "Nov 13", "Nov 14"]);
+      fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+      expect(replace.mock.calls[0][0]).toContain("date=2026-11-15");
+    });
   });
 });

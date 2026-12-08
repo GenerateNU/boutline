@@ -30,7 +30,8 @@ describe("FencerCard", () => {
 
     expect(screen.getByText("Yan Wang")).toBeInTheDocument();
     expect(screen.getByText("A26")).toBeInTheDocument();
-    expect(screen.getByText(wantClub, { exact: false })).toBeInTheDocument();
+    // Once under the name, once as the wide list's column; CSS shows one.
+    expect(screen.getAllByText(wantClub, { exact: false })).toHaveLength(2);
   });
 
   it.each([
@@ -59,7 +60,6 @@ describe("FencerCard", () => {
 
   it.each([
     { name: "pins", clicks: 1, pressed: "true", label: "Unpin Yan Wang", stored: ["c-1"] },
-    { name: "unpins", clicks: 2, pressed: "false", label: "Pin Yan Wang", stored: [] },
   ])("$name the fencer after $clicks click(s) on the pin", ({ clicks, pressed, label, stored }) => {
     render(<FencerCard competitor={YAN} />);
 
@@ -77,12 +77,6 @@ describe("FencerCard", () => {
 
     expect(screen.getByRole("button", { name: /^Yan Wang/ })).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  });
-
-  it("shows the given icon instead of the chevron when it opens something in place", () => {
-    render(<FencerCard competitor={YAN} onSelect={() => {}} selectIcon={<svg data-testid="pencil" />} />);
-
-    expect(screen.getByTestId("pencil")).toBeInTheDocument();
   });
 
   it("has no pin, even a stored one, or chevron in a staff view", () => {

@@ -120,6 +120,10 @@ function SearchForm({
   const pick = (source: SearchSuggestSource, name: string) => {
     cancelDebouncedNavigate();
     setSuggestionsOpen(false);
+    if (source.kind === "clubs") {
+      router.push(`${source.href}/${encodeURIComponent(name)}`);
+      return;
+    }
     // On the same page, keep the other filters and only change the search.
     if (source.href === pathname) {
       setValue(name);

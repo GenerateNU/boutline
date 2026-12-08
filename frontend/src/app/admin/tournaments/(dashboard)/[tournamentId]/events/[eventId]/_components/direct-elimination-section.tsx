@@ -1,7 +1,8 @@
+import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
 import { Section } from "@/components/primitives/section";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 
-import { getEventDirectElimination } from "../_services/get-event-direct-elimination";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { getTableauDrawn } from "../_services/get-tableau-drawn";
 import { CreateDirectEliminationButton } from "./create-direct-elimination-button";
 import { GenerateTableauForm } from "./generate-tableau-form";
@@ -33,6 +34,7 @@ async function DirectEliminationSection({
   }
 
   const canDraw = canManage && !drawn && directElimination.status === "upcoming";
+  const results = canDraw ? (await getPoolStageResults(eventId)).data : [];
 
   return (
     <Section title="Direct elimination">
@@ -43,8 +45,10 @@ async function DirectEliminationSection({
       )}
       {canDraw && (
         <GenerateTableauForm
+          tournamentId={tournamentId}
+          eventId={eventId}
           directEliminationId={directElimination.id}
-          tableauHref={`/tournaments/${tournamentId}/events/${eventId}/tableau`}
+          places={results.map((result) => result.place)}
         />
       )}
     </Section>

@@ -1,16 +1,8 @@
 "use client";
 
-import CloseOutlined from "@mui/icons-material/CloseOutlined";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
-import { Button } from "@/components/primitives/button";
-import { Card } from "@/components/primitives/card";
 import { DateField } from "@/components/primitives/date-field";
 import { SelectField } from "@/components/primitives/select-field";
-import { Text } from "@/components/primitives/text";
 import { TimeField } from "@/components/primitives/time-field";
-import { useToast } from "@/components/primitives/toast";
 import {
   AGE_LABELS,
   AGE_OPTIONS,
@@ -29,21 +21,17 @@ import type {
   EventWeapon,
   TournamentEvent,
 } from "@/features/event/types/event";
-import { errorMessage } from "@/utils/error-message";
 
-import { EMD_FORM_FIELDS } from "../../constants";
-import {
-  type EventSettingsValues,
-  updateFrom,
-  valuesFrom,
-} from "../_lib/event-settings-values";
+import { SettingsCard } from "../../../../_components/settings-card";
+import { useSettingsDraft } from "../../../../_hooks/use-settings-draft";
+import { NONE, NONE_OPTION } from "../../../../constants";
+import { updateFrom, valuesFrom } from "../_lib/event-settings-values";
+import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
 import { FORMAT_LABELS } from "../_lib/event-format-labels";
 import { LabelledButtonGroup } from "./labelled-button-group";
 
 const FORMAT_OPTIONS = Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label }));
 
-const NONE = "none";
-const NONE_OPTION = { value: NONE, label: "None" };
 const TYPE_CHOICES = [NONE_OPTION, ...TYPE_OPTIONS];
 const AGE_CHOICES = [NONE_OPTION, ...AGE_OPTIONS];
 
@@ -63,138 +51,81 @@ function withCurrent<T extends string>(
 }
 
 export function EventSettingsForm({ event }: { event: TournamentEvent }) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [pending, startTransition] = useTransition();
-  const [editing, setEditing] = useState(false);
-  const [values, setValues] = useState(() => valuesFrom(event));
-  const [syncedEvent, setSyncedEvent] = useState(event);
-  const editable = event.status === "upcoming";
-
-  // router.refresh() keeps client state, so pick up a refreshed event here unless a draft is open.
-  if (event !== syncedEvent && !editing) {
-    setSyncedEvent(event);
-    setValues(valuesFrom(event));
-  }
-
-  function change(patch: Partial<EventSettingsValues>) {
-    setValues((current) => ({ ...current, ...patch }));
-  }
-
-  function cancel() {
-    setValues(valuesFrom(event));
-    setEditing(false);
-  }
-
-  function save() {
-    if (Boolean(values.date) !== Boolean(values.time)) {
-      toast({ description: "Pick both a date and a time" });
-      return;
-    }
-    startTransition(async () => {
-      try {
-        await updateEvent(event.id, updateFrom(values, event));
-        toast({ description: "Event updated" });
-        setEditing(false);
-        router.refresh();
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
+  const draft = useSettingsDraft({
+    source: event,
+    valuesFrom,
+    check: (values) =>
+      Boolean(values.date) !== Boolean(values.time)
+        ? "Pick both a date and a time"
+        : undefined,
+    submit: (values) => updateEvent(event.id, updateFrom(values, event)),
+    savedMessage: "Event updated",
+  });
+  const { values, change } = draft;
 
   return (
-    <Card className="gap-4 rounded-[20px] p-5 font-manrope">
-      <div className="flex items-center justify-between gap-2">
-        <Text as="h2" variant="title">
-          Event Information
-        </Text>
-        {editing && (
-          <Button
-            variant="text"
-            size="icon"
-            aria-label="Cancel editing"
-            onClick={cancel}
-            disabled={pending}
-          >
-            <CloseOutlined aria-hidden />
-          </Button>
-        )}
+    <SettingsCard
+      title="Event Information"
+      draft={draft}
+      canManage
+      editable={event.status === "upcoming"}
+      lockedNote="Events can only be edited before they start."
+    >
+      <SelectField
+        label={EVENT_SETTINGS_LABELS.type}
+        options={TYPE_CHOICES}
+        value={values.type || NONE}
+        onValueChange={(type) =>
+          change({ type: unsetIfNone<EventType>(type) })
+        }
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <DateField
+          label={EVENT_SETTINGS_LABELS.date}
+          presentation="modal"
+          value={values.date}
+          onValueChange={(date) => change({ date })}
+        />
+        <TimeField
+          label={EVENT_SETTINGS_LABELS.time}
+          value={values.time}
+          onValueChange={(time) => change({ time })}
+        />
       </div>
-
-      <fieldset
-        disabled={!editing || pending}
-        className={`min-w-0 ${EMD_FORM_FIELDS}`}
-      >
-        <SelectField
-          label="Type of Event"
-          options={TYPE_CHOICES}
-          value={values.type || NONE}
-          onValueChange={(type) =>
-            change({ type: unsetIfNone<EventType>(type) })
-          }
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <DateField
-            label="Date"
-            presentation="modal"
-            value={values.date}
-            onValueChange={(date) => change({ date })}
-          />
-          <TimeField
-            label="Time"
-            value={values.time}
-            onValueChange={(time) => change({ time })}
-          />
-        </div>
-        <LabelledButtonGroup
-          label="Weapon"
-          options={WEAPON_OPTIONS}
-          value={values.weapon}
-          onValueChange={(weapon) => change({ weapon: weapon as EventWeapon })}
-        />
-        <LabelledButtonGroup
-          label="Gender Mix"
-          options={GENDER_OPTIONS}
-          value={values.gender}
-          onValueChange={(gender) => change({ gender: gender as EventGender })}
-        />
-        <SelectField
-          label="Age Category"
-          options={withCurrent(AGE_CHOICES, AGE_LABELS, values.ageCategory)}
-          value={values.ageCategory || NONE}
-          onValueChange={(ageCategory) =>
-            change({ ageCategory: unsetIfNone<EventAgeCategory>(ageCategory) })
-          }
-        />
-        <SelectField
-          label="Event Format"
-          options={FORMAT_OPTIONS}
-          value={event.format}
-          disabled
-        />
-        <SelectField
-          label="Rating Level"
-          options={withCurrent(RATING_LIMIT_OPTIONS, RATING_LIMIT_LABELS, values.ratingLimit)}
-          value={values.ratingLimit}
-          onValueChange={(ratingLimit) =>
-            change({ ratingLimit: ratingLimit as EventRatingLimit })
-          }
-        />
-      </fieldset>
-
-      <Button
-        className="w-full"
-        onClick={editing ? save : () => setEditing(true)}
-        disabled={editing ? pending : !editable}
-      >
-        {editing ? "Save" : "Edit"}
-      </Button>
-      {!editable && (
-        <Text variant="caption">
-          Events can only be edited before they start.
-        </Text>
-      )}
-    </Card>
+      <LabelledButtonGroup
+        label={EVENT_SETTINGS_LABELS.weapon}
+        options={WEAPON_OPTIONS}
+        value={values.weapon}
+        onValueChange={(weapon) => change({ weapon: weapon as EventWeapon })}
+      />
+      <LabelledButtonGroup
+        label={EVENT_SETTINGS_LABELS.gender}
+        options={GENDER_OPTIONS}
+        value={values.gender}
+        onValueChange={(gender) => change({ gender: gender as EventGender })}
+      />
+      <SelectField
+        label={EVENT_SETTINGS_LABELS.ageCategory}
+        options={withCurrent(AGE_CHOICES, AGE_LABELS, values.ageCategory)}
+        value={values.ageCategory || NONE}
+        onValueChange={(ageCategory) =>
+          change({ ageCategory: unsetIfNone<EventAgeCategory>(ageCategory) })
+        }
+      />
+      <SelectField
+        label={EVENT_SETTINGS_LABELS.format}
+        options={FORMAT_OPTIONS}
+        value={event.format}
+        disabled
+      />
+      <SelectField
+        label={EVENT_SETTINGS_LABELS.ratingLimit}
+        options={withCurrent(RATING_LIMIT_OPTIONS, RATING_LIMIT_LABELS, values.ratingLimit)}
+        value={values.ratingLimit}
+        onValueChange={(ratingLimit) =>
+          change({ ratingLimit: ratingLimit as EventRatingLimit })
+        }
+      />
+    </SettingsCard>
   );
 }

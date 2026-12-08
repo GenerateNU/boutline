@@ -1,4 +1,4 @@
-import { joinStartTime, splitStartTime } from "@/features/event/lib/start-time-fields";
+import { joinUtcStartTime, splitUtcStartTime } from "@/lib/start-time-fields";
 import type { EventUpdate } from "@/features/event/services/updateEvent";
 import type {
   EventAgeCategory,
@@ -22,7 +22,7 @@ export interface EventSettingsValues {
 export function valuesFrom(event: TournamentEvent): EventSettingsValues {
   return {
     type: event.type ?? "",
-    ...splitStartTime(event.start_time),
+    ...splitUtcStartTime(event.start_time),
     weapon: event.weapon ?? "",
     gender: event.gender ?? "",
     ageCategory: event.age_category ?? "",
@@ -39,7 +39,7 @@ export function updateFrom(values: EventSettingsValues, event: TournamentEvent):
     clear.push("age_category");
   }
   return {
-    start_time: values.date && values.time ? joinStartTime(values.date, values.time) : undefined,
+    start_time: values.date && values.time ? joinUtcStartTime(values.date, values.time) : undefined,
     type: values.type || undefined,
     weapon: values.weapon || undefined,
     gender: values.gender || undefined,

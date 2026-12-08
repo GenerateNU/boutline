@@ -1,13 +1,13 @@
 import { Text } from "@/components/primitives/text";
 import { FencerBrowser } from "@/features/competitor/components/fencer-browser";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getEvent } from "@/features/event/services/getEvent";
 
 export default async function EventFencersTab({
   params,
   searchParams,
 }: PageProps<"/tournaments/[tournamentId]/events/[eventId]/fencers">) {
   const [{ tournamentId, eventId }, query] = await Promise.all([params, searchParams]);
-  const role = await getTournamentRole(tournamentId);
+  const event = await getEvent(eventId);
 
   return (
     <>
@@ -19,7 +19,7 @@ export default async function EventFencersTab({
         basePath={`/tournaments/${tournamentId}/events/${eventId}/fencers`}
         query={query}
         eventId={eventId}
-        canEdit={role === "admin"}
+        eventName={event?.name ?? ""}
       />
     </>
   );

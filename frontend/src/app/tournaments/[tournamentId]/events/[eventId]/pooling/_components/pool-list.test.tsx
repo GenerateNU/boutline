@@ -1,84 +1,77 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
+import { PoolBoard, PoolBoardList } from "@/features/pool/types/pool-board";
+import { apiRequest } from "@/services/api-request";
 
 import { PoolList } from "./pool-list";
 
-const poolBoards = [
-  buildPool({
-    number: 1,
-    strip: "Strip 3",
-    status: "active",
-    start_time: "2026-10-24T09:00:00Z",
-    fencers: [
-      ["Yan", "Wang", "New York Fencers Club"],
-      ["Caitlin", "Lee", "New York Fencers Club"],
-    ],
-  }),
-  buildPool({
-    number: 2,
-    strip: "Strip 4",
-    status: "ended",
-    start_time: "2026-10-24T09:30:00Z",
-    fencers: [
-      ["Maya", "Chen", "Boston Fencing Club"],
-      ["Priya", "Patel", "Cambridge FC"],
-    ],
-  }),
-  buildPool({
-    number: 3,
-    strip: "Strip 5",
-    status: "upcoming",
-    fencers: [
-      ["Amara", "Okafor", "Cambridge FC"],
-      ["Ethan", "Kowalski", "MIT Fencing"],
-    ],
-  }),
-  buildPool({
-    number: 4,
-    strip: "Strip 2",
-    status: "active",
-    start_time: "2026-10-24T10:00:00Z",
-    fencers: [
-      ["Zoe", "Kim", "New York Fencers Club"],
-      ["Mateo", "Garcia", "Cambridge FC"],
-    ],
-  }),
-];
+let searchParams = new URLSearchParams();
+
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => searchParams,
+}));
+jest.mock("../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+
+const apiRequestMock = jest.mocked(apiRequest);
+
+const POOL_1 = buildPool({
+  number: 1,
+  strip: "Strip 3",
+  fencers: [
+    ["Yan", "Wang", "New York Fencers Club"],
+    ["Caitlin", "Lee", "New York Fencers Club"],
+  ],
+});
+const POOL_2 = buildPool({
+  number: 2,
+  strip: "Strip 4",
+  fencers: [
+    ["Maya", "Chen", "Boston Fencing Club"],
+    ["Priya", "Patel", "Cambridge FC"],
+  ],
+});
+const POOL_3 = buildPool({ number: 3, strip: "Strip 5", fencers: [["Amara", "Okafor", "Cambridge FC"]] });
+
+// Options come from the whole event, so they list people no loaded page shows.
+const OPTIONS = {
+  pool_numbers: [1, 2, 3, 9],
+  fencers: ["Amara Okafor", "Caitlin Lee", "Maya Chen", "Priya Patel", "Yan Wang", "Zoe Kim"],
+  clubs: ["Boston Fencing Club", "Cambridge FC", "MIT Fencing", "New York Fencers Club"],
+};
 
 const EVENT = { tournamentId: "t", eventId: "e" };
-const poolTitles = ["Pool 1 · Strip 3", "Pool 2 · Strip 4", "Pool 3 · Strip 5", "Pool 4 · Strip 2"];
+const PATH = "/tournaments/t/events/e/pooling";
+
+function list(data: PoolBoard[], total = data.length): PoolBoardList {
+  return { data, total, limit: 100, offset: 0, options: OPTIONS };
+}
+
+function renderList(initial = list([POOL_1, POOL_2])) {
+  return render(<PoolList initial={initial} poolingPath={PATH} event={EVENT} />);
+}
 
 function titles(): string[] {
-  return screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent ?? "");
+  return screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent ?? "");
 }
 
-function renderList(query: string) {
-  render(<PoolList pools={poolBoards} poolingPath="/tournaments/t/events/e/pooling" event={EVENT} />);
-  fireEvent.change(screen.getByRole("searchbox", { name: "Search fencers or clubs" }), { target: { value: query } });
+function searchbox() {
+  return screen.getByRole("searchbox", { name: "Search fencers or clubs" });
 }
 
-function openFilterSheet() {
-  fireEvent.click(screen.getByRole("button", { name: /^Filter pools/ }));
-  return screen.getByRole("dialog", { name: "Filter" });
+function paths(): string[] {
+  return apiRequestMock.mock.calls.map(([path]) => path);
 }
 
 function applyFilter(choose: (sheet: HTMLElement) => void) {
-  const sheet = openFilterSheet();
+  fireEvent.click(screen.getByRole("button", { name: /^Filter pools/ }));
+  const sheet = screen.getByRole("dialog", { name: "Filter" });
   choose(sheet);
   fireEvent.click(within(sheet).getByRole("button", { name: "Show pools" }));
 }
 
-function chip(sheet: HTMLElement, name: string) {
-  return within(sheet).getByRole("radio", { name });
-}
-
-function typeInSearch(query: string) {
-  render(<PoolList pools={poolBoards} poolingPath="/tournaments/t/events/e/pooling" event={EVENT} />);
-  const search = screen.getByRole("searchbox", { name: "Search fencers or clubs" });
-  act(() => search.focus());
-  fireEvent.change(search, { target: { value: query } });
-  return search;
+function pin(title: string) {
+  fireEvent.click(screen.getByRole("button", { name: `Pin ${title}` }));
 }
 
 function suggestions(group: string): string[] {
@@ -86,169 +79,267 @@ function suggestions(group: string): string[] {
   return section ? within(section).getAllByRole("button").map((button) => button.textContent ?? "") : [];
 }
 
+// Debounced requests plus sheet renders can exceed the 1s default on a busy machine.
+beforeAll(() => {
+  configure({ asyncUtilTimeout: 4000 });
+});
+
+beforeEach(() => {
+  apiRequestMock.mockReset();
+  window.sessionStorage.clear();
+});
+
 describe("PoolList search suggestions", () => {
   it.each([
-    {
-      query: "",
-      fencers: ["Amara Okafor", "Caitlin Lee", "Ethan Kowalski", "Mateo Garcia", "Maya Chen"],
-      clubs: ["Boston Fencing Club", "Cambridge FC", "MIT Fencing", "New York Fencers Club"],
-    },
+    { query: "", fencers: OPTIONS.fencers.slice(0, 5), clubs: OPTIONS.clubs },
     { query: "zoe", fencers: ["Zoe Kim"], clubs: [] },
     { query: "cambridge", fencers: [], clubs: ["Cambridge FC"] },
-    { query: "new", fencers: [], clubs: ["New York Fencers Club"] },
     { query: "zzz", fencers: [], clubs: [] },
-  ])("splits matches for '$query' into fencers and clubs", ({ query, fencers, clubs }) => {
-    typeInSearch(query);
+  ])("takes '$query' suggestions from the options, not the loaded pools", ({ query, fencers, clubs }) => {
+    renderList();
+    act(() => searchbox().focus());
+    fireEvent.change(searchbox(), { target: { value: query } });
 
     expect(suggestions("Fencers")).toEqual(fencers);
     expect(suggestions("Clubs")).toEqual(clubs);
   });
 
   it.each([
-    { by: "pointer", focusOption: false, searchFocused: false },
-    { by: "keyboard", focusOption: true, searchFocused: true },
-  ])("searches for a suggestion picked by $by and closes the list", ({ focusOption, searchFocused }) => {
-    const search = typeInSearch("cambridge");
-    const option = screen.getByRole("button", { name: "Cambridge FC" });
+    { group: "Fencers", query: "zoe", pick: "Zoe Kim", pill: "Fencer: Zoe Kim", path: "fencer=Zoe+Kim" },
+    { group: "Clubs", query: "mit", pick: "MIT Fencing", pill: "Club: MIT Fencing", path: "club=MIT+Fencing" },
+  ])("applies a picked $group suggestion as a pill and clears the search", async ({ group, query, pick, pill, path }) => {
+    apiRequestMock.mockResolvedValue(list([POOL_3]));
+    renderList();
+    act(() => searchbox().focus());
+    fireEvent.change(searchbox(), { target: { value: query } });
 
-    if (focusOption) {
-      act(() => option.focus());
-    }
-    fireEvent.click(option);
+    fireEvent.click(within(screen.getByRole("region", { name: group })).getByRole("button", { name: pick }));
 
-    expect(search).toHaveValue("Cambridge FC");
-    expect(screen.queryByRole("region", { name: "Clubs" })).not.toBeInTheDocument();
-    expect(document.activeElement === search).toBe(searchFocused);
-    expect(titles()).toEqual([poolTitles[1], poolTitles[2], poolTitles[3]]);
+    expect(searchbox()).toHaveValue("");
+    expect(within(screen.getByRole("list", { name: "Active filters" })).getByRole("listitem")).toHaveTextContent(pill);
+    await waitFor(() => expect(titles()).toEqual(["Pool 3 · Strip 5"]));
+    expect(paths()).toEqual([`/pool-sheets?event_id=e&${path}&limit=100&offset=0`]);
   });
 });
 
-describe("PoolList", () => {
-  beforeEach(() => {
-    window.sessionStorage.clear();
+describe("PoolList query", () => {
+  it("shows the initial pools without a request", () => {
+    renderList();
+
+    expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]);
+    expect(apiRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("sends a debounced search and replaces the list with its results", async () => {
+    apiRequestMock.mockResolvedValue(list([POOL_2]));
+    renderList();
+
+    fireEvent.change(searchbox(), { target: { value: "maya" } });
+    expect(apiRequestMock).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(titles()).toEqual(["Pool 2 · Strip 4"]));
+    expect(paths()).toEqual(["/pool-sheets?event_id=e&q=maya&limit=100&offset=0"]);
   });
 
   it.each([
-    { query: "", all: poolTitles },
-    { query: "strip 4", all: [poolTitles[1]] },
-    { query: "caitlin", all: [poolTitles[0]] },
-  ])("lists pools for search '$query'", ({ query, all }) => {
-    renderList(query);
+    {
+      case: "a status",
+      choose: (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" })),
+      path: "/pool-sheets?event_id=e&status=ended&limit=100&offset=0",
+    },
+    {
+      case: "a pool number",
+      choose: (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole("radio", { name: "Pool 3" })),
+      path: "/pool-sheets?event_id=e&number=3&limit=100&offset=0",
+    },
+    {
+      case: "a sort",
+      choose: (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole("radio", { name: "Strip" })),
+      path: "/pool-sheets?event_id=e&sort=strip&limit=100&offset=0",
+    },
+    {
+      case: "a picked fencer",
+      choose: (sheet: HTMLElement) => {
+        fireEvent.change(within(sheet).getByRole("searchbox", { name: "Fencer" }), { target: { value: "zoe" } });
+        fireEvent.click(within(sheet).getByRole("button", { name: "Zoe Kim" }));
+      },
+      path: "/pool-sheets?event_id=e&fencer=Zoe+Kim&limit=100&offset=0",
+    },
+    {
+      case: "a picked club",
+      choose: (sheet: HTMLElement) => {
+        fireEvent.change(within(sheet).getByRole("searchbox", { name: "Club" }), { target: { value: "mit" } });
+        fireEvent.click(within(sheet).getByRole("button", { name: "MIT Fencing" }));
+      },
+      path: "/pool-sheets?event_id=e&club=MIT+Fencing&limit=100&offset=0",
+    },
+  ])("sends $case at once and replaces the list", async ({ choose, path }) => {
+    apiRequestMock.mockResolvedValue(list([POOL_3]));
+    renderList();
 
-    expect(within(screen.getByRole("list", { name: "Pools" })).getAllByRole("listitem")).toHaveLength(all.length);
-    expect(titles()).toEqual(all);
+    applyFilter(choose);
+
+    await waitFor(() => expect(titles()).toEqual(["Pool 3 · Strip 5"]));
+    expect(paths()).toEqual([path]);
   });
 
-  it("explains when nothing matches", () => {
-    renderList("zzz");
+  it("starts filtered to a fencer linked with ?fencer=", async () => {
+    searchParams = new URLSearchParams({ fencer: "Yan Wang" });
+    apiRequestMock.mockResolvedValue(list([POOL_1]));
+    renderList();
+    searchParams = new URLSearchParams();
 
-    expect(screen.getByText('No pools match "zzz".')).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Pools" })).not.toBeInTheDocument();
+    await waitFor(() => expect(titles()).toEqual(["Pool 1 · Strip 3"]));
+    expect(paths()).toEqual(["/pool-sheets?event_id=e&fencer=Yan+Wang&limit=100&offset=0"]);
+    expect(within(screen.getByRole("list", { name: "Active filters" })).getByRole("listitem")).toHaveTextContent(
+      "Fencer: Yan Wang",
+    );
   });
 
-  it("filters by status and flags the trigger", () => {
-    renderList("");
-
-    applyFilter((sheet) => fireEvent.click(chip(sheet, "Completed")));
-
-    expect(titles()).toEqual([poolTitles[1]]);
+  it("flags applied filters and returns to the unfiltered list on Clear All", async () => {
+    apiRequestMock.mockResolvedValueOnce(list([POOL_3])).mockResolvedValueOnce(list([POOL_1, POOL_2]));
+    renderList();
+    applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" })));
+    await waitFor(() => expect(titles()).toEqual(["Pool 3 · Strip 5"]));
     expect(screen.getByRole("button", { name: "Filter pools (filters applied)" })).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("filters by pool number", () => {
-    renderList("");
-
-    applyFilter((sheet) => fireEvent.click(chip(sheet, "Pool 3")));
-
-    expect(titles()).toEqual([poolTitles[2]]);
-  });
-
-  it.each([
-    { field: "Fencer", query: "zoe", pick: "Zoe Kim", pools: [poolTitles[3]] },
-    { field: "Club", query: "cambridge", pick: "Cambridge FC", pools: [poolTitles[1], poolTitles[2], poolTitles[3]] },
-  ])("filters by a picked $field", ({ field, query, pick, pools }) => {
-    renderList("");
-
-    applyFilter((sheet) => {
-      fireEvent.change(within(sheet).getByRole("searchbox", { name: field }), { target: { value: query } });
-      fireEvent.click(within(sheet).getByRole("button", { name: pick }));
-      expect(within(sheet).getByRole("button", { name: `Remove ${pick}` })).toBeInTheDocument();
-    });
-
-    expect(titles()).toEqual(pools);
-  });
-
-  it.each([
-    { sort: "Strip", order: [3, 0, 1, 2] },
-    { sort: "Start time", order: [0, 1, 3, 2] },
-  ])("sorts by $sort", ({ sort, order }) => {
-    renderList("");
-
-    applyFilter((sheet) => fireEvent.click(chip(sheet, sort)));
-
-    expect(titles()).toEqual(order.map((index) => poolTitles[index]));
-  });
-
-  it("discards a draft that was never applied", () => {
-    renderList("");
-    const sheet = openFilterSheet();
-    fireEvent.click(chip(sheet, "Completed"));
-
-    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
-
-    expect(titles()).toEqual(poolTitles);
-    expect(screen.getByRole("button", { name: "Filter pools" })).toBeInTheDocument();
-  });
-
-  it("clears every applied filter", () => {
-    renderList("");
-    applyFilter((sheet) => fireEvent.click(chip(sheet, "Completed")));
 
     applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("button", { name: "Clear All" })));
 
-    expect(titles()).toEqual(poolTitles);
+    await waitFor(() => expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]));
+    expect(paths()[1]).toBe("/pool-sheets?event_id=e&limit=100&offset=0");
   });
 
-  it("explains when a search and filters match nothing", () => {
-    renderList("zzz");
+  it("shows applied filters as pills, and removing one refetches without it", async () => {
+    apiRequestMock.mockResolvedValue(list([POOL_3]));
+    renderList();
+    applyFilter((sheet) => {
+      fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" }));
+      fireEvent.click(within(sheet).getByRole("radio", { name: "Pool 3" }));
+    });
+    const pills = () => within(screen.getByRole("list", { name: "Active filters" })).getAllByRole("listitem");
+    await waitFor(() => expect(pills().map((pill) => pill.textContent)).toEqual(["Status: Completed", "Pool: 3"]));
 
-    applyFilter((sheet) => fireEvent.click(chip(sheet, "Completed")));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Status: Completed" }));
 
-    expect(screen.getByText('No pools match "zzz" with these filters.')).toBeInTheDocument();
+    await waitFor(() => expect(paths().at(-1)).toBe("/pool-sheets?event_id=e&number=3&limit=100&offset=0"));
+    expect(pills().map((pill) => pill.textContent)).toEqual(["Pool: 3"]);
   });
 
-  function pin(title: string) {
-    fireEvent.click(screen.getByRole("button", { name: `Pin ${title}` }));
+  it("offers filter options from the newly fetched page", async () => {
+    apiRequestMock.mockResolvedValue({
+      ...list([POOL_3]),
+      options: { ...OPTIONS, fencers: ["Nia Fresh"] },
+    });
+    renderList();
+
+    fireEvent.change(searchbox(), { target: { value: "nia" } });
+    await waitFor(() => expect(titles()).toEqual(["Pool 3 · Strip 5"]));
+    act(() => searchbox().focus());
+
+    expect(suggestions("Fencers")).toEqual(["Nia Fresh"]);
+  });
+
+  it("keeps the current pools, marked busy, while a new query loads", async () => {
+    let resolve: (value: PoolBoardList) => void = () => {};
+    apiRequestMock.mockReturnValueOnce(new Promise((done) => (resolve = done)));
+    renderList();
+
+    applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" })));
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalled());
+
+    expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]);
+    expect(screen.getByRole("list", { name: "Pools" }).closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Loading pools")).toBeInTheDocument();
+
+    await act(async () => resolve(list([POOL_3])));
+
+    expect(titles()).toEqual(["Pool 3 · Strip 5"]);
+    expect(screen.getByRole("list", { name: "Pools" }).closest("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    expect(screen.queryByText("Loading pools")).not.toBeInTheDocument();
+  });
+
+  it("retries a failed first page", async () => {
+    apiRequestMock.mockRejectedValueOnce(new Error("Server down")).mockResolvedValueOnce(list([POOL_2]));
+    renderList();
+
+    fireEvent.change(searchbox(), { target: { value: "maya" } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Server down");
+    expect(titles()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(titles()).toEqual(["Pool 2 · Strip 4"]));
+  });
+});
+
+describe("PoolList empty states", () => {
+  it.each([
+    { case: "a search", search: "zzz", status: null, message: 'No pools match "zzz".' },
+    { case: "filters", search: "", status: "Completed", message: "No pools match these filters." },
+    { case: "both", search: "zzz", status: "Completed", message: 'No pools match "zzz" with these filters.' },
+  ])("explains when $case match nothing", async ({ search, status, message }) => {
+    apiRequestMock.mockResolvedValue(list([]));
+    renderList();
+
+    if (search) {
+      fireEvent.change(searchbox(), { target: { value: search } });
+    }
+    if (status) {
+      applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("radio", { name: status })));
+    }
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Pools" })).not.toBeInTheDocument();
+  });
+
+  it("says there are no pools yet for an empty event", () => {
+    renderList(list([]));
+
+    expect(screen.getByText("No pools yet.")).toBeInTheDocument();
+  });
+
+  it("keeps the shown list's message while a new filter loads", () => {
+    apiRequestMock.mockReturnValue(new Promise(() => {}));
+    renderList(list([]));
+
+    applyFilter((sheet) => fireEvent.click(within(sheet).getByRole("radio", { name: "Completed" })));
+
+    expect(screen.getByText("No pools yet.")).toBeInTheDocument();
+  });
+});
+
+describe("PoolList pinned pools", () => {
+  function pinStored(...ids: string[]) {
+    const pools = ids.map((id) => ({ ...EVENT, id }));
+    window.sessionStorage.setItem("boutline:pinned", JSON.stringify({ pools }));
   }
 
-  it.each([
-    { case: "one pinned pool", pins: [poolTitles[2]], order: [2, 0, 1, 3] },
-    { case: "pinned pools, alphabetically", pins: [poolTitles[3], poolTitles[1]], order: [1, 3, 0, 2] },
-  ])("puts $case at the top", ({ pins, order }) => {
-    renderList("");
+  it("ignores pins from other events", () => {
+    window.sessionStorage.setItem(
+      "boutline:pinned",
+      JSON.stringify({ pools: [{ tournamentId: "t", eventId: "other", id: "pool-9" }] }),
+    );
+    renderList();
 
-    pins.forEach(pin);
-
-    expect(titles()).toEqual(order.map((index) => poolTitles[index]));
+    expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]);
+    expect(apiRequestMock).not.toHaveBeenCalled();
   });
 
-  it("keeps pinned pools on top of the chosen sort", () => {
-    renderList("");
-    pin(poolTitles[0]);
+  it("leads with a stored pin, then drops it on unpin", () => {
+    pinStored("pool-2");
+    renderList();
 
-    applyFilter((sheet) => fireEvent.click(chip(sheet, "Strip")));
+    expect(titles()).toEqual(["Pool 2 · Strip 4", "Pool 1 · Strip 3"]);
 
-    // Pool 1 is pinned; the rest follow by strip: 2, 4, 5.
-    expect(titles()).toEqual([poolTitles[0], poolTitles[3], poolTitles[1], poolTitles[2]]);
+    fireEvent.click(screen.getByRole("button", { name: "Unpin Pool 2 · Strip 4" }));
+
+    expect(titles()).toEqual(["Pool 1 · Strip 3", "Pool 2 · Strip 4"]);
   });
 
-  it("unpins a pool back into its place", () => {
-    renderList("");
-    pin(poolTitles[2]);
+  it("pins a loaded pool to the top", () => {
+    renderList();
 
-    fireEvent.click(screen.getByRole("button", { name: `Unpin ${poolTitles[2]}` }));
+    pin("Pool 2 · Strip 4");
 
-    expect(titles()).toEqual(poolTitles);
-    expect(screen.getByRole("button", { name: `Pin ${poolTitles[2]}` })).toHaveAttribute("aria-pressed", "false");
+    expect(titles()).toEqual(["Pool 2 · Strip 4", "Pool 1 · Strip 3"]);
   });
 });

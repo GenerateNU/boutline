@@ -9,7 +9,7 @@ import { fencersByPosition } from "@/features/pool/lib/fencers-by-position";
 import { poolStripTitle } from "@/features/pool/lib/pool-strip";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 
-import { DeleteIconButton } from "../../_components/delete-icon-button";
+import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 
 interface AdminPoolCardProps {
   pool: PoolBoard;
@@ -21,9 +21,10 @@ interface AdminPoolCardProps {
 
 function AdminPoolCard({ pool, editing, poolsPath, onEdit, onDelete }: AdminPoolCardProps) {
   return (
-    <Card className="font-manrope">
-      <div className="flex flex-col gap-3">
-        <CardHeader className="flex items-start justify-between gap-2">
+    <Card className="h-full font-manrope">
+      {/* Fills the grid row so each row's buttons line up. */}
+      <div className="flex flex-1 flex-col gap-3">
+        <CardHeader className="flex flex-none items-start justify-between gap-2">
           <CardTitle className="font-satoshi text-xl leading-6 font-medium text-charcoal">
             {poolStripTitle(pool)}
           </CardTitle>

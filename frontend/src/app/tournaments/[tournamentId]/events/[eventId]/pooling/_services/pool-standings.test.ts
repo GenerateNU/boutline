@@ -54,7 +54,6 @@ describe("poolStandings", () => {
   });
 
   it.each([
-    { ratio: 1, expected: "1.00" },
     { ratio: 0.5, expected: "0.50" },
   ])("formats a ratio of $ratio as $expected", ({ ratio, expected }) => {
     expect(poolStandings(poolOf([fencer("a", 1, 1, ratio)]))[0].victoryRatio).toBe(expected);

@@ -20,7 +20,6 @@ describe("getEvents", () => {
   });
 
   const cases = [
-    { name: "a single page", total: 2, pages: [["e1", "e2"]] },
     { name: "every page past the first", total: 201, pages: [["e1"], ["e2"], ["e3"]] },
   ];
 

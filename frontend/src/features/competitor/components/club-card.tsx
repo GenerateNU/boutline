@@ -7,9 +7,11 @@ import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 interface ClubCardProps {
   name: string;
   tournamentId: string;
+  // Overrides the pin toggle.
+  onTogglePin?: () => void;
 }
 
-function ClubCard({ name, tournamentId }: ClubCardProps) {
+function ClubCard({ name, tournamentId, onTogglePin }: ClubCardProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const club = { tournamentId, name };
 
@@ -22,9 +24,9 @@ function ClubCard({ name, tournamentId }: ClubCardProps) {
           <MockCountry /> &middot; Location TBC
         </>
       }
-      href={`/tournaments/${encodeURIComponent(tournamentId)}/fencers?team=${encodeURIComponent(name)}`}
+      href={`/tournaments/${encodeURIComponent(tournamentId)}/clubs/${encodeURIComponent(name)}`}
       pinned={isPinned("club", club)}
-      onTogglePin={() => togglePin("club", club)}
+      onTogglePin={onTogglePin ?? (() => togglePin("club", club))}
     />
   );
 }

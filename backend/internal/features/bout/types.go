@@ -3,7 +3,7 @@ package bout
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"boutline/internal/utils"
 )
 
 type BoutResponse struct {
@@ -30,8 +30,8 @@ func newBoutResponse(bout Bout) BoutResponse {
 	return BoutResponse{
 		ID:               bout.ID.String(),
 		TournamentID:     bout.TournamentID.String(),
-		RefereeID:        optionalUUIDString(bout.RefereeID),
-		PoolID:           optionalUUIDString(bout.PoolID),
+		RefereeID:        utils.OptionalUUIDString(bout.RefereeID),
+		PoolID:           utils.OptionalUUIDString(bout.PoolID),
 		Slot:             bout.Slot,
 		Competitor1ID:    bout.Competitor1ID.String(),
 		Competitor2ID:    bout.Competitor2ID.String(),
@@ -46,15 +46,6 @@ func newBoutResponse(bout Bout) BoutResponse {
 		CreatedAt:        bout.CreatedAt,
 		UpdatedAt:        bout.UpdatedAt,
 	}
-}
-
-func optionalUUIDString(id *uuid.UUID) *string {
-	if id == nil {
-		return nil
-	}
-
-	formatted := id.String()
-	return &formatted
 }
 
 type BoutCreateBody struct {
@@ -79,7 +70,7 @@ type BoutIDInput struct {
 }
 
 type BoutUpdateBody struct {
-	RefereeID        *string    `json:"referee_id,omitempty" format:"uuid"`
+	RefereeID        *string    `json:"referee_id,omitempty" doc:"Referee to assign; an empty string unassigns them"`
 	Competitor1ID    *string    `json:"competitor_1_id,omitempty" format:"uuid"`
 	Competitor2ID    *string    `json:"competitor_2_id,omitempty" format:"uuid"`
 	PointsToWin      *int       `json:"points_to_win,omitempty" minimum:"1"`
@@ -157,7 +148,7 @@ func newCompetitorBoutResponse(row CompetitorBoutRow) CompetitorBoutResponse {
 	resp := CompetitorBoutResponse{
 		ID:         row.ID.String(),
 		Status:     row.Status,
-		PoolID:     optionalUUIDString(row.PoolID),
+		PoolID:     utils.OptionalUUIDString(row.PoolID),
 		PoolNumber: row.PoolNumber,
 		RoundSize:  row.RoundSize,
 		Slot:       row.Slot,
@@ -171,4 +162,20 @@ func newCompetitorBoutResponse(row CompetitorBoutRow) CompetitorBoutResponse {
 	}
 
 	return resp
+}
+
+type RefereePlaceBody struct {
+	PoolID *string `json:"pool_id,omitempty" format:"uuid" doc:"Required, except for a from bout outside any pool (a tableau bout)"`
+	BoutID *string `json:"bout_id,omitempty" doc:"A bout of the pool; omit for the whole pool"`
+}
+
+type RefereeMoveBody struct {
+	From *RefereePlaceBody `json:"from,omitempty" doc:"What they hold now, cleared if it's still theirs; omit to only assign"`
+	To   RefereePlaceBody  `json:"to"`
+}
+
+type RefereeMoveInput struct {
+	TournamentID string `path:"tournament_id" format:"uuid"`
+	UserID       string `path:"user_id" format:"uuid"`
+	Body         RefereeMoveBody
 }

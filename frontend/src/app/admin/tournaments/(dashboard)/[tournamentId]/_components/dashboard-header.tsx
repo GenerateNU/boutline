@@ -2,8 +2,10 @@ import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
 import LocationOnOutlined from "@mui/icons-material/LocationOnOutlined";
 
 import { BackButton } from "@/components/primitives/back-button";
+import { Text } from "@/components/primitives/text";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
 import type { Tournament } from "@/features/tournament/types/tournament";
+import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
 interface DashboardHeaderProps {
   tournament: Tournament;
@@ -11,31 +13,33 @@ interface DashboardHeaderProps {
 }
 
 export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
-  const location = [tournament.city, tournament.country].filter(Boolean).join(", ");
+  const location = tournamentLocation(tournament);
 
   return (
-    <header className="mx-auto flex w-full max-w-mobile flex-col gap-2 px-4 pt-4 pb-6 font-manrope">
+    <header className="mx-auto flex w-full max-w-mobile flex-col gap-2 px-4 pt-4 pb-6 font-manrope lg:max-w-none lg:px-10">
       <BackButton href="/admin/tournaments" className="self-start">
         All tournaments
       </BackButton>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-neutral-secondary">Tournament Management Dashboard</p>
+        <Text variant="caption">Tournament Management Dashboard</Text>
         <TournamentStatusBadge status={tournament.status} admin />
       </div>
-      <h1 className="text-xl font-semibold text-obsidian uppercase">{tournament.name}</h1>
+      <Text as="h1" variant="title" className="uppercase">
+        {tournament.name}
+      </Text>
       {(dates || location) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {dates && (
-            <p className="flex items-center gap-1 text-xs text-neutral-secondary">
+            <Text variant="caption" className="flex items-center gap-1">
               <CalendarTodayOutlined className="size-4 shrink-0" aria-hidden />
               {dates}
-            </p>
+            </Text>
           )}
           {location && (
-            <p className="flex items-center gap-1 text-xs text-neutral-secondary">
+            <Text variant="caption" className="flex items-center gap-1">
               <LocationOnOutlined className="size-4 shrink-0" aria-hidden />
               {location}
-            </p>
+            </Text>
           )}
         </div>
       )}

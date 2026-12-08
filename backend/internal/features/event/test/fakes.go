@@ -36,7 +36,9 @@ var _ event.EventRepository = (*FakeEventRepository)(nil)
 
 type FakeEventRepository struct {
 	Events map[uuid.UUID]event.Event
-	Err    error // when set, every method fails with it
+	// Entries maps a competitor to the events its fencer is entered in.
+	Entries map[uuid.UUID][]uuid.UUID
+	Err     error // when set, every method fails with it
 }
 
 func NewFakeEventRepository(seed ...event.Event) *FakeEventRepository {
@@ -108,6 +110,24 @@ func (f *FakeEventRepository) ListEvents(
 	}
 
 	return matched, total, nil
+}
+
+func (f *FakeEventRepository) ListCompetitorEvents(_ context.Context, competitorID uuid.UUID) ([]event.Event, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	eventIDs, ok := f.Entries[competitorID]
+	if !ok {
+		return nil, fmt.Errorf("select competitor %s: %w", competitorID, errs.ErrNotFound)
+	}
+
+	events := make([]event.Event, 0, len(eventIDs))
+	for _, id := range eventIDs {
+		events = append(events, f.Events[id])
+	}
+
+	return events, nil
 }
 
 func (f *FakeEventRepository) UpdateEventByID(_ context.Context, id uuid.UUID, update event.EventUpdate) error {

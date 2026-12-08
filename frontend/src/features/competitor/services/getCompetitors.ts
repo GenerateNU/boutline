@@ -7,7 +7,7 @@ export function getCompetitors(
   tournamentId: string,
   limit: number,
   offset: number,
-  { eventId, query, team, rating, gender, birthdate, division, checkedIn, weapon, ageCategory }: CompetitorFilters = {},
+  { eventId, query, team, exactTeam, rating, gender, birthdate, division, checkedIn, weapon, ageCategory }: CompetitorFilters = {},
 ): Promise<CompetitorListResult> {
   return serverRequest<CompetitorListResult>("/competitors", {
     params: {
@@ -17,6 +17,7 @@ export function getCompetitors(
       eventId,
       q: query,
       team,
+      exactTeam,
       rating,
       gender,
       birthdate,

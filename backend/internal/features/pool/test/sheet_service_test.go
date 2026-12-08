@@ -21,6 +21,7 @@ var (
 	sheetPool1ID = uuid.MustParse("f1000000-0000-4000-8000-000000000001")
 	sheetPool2ID = uuid.MustParse("f1000000-0000-4000-8000-000000000002")
 	sheetPool3ID = uuid.MustParse("f1000000-0000-4000-8000-000000000003")
+	sheetRefID   = uuid.MustParse("a1000000-0000-4000-8000-000000000001")
 )
 
 func competitorID(n int) uuid.UUID {
@@ -70,11 +71,16 @@ func seededSheetRepository() *FakePoolSheetRepository {
 
 	fencers := fencersOf(sheetPool1ID, 1, "Maya", "Liam", "Priya", "Diego")
 	fencers = append(fencers, fencersOf(sheetPool2ID, 5, "Hana", "Noah", "Amara", "Ethan")...)
+	refereed := boutOf(6, 6, sheetPool1ID, "upcoming", 2, 0, 3, 0)
+	refereed.RefereeID, refereed.RefereeFirstName, refereed.RefereeLastName = &sheetRefID, ptr("Yan"), ptr("Wang")
 
 	return &FakePoolSheetRepository{
 		Events: map[uuid.UUID][]pool.PoolSheetPoolRow{
 			sheetEventID: {
-				{ID: sheetPool1ID, PoolStageID: sheetStageID, Number: 1, Strip: ptr("Strip 1"), StartedAt: &started},
+				{
+					ID: sheetPool1ID, PoolStageID: sheetStageID, Number: 1, Strip: ptr("Strip 1"), StartedAt: &started,
+					RefereeID: &sheetRefID, RefereeFirstName: ptr("Yan"), RefereeLastName: ptr("Wang"),
+				},
 				{ID: sheetPool2ID, PoolStageID: sheetStageID, Number: 2, StartedAt: &started, CompletedAt: &completed},
 				{ID: sheetPool3ID, PoolStageID: sheetStageID, Number: 3, StartTime: &completed},
 			},
@@ -86,7 +92,7 @@ func seededSheetRepository() *FakePoolSheetRepository {
 			boutOf(3, 3, sheetPool1ID, "ended", 1, 5, 3, 4),
 			boutOf(4, 4, sheetPool1ID, "ended", 2, 2, 4, 5),
 			boutOf(5, 5, sheetPool1ID, "active", 1, 2, 4, 2),
-			boutOf(6, 6, sheetPool1ID, "upcoming", 2, 0, 3, 0),
+			refereed,
 			boutOf(7, 1, sheetPool2ID, "ended", 5, 5, 6, 1),
 			boutOf(8, 2, sheetPool2ID, "ended", 7, 4, 8, 5),
 		},
@@ -100,6 +106,16 @@ func sheetIDList(n int) string {
 	}
 
 	return strings.Join(ids, ",")
+}
+
+// stripsSeededSheetRepository gives pools 1 and 3 strips that sort differently as text and naturally.
+func stripsSeededSheetRepository() *FakePoolSheetRepository {
+	repo := seededSheetRepository()
+	rows := repo.Events[sheetEventID]
+	rows[0].Strip = ptr("Strip 10")
+	rows[1].Strip = ptr("Strip 2")
+
+	return repo
 }
 
 func TestListPoolSheets(t *testing.T) {
@@ -173,6 +189,129 @@ func TestListPoolSheets(t *testing.T) {
 			wantLimit: pool.PoolSheetDefaultPageSize,
 		},
 		{
+			name:       "fencer filter keeps pools with a matching fencer",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Fencer: "  maya "},
+			wantTotal:  1,
+			wantLen:    1,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{1},
+		},
+		{
+			name:       "club filter keeps pools with a fencer from that club",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Club: "boston"},
+			wantTotal:  2,
+			wantLen:    2,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{1, 2},
+		},
+		{
+			name:       "q matches a fencer name",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Q: "Hana"},
+			wantTotal:  1,
+			wantLen:    1,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{2},
+		},
+		{
+			name:       "q matches a pool title",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Q: "pool 3"},
+			wantTotal:  1,
+			wantLen:    1,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{3},
+		},
+		{
+			name:       "a blank q after trimming filters nothing",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Q: "   "},
+			wantTotal:  3,
+			wantLen:    3,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{1, 2, 3},
+		},
+		{
+			name:       "ids, event_id and q intersect",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), IDs: sheetPool1ID.String() + "," + sheetPool2ID.String(), Q: "boston"},
+			wantTotal:  2,
+			wantLen:    2,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{1, 2},
+		},
+		{
+			name:      "ids outside the q match leave nothing",
+			repo:      seededSheetRepository(),
+			input:     &pool.PoolSheetListInput{EventID: sheetEventID.String(), IDs: sheetPool3ID.String(), Q: "Hana"},
+			wantLimit: pool.PoolSheetDefaultPageSize,
+		},
+		{
+			name:       "status filter",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Status: "ended"},
+			wantTotal:  1,
+			wantLen:    1,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{2},
+		},
+		{
+			name:       "upcoming status filter",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Status: "upcoming"},
+			wantTotal:  1,
+			wantLen:    1,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{3},
+		},
+		{
+			name:       "number filter",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Number: 2},
+			wantTotal:  1,
+			wantLen:    1,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{2},
+		},
+		{
+			name:       "total counts the filtered pools, not the page",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Club: "boston", Limit: 1},
+			wantTotal:  2,
+			wantLen:    1,
+			wantLimit:  1,
+			wantNumber: []int{1},
+		},
+		{
+			name:       "start_time sort puts unscheduled pools last",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Sort: "start_time"},
+			wantTotal:  3,
+			wantLen:    3,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{3, 1, 2},
+		},
+		{
+			name:       "strip sort is natural with unassigned pools last",
+			repo:       stripsSeededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Sort: "strip"},
+			wantTotal:  3,
+			wantLen:    3,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{2, 1, 3},
+		},
+		{
+			name:       "an explicit number sort keeps the default order",
+			repo:       stripsSeededSheetRepository(),
+			input:      &pool.PoolSheetListInput{EventID: sheetEventID.String(), Sort: "number"},
+			wantTotal:  3,
+			wantLen:    3,
+			wantLimit:  pool.PoolSheetDefaultPageSize,
+			wantNumber: []int{1, 2, 3},
+		},
+		{
 			name:       "rejects a request with neither event_id nor ids",
 			repo:       seededSheetRepository(),
 			input:      &pool.PoolSheetListInput{},
@@ -241,6 +380,57 @@ func TestListPoolSheets(t *testing.T) {
 	}
 }
 
+func TestListPoolSheetsOptions(t *testing.T) {
+	t.Parallel()
+
+	want := pool.PoolSheetListOptions{
+		PoolNumbers: []int{1, 2, 3},
+		Fencers: []string{
+			"Amara Fencer", "Diego Fencer", "Ethan Fencer", "Hana Fencer",
+			"Liam Fencer", "Maya Fencer", "Noah Fencer", "Priya Fencer",
+		},
+		Clubs: []string{"Boston Fencing Club"},
+	}
+
+	tests := []struct {
+		name  string
+		input *pool.PoolSheetListInput
+		want  pool.PoolSheetListOptions
+	}{
+		{name: "cover the event", input: &pool.PoolSheetListInput{EventID: sheetEventID.String()}, want: want},
+		{
+			name:  "ignore the filters, sort and page",
+			input: &pool.PoolSheetListInput{EventID: sheetEventID.String(), Q: "Hana", Number: 2, Status: "ended", Sort: "strip", Limit: 1},
+			want:  want,
+		},
+		{
+			name:  "follow the pools picked by ids",
+			input: &pool.PoolSheetListInput{IDs: sheetPool3ID.String()},
+			want:  pool.PoolSheetListOptions{PoolNumbers: []int{3}, Fencers: []string{}, Clubs: []string{}},
+		},
+		{
+			name:  "are empty arrays past the first page",
+			input: &pool.PoolSheetListInput{EventID: sheetEventID.String(), Limit: 1, Offset: 1},
+			want:  pool.PoolSheetListOptions{PoolNumbers: []int{}, Fencers: []string{}, Clubs: []string{}},
+		},
+		{
+			name:  "are empty arrays for an unknown event",
+			input: &pool.PoolSheetListInput{EventID: uuid.NewString()},
+			want:  pool.PoolSheetListOptions{PoolNumbers: []int{}, Fencers: []string{}, Clubs: []string{}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			out, err := pool.NewPoolSheetService(seededSheetRepository()).ListPoolSheets(t.Context(), tt.input)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, out.Body.Options)
+		})
+	}
+}
+
 func TestListPoolSheetsContent(t *testing.T) {
 	t.Parallel()
 
@@ -297,6 +487,16 @@ func TestListPoolSheetsContent(t *testing.T) {
 		require.Len(t, pool2.Bouts, 2)
 		assert.Equal(t, 1, pool1.Bouts[0].Slot)
 		assert.Equal(t, 2, pool2.Bouts[1].Slot)
+	})
+
+	t.Run("pools and bouts carry their referee, null when unassigned", func(t *testing.T) {
+		t.Parallel()
+
+		yan := &pool.PoolSheetReferee{ID: sheetRefID.String(), FirstName: "Yan", LastName: "Wang"}
+		assert.Equal(t, yan, pool1.Referee)
+		assert.Nil(t, pool2.Referee)
+		assert.Equal(t, yan, pool1.Bouts[5].Referee)
+		assert.Nil(t, pool1.Bouts[0].Referee)
 	})
 
 	t.Run("a pool without fencers or bouts serialises empty lists", func(t *testing.T) {

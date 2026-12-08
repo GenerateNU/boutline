@@ -87,6 +87,62 @@ type CompetitorCreateInput struct {
 	Body CompetitorCreateBody
 }
 
+type CompetitorCheckInBatchBody struct {
+	TournamentID string   `json:"tournamentId" format:"uuid" doc:"Tournament the competitors belong to"`
+	IDs          []string `json:"ids" format:"uuid" minItems:"1" maxItems:"5000" uniqueItems:"true" doc:"Competitor IDs to update"`
+	CheckedIn    bool     `json:"checkedIn" doc:"true checks the competitors in now; false clears the check-in"`
+}
+
+type CompetitorCheckInBatchInput struct {
+	Body CompetitorCheckInBatchBody
+}
+
+type CompetitorDeleteBatchBody struct {
+	TournamentID string   `json:"tournamentId" format:"uuid" doc:"Tournament the competitors belong to"`
+	IDs          []string `json:"ids" format:"uuid" minItems:"1" maxItems:"5000" uniqueItems:"true" doc:"Competitor IDs to delete"`
+}
+
+type CompetitorDeleteBatchInput struct {
+	Body CompetitorDeleteBatchBody
+}
+
+type CompetitorCreateBatchBody struct {
+	TournamentID string                 `json:"tournamentId" format:"uuid" doc:"Tournament the competitors are entered in"`
+	Competitors  []CompetitorCreateBody `json:"competitors" minItems:"1" maxItems:"5000"`
+}
+
+type CompetitorCreateBatchInput struct {
+	Body CompetitorCreateBatchBody
+}
+
+type CompetitorIDFailure struct {
+	ID      string `json:"id" format:"uuid"`
+	Message string `json:"message"`
+}
+
+type CompetitorIndexFailure struct {
+	Index   int    `json:"index" doc:"0-based position in the request's competitors"`
+	Message string `json:"message"`
+}
+
+type CompetitorIDBatchResult struct {
+	Succeeded []string              `json:"succeeded" format:"uuid"`
+	Failed    []CompetitorIDFailure `json:"failed"`
+}
+
+type CompetitorIDBatchOutput struct {
+	Body CompetitorIDBatchResult
+}
+
+type CompetitorCreateBatchResult struct {
+	Created []CompetitorResponse     `json:"created" doc:"In request order"`
+	Failed  []CompetitorIndexFailure `json:"failed"`
+}
+
+type CompetitorCreateBatchOutput struct {
+	Body CompetitorCreateBatchResult
+}
+
 type CompetitorUpdateBody struct {
 	FirstName *string `json:"firstName,omitempty" minLength:"1" maxLength:"120" doc:"Competitor first name"`
 	LastName  *string `json:"lastName,omitempty" minLength:"1" maxLength:"120" doc:"Competitor last name"`
@@ -127,6 +183,7 @@ type CompetitorListInput struct {
 	Division     string `query:"division" maxLength:"120" doc:"Only competitors in this division"`
 	CheckedIn    string `query:"checkedIn" enum:"true,false" doc:"true lists only checked-in competitors, false only the rest"`
 	Team         string `query:"team" maxLength:"120" doc:"Only competitors whose team contains this text; omit to return every competitor"`
+	ExactTeam    bool   `query:"exactTeam" doc:"Match team exactly instead of as contained text"`
 	Weapon       string `query:"weapon" enum:"foil,epee,sabre" doc:"Only competitors whose event uses this weapon"`
 	AgeCategory  string `query:"ageCategory" enum:"y8,y10,y12,y14,cadet,junior,senior,veteran,open,u9,u11,u13,u15,u17,u18,u23,cadet_u16,veteran_40,veteran_40_59,veteran_abc,veteran_50,grand_veteran,veteran_60,veteran_70" doc:"Only competitors whose event is in this age category"`
 }

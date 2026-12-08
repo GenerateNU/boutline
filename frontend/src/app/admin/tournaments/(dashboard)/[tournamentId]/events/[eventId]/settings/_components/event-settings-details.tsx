@@ -10,9 +10,10 @@ import {
   TYPE_LABELS,
   WEAPON_LABELS,
 } from "@/features/event/lib/event-filters";
-import { splitStartTime } from "@/features/event/lib/start-time-fields";
 import type { TournamentEvent } from "@/features/event/types/event";
+import { splitUtcStartTime } from "@/lib/start-time-fields";
 
+import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
 import { FORMAT_LABELS } from "../_lib/event-format-labels";
 
 const NOT_SET = "Not set";
@@ -24,16 +25,16 @@ function labelOf<T extends string>(labels: Record<T, string>, value: T | null) {
 // The referee's view of the Settings tab: the form's values as plain rows, since a
 // disabled form reads as broken rather than as view-only.
 export function EventSettingsDetails({ event }: { event: TournamentEvent }) {
-  const { date, time } = splitStartTime(event.start_time);
+  const { date, time } = splitUtcStartTime(event.start_time);
   const rows = [
-    ["Type of Event", labelOf(TYPE_LABELS, event.type)],
-    ["Date", date ? format(date, "MMM d, yyyy") : NOT_SET],
-    ["Time", time ? format(parse(time, "HH:mm", new Date()), "h:mm a") : NOT_SET],
-    ["Weapon", labelOf(WEAPON_LABELS, event.weapon)],
-    ["Gender Mix", labelOf(GENDER_LABELS, event.gender)],
-    ["Age Category", labelOf(AGE_LABELS, event.age_category)],
-    ["Event Format", FORMAT_LABELS[event.format]],
-    ["Rating Level", labelOf(RATING_LIMIT_LABELS, event.rating_limit)],
+    [EVENT_SETTINGS_LABELS.type, labelOf(TYPE_LABELS, event.type)],
+    [EVENT_SETTINGS_LABELS.date, date ? format(date, "MMM d, yyyy") : NOT_SET],
+    [EVENT_SETTINGS_LABELS.time, time ? format(parse(time, "HH:mm", new Date()), "h:mm a") : NOT_SET],
+    [EVENT_SETTINGS_LABELS.weapon, labelOf(WEAPON_LABELS, event.weapon)],
+    [EVENT_SETTINGS_LABELS.gender, labelOf(GENDER_LABELS, event.gender)],
+    [EVENT_SETTINGS_LABELS.ageCategory, labelOf(AGE_LABELS, event.age_category)],
+    [EVENT_SETTINGS_LABELS.format, FORMAT_LABELS[event.format]],
+    [EVENT_SETTINGS_LABELS.ratingLimit, labelOf(RATING_LIMIT_LABELS, event.rating_limit)],
   ];
 
   return (
