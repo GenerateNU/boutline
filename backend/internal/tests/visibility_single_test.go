@@ -1,11 +1,16 @@
 package tests
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"testing"
 
 	"boutline/internal/tests/testkit"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // The cache-backed app is the production wiring, and callers are ordered with
@@ -63,6 +68,50 @@ func singleReadRoutes(f visibilityFixture) []struct{ name, path string } {
 		{"pool", "/pools/" + f.poolID.String()},
 		{"pool sheet", "/pool-sheets/" + f.poolID.String()},
 		{"direct elimination", "/direct-eliminations/" + f.deID.String()},
+	}
+}
+
+// Nothing ties a bout's competitors to its tournament, so a public competitor can
+// hold a bout in a private tournament; only callers who may see that tournament
+// get it in the competitor's bout list.
+func TestCompetitorBoutsHideBoutsOfUnlistedTournaments(t *testing.T) {
+	app, _, db := testkit.GetDBAndCacheTestApp(t)
+	public := insertVisibilityFixture(t, db, "public", randomJoinCode(), insertVisibilityStaff(t, db), "ZY")
+	staffID := insertVisibilityStaff(t, db)
+	hidden := insertVisibilityFixture(t, db, "private", randomJoinCode(), staffID, "ZZ")
+
+	hiddenBoutID := uuid.New()
+	require.NoError(t, db.Exec(`INSERT INTO bouts (id, tournament_id, points_to_win, status, competitor_1_id, competitor_2_id, pool_id, slot, created_at, updated_at)
+		VALUES (?, ?, 5, 'active', ?, ?, ?, 2, now(), now())`,
+		hiddenBoutID, hidden.tournamentID, public.competitorID, hidden.competitorID, hidden.poolID).Error)
+
+	callers := []struct {
+		name    string
+		headers map[string]string
+		visible bool
+	}{
+		{"staff member", authHeaders(t, staffID), true},
+		{"unlocked with the code", unlockCookie(hidden.code), true},
+		{"anonymous", nil, false},
+		{"unlocked with another tournament's code", unlockCookie(randomJoinCode()), false},
+	}
+
+	for _, caller := range callers {
+		t.Run(caller.name, func(t *testing.T) {
+			body := testkit.New(t).
+				Request(testkit.Request{App: app, Route: "/api/v1/competitors/" + public.competitorID.String() + "/bouts", Headers: caller.headers}).
+				AssertStatus(http.StatusOK).
+				GetBody()
+			rows, err := json.Marshal(body["data"])
+			require.NoError(t, err)
+
+			assert.Contains(t, string(rows), public.boutID.String())
+			if caller.visible {
+				assert.Contains(t, string(rows), hiddenBoutID.String())
+			} else {
+				assert.NotContains(t, string(rows), hiddenBoutID.String())
+			}
+		})
 	}
 }
 

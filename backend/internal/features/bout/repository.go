@@ -428,6 +428,7 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 
 	rows := []CompetitorBoutRow{}
 	err := db.Table("bouts AS b").
+		Scopes(tournamentuser.VisibleTournament(ctx, "b.tournament_id")).
 		Select(`b.id, b.status, b.pool_id, p.number AS pool_number, b.round_size, b.slot,
 			o.id AS opponent_id, o.first_name AS opponent_first_name, o.last_name AS opponent_last_name`).
 		Joins("JOIN competitors o ON o.id IN (b.competitor_1_id, b.competitor_2_id) AND o.id <> ?", competitorID).
