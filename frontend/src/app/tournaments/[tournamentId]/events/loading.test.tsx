@@ -14,6 +14,7 @@ jest.mock("next/navigation", () => ({
   useParams: () => mockParams(),
   usePathname: () => mockPathname(),
   useSearchParams: () => mockSearchParams(),
+  useRouter: () => ({ back: jest.fn() }),
 }));
 
 function renderAt(tournamentId: string, eventId: string, rest: string) {

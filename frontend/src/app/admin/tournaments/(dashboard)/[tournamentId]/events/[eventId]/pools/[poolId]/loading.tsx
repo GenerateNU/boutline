@@ -10,17 +10,19 @@ import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
 import { EditModeRowSkeleton } from "../../../../_components/edit-mode-row-skeleton";
 import { BoutStatusFilterSheet } from "./_components/bout-status-filter-sheet";
-import { boutDraftKeys, NO_STATUSES } from "./bout-draft-helpers";
+import { boutDraftKeys } from "./bout-draft-helpers";
+import { useInitialBoutFilters } from "./_hooks/use-initial-bout-filters";
 
 const BOUT_CARDS = Array.from({ length: 3 }, (_, index) => index);
 
-// A loading screen receives no params, so the back link reads them from the URL. The search and
-// status filter work before the bouts arrive, and carry over once they do.
+// A loading screen receives no params, so the back link and the initial filters both read the
+// URL. The search and status filter work before the bouts arrive, and carry over once they do.
 export default function AdminPoolLoading() {
   const { tournamentId, eventId, poolId } = useParams<{ tournamentId: string; eventId: string; poolId: string }>();
   const keys = boutDraftKeys(poolId);
-  const [search, setSearch] = useLoadingDraft(keys.search, "");
-  const [statuses, setStatuses] = useLoadingDraft(keys.statuses, NO_STATUSES);
+  const initialFilters = useInitialBoutFilters();
+  const [search, setSearch] = useLoadingDraft(keys.search, initialFilters.search);
+  const [statuses, setStatuses] = useLoadingDraft(keys.statuses, initialFilters.statuses);
 
   return (
     <div className="flex flex-col gap-6 font-manrope">

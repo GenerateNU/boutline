@@ -9,6 +9,8 @@ import { PoolList } from "./pool-list";
 let searchParams = new URLSearchParams();
 
 jest.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: jest.fn() }),
+  usePathname: () => "/tournaments/t/events/e/pooling",
   useSearchParams: () => searchParams,
 }));
 jest.mock("../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));

@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 
 import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
 
-import { NO_POOL_STAGE_RESULT_FILTERS } from "../_services/pool-stage-result-query";
+import { useInitialPoolStageResultFilters } from "../_hooks/use-initial-pool-stage-result-filters";
 import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
 import { PoolStageResultsControls } from "./pool-stage-results-controls";
@@ -18,7 +18,7 @@ export function PoolStageResultsSkeleton() {
   const { eventId } = useParams<{ eventId: string }>();
   const keys = poolStageResultDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearchWhileLoading(eventId);
-  const [filters, setFilters] = useLoadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS);
+  const [filters, setFilters] = useLoadingDraft(keys.filters, useInitialPoolStageResultFilters());
 
   return (
     <div className="flex flex-col gap-4">

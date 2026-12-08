@@ -7,6 +7,10 @@ import type { Tournament } from "@/features/tournament/types/tournament";
 
 import { DashboardHeader } from "./dashboard-header";
 
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ back: jest.fn() }),
+}));
+
 const TOURNAMENT: Tournament = {
   id: "t1",
   name: "Northeastern Open",
