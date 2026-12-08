@@ -11,6 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// Spring Regional's Open Mixed Sabre is public and has no pool stage in seeds/seed.sql.
+const springSabreEventID = "c0000000-0000-4000-8000-000000000101"
+
 // Exercises the pool stage result SQL against seeds/seed.sql: fencers and pool numbers
 // derived from the stage's bouts, the club fallback, and the tableau entrant lookup
 // on direct eliminations drawn and not yet drawn.
@@ -120,7 +123,7 @@ func TestListPoolStageResults(t *testing.T) {
 	})
 
 	t.Run("event with no pool stage has no results", func(t *testing.T) {
-		getResults(t, openSabreEventID, "", http.StatusOK).
+		getResults(t, springSabreEventID, "", http.StatusOK).
 			AssertField("data", []any{})
 	})
 
