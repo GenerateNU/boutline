@@ -1,6 +1,6 @@
 import { EventDraft } from "./_types/tournament-draft";
 import { newEventDraft } from "./tournament-draft-helpers";
-import { eventRequest, localStartTime, tournamentRequest } from "./tournament-request-helpers";
+import { AUTHORITY_VALUES, eventRequest, localStartTime, tournamentRequest } from "./tournament-request-helpers";
 
 describe("localStartTime", () => {
   it("reads the date and time as local wall clock", () => {
@@ -9,13 +9,12 @@ describe("localStartTime", () => {
 });
 
 describe("tournamentRequest", () => {
-  it.each([
-    ["USFA - United States Fencing Association", "usfa"],
-    ["None", ""],
-  ])("sends authority %s as %s", (authority, wire) => {
+  const BOSTON = { label: "Boston, MA", latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" };
+
+  it.each(Object.entries(AUTHORITY_VALUES))("sends authority %s as %s", (authority, wire) => {
     const draft = {
       name: " Open ",
-      location: " Boston, MA ",
+      location: BOSTON,
       venue: "Cabot",
       date: "2026-11-20",
       time: "09:00",
@@ -26,11 +25,47 @@ describe("tournamentRequest", () => {
 
     expect(tournamentRequest(draft)).toEqual({
       name: "Open",
-      city: "Boston, MA",
       venue: "Cabot",
       start_time: localStartTime("2026-11-20", "09:00"),
       sanctioning_authority: wire,
+      location: { latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" },
     });
+  });
+
+  it("omits city when the picked location has no locality", () => {
+    const draft = {
+      name: "Open",
+      location: { label: "Somewhere", latitude: 1, longitude: 2, city: "", state_code: "MA" },
+      venue: "Cabot",
+      date: "2026-11-20",
+      time: "09:00",
+      authority: "Other",
+      saved: false,
+      events: [],
+    };
+
+    const request = tournamentRequest(draft);
+
+    expect(request.location).toEqual({ latitude: 1, longitude: 2, state_code: "MA" });
+    expect(request.location).not.toHaveProperty("city");
+  });
+
+  it("omits state_code for a location outside the US", () => {
+    const draft = {
+      name: "Open",
+      location: { label: "Budapest, Hungary", latitude: 47.4979, longitude: 19.0402, city: "Budapest", state_code: "" },
+      venue: "Cabot",
+      date: "2026-11-20",
+      time: "09:00",
+      authority: "Other",
+      saved: false,
+      events: [],
+    };
+
+    const request = tournamentRequest(draft);
+
+    expect(request.location).toEqual({ latitude: 47.4979, longitude: 19.0402, city: "Budapest" });
+    expect(request.location).not.toHaveProperty("state_code");
   });
 });
 

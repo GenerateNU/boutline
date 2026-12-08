@@ -13,7 +13,7 @@ function SectionRows() {
         <li key={row} className="flex items-center gap-3 py-3 pr-2 pl-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-4 w-2/3 max-w-56" />
           </div>
           <Skeleton className="h-5 w-10 shrink-0 rounded-sm" />
           <Skeleton className="size-6 shrink-0 rounded-md" />
@@ -33,7 +33,7 @@ export default function OverviewTabLoading() {
       </span>
 
       <Card aria-hidden className="gap-2">
-        <Skeleton className="h-7 w-2/3" />
+        <Skeleton className="h-7 w-2/3 max-w-80" />
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:gap-x-4">
           {LABEL_WIDTHS.map((width) => (
             <Skeleton key={width} className={`h-4 ${width}`} />

@@ -4,8 +4,9 @@ import TimerOutlined from "@mui/icons-material/TimerOutlined";
 import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 
+import { ActionButton } from "./action-button";
+
 interface StartOvertimeButtonProps {
-  // Why overtime can't start yet; null when it can.
   blocker: string | null;
   // The tied score the bout goes to overtime at.
   score: number;
@@ -18,16 +19,10 @@ export function StartOvertimeButton({ blocker, score, pending, onStart }: StartO
 
   return (
     <>
-      <Button
-        variant="outline"
-        disabled={blocker !== null || pending}
-        onClick={() => setAsking(true)}
-        className="h-14 w-full touch-manipulation rounded-xl text-base"
-      >
+      <ActionButton variant="outline" blocker={blocker} disabled={pending} onClick={() => setAsking(true)}>
         <TimerOutlined />
         Start overtime
-      </Button>
-      {blocker && <p className="-mt-1 text-center text-xs text-neutral-secondary">{blocker}</p>}
+      </ActionButton>
       <Modal
         open={asking}
         onOpenChange={setAsking}

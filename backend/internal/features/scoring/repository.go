@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ScoringRepository interface {
@@ -33,6 +34,9 @@ type ScoringRepository interface {
 	) error
 	SumLiveScores(ctx context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error)
 	GetBoutWeapon(ctx context.Context, boutID uuid.UUID) (*event.EventWeapon, error)
+	// StartOvertime writes nothing once overtime has started, and fails with
+	// errs.ErrConflict unless the bout is active and tied.
+	StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error
 }
 
 // errBoutNotActive deliberately does not wrap errs.ErrConflict, which RevokeScoring reads as "already revoked".
@@ -315,17 +319,64 @@ func (r *scoringRepository) RecordBoutResult(
 	})
 }
 
+func (r *scoringRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var lockedBout bout.Bout
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", boutID).First(&lockedBout).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return fmt.Errorf("lock bout %s: %w", boutID, errs.ErrNotFound)
+			}
+			return fmt.Errorf("lock bout %s: %w", boutID, err)
+		}
+		if lockedBout.OvertimeStartedAt != nil {
+			return nil
+		}
+
+		// Summed after the lock, in its own statement: touches hold a share lock on the bout
+		// while they write, and a subquery in the UPDATE would read the snapshot from before the lock.
+		live, err := sumLiveScores(tx, boutID)
+		if err != nil {
+			return err
+		}
+		if lockedBout.Status != bout.BoutStatusActive || live[lockedBout.Competitor1ID] != live[lockedBout.Competitor2ID] {
+			return fmt.Errorf("bout %s is not active and tied: %w", boutID, errs.ErrConflict)
+		}
+
+		err = tx.Model(&bout.Bout{}).Where("id = ?", boutID).Updates(map[string]any{
+			"advantage_competitor_id": advantageID,
+			"overtime_started_at":     startedAt,
+			"clock_elapsed_ms":        0,
+			// NULL so the referee phone's next clock save wins.
+			"clock_recorded_at": nil,
+		}).Error
+		if err != nil {
+			return fmt.Errorf("start overtime for bout %s: %w", boutID, err)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("start overtime: %w", err)
+	}
+
+	return nil
+}
+
 func (r *scoringRepository) SumLiveScores(ctx context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error) {
+	return sumLiveScores(r.db.WithContext(ctx), boutID)
+}
+
+func sumLiveScores(db *gorm.DB, boutID uuid.UUID) (map[uuid.UUID]int, error) {
 	var rows []struct {
 		CompetitorID uuid.UUID
 		Total        int
 	}
-	err := r.db.WithContext(ctx).Raw(
+	err := db.Raw(
 		`SELECT competitor_id, SUM(points) AS total FROM scorings WHERE bout_id = ? AND revoked_at IS NULL GROUP BY competitor_id`,
 		boutID,
 	).Scan(&rows).Error
 	if err != nil {
-		return nil, fmt.Errorf("sum live scores for match %s: %w", boutID, err)
+		return nil, fmt.Errorf("sum live scores for bout %s: %w", boutID, err)
 	}
 
 	totals := make(map[uuid.UUID]int, len(rows))

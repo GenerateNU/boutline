@@ -90,11 +90,7 @@ export function AdminBoutCard({
           View Audit Log
         </Button>
       ) : (
-        <RefereeBoutButton
-          detail={detail}
-          refereePath={refereeHref}
-          label={detail.status === "active" ? "Continue Match" : "Start Match"}
-        />
+        <RefereeBoutButton detail={detail} refereePath={refereeHref} />
       )}
     </Card>
   );

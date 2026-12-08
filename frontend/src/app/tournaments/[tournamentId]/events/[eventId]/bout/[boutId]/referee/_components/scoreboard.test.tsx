@@ -8,6 +8,11 @@ function scoreOf(name: string) {
   return screen.getByLabelText(`${name} score`).textContent;
 }
 
+function askToEnd() {
+  fireEvent.click(screen.getByRole("button", { name: "End bout" }));
+  return within(screen.getByRole("dialog", { name: "End bout?" }));
+}
+
 describe("Scoreboard", () => {
   it.each([
     {
@@ -157,12 +162,13 @@ describe("Scoreboard", () => {
       expect(backend.status).toBe("active");
     });
 
-    it("End bout ends it on the second tap", async () => {
+    it("End bout asks first with the result, then ends it", async () => {
       const { backend } = await showDecided();
 
-      fireEvent.click(screen.getByRole("button", { name: "End bout" }));
+      const dialog = askToEnd();
+      expect(dialog.getByText("Alice Chen wins 5 - 0. Ending can't be undone.")).toBeInTheDocument();
       expect(backend.status).toBe("active");
-      fireEvent.click(screen.getByRole("button", { name: "Tap again to end the bout Alice Chen wins 5 - 0." }));
+      fireEvent.click(dialog.getByRole("button", { name: "End bout" }));
       await settle();
 
       expect(screen.getByRole("status", { name: "Bout over" })).toHaveTextContent("Alice Chen wins");
@@ -186,8 +192,7 @@ describe("Scoreboard", () => {
       const { backend } = await showDecided();
 
       backend.failNextEnd = true;
-      fireEvent.click(screen.getByRole("button", { name: "End bout" }));
-      fireEvent.click(screen.getByRole("button", { name: /^Tap again to end the bout/ }));
+      fireEvent.click(askToEnd().getByRole("button", { name: "End bout" }));
       await settle();
 
       expect(screen.getByRole("alert")).toHaveTextContent("could not end bout");
@@ -260,34 +265,31 @@ describe("Scoreboard", () => {
       }
     });
 
-    it("arms on the first tap with the result, then ends the bout with the leader as winner", async () => {
+    it("asks with the result, then ends the bout with the leader as winner", async () => {
       const { backend } = installBackend(aliceAhead, { refereeMode: "untimed" });
       render(<Scoreboard boutId={BOUT_ID} eventId={EVENT_ID} />);
       await screen.findByLabelText("Alice Chen score");
 
-      fireEvent.click(endButton());
+      const dialog = askToEnd();
+      expect(dialog.getByText("Alice Chen wins 3 - 2. Ending can't be undone.")).toBeInTheDocument();
       expect(backend.status).toBe("active");
-      fireEvent.click(screen.getByRole("button", { name: "Tap again to end the bout Alice Chen wins 3 - 2." }));
+      fireEvent.click(dialog.getByRole("button", { name: "End bout" }));
       await settle();
 
       expect(screen.getByRole("status", { name: "Bout over" })).toHaveTextContent("Alice Chen wins");
       expect(backend.status).toBe("ended");
     });
 
-    it.each([
-      { name: "tapping elsewhere", act: () => fireEvent.blur(screen.getByRole("button", { name: /^Tap again to end the bout/ })) },
-      { name: "a touch that changes the result", act: () => fireEvent.click(screen.getByRole("button", { name: "Touch Ben Ortiz" })) },
-    ])("disarms on $name, leaving the bout running", async ({ act }) => {
+    it("Keep fencing cancels the end, leaving the bout running", async () => {
       const { backend } = installBackend(aliceAhead, { refereeMode: "untimed" });
       render(<Scoreboard boutId={BOUT_ID} eventId={EVENT_ID} />);
       await screen.findByLabelText("Alice Chen score");
 
-      fireEvent.click(endButton());
-      act();
+      fireEvent.click(askToEnd().getByRole("button", { name: "Keep fencing" }));
       await settle();
 
-      expect(screen.getByRole("button", { name: "End bout" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /^Tap again to end the bout/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(endButton()).toBeEnabled();
       expect(backend.status).toBe("active");
     });
   });
@@ -790,8 +792,9 @@ describe("Scoreboard", () => {
       const { backend } = await showBoard(tiedAt(3), { advantageId: BEN.id });
       await startOvertime();
 
-      fireEvent.click(screen.getByRole("button", { name: "End bout" }));
-      fireEvent.click(screen.getByRole("button", { name: "Tap again to end the bout Ben Ortiz wins on priority, 3 - 3." }));
+      const dialog = askToEnd();
+      expect(dialog.getByText("Ben Ortiz wins on priority, 3 - 3. Ending can't be undone.")).toBeInTheDocument();
+      fireEvent.click(dialog.getByRole("button", { name: "End bout" }));
       await settle();
 
       expect(backend.status).toBe("ended");

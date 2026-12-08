@@ -477,27 +477,24 @@ func (s *boutService) SetRefereeMode(ctx context.Context, input *BoutRefereeMode
 		return nil, errs.HumaError(err)
 	}
 
-	stored, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
+	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	conflict := "how to referee this bout has already been chosen"
-	if stored.Status == BoutStatusEnded {
-		conflict = "an ended bout's referee mode can't be chosen"
+	if bout.Status == BoutStatusEnded {
+		return nil, errs.HumaError(errs.Public(
+			"an ended bout's referee mode can't be chosen", errs.ErrConflict))
 	}
 
 	err = s.repo.SetRefereeModeByID(ctx, id, input.Body.RefereeMode)
 
-	return s.afterUpdate(ctx, id, err, conflict)
+	return s.afterUpdate(ctx, id, err, "how to referee this bout has already been chosen")
 }
 
 func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
-	}
-	if input.Body.ElapsedMs < 0 {
-		return nil, errs.HumaError(errs.Public("elapsed_ms must not be negative", errs.ErrInvalidInput))
 	}
 
 	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)

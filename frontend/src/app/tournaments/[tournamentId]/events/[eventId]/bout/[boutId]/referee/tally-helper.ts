@@ -1,3 +1,4 @@
+import { entryFencerId } from "@/lib/scoring-history";
 import { Bout, BoutStatus } from "@/types/bout";
 import { CardKind, RecordedCard, Scoring, ScoringHistoryEntry } from "@/types/scoring";
 
@@ -38,7 +39,7 @@ export function competitorIdsOf(bout: Bout): [string, string] {
 
 // Mirrors the server: a red card's touch goes to the carded fencer's opponent, and a
 // yellow for a fencer who already has a card counts as a red.
-export function cardTouch(
+function cardTouch(
   card: CardKind,
   cardedId: string,
   competitorIds: [string, string],
@@ -90,26 +91,25 @@ export function cardsOf(touches: Touch[], competitorId: string): RecordedCard[] 
 
 export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringAction[]): HistoryRow[] {
   const saving = pending
-    .flatMap((action): Pick<HistoryRow, "kind" | "fencerId">[] =>
-      action.kind === "double"
-        ? [{ kind: "double", fencerId: null }]
-        : action.kind === "touch" || action.kind === "card"
-          ? [{ kind: action.kind === "card" ? action.card : action.kind, fencerId: action.competitorId }]
-          : [],
+    .flatMap((action, index): HistoryRow[] =>
+      action.kind === "touch" || action.kind === "card" || action.kind === "double"
+        ? [
+            {
+              key: `saving-${index}`,
+              kind: action.kind === "card" ? action.card : action.kind,
+              fencerId: action.kind === "double" ? null : action.competitorId,
+              recordedAt: null,
+              scores: null,
+              revoked: false,
+            },
+          ]
+        : [],
     )
-    .map(({ kind, fencerId }, index): HistoryRow => ({
-      key: `saving-${index}`,
-      kind,
-      fencerId,
-      recordedAt: null,
-      scores: null,
-      revoked: false,
-    }))
     .reverse();
   const saved = entries.map((entry): HistoryRow => ({
     key: String(entry.id),
     kind: entry.kind,
-    fencerId: entry.kind === "double" ? null : (entry.carded_competitor_id ?? entry.competitor_id),
+    fencerId: entryFencerId(entry),
     recordedAt: entry.created_at,
     scores: [entry.competitor_1_score, entry.competitor_2_score],
     revoked: entry.revoked_at !== null,

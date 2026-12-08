@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
-	"boutline/internal/features/pool"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 )
@@ -76,7 +76,7 @@ func decideFeeders(feeders []FeederBout, slot int) (FeederBout, map[int]uuid.UUI
 		if feeder.Status != directEliminationBoutStatusEnded {
 			continue
 		}
-		winner := pool.WinnerID(feeder.Competitor1ID, feeder.Competitor2ID,
+		winner := utils.WinnerID(feeder.Competitor1ID, feeder.Competitor2ID,
 			feeder.Competitor1Score, feeder.Competitor2Score, feeder.AdvantageCompetitorID)
 		if feeder.Slot == slot {
 			if winner == nil {

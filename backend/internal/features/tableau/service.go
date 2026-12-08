@@ -9,7 +9,6 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/event"
-	"boutline/internal/features/pool"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -148,10 +147,7 @@ func newTableauBoutResponse(row BoutRow, scores map[scoreKey]int) (TableauBoutRe
 		top, bottom := scores[scoreKey{row.ID, row.TopID}], scores[scoreKey{row.ID, row.BottomID}]
 		resp.TopScore, resp.BottomScore = &top, &bottom
 		if row.Status == bout.BoutStatusEnded {
-			if winner := pool.WinnerID(row.TopID, row.BottomID, top, bottom, row.AdvantageID); winner != nil {
-				id := winner.String()
-				resp.WinnerID = &id
-			}
+			resp.WinnerID = utils.OptionalUUIDString(utils.WinnerID(row.TopID, row.BottomID, top, bottom, row.AdvantageID))
 		}
 	}
 

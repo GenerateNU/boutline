@@ -124,3 +124,9 @@ func (r *cachedScoringRepository) SumLiveScores(ctx context.Context, boutID uuid
 func (r *cachedScoringRepository) GetBoutWeapon(ctx context.Context, boutID uuid.UUID) (*event.EventWeapon, error) {
 	return r.inner.GetBoutWeapon(ctx, boutID)
 }
+
+// The history's overtime entry comes from the bout, not the cached rows, so starting
+// overtime leaves the cache alone.
+func (r *cachedScoringRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
+	return r.inner.StartOvertime(ctx, boutID, advantageID, startedAt)
+}

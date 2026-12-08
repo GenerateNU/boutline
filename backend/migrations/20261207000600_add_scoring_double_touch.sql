@@ -1,4 +1,0 @@
--- Modify "scorings" table
-ALTER TABLE "scorings" DROP CONSTRAINT "chk_scorings_card", ADD CONSTRAINT "chk_scorings_card" CHECK (((carded_competitor_id IS NULL) = (kind = ANY (ARRAY['touch'::text, 'double'::text]))) AND ((kind = ANY (ARRAY['touch'::text, 'double'::text])) OR ((carded_competitor_id = competitor_id) = (kind = 'yellow'::text)))), DROP CONSTRAINT "chk_scorings_kind", ADD CONSTRAINT "chk_scorings_kind" CHECK (kind = ANY (ARRAY['touch'::text, 'yellow'::text, 'red'::text, 'yellow_red'::text, 'double'::text])), ADD CONSTRAINT "chk_scorings_pair" CHECK (((pair_id IS NOT NULL) = (kind = 'double'::text)) AND ((kind <> 'double'::text) OR (points = 1))), ADD COLUMN "pair_id" uuid NULL;
--- Create index "idx_scorings_pair_id_competitor_id" to table: "scorings"
-CREATE UNIQUE INDEX "idx_scorings_pair_id_competitor_id" ON "scorings" ("pair_id", "competitor_id");

@@ -53,7 +53,7 @@ async function settle() {
 }
 
 async function openDialog() {
-  render(<RefereeBoutButton detail={DETAIL} refereePath={REFEREE_PATH} label="Start Match" />);
+  render(<RefereeBoutButton detail={DETAIL} refereePath={REFEREE_PATH} />);
   fireEvent.click(screen.getByRole("button", { name: "Start Match" }));
   await settle();
 }

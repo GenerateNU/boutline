@@ -3,7 +3,7 @@ package scoring
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"boutline/internal/utils"
 )
 
 // historyKindOvertime only appears in the scoring history and is never stored.
@@ -37,9 +37,9 @@ func newScoringResponse(scoring Scoring) ScoringResponse {
 		Kind:               scoring.Kind,
 		Points:             scoring.Points,
 		CompetitorID:       scoring.CompetitorID.String(),
-		CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
+		CardedCompetitorID: utils.OptionalUUIDString(scoring.CardedCompetitorID),
 		BoutID:             scoring.BoutID.String(),
-		PairID:             optionalUUIDString(scoring.PairID),
+		PairID:             utils.OptionalUUIDString(scoring.PairID),
 		RevokedAt:          scoring.RevokedAt,
 		RevokedBy:          revokedBy,
 		CreatedAt:          scoring.CreatedAt,
@@ -105,6 +105,16 @@ type ScoringListOutput struct {
 	Body ScoringListBody
 }
 
+// createdScoringsBody lists the rows one request created, as a single full page.
+func createdScoringsBody(rows []Scoring) ScoringListBody {
+	data := make([]ScoringResponse, 0, len(rows))
+	for _, row := range rows {
+		data = append(data, newScoringResponse(row))
+	}
+
+	return ScoringListBody{Data: data, Total: int64(len(data)), Limit: len(data)}
+}
+
 type ScoringHistoryInput struct {
 	BoutID string `path:"bout_id" format:"uuid" doc:"Match ID"`
 }
@@ -129,15 +139,6 @@ type ScoringHistoryOutput struct {
 	Body ScoringHistoryBody
 }
 
-func optionalUUIDString(id *uuid.UUID) *string {
-	if id == nil {
-		return nil
-	}
-
-	formatted := id.String()
-	return &formatted
-}
-
 type BoutResultBody struct {
 	Competitor1Score int `json:"competitor_1_score" minimum:"0" doc:"Competitor 1's final score"`
 	Competitor2Score int `json:"competitor_2_score" minimum:"0" doc:"Competitor 2's final score"`
@@ -148,10 +149,6 @@ type BoutResultInput struct {
 	Body BoutResultBody
 }
 
-type BoutResultOutput struct {
-	Body ScoringListBody
-}
-
 type DoubleTouchBody struct {
 	CreatedBy string `json:"created_by" format:"uuid" doc:"User recording the double touch"`
 	BoutID    string `json:"bout_id" format:"uuid" doc:"Épée bout the double touch belongs to"`
@@ -159,8 +156,4 @@ type DoubleTouchBody struct {
 
 type DoubleTouchInput struct {
 	Body DoubleTouchBody
-}
-
-type DoubleTouchOutput struct {
-	Body ScoringListBody
 }

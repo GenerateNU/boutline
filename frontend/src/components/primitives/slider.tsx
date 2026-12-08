@@ -18,6 +18,8 @@ function Slider({
   value,
   defaultValue,
   onValueChange,
+  "aria-label": ariaLabel,
+  disabled,
   ...props
 }: SliderProps) {
   // Radix doesn't expose its internal value when uncontrolled, so mirror it for the bubble.
@@ -32,6 +34,7 @@ function Slider({
         max={max}
         value={value}
         defaultValue={defaultValue}
+        disabled={disabled}
         onValueChange={(next) => {
           setCurrent(next);
           onValueChange?.(next);
@@ -42,7 +45,11 @@ function Slider({
         <SliderPrimitive.Track className="relative h-0.5 grow rounded-full bg-blue">
           <SliderPrimitive.Range className="absolute h-full" />
         </SliderPrimitive.Track>
-        <SliderPrimitive.Thumb className="relative block size-3 rounded-full bg-blue outline-none focus-visible:ring-3 focus-visible:ring-blue-lighter">
+        <SliderPrimitive.Thumb
+          aria-label={ariaLabel}
+          aria-disabled={disabled}
+          className="relative block size-3 rounded-full bg-blue outline-none focus-visible:ring-3 focus-visible:ring-blue-lighter"
+        >
           {showValue && (
             <p className="absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 rounded-md bg-blue-lighter px-3 py-1.5 text-sm font-medium text-obsidian after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-6 after:border-t-6 after:border-x-transparent after:border-t-blue-lighter">
               {shown[0]}
