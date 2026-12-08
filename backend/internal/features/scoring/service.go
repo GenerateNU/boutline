@@ -399,7 +399,7 @@ func newHistoryEntry(match *bout.Bout, scoring Scoring, scored1, scored2 int) Sc
 		ID:                 scoring.ID,
 		Kind:               scoring.Kind,
 		CompetitorID:       scoring.CompetitorID.String(),
-		CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
+		CardedCompetitorID: utils.OptionalUUIDString(scoring.CardedCompetitorID),
 		Points:             scoring.Points,
 		CreatedAt:          scoring.CreatedAt,
 		RevokedAt:          scoring.RevokedAt,

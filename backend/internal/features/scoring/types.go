@@ -3,7 +3,7 @@ package scoring
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"boutline/internal/utils"
 )
 
 // historyKindOvertime only appears in the scoring history and is never stored.
@@ -37,9 +37,9 @@ func newScoringResponse(scoring Scoring) ScoringResponse {
 		Kind:               scoring.Kind,
 		Points:             scoring.Points,
 		CompetitorID:       scoring.CompetitorID.String(),
-		CardedCompetitorID: optionalUUIDString(scoring.CardedCompetitorID),
+		CardedCompetitorID: utils.OptionalUUIDString(scoring.CardedCompetitorID),
 		BoutID:             scoring.BoutID.String(),
-		PairID:             optionalUUIDString(scoring.PairID),
+		PairID:             utils.OptionalUUIDString(scoring.PairID),
 		RevokedAt:          scoring.RevokedAt,
 		RevokedBy:          revokedBy,
 		CreatedAt:          scoring.CreatedAt,
@@ -127,15 +127,6 @@ type ScoringHistoryBody struct {
 
 type ScoringHistoryOutput struct {
 	Body ScoringHistoryBody
-}
-
-func optionalUUIDString(id *uuid.UUID) *string {
-	if id == nil {
-		return nil
-	}
-
-	formatted := id.String()
-	return &formatted
 }
 
 type BoutResultBody struct {
