@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import type { EventResult } from "../_types/event-result";
+import type { EventResult } from "../types/event-result";
 import { RankingList } from "./ranking-list";
 
 const RESULTS: EventResult[] = [
