@@ -7,6 +7,7 @@ const FAVOURITE_ODDS = 0.6;
 
 interface Clock {
   running: boolean;
+  remainingMs: number;
   start: () => void;
   stop: () => void;
 }
@@ -28,7 +29,8 @@ export interface AutoplayOptions {
 // effect run, and the next only once the previous has saved.
 export function useAutoplay(options: AutoplayOptions) {
   const { phase, saving, error, competitorIds, timed } = options;
-  const clockRunning = options.clock.running;
+  // A clock out of time can't restart, so touches go on without it.
+  const clockPaused = !options.clock.running && options.clock.remainingMs > 0;
   const [first, second] = competitorIds;
   const kind = phase.kind;
   const [playing, setPlaying] = useState(false);
@@ -69,7 +71,7 @@ export function useAutoplay(options: AutoplayOptions) {
           return;
         case "scoring": {
           // Each touch halts the clock, so a timed bout's clock restarts before the next.
-          if (timed && !clock.running) {
+          if (timed && !clock.running && clock.remainingMs > 0) {
             clock.start();
             return;
           }
@@ -83,11 +85,11 @@ export function useAutoplay(options: AutoplayOptions) {
           return;
       }
     };
-    const restartingClock = kind === "scoring" && timed && !clockRunning;
+    const restartingClock = kind === "scoring" && timed && clockPaused;
     const delay = kind === "not-started" || restartingClock ? 0 : STEP_MS;
     const timer = setTimeout(step, delay);
     return () => clearTimeout(timer);
-  }, [active, saving, steps, kind, first, second, timed, clockRunning]);
+  }, [active, saving, steps, kind, first, second, timed, clockPaused]);
 
   function play() {
     favourite.current = Math.random() < 0.5 ? first : second;

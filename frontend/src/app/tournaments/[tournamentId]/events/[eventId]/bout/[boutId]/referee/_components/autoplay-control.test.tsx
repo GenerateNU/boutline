@@ -81,6 +81,16 @@ describe("AutoplayControl", () => {
     expect(backend.clockElapsedMs).toBeGreaterThan(3 * 1000);
   });
 
+  it("keeps touching once a timed bout's clock has run out", async () => {
+    const { live } = renderUpcomingBout({ refereeMode: "timed", status: "active", clockElapsedMs: 180_000 });
+    await screen.findByLabelText("Alice Chen score");
+
+    fireEvent.click(screen.getByRole("button", { name: "Autoplay" }));
+    await advance(3);
+
+    expect(live().length).toBeGreaterThanOrEqual(2);
+  });
+
   it("is not offered for a bout entered as a final score", async () => {
     renderUpcomingBout({ refereeMode: "result" });
     await screen.findByLabelText("Alice Chen score");
