@@ -227,8 +227,8 @@ func TestCreateScoringRejectsAnUnknownReference(t *testing.T) {
 func TestGetScoringByID(t *testing.T) {
 	t.Parallel()
 
-	stored := seeded(1, uuid.New())
-	service := scoring.NewScoringService(NewFakeScoringRepository(stored), NewFakeBoutLookup(), NewTestMemberships())
+	stored := seeded(1, TestBoutID)
+	service := scoring.NewScoringService(NewFakeScoringRepository(stored), NewTestBouts(), NewTestMemberships())
 
 	t.Run("returns the stored score", func(t *testing.T) {
 		t.Parallel()
@@ -255,8 +255,8 @@ func TestGetScoringByID(t *testing.T) {
 func TestListScoring(t *testing.T) {
 	t.Parallel()
 
-	match := uuid.New()
-	otherMatch := uuid.New()
+	match := TestBoutID
+	otherMatch := TestAdminBoutID
 
 	seed := []scoring.Scoring{
 		seeded(1, match),
@@ -312,7 +312,7 @@ func TestListScoring(t *testing.T) {
 		},
 		{
 			name:       "returns an empty list for a match with no scores",
-			input:      &scoring.ScoringListInput{BoutID: uuid.New().String()},
+			input:      &scoring.ScoringListInput{BoutID: TestEmptyBoutID.String()},
 			wantNoRows: true,
 		},
 		{
@@ -326,7 +326,7 @@ func TestListScoring(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := scoring.NewScoringService(NewFakeScoringRepository(seed...), NewFakeBoutLookup(), NewTestMemberships()).
+			out, err := scoring.NewScoringService(NewFakeScoringRepository(seed...), NewTestBouts(), NewTestMemberships()).
 				ListScoring(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -693,8 +693,8 @@ func TestRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakeScoringRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := scoring.NewScoringService(repo, NewFakeBoutLookup(), NewTestMemberships()).
-		ListScoring(t.Context(), &scoring.ScoringListInput{BoutID: uuid.New().String()})
+	_, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).
+		ListScoring(t.Context(), &scoring.ScoringListInput{BoutID: TestBoutID.String()})
 
 	code, detail := apiError(t, err)
 	assert.Equal(t, http.StatusInternalServerError, code)

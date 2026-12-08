@@ -36,18 +36,19 @@ type ScoringService interface {
 // BoutLookup is the slice of bout.BoutRepository the scoring service needs.
 type BoutLookup interface {
 	GetBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error)
+	GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error)
 }
 
 type scoringService struct {
 	repo        ScoringRepository
 	bouts       BoutLookup
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewScoringService(
 	repo ScoringRepository,
 	bouts BoutLookup,
-	memberships tournamentuser.MembershipLookup,
+	memberships tournamentuser.AccessLookup,
 ) ScoringService {
 	return &scoringService{repo: repo, bouts: bouts, memberships: memberships}
 }
@@ -140,7 +141,7 @@ func (s *scoringService) GetScoringByID(
 	ctx context.Context,
 	input *ScoringIDInput,
 ) (*ScoringOutput, error) {
-	scoring, err := s.repo.GetScoringByID(ctx, input.ID)
+	scoring, err := s.repo.GetVisibleScoringByID(ctx, input.ID)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
 	}
@@ -155,6 +156,10 @@ func (s *scoringService) ListScoring(
 	BoutID, err := utils.ParseUUID(input.BoutID, "bout_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+
+	if _, err := s.bouts.GetVisibleBoutByID(ctx, BoutID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 
 	limit := input.Limit
@@ -314,7 +319,8 @@ func (s *scoringService) GetScoringHistory(
 		return nil, errs.HumaError(err)
 	}
 
-	match, err := s.bouts.GetBoutByID(ctx, boutID)
+	// The history cache is keyed by bout, so visibility must be checked before it is read.
+	match, err := s.bouts.GetVisibleBoutByID(ctx, boutID)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}

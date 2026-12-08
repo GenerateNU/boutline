@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -86,7 +87,7 @@ func (r *poolSheetRepository) ReadSnapshot(ctx context.Context, read func(repo P
 
 func (r *poolSheetRepository) ListPoolSheets(ctx context.Context, filter PoolSheetListFilter) ([]PoolSheetPoolRow, int64, error) {
 	base := func() *gorm.DB {
-		return applyPoolSheetFilters(poolSheetScope(r.db.WithContext(ctx), filter), filter)
+		return applyPoolSheetFilters(poolSheetScope(ctx, r.db.WithContext(ctx), filter), filter)
 	}
 
 	var total int64
@@ -114,7 +115,10 @@ func (r *poolSheetRepository) GetPoolSheetByID(ctx context.Context, id uuid.UUID
 
 	err := r.db.WithContext(ctx).
 		Table("pools").
+		Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id").
 		Joins(poolSheetRefereeJoin).
+		Scopes(tournamentuser.VisibleTournament(ctx,
+			"(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)")).
 		Select(poolSheetPoolColumns).
 		Where("pools.id = ?", id).
 		Take(&row).Error

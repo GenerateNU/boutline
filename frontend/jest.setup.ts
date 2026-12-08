@@ -6,3 +6,6 @@ global.ResizeObserver = class {
   unobserve() {}
   disconnect() {}
 };
+
+// serverRequest reads the visitor's cookies, which only exist inside a request.
+jest.mock("./src/services/visitor-credentials", () => ({ visitorCredentials: jest.fn(async () => ({})) }));

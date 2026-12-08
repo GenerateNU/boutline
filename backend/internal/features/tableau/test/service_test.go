@@ -23,6 +23,8 @@ type fixture struct {
 	repo    *FakeTableauRepository
 }
 
+var tournamentID = uuid.New()
+
 func newFixture(entryCount int, bouts ...tableau.BoutRow) fixture {
 	eventID, deID := uuid.New(), uuid.New()
 
@@ -37,7 +39,7 @@ func newFixture(entryCount int, bouts ...tableau.BoutRow) fixture {
 }
 
 func (f fixture) service() tableau.TableauService {
-	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID}}}
+	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID, TournamentID: tournamentID}}}
 
 	return tableau.NewTableauService(f.repo, events)
 }

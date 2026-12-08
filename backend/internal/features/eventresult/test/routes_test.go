@@ -20,6 +20,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+var tournamentID = uuid.New()
+
 type fixture struct {
 	eventID uuid.UUID
 	repo    *FakeEventResultRepository
@@ -89,7 +91,7 @@ func (f fixture) get(t *testing.T, path string) *httptest.ResponseRecorder {
 	t.Helper()
 
 	_, api := humatest.New(t)
-	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID}}}
+	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID, TournamentID: tournamentID}}}
 	eventresult.RegisterEventResultService(api, eventresult.NewEventResultService(f.repo, events))
 
 	return api.Get(path)
@@ -241,6 +243,7 @@ func TestEventResultsEndpointErrors(t *testing.T) {
 	}{
 		{name: "malformed id is rejected", fx: newFixture(), id: "nope", wantStatus: http.StatusUnprocessableEntity},
 		{name: "unknown event is 404", fx: newFixture(), id: uuid.NewString(), wantStatus: http.StatusNotFound},
+		{name: "visible tournament is 200", fx: newFixture(), wantStatus: http.StatusOK},
 		{name: "repository failure is 500", fx: failing, wantStatus: http.StatusInternalServerError},
 	}
 

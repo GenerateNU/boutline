@@ -171,7 +171,7 @@ func TestCreateDirectEliminationRequiresAdmin(t *testing.T) {
 func TestGetDirectEliminationByID(t *testing.T) {
 	t.Parallel()
 
-	stored := seededDirectElimination(uuid.New(), directelimination.DirectEliminationStatusUpcoming)
+	stored := seededDirectElimination(TestEventID, directelimination.DirectEliminationStatusUpcoming)
 	service := NewTestService(NewFakeDirectEliminationRepository(stored))
 
 	t.Run("returns the stored round", func(t *testing.T) {

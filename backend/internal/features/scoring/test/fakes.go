@@ -28,6 +28,7 @@ var (
 	TestAdminBoutID    = uuid.New()
 	TestUpcomingBoutID = uuid.New()
 	TestEndedBoutID    = uuid.New()
+	TestEmptyBoutID    = uuid.New()
 	TestAdminID        = uuid.New()
 	TestRefereeID      = uuid.New()
 	TestOutsiderID     = uuid.New()
@@ -36,7 +37,8 @@ var (
 )
 
 // TestBoutID is TestFencer1ID against TestFencer2ID. Only TestAdminBoutID is
-// refereed by TestAdminID; the rest by TestRefereeID.
+// refereed by TestAdminID; the rest by TestRefereeID. No test seeds scores for
+// TestEmptyBoutID.
 func NewTestBouts() *FakeBoutLookup {
 	return NewFakeBoutLookup(
 		bout.Bout{
@@ -46,12 +48,13 @@ func NewTestBouts() *FakeBoutLookup {
 		bout.Bout{ID: TestAdminBoutID, TournamentID: TestTournamentID, RefereeID: &TestAdminID, Status: bout.BoutStatusActive},
 		bout.Bout{ID: TestUpcomingBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusUpcoming},
 		bout.Bout{ID: TestEndedBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusEnded},
+		bout.Bout{ID: TestEmptyBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive},
 	)
 }
 
 // NewTestMemberships makes TestAdminID an admin and TestRefereeID a referee of TestTournamentID.
-func NewTestMemberships() *tournamentusertest.FakeMembershipLookup {
-	return tournamentusertest.NewFakeMembershipLookup(
+func NewTestMemberships() *tournamentusertest.FakeAccessLookup {
+	return tournamentusertest.NewFakeAccessLookup(
 		tournamentuser.TournamentUser{TournamentID: TestTournamentID, UserID: TestAdminID, Role: tournamentuser.TournamentUserRoleAdmin},
 		tournamentuser.TournamentUser{TournamentID: TestTournamentID, UserID: TestRefereeID, Role: tournamentuser.TournamentUserRoleReferee},
 	)
@@ -309,6 +312,14 @@ func (f *FakeScoringRepository) ListScoringHistory(_ context.Context, boutID uui
 	}
 
 	return scores, nil
+}
+
+func (f *FakeBoutLookup) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error) {
+	return f.GetBoutByID(ctx, id)
+}
+
+func (f *FakeScoringRepository) GetVisibleScoringByID(ctx context.Context, id int64) (*scoring.Scoring, error) {
+	return f.GetScoringByID(ctx, id)
 }
 
 func (f *FakeScoringRepository) HasLiveCard(_ context.Context, boutID, competitorID uuid.UUID) (bool, error) {

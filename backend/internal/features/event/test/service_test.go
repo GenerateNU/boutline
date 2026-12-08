@@ -195,6 +195,17 @@ func TestCreateEvent(t *testing.T) {
 	}
 }
 
+func TestGetEventByID(t *testing.T) {
+	t.Parallel()
+
+	stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
+
+	out, err := event.NewEventService(NewFakeEventRepository(stored), NewFakeTournamentLookup(), NewTestMemberships()).
+		GetEventByID(t.Context(), &event.EventIDInput{ID: stored.ID.String()})
+	require.NoError(t, err)
+	assert.Equal(t, stored.ID.String(), out.Body.ID)
+}
+
 func TestListEvents(t *testing.T) {
 	t.Parallel()
 

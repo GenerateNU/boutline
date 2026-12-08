@@ -19,6 +19,7 @@ func RegisterTournamentRoutes(api huma.API, params *types.ServiceParams) {
 	RegisterTournamentService(api, NewTournamentService(
 		NewTournamentRepository(params.DB),
 		tournamentuser.NewTournamentUserRepository(params.DB),
+		params.Config.SecureCookies(),
 	))
 }
 

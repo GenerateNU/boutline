@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"gorm.io/gorm"
@@ -30,9 +31,12 @@ const poolSheetTitle = "('Pool ' || pools.number || COALESCE(' · ' || NULLIF(po
 const poolSheetStripOrder = `NULLIF(pools.strip, '') IS NULL, substring(pools.strip from '^[^0-9]*'), ` +
 	`substring(pools.strip from '[0-9]+')::numeric NULLS FIRST, pools.strip, pools.number, pools.id`
 
-// poolSheetScope picks the pools by event and ids, before any filter.
-func poolSheetScope(db *gorm.DB, filter PoolSheetListFilter) *gorm.DB {
-	query := db.Table("pools").Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id")
+// poolSheetScope picks the visible pools by event and ids, before any filter.
+func poolSheetScope(ctx context.Context, db *gorm.DB, filter PoolSheetListFilter) *gorm.DB {
+	query := db.Table("pools").
+		Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id").
+		Scopes(tournamentuser.VisibleTournament(ctx,
+			"(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)"))
 	if filter.EventID != nil {
 		query = query.Where("pool_stages.event_id = ?", *filter.EventID)
 	}
@@ -103,7 +107,7 @@ func poolSheetOrder(sort PoolSheetSort) string {
 }
 
 func (r *poolSheetRepository) ListPoolSheetOptions(ctx context.Context, filter PoolSheetListFilter) (PoolSheetOptionRows, error) {
-	scope := func() *gorm.DB { return poolSheetScope(r.db.WithContext(ctx), filter) }
+	scope := func() *gorm.DB { return poolSheetScope(ctx, r.db.WithContext(ctx), filter) }
 
 	var rows PoolSheetOptionRows
 	// Distinct pool numbers, ascending.

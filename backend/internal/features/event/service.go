@@ -37,13 +37,13 @@ type EventService interface {
 type eventService struct {
 	repo        EventRepository
 	tournaments TournamentLookup
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewEventService(
 	repo EventRepository,
 	tournaments TournamentLookup,
-	memberships tournamentuser.MembershipLookup,
+	memberships tournamentuser.AccessLookup,
 ) EventService {
 	return &eventService{repo: repo, tournaments: tournaments, memberships: memberships}
 }
@@ -95,7 +95,7 @@ func (s *eventService) GetEventByID(ctx context.Context, input *EventIDInput) (*
 		return nil, errs.HumaError(err)
 	}
 
-	event, err := s.repo.GetEventByID(ctx, id)
+	event, err := s.repo.GetVisibleEventByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
 	}

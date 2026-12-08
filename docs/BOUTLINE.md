@@ -227,7 +227,7 @@ for sharing it privately.
 | GET | `/tournaments?q&status&visibility&start_from&start_to&club&country&state&near&radius_mi&mine&limit&offset` | fuzzy name search; filters by status, visibility, a `start_time` window, a club (any competitor whose primary or secondary club matches exactly), an exact ISO 3166-1 alpha-2 country code, an exact, case-insensitive USPS state code, and a great-circle radius in miles (`radius_mi`, default 100) around a `near=latitude,longitude` point. `mine=true` keeps only tournaments the caller created or holds a `tournament_users` row in; it needs a signed-in caller (anonymous gets 403). For a signed-in caller each row carries their `role` (`admin`, `referee`, or null) |
 | GET | `/countries?visibility&limit&offset` | distinct countries with at least one tournament, each with its tournament count; `visibility` optionally restricts the count to that visibility; `limit` defaults to 250, capped at 250 |
 | GET | `/tournaments/{id}` | |
-| GET | `/tournaments/code/{code}` | open by code |
+| GET | `/tournaments/code/{code}` | open by code; for a private tournament, also unlocks it for this browser session by setting a `boutline_unlocked_code_{CODE}` cookie (§7.3) |
 | PATCH | `/tournaments/{id}` | name, visibility, start_time, venue, sanctioning_authority, location (an empty string clears venue; `location` as a nested object replaces city/country/state_code/latitude/longitude as a group, `null` clears the group); also accepts the same deprecated, ignored top-level `city` as POST; 409 once ended |
 | POST | `/tournaments/{id}/start` | `pending → active` |
 | POST | `/tournaments/{id}/complete` | `active → ended` |
@@ -572,7 +572,8 @@ from the venue floor.
   event) keep their level's tabs, and lead back with a button labelled with where
   it goes.
 - **Find Private Tournament:** a dialog that takes the six-character code, looks it
-  up with `GET /tournaments/code/{code}`, and opens the tournament.
+  up with `GET /tournaments/code/{code}`, and opens the tournament. The tournament
+  stays open to that browser until it closes (§7.3).
 - **`/`**: the landing page, with two calls to action: Find a tournament
   (`/tournaments`) and Run your tournament (`/admin`). Its ongoing events and
   sample pool are placeholder data.
@@ -583,8 +584,10 @@ from the venue floor.
 
 **Status:** Partial.
 
-- A list of public tournaments with a status (Upcoming / Active / Ended), empty
-  states, and infinite scroll: 36 at first, then 36 more as the end scrolls into view.
+- A list of the tournaments the viewer can see (§7.3): every public one, plus any
+  private one they're staff on or unlocked with its code. Each shows a status
+  (Upcoming / Active / Ended); the list has empty states and infinite scroll: 36 at
+  first, then 36 more as the end scrolls into view.
 - **Search:** by name (`?q=`). It works without JavaScript.
 - **Dates:** a strip of days and a calendar pick one day (`?date=`), filtering by
   `start_time`. A picked day lists only tournaments starting that day, grouped by
@@ -702,7 +705,8 @@ are hidden, and the backend refuses those writes anyway. Signed-out visitors are
 redirected to login by the proxy (§3.3).
 
 The header shows the tournament's name, status (Completed, In Progress or
-Scheduled), date range (as on the Overview in §4.3) and location.
+Scheduled), date range (as on the Overview in §4.3), location, and, for a private
+tournament only, the join code with a button that copies it so staff can share it.
 
 Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirects to Events.
 
@@ -1020,17 +1024,43 @@ an admin still need that row backfilled, which is its own ticket.
 
 ### 7.3 Visibility
 
-**Status:** Planned. Issues: #46, #187.
+**Status:** Completed. Issues: #46, #187.
 
-- Private tournaments are readable only by staff or by someone holding the code.
-  The public list already asks for `visibility=public` (§4.2), but the API
-  serves private tournaments to anyone who asks.
-- The check covers every read that returns tournament data, not just the
-  tournament routes. `/events`, `/competitors`, `/bouts`, `/scoring/…` and the pool
-  and DE routes are top level and don't require a tournament filter. Today
-  `GET /competitors?q=` searches every tournament at once.
-- Holding the code is remembered in a cookie listing the tournament IDs the viewer
-  unlocked.
+Private tournaments keep casual events from being widely discovered; the join code
+is a sharing link, not a strong secret.
+
+- A read of tournament data succeeds only when the tournament is public, the
+  caller holds a `tournament_users` row in it (any role), or the viewer unlocked
+  it with its code. `tournamentuser.VisibleTournament` (a query scope) holds the
+  rule in one place and scopes the list queries and the by-ID reads;
+  `RequireVisible` covers the routes that carry only a tournament ID (its users
+  and teams).
+- A single resource in a hidden tournament is a 404, the same as one that doesn't
+  exist. Lists and searches leave hidden tournaments out, totals included:
+  `/tournaments` (`mine=true` too), `/countries`, `/events`, `/competitors` (so
+  `?q=` searches only visible tournaments), `/clubs`, `/bouts`, `/pool-stages`,
+  `/pools`, `/pool-sheets`, `/direct-eliminations` and `/users/{id}/tournaments`.
+- Single reads covered: the tournament, its users and teams, a competitor with its
+  bouts and events, a bout, scoring (by id, by match, and the cached history), an event and
+  its tableau, results and pool-stage results, a pool stage, pool, pool sheet and
+  direct elimination.
+- Not covered: `/tournaments/{id}/role` (null for anyone off the staff), the user
+  and auth routes, `/healthcheck`, `/seed`, and the athlete reads, which already
+  show only public, ended tournaments.
+- **Unlock cookies:** `GET /tournaments/code/{code}` sets a cookie only for a
+  private tournament; a public lookup sets none. The cookie is one per code,
+  `boutline_unlocked_code_{CODE}`, valued with the unlock time, so concurrent
+  unlocks of different codes all land. Only the 20 newest count; each unlock
+  expires every code past the newest 19, leaving at most 20. Unlocks racing in
+  parallel can briefly leave a few extra until the next unlock, and reads ignore
+  them. They are session cookies (`HttpOnly`, `SameSite=Lax`, `Path=/`, no
+  expiry, `Secure` unless `APP_ENVIRONMENT=dev`), so an unlock lasts until the
+  browser closes. A middleware reads every `Cookie` header on every request;
+  malformed cookies are dropped.
+- Server-rendered pages forward the visitor's session and cookies to the API, so
+  staff and code holders see private tournaments there too.
+- Writes are unchanged: a signed-in caller off the staff still gets 403 on a
+  private tournament.
 
 ### 7.4 Rate limits
 
@@ -1273,9 +1303,10 @@ Fencing, adding staff, and checking fencers in on the day.
 **Status:** Partial.
 
 - Built: venue, sanctioning authority (ASA, USFA, USACFC, NCAA, NJSIAA, or
-  none), and the location picker. Picking a geocoder result sends it as the nested 
-  `location` (`latitude`, `longitude`, and `city`/`state_code` when the 
-  result has them). Still missing: organizer contact, fees, description.
+  none), visibility (Private or Public, default Private; §7.3), and the location
+  picker. Picking a geocoder result sends it as the nested `location` (`latitude`,
+  `longitude`, and `city`/`state_code` when the result has them). Still missing:
+  organizer contact, fees, description.
 - Starting a tournament requires at least one event. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.
 
@@ -1425,7 +1456,9 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
 - Authority is optional: None, or one of the authorities in §2.2.
 - The form sends the picked location as the nested `location` object (dropping
   `city`/`state_code` when the geocoder result has none), the date and time as
-  the admin's local time converted to an instant, and a blank rating as `U`.
+  the admin's local time converted to an instant, a blank rating as `U`, and
+  `visibility` from a Private/Public choice that starts on Private. A draft saved
+  before the choice existed sends Private.
 - **Draft:** the whole form, events included, is kept in sessionStorage, so a
   reload or the trip to the event page doesn't lose it. Its key starts with
   `account:`, so logging out clears it, and so does signing in as a different

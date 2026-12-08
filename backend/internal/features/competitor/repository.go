@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -20,9 +21,9 @@ const (
 
 	// One row per club a competitor belongs to; a secondary club that repeats
 	// the primary is skipped so that competitor isn't counted twice.
-	competitorClubsSource = "SELECT primary_club AS club FROM competitors " +
+	competitorClubsSource = "SELECT primary_club AS club, tournament_id FROM competitors " +
 		"WHERE primary_club IS NOT NULL AND primary_club <> '' " +
-		"UNION ALL SELECT secondary_club AS club FROM competitors " +
+		"UNION ALL SELECT secondary_club AS club, tournament_id FROM competitors " +
 		"WHERE secondary_club IS NOT NULL AND secondary_club <> '' " +
 		"AND secondary_club IS DISTINCT FROM primary_club"
 )
@@ -36,6 +37,7 @@ var (
 type CompetitorRepository interface {
 	CreateCompetitor(ctx context.Context, competitor *Competitor) error
 	GetCompetitorByID(ctx context.Context, id uuid.UUID) (*Competitor, error)
+	GetVisibleCompetitorByID(ctx context.Context, id uuid.UUID) (*Competitor, error)
 	ListCompetitors(ctx context.Context, filter CompetitorListFilter) ([]Competitor, int64, int64, error)
 	UpdateCompetitorByID(ctx context.Context, id uuid.UUID, update CompetitorUpdate) error
 	DeleteCompetitor(ctx context.Context, id uuid.UUID) error
@@ -182,6 +184,23 @@ func (r *competitorRepository) GetCompetitorByID(ctx context.Context, id uuid.UU
 	return &competitor, nil
 }
 
+func (r *competitorRepository) GetVisibleCompetitorByID(ctx context.Context, id uuid.UUID) (*Competitor, error) {
+	var competitor Competitor
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Where("id = ?", id).
+		First(&competitor).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select competitor %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select competitor %s: %w", id, err)
+	}
+
+	return &competitor, nil
+}
+
 func (r *competitorRepository) UpdateCompetitorByID(
 	ctx context.Context,
 	id uuid.UUID,
@@ -218,7 +237,8 @@ func (r *competitorRepository) ListCompetitors(
 	ctx context.Context,
 	filter CompetitorListFilter,
 ) ([]Competitor, int64, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Competitor{})
+	query := r.db.WithContext(ctx).Model(&Competitor{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id"))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)
 	}
@@ -338,8 +358,8 @@ func (r *competitorRepository) ListCompetitorTeams(
 	return teams, total, nil
 }
 
-// ListCompetitorClubs lists distinct clubs across every tournament, counting a
-// competitor once per club they name as primary or secondary.
+// ListCompetitorClubs lists distinct clubs across every visible tournament,
+// counting a competitor once per club they name as primary or secondary.
 func (r *competitorRepository) ListCompetitorClubs(
 	ctx context.Context,
 	filter CompetitorClubListFilter,
@@ -347,7 +367,8 @@ func (r *competitorRepository) ListCompetitorClubs(
 	// Built fresh for each query for the same Distinct carry-over reason as
 	// ListCompetitorTeams.
 	clubs := func() *gorm.DB {
-		return utils.TrigramMatch(r.db.WithContext(ctx).Table("(?) AS clubs", r.db.Raw(competitorClubsSource)),
+		return utils.TrigramMatch(r.db.WithContext(ctx).Table("(?) AS clubs", r.db.Raw(competitorClubsSource)).
+			Scopes(tournamentuser.VisibleTournament(ctx, "clubs.tournament_id")),
 			competitorClubSearchColumns, filter.Term)
 	}
 

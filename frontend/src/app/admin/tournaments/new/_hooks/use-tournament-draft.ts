@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { ACCOUNT_STORAGE_PREFIX } from "@/features/auth/services/account-storage";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
@@ -15,7 +15,9 @@ export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" 
 // so a reload doesn't lose it. Every change goes through an updater so it
 // applies to the latest draft, even after an awaited save.
 export function useTournamentDraft() {
-  const [draft, setDraft] = useSessionStorage(DRAFT_KEY, EMPTY_TOURNAMENT_DRAFT);
+  const [stored, setDraft] = useSessionStorage(DRAFT_KEY, EMPTY_TOURNAMENT_DRAFT);
+  // Drafts saved before a field existed get its default.
+  const draft = useMemo(() => ({ ...EMPTY_TOURNAMENT_DRAFT, ...stored }), [stored]);
 
   function updateEvents(update: (events: EventDraft[]) => EventDraft[]) {
     setDraft((current) => ({ ...current, events: update(current.events) }));

@@ -14,11 +14,7 @@ export default async function TournamentsPage({
     <>
       <WeekStrip deselectable wide />
       <Suspense fallback={<TournamentBrowserSkeleton />}>
-        <TournamentBrowser
-          basePath="/tournaments"
-          query={await searchParams}
-          visibility="public"
-        />
+        <TournamentBrowser basePath="/tournaments" query={await searchParams} />
       </Suspense>
     </>
   );

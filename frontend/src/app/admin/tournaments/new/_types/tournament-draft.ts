@@ -1,3 +1,5 @@
+import { TournamentVisibility } from "@/features/tournament/types/tournament";
+
 export interface EventDraft {
   // Local id; eventId is the backend's once the event is saved.
   id: string;
@@ -32,6 +34,7 @@ export interface TournamentDraft {
   date: string;
   time: string;
   authority: string;
+  visibility: TournamentVisibility;
   // Events can only be saved once the tournament is.
   saved: boolean;
   events: EventDraft[];

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
+import { Toaster } from "@/components/primitives/toast";
 import type { Tournament } from "@/features/tournament/types/tournament";
 
 import { DashboardHeader } from "./dashboard-header";
@@ -68,5 +69,19 @@ describe("DashboardHeader", () => {
     for (const text of absent) {
       expect(screen.queryByText(text)).not.toBeInTheDocument();
     }
+  });
+
+  it.each([
+    { visibility: "private" as const, shown: true },
+    { visibility: "public" as const, shown: false },
+  ])("shows the join code for a $visibility tournament: $shown", ({ visibility, shown }) => {
+    render(
+      <Toaster>
+        <DashboardHeader tournament={{ ...TOURNAMENT, visibility }} dates={null} />
+      </Toaster>,
+    );
+
+    expect(screen.queryByText("ABC123") !== null).toBe(shown);
+    expect(screen.queryByRole("button", { name: "Copy join code" }) !== null).toBe(shown);
   });
 });

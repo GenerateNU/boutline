@@ -3,6 +3,7 @@
 import { useId } from "react";
 
 import { Button } from "@/components/primitives/button";
+import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { DateField } from "@/components/primitives/date-field";
 import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
@@ -14,7 +15,7 @@ import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-
 import { TournamentField } from "../_hooks/use-tournament-draft";
 import { DraftLocation, TournamentDraft } from "../_types/tournament-draft";
 import { missingTournamentFields, RequiredTournamentField } from "../tournament-draft-helpers";
-import { AUTHORITIES } from "../tournament-request-helpers";
+import { AUTHORITIES, VISIBILITY_OPTIONS } from "../tournament-request-helpers";
 
 interface TournamentFieldsProps {
   draft: TournamentDraft;
@@ -119,6 +120,13 @@ function TournamentFields({ draft, onField, onLocation, attempted }: TournamentF
         onValueChange={(authority) => onField("authority", authority)}
         required
       />
+      <ChipGroup
+        label="Visibility"
+        value={draft.visibility}
+        onValueChange={(visibility) => visibility && onField("visibility", visibility)}
+      >
+        <ChipGroupOptions options={VISIBILITY_OPTIONS} />
+      </ChipGroup>
 
       {invalid.size > 0 ? (
         <p id={errorId} role="alert" className="text-xs text-red-dark lg:col-span-2">

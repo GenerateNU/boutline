@@ -960,3 +960,15 @@ func TestEndPool(t *testing.T) {
 		})
 	}
 }
+
+func TestGetPoolByID(t *testing.T) {
+	t.Parallel()
+
+	stored := seededPool(uuid.New())
+
+	out, err := pool.NewPoolService(NewFakePoolRepository(stored), NewFakePoolStageLookup(), NewTestMemberships()).
+		GetPoolByID(t.Context(), &pool.PoolIDInput{ID: stored.ID.String()})
+
+	require.NoError(t, err)
+	assert.Equal(t, stored.ID.String(), out.Body.ID)
+}

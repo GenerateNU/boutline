@@ -41,13 +41,13 @@ type EventLookup interface {
 type directEliminationService struct {
 	repo        DirectEliminationRepository
 	events      EventLookup
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewDirectEliminationService(
 	repo DirectEliminationRepository,
 	events EventLookup,
-	memberships tournamentuser.MembershipLookup,
+	memberships tournamentuser.AccessLookup,
 ) DirectEliminationService {
 	return &directEliminationService{repo: repo, events: events, memberships: memberships}
 }
@@ -112,7 +112,7 @@ func (s *directEliminationService) GetDirectEliminationByID(
 		return nil, errs.HumaError(err)
 	}
 
-	de, err := s.repo.GetDirectEliminationByID(ctx, id)
+	de, err := s.repo.GetVisibleDirectEliminationByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
 	}

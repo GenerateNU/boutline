@@ -9,6 +9,7 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -19,6 +20,7 @@ type ScoringRepository interface {
 	CreateScoring(ctx context.Context, scoring *Scoring) error
 	CreateDoubleTouch(ctx context.Context, pair []Scoring) error
 	GetScoringByID(ctx context.Context, id int64) (*Scoring, error)
+	GetVisibleScoringByID(ctx context.Context, id int64) (*Scoring, error)
 	ListScoring(ctx context.Context, filter ScoringListFilter) ([]Scoring, int64, error)
 	UpdateScoring(ctx context.Context, scoring *Scoring) error
 	RevokeScoring(ctx context.Context, scoring *Scoring) error
@@ -142,6 +144,25 @@ func (r *scoringRepository) GetScoringByID(ctx context.Context, id int64) (*Scor
 	var scoring Scoring
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&scoring).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select scoring %d: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select scoring %d: %w", id, err)
+	}
+
+	return &scoring, nil
+}
+
+func (r *scoringRepository) GetVisibleScoringByID(ctx context.Context, id int64) (*Scoring, error) {
+	var scoring Scoring
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(
+			ctx, "(SELECT bouts.tournament_id FROM bouts WHERE bouts.id = scorings.bout_id)",
+		)).
+		Where("id = ?", id).
+		First(&scoring).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, fmt.Errorf("select scoring %d: %w", id, errs.ErrNotFound)

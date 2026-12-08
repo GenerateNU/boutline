@@ -7,6 +7,8 @@ import { TournamentStatusBadge } from "@/features/tournament/components/tourname
 import type { Tournament } from "@/features/tournament/types/tournament";
 import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
+import { JoinCode } from "./join-code";
+
 interface DashboardHeaderProps {
   tournament: Tournament;
   dates: string | null;
@@ -43,6 +45,7 @@ export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
           )}
         </div>
       )}
+      {tournament.visibility === "private" && <JoinCode code={tournament.code} />}
     </header>
   );
 }

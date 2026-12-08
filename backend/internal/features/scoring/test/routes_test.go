@@ -210,7 +210,7 @@ func TestCreateEndpoint(t *testing.T) {
 func TestGetByIDEndpoint(t *testing.T) {
 	t.Parallel()
 
-	stored := seeded(1, uuid.New())
+	stored := seeded(1, TestBoutID)
 
 	tests := []struct {
 		name       string
@@ -237,8 +237,8 @@ func TestGetByIDEndpoint(t *testing.T) {
 func TestListEndpoint(t *testing.T) {
 	t.Parallel()
 
-	match := uuid.New()
-	otherMatch := uuid.New()
+	match := TestBoutID
+	otherMatch := TestAdminBoutID
 
 	seed := []scoring.Scoring{
 		seeded(1, match),
@@ -280,7 +280,7 @@ func TestListEndpoint(t *testing.T) {
 	t.Run("returns an empty list for a match with no scores", func(t *testing.T) {
 		t.Parallel()
 
-		resp := newTestAPI(t, seed...).Get(base + uuid.New().String())
+		resp := newTestAPI(t, seed...).Get(base + TestEmptyBoutID.String())
 
 		require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body)
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -27,6 +28,7 @@ var tournamentNameSearchColumns = []string{"name"}
 type TournamentRepository interface {
 	CreateTournament(ctx context.Context, tournament *Tournament) error
 	GetTournamentByID(ctx context.Context, id uuid.UUID) (*Tournament, error)
+	GetVisibleTournamentByID(ctx context.Context, id uuid.UUID) (*Tournament, error)
 	GetTournamentByCode(ctx context.Context, code string) (*Tournament, error)
 	ListTournaments(ctx context.Context, filter TournamentListFilter) ([]Tournament, int64, error)
 	ListTournamentCountries(ctx context.Context, filter TournamentCountryFilter) ([]TournamentCountryCount, int64, error)
@@ -198,6 +200,23 @@ func (r *tournamentRepository) GetTournamentByID(ctx context.Context, id uuid.UU
 	return &tournament, nil
 }
 
+func (r *tournamentRepository) GetVisibleTournamentByID(ctx context.Context, id uuid.UUID) (*Tournament, error) {
+	var tournament Tournament
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id")).
+		Where("id = ?", id).
+		First(&tournament).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select tournament %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select tournament %s: %w", id, err)
+	}
+
+	return &tournament, nil
+}
+
 func (r *tournamentRepository) GetTournamentByCode(ctx context.Context, code string) (*Tournament, error) {
 	var tournament Tournament
 
@@ -255,7 +274,7 @@ func (r *tournamentRepository) updateByID(
 }
 
 func (r *tournamentRepository) ListTournaments(ctx context.Context, filter TournamentListFilter) ([]Tournament, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Tournament{})
+	query := r.db.WithContext(ctx).Model(&Tournament{}).Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id"))
 	if filter.Status != "" {
 		query = query.Where("status = ?", filter.Status)
 	}
@@ -326,7 +345,9 @@ func (r *tournamentRepository) ListTournamentCountries(
 	ctx context.Context,
 	filter TournamentCountryFilter,
 ) ([]TournamentCountryCount, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Tournament{}).Where("country IS NOT NULL AND country <> ''")
+	query := r.db.WithContext(ctx).Model(&Tournament{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id")).
+		Where("country IS NOT NULL AND country <> ''")
 	if filter.Visibility != "" {
 		query = query.Where("visibility = ?", filter.Visibility)
 	}

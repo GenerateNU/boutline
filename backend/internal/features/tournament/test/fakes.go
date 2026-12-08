@@ -98,6 +98,10 @@ func (f *FakeTournamentRepository) CreateTournament(_ context.Context, toCreate 
 	return nil
 }
 
+func (f *FakeTournamentRepository) GetVisibleTournamentByID(ctx context.Context, id uuid.UUID) (*tournament.Tournament, error) {
+	return f.GetTournamentByID(ctx, id)
+}
+
 func (f *FakeTournamentRepository) GetTournamentByID(_ context.Context, id uuid.UUID) (*tournament.Tournament, error) {
 	if f.Err != nil {
 		return nil, f.Err
@@ -383,7 +387,9 @@ type FakeTournamentUserRepository struct {
 	Bouts       map[uuid.UUID][]uuid.UUID
 	Statuses    map[uuid.UUID]tournamentuser.MemberStatus
 	Assignments map[uuid.UUID]*tournamentuser.MemberAssignment
-	Err         error
+	// Hidden holds the tournaments the caller may not read.
+	Hidden map[uuid.UUID]bool
+	Err    error
 }
 
 func NewFakeTournamentUserRepository(seed ...tournamentuser.TournamentUser) *FakeTournamentUserRepository {
@@ -437,6 +443,14 @@ func (f *FakeTournamentUserRepository) GetTournamentUser(
 	}
 
 	return &found, nil
+}
+
+func (f *FakeTournamentUserRepository) IsTournamentVisible(_ context.Context, tournamentID uuid.UUID) (bool, error) {
+	if f.Err != nil {
+		return false, f.Err
+	}
+
+	return !f.Hidden[tournamentID], nil
 }
 
 func (f *FakeTournamentUserRepository) ListRolesByUser(

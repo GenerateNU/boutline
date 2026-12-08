@@ -9,6 +9,7 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -18,6 +19,7 @@ import (
 type BoutRepository interface {
 	CreateBout(ctx context.Context, bout *Bout) error
 	GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error)
+	GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error)
 	ListBouts(ctx context.Context, filter BoutListFilter) ([]Bout, int64, error)
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
@@ -210,8 +212,25 @@ func (r *boutRepository) GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, 
 	return &bout, nil
 }
 
+func (r *boutRepository) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error) {
+	var bout Bout
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "bouts.tournament_id")).
+		Where("id = ?", id).
+		First(&bout).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select bout %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select bout %s: %w", id, err)
+	}
+
+	return &bout, nil
+}
+
 func (r *boutRepository) ListBouts(ctx context.Context, filter BoutListFilter) ([]Bout, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Bout{})
+	query := r.db.WithContext(ctx).Model(&Bout{}).Scopes(tournamentuser.VisibleTournament(ctx, "bouts.tournament_id"))
 	if filter.TournamentID != nil {
 		query = query.Where("tournament_id = ?", *filter.TournamentID)
 	}
@@ -398,7 +417,9 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 	db := r.db.WithContext(ctx)
 
 	var found int64
-	if err := db.Table("competitors").Where("id = ?", competitorID).Limit(1).Count(&found).Error; err != nil {
+	if err := db.Table("competitors").
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Where("id = ?", competitorID).Limit(1).Count(&found).Error; err != nil {
 		return nil, fmt.Errorf("check competitor %s: %w", competitorID, err)
 	}
 	if found == 0 {
@@ -407,6 +428,7 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 
 	rows := []CompetitorBoutRow{}
 	err := db.Table("bouts AS b").
+		Scopes(tournamentuser.VisibleTournament(ctx, "b.tournament_id")).
 		Select(`b.id, b.status, b.pool_id, p.number AS pool_number, b.round_size, b.slot,
 			o.id AS opponent_id, o.first_name AS opponent_first_name, o.last_name AS opponent_last_name`).
 		Joins("JOIN competitors o ON o.id IN (b.competitor_1_id, b.competitor_2_id) AND o.id <> ?", competitorID).

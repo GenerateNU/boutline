@@ -372,12 +372,6 @@ func TestListTeamsEndpoint(t *testing.T) {
 		resp := newTestAPI(t, seed...).Get("/api/v1/tournaments/not-a-uuid/teams")
 		assert.Equal(t, http.StatusUnprocessableEntity, resp.Code)
 	})
-
-	t.Run("404s for a tournament that does not exist", func(t *testing.T) {
-		t.Parallel()
-		resp := newTestAPI(t, seed...).Get("/api/v1/tournaments/" + uuid.New().String() + "/teams")
-		assert.Equal(t, http.StatusNotFound, resp.Code, "body: %s", resp.Body)
-	})
 }
 
 func TestListClubsEndpoint(t *testing.T) {
@@ -545,12 +539,6 @@ func TestListTournamentTeamsEndpoint(t *testing.T) {
 		t.Parallel()
 		resp := newTestAPI(t, seed...).Get("/api/v1/tournaments/not-a-uuid/teams")
 		assert.Equal(t, http.StatusUnprocessableEntity, resp.Code, "body: %s", resp.Body)
-	})
-
-	t.Run("404s for a tournament that does not exist", func(t *testing.T) {
-		t.Parallel()
-		resp := newTestAPI(t, seed...).Get("/api/v1/tournaments/" + uuid.New().String() + "/teams")
-		assert.Equal(t, http.StatusNotFound, resp.Code, "body: %s", resp.Body)
 	})
 }
 

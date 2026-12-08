@@ -1125,11 +1125,10 @@ func TestListTeamsByTournament(t *testing.T) {
 		})
 	}
 
-	t.Run("404s for a tournament that does not exist", func(t *testing.T) {
+	t.Run("404s for a hidden tournament", func(t *testing.T) {
 		t.Parallel()
-		_, err := service.ListTeamsByTournament(t.Context(), &competitor.TeamListInput{
-			TournamentID: uuid.New().String(),
-		})
+		_, err := newHiddenTournamentService(NewFakeCompetitorRepository(seed...)).
+			ListTeamsByTournament(t.Context(), &competitor.TeamListInput{TournamentID: TestTournamentID.String()})
 		code, _ := apiError(t, err)
 		assert.Equal(t, http.StatusNotFound, code)
 	})

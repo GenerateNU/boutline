@@ -24,6 +24,7 @@ type TournamentUserRepository interface {
 	) ([]TournamentMember, int64, error)
 	UpdateTournamentUserRole(ctx context.Context, tournamentID, userID uuid.UUID, role TournamentUserRole) error
 	DeleteTournamentUser(ctx context.Context, tournamentID, userID uuid.UUID) error
+	IsTournamentVisible(ctx context.Context, tournamentID uuid.UUID) (bool, error)
 }
 
 type TournamentUserFilter struct {
@@ -376,4 +377,18 @@ func (r *tournamentUserRepository) ListRolesByUser(
 	}
 
 	return roles, nil
+}
+
+func (r *tournamentUserRepository) IsTournamentVisible(ctx context.Context, tournamentID uuid.UUID) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).
+		Table("tournaments").
+		Where("tournaments.id = ?", tournamentID).
+		Scopes(VisibleTournament(ctx, "tournaments.id")).
+		Count(&count).Error
+	if err != nil {
+		return false, fmt.Errorf("check tournament %s is visible: %w", tournamentID, err)
+	}
+
+	return count > 0, nil
 }
