@@ -1,4 +1,4 @@
-import { BoutStatus } from "@/types/bout";
+import type { BoutStatus } from "@/types/bout";
 
 export interface RefereedBoutSide {
   competitorId: string;

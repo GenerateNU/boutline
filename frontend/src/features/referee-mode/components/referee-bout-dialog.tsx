@@ -5,11 +5,11 @@ import SportsScoreOutlined from "@mui/icons-material/SportsScoreOutlined";
 import TimerOutlined from "@mui/icons-material/TimerOutlined";
 
 import { Modal } from "@/components/primitives/modal";
-import { RefereeMode } from "@/types/bout";
+import type { RefereeMode } from "@/types/bout";
 import { errorMessage } from "@/utils/error-message";
 
 import { chooseRefereeMode } from "../services/referee-mode";
-import { RefereedBout } from "../types/refereed-bout";
+import type { RefereedBout } from "../types/refereed-bout";
 
 import { FinalScoreForm } from "./final-score-form";
 import { RefereeModeOption } from "./referee-mode-option";

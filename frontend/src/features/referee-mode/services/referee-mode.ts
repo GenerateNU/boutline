@@ -1,5 +1,5 @@
 import { apiRequest } from "@/services/api-request";
-import { Bout, BoutStatus, RefereeMode } from "@/types/bout";
+import type { Bout, BoutStatus, RefereeMode } from "@/types/bout";
 
 export function getBout(boutId: string) {
   return apiRequest<Bout>(`/bouts/${boutId}`);

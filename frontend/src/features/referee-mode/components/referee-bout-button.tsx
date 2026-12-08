@@ -7,7 +7,7 @@ import { Button } from "@/components/primitives/button";
 import { errorMessage } from "@/utils/error-message";
 
 import { getBout } from "../services/referee-mode";
-import { RefereedBout } from "../types/refereed-bout";
+import type { RefereedBout } from "../types/refereed-bout";
 
 import { DialogStep, RefereeBoutDialog } from "./referee-bout-dialog";
 

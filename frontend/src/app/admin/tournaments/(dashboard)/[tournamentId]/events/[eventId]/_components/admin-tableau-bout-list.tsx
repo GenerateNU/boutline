@@ -1,9 +1,9 @@
-import { Text } from "@/components/primitives/text";
-import { RefereeBoutButton } from "@/features/referee-mode/components/referee-bout-button";
-import { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
+import type { TableauBout, TableauRound } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
 import { BoutCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/bout-card";
 import { boutTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/tableau-utils";
-import { TableauBout, TableauRound } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
+import { Text } from "@/components/primitives/text";
+import { RefereeBoutButton } from "@/features/referee-mode/components/referee-bout-button";
+import type { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
 
 interface AdminTableauBoutListProps {
   rounds: TableauRound[];
@@ -21,6 +21,30 @@ function toRefereedBout({ id, status, top, bottom }: TableauBout): RefereedBout 
   };
 }
 
+interface TableauBoutItemProps {
+  bout: TableauBout;
+  title: string;
+  refereeBasePath: string;
+}
+
+function TableauBoutItem({ bout, title, refereeBasePath }: TableauBoutItemProps) {
+  return (
+    <li>
+      {/* Every bout's button reads "Start Match", so the group names which bout it starts. */}
+      <div role="group" aria-label={title} className="flex flex-col gap-2">
+        <BoutCard bout={bout} title={title} />
+        {bout.status !== "ended" && (
+          <RefereeBoutButton
+            bout={toRefereedBout(bout)}
+            refereePath={`${refereeBasePath}/${bout.id}/referee`}
+            label={bout.status === "active" ? "Continue Match" : "Start Match"}
+          />
+        )}
+      </div>
+    </li>
+  );
+}
+
 interface RoundBoutsProps {
   round: TableauRound;
   refereeBasePath: string;
@@ -32,16 +56,12 @@ function RoundBouts({ round, refereeBasePath }: RoundBoutsProps) {
       <Text variant="subtitle">{round.name}</Text>
       <ul className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] lg:items-start">
         {round.bouts.map((bout) => (
-          <li key={bout.id} className="flex flex-col gap-2">
-            <BoutCard bout={bout} title={boutTitle(round, bout.number)} />
-            {bout.status !== "ended" && (
-              <RefereeBoutButton
-                bout={toRefereedBout(bout)}
-                refereePath={`${refereeBasePath}/${bout.id}/referee`}
-                label={bout.status === "active" ? "Continue Match" : "Start Match"}
-              />
-            )}
-          </li>
+          <TableauBoutItem
+            key={bout.id}
+            bout={bout}
+            title={boutTitle(round, bout.number)}
+            refereeBasePath={refereeBasePath}
+          />
         ))}
       </ul>
     </div>

@@ -6,7 +6,7 @@ import { ModalFooter } from "@/components/primitives/modal";
 import { errorMessage } from "@/utils/error-message";
 
 import { recordBoutResult } from "../services/record-bout-result";
-import { RefereedBout } from "../types/refereed-bout";
+import type { RefereedBout } from "../types/refereed-bout";
 
 interface FinalScoreFormProps {
   bout: RefereedBout;
