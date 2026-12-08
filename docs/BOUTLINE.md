@@ -894,7 +894,8 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
       the sheet before it's created.
     - Edit a pool's number, strip and fencers. Changing the fencers re-seats the
       pool and regenerates its bouts, and is allowed only before the pool starts.
-      Status is shown, not edited; it changes by starting and ending.
+      Status is shown, not edited; it changes by starting and ending, and a pool
+      completes with its last bout (§11.4).
     - Delete a pool that hasn't started, after a confirmation. This removes its
       bouts (`DELETE /pools/{id}`); a started pool can't be deleted.
 
@@ -1826,17 +1827,21 @@ the pool sheet's winner and the DE placings.
 
 ### 11.4 Pool and stage lifecycle
 
-**Status:** Partial. The manual transitions are built (§2.6); the automatic ones
-depend on §9.5.
+**Status:** Partial. The manual transitions are built (§2.6), and so is a pool
+completing with its last bout; the rest of the automatic ones depend on §9.5.
 
 - **Built:** an admin starts and ends pools and the stage by hand. A stage needs at
   least one pool to start and every pool completed to end. A pool needs a referee
   and an active stage to start, and every bout ended to end. Confirming the stage
   (§2.6) ends it and fills the pools' timestamps.
-- **Planned:** these run automatically. A pool starts with its first bout and ends
-  with its last; the stage starts with its first pool and ends with its last. Each
-  runs under the stage row lock in the transaction that ends the bout. The manual
-  routes stay for an admin to force an edge case.
+- **Built:** a pool completes with its last bout. Ending a pool bout, live or by
+  final score, sets the pool's missing `completed_at` to its last bout's end once
+  none of its bouts is open. It runs under the pool row lock in the transaction that
+  ends the bout, so two bouts ending at once can't both miss being last. A migration
+  completed the pools fenced before this. A pool's start stays manual, since
+  deleting, re-seating and re-refereeing a pool key off it.
+- **Planned:** a pool starts with its first bout; the stage starts with its first
+  pool and ends with its last.
 
 Withdrawals are out of scope (chapter 17). Until then, a fencer who leaves
 mid-pool leaves their remaining bouts `upcoming`, and the stage cannot end.
@@ -2230,7 +2235,7 @@ ended bout without moving any status backwards.
 | Tournament | `pending → active → ended` | `POST /tournaments/{id}/start`, `/complete` | Completed (§2.2); rules in §10.1 |
 | Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Planned (§10.2) |
 | PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end`, `/confirm` (into `ended`) | Completed (§2.6); automatic in §11.4 |
-| Pool | no status; `started_at`, `completed_at` | `POST /pools/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
+| Pool | no status; `started_at`, `completed_at` | `POST /pools/{id}/start`, `/end`; completes with its last bout (§11.4) | Completed (§2.6); starting automatically in §11.4 |
 | DirectElimination | `upcoming → active → ended` | `POST /direct-eliminations/{id}/start`, `/complete` | Completed (§2.7); completion in §12.4 |
 | Bout | `upcoming → active → ended` | `POST /bouts/{id}/start`, `/end` | Completed (§2.8); result in §9.2 |
 

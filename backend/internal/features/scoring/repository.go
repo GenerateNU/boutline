@@ -10,6 +10,7 @@ import (
 	"boutline/internal/features/bout"
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
+	"boutline/internal/features/pool"
 	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
@@ -328,6 +329,9 @@ func (r *scoringRepository) RecordBoutResult(
 		}
 		if result.RowsAffected == 0 {
 			return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
+		}
+		if err := pool.NewProgressRepository(tx).CompletePoolOfBout(ctx, boutID); err != nil {
+			return err
 		}
 
 		if len(scores) > 0 {

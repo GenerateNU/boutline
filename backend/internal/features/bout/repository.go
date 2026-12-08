@@ -285,6 +285,9 @@ func (r *boutRepository) EndBoutByID(
 		if err := (&boutRepository{db: tx}).updateByID(ctx, id, columns, []BoutStatus{BoutStatusActive}); err != nil {
 			return err
 		}
+		if err := pool.NewProgressRepository(tx).CompletePoolOfBout(ctx, id); err != nil {
+			return err
+		}
 
 		return advance(ctx, tableau, placement, completedAt)
 	})

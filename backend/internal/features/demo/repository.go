@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
 	"boutline/internal/features/tournament"
 
@@ -72,6 +73,13 @@ func insertPlanRows(ctx context.Context, tx *gorm.DB, plan ScenarioPlan) error {
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {
+			return err
+		}
+	}
+	// Fully fenced pools complete, as live play completes them.
+	progress := pool.NewProgressRepository(tx)
+	for _, p := range plan.Pools {
+		if err := progress.CompletePool(ctx, p.ID); err != nil {
 			return err
 		}
 	}
