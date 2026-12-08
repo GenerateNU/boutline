@@ -1,5 +1,3 @@
-import ArrowForwardOutlined from "@mui/icons-material/ArrowForwardOutlined";
-import Link from "next/link";
 import { useId } from "react";
 import { cn } from "cn";
 
@@ -10,7 +8,6 @@ import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bo
 
 interface BoutCardProps {
   detail: PoolBoutDetail;
-  fencersPath: string;
   onShowAll: () => void;
 }
 
@@ -55,7 +52,7 @@ function InfoCell({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function BoutCard({ detail, fencersPath, onShowAll }: BoutCardProps) {
+export function BoutCard({ detail, onShowAll }: BoutCardProps) {
   const headingId = useId();
 
   return (
@@ -83,16 +80,6 @@ export function BoutCard({ detail, fencersPath, onShowAll }: BoutCardProps) {
         <InfoCell label="Status" value={statusLabels[detail.status]} />
         <InfoCell label="Pool" value={detail.poolNumber} />
         <InfoCell label="Strip" value={detail.strip ?? "–"} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        {detail.sides.map((side) => (
-          <Button key={side.competitorId} asChild variant="outline" size="sm">
-            <Link href={fencersPath}>
-              {side.name}
-              <ArrowForwardOutlined aria-hidden />
-            </Link>
-          </Button>
-        ))}
       </div>
     </section>
   );
