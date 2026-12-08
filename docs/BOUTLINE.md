@@ -693,6 +693,8 @@ Scheduled), date range (as on the Overview in §4.3) and location.
 Admins also get a Start Tournament button while it is Scheduled and a Complete
 Tournament button while it is In Progress (`POST /tournaments/{id}/start` and
 `/complete`, §2.2). Each opens a confirmation, and the status updates on success.
+Complete's confirmation warns how many bouts are still being fenced or haven't
+started, but doesn't block completing.
 Start stays disabled until the tournament has an event. Referees see neither, and
 nothing shows once it is Completed.
 

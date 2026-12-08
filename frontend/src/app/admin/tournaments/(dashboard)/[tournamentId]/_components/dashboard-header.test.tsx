@@ -56,7 +56,7 @@ describe("DashboardHeader", () => {
       absent: ["Oakland", "October 12"],
     },
   ])("renders $name", ({ tournament, dates, badge, present, absent }) => {
-    render(<DashboardHeader tournament={tournament} dates={dates} isAdmin={false} hasEvents />);
+    render(<DashboardHeader tournament={tournament} dates={dates} isAdmin={false} hasEvents unfinishedBouts={null} />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Northeastern Open");
     expect(screen.getByText("Tournament Management Dashboard")).toBeInTheDocument();
@@ -90,6 +90,7 @@ describe("DashboardHeader", () => {
             dates={null}
             isAdmin={isAdmin}
             hasEvents={hasEvents}
+            unfinishedBouts={null}
           />
         </Toaster>,
       );

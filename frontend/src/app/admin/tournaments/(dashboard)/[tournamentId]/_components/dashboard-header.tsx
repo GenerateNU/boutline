@@ -7,6 +7,7 @@ import { TournamentStatusBadge } from "@/features/tournament/components/tourname
 import type { Tournament } from "@/features/tournament/types/tournament";
 import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
+import { UnfinishedBouts } from "../_services/get-unfinished-bouts";
 import { TournamentStatusAction } from "./tournament-status-action";
 
 interface DashboardHeaderProps {
@@ -14,9 +15,10 @@ interface DashboardHeaderProps {
   dates: string | null;
   isAdmin: boolean;
   hasEvents: boolean;
+  unfinishedBouts: UnfinishedBouts | null;
 }
 
-export function DashboardHeader({ tournament, dates, isAdmin, hasEvents }: DashboardHeaderProps) {
+export function DashboardHeader({ tournament, dates, isAdmin, hasEvents, unfinishedBouts }: DashboardHeaderProps) {
   const location = tournamentLocation(tournament);
 
   return (
@@ -55,6 +57,7 @@ export function DashboardHeader({ tournament, dates, isAdmin, hasEvents }: Dashb
           blockedReason={
             tournament.status === "pending" && !hasEvents ? "Add an event before starting." : undefined
           }
+          unfinishedBouts={unfinishedBouts ?? undefined}
         />
       )}
     </header>

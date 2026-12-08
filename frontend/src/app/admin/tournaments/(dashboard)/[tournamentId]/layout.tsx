@@ -9,6 +9,7 @@ import { formatEventDateRange } from "@/lib/event-schedule";
 import { DashboardTabNav } from "../_components/dashboard-tab-nav";
 import { DashboardHeader } from "./_components/dashboard-header";
 import { FencersBackground } from "./_components/fencers-background";
+import { getUnfinishedBouts } from "./_services/get-unfinished-bouts";
 
 export default async function TournamentDashboardLayout({
   children,
@@ -25,6 +26,8 @@ export default async function TournamentDashboardLayout({
   if (!tournament || role === null) {
     notFound();
   }
+  const unfinishedBouts =
+    role === "admin" && tournament.status === "active" ? await getUnfinishedBouts(tournamentId) : null;
 
   return (
     <div className="relative isolate overflow-x-clip">
@@ -38,6 +41,7 @@ export default async function TournamentDashboardLayout({
           dates={formatEventDateRange(events, tournament.start_time)}
           isAdmin={role === "admin"}
           hasEvents={events.length > 0}
+          unfinishedBouts={unfinishedBouts}
         />
       </TabPageOnly>
       {/* An event draws its own tabs, so the tournament's row stays on its tab pages. */}
