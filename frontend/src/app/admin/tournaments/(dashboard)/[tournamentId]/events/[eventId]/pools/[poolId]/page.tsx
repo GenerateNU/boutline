@@ -34,7 +34,7 @@ export default async function AdminPoolPage({
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
-      <Background version={8} className="opacity-25" />
+      <Background version={8} className="opacity-50" />
       <div className="flex flex-col gap-2">
         <BackButton href={eventPath} aria-label="Back to Pools" className="self-start">
           Pools

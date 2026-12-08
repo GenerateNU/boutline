@@ -20,7 +20,7 @@ export default async function PoolingTab({
 
   return (
     <div className="flex flex-col gap-6">
-      <Background version={6} className="opacity-25" />
+      <Background version={6} className="opacity-50" />
       <PoolingViewTabs />
       {/* Keyed by view: a search-param change alone neither shows loading.tsx again nor clears an error. */}
       {view === "results" ? (

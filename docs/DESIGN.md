@@ -198,8 +198,7 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
   On a main page the section starts under the page's tabs and runs edge to edge to
   the bottom, so the heading and tabs sit on plain background. A pattern under text
-  shows at 50% opacity, or 25% on admin pages and the login and signup screens, so
-  small labels stay readable.
+  shows at 50% opacity so small labels stay readable.
 
 ## Components
 
