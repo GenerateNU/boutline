@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-import type { TableauRound } from "../../_types/tableau";
+import { TableauBout, TableauRound } from "../../_types/tableau";
 import { TableauBracket } from "./tableau-bracket";
 
 const ROUNDS: TableauRound[] = [
@@ -8,6 +8,28 @@ const ROUNDS: TableauRound[] = [
   { id: "4", size: 4, name: "Semi-finals", boutName: "Semi-final", bouts: [] },
   { id: "2", size: 2, name: "Finals", boutName: "Final", bouts: [] },
 ];
+
+const fencer = (id: string) => ({
+  id,
+  firstName: id,
+  lastName: "Fencer",
+  club: "",
+  seed: 1,
+});
+
+const bout = (number: number): TableauBout => ({
+  id: `b-${number}`,
+  number,
+  status: "upcoming",
+  top: fencer(`top-${number}`),
+  bottom: fencer(`bottom-${number}`),
+});
+
+// Every slot has a bout, so no column has a TBA placeholder.
+const DRAWN_ROUNDS = ROUNDS.map((round) => ({
+  ...round,
+  bouts: Array.from({ length: round.size / 2 }, (_, index) => bout(index + 1)),
+}));
 
 function setLeft(element: Element, left: number) {
   element.getBoundingClientRect = () => ({ left }) as DOMRect;
@@ -28,6 +50,7 @@ function bracket(focusedRoundId: string, onFocusedRoundChange: () => void) {
       focusedRoundId={focusedRoundId}
       onFocusedRoundChange={onFocusedRoundChange}
       query=""
+      event={{ tournamentId: "t1", eventId: "e1" }}
     />
   );
 }
@@ -88,6 +111,38 @@ describe("TableauBracket", () => {
       swipeTo(scroller, scrollLeft, columnLefts);
 
       expect(onFocusedRoundChange).toHaveBeenCalledWith(want);
+    },
+  );
+
+  it.each([
+    { name: "a later round to the left edge", from: "8", to: "4", want: 256 },
+    { name: "the first round back to the start", from: "4", to: "8", want: 0 },
+  ])(
+    "scrolls a fully drawn round's pick: $name",
+    ({ from, to, want }) => {
+      const drawn = (id: string) => (
+        <TableauBracket
+          rounds={DRAWN_ROUNDS}
+          focusedRoundId={id}
+          onFocusedRoundChange={jest.fn()}
+          query=""
+        />
+      );
+      const { container, rerender } = render(drawn(from));
+      const scroller = container.firstElementChild as HTMLElement;
+      setLeft(scroller, 0);
+      setScroll(scroller, 100);
+      ROUNDS.forEach((round, index) =>
+        setLeft(screen.getByLabelText(round.name), index * 256 - 100),
+      );
+      jest.mocked(scroller.scrollTo).mockClear();
+
+      rerender(drawn(to));
+
+      expect(scroller.scrollTo).toHaveBeenCalledWith({
+        left: want,
+        behavior: "smooth",
+      });
     },
   );
 

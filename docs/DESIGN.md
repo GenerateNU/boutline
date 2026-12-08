@@ -95,7 +95,8 @@ still look like the earlier outlined set. Components use tokens, never raw color
   `text-sm` labels on a `border-outline` hairline (from `lg` each tab is as wide as its label and the hairline stops at the last tab), with the active tab
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
   a newly chosen tab like the obsidian row's (`NavigationBar` with
-  `surface="light"`). The event dashboard's row replaces the tournament's rather than
+  `surface="light"`). A light row too wide for the screen scrolls sideways with
+  faded edges like any control row, keeping the active tab in view. The event dashboard's row replaces the tournament's rather than
   stacking under it. Both levels space alike: the header sits 1rem under the navbar with
   1.5rem under it, and the tab's body starts 2.5rem under the row. Both headers use
   `Text` `caption` for the label and meta and `title` for the name. The header

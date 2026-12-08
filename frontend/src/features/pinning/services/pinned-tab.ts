@@ -1,4 +1,4 @@
-export type PinnedSectionKind = "fencers" | "clubs" | "pools" | "tableaus";
+export type PinnedSectionKind = "fencers" | "clubs" | "pools" | "tableaus" | "bouts";
 export type PinnedTab = "all" | PinnedSectionKind;
 
 export interface PinnedTabOption {
@@ -11,6 +11,7 @@ export const PINNED_SECTION_TITLES: Record<PinnedSectionKind, string> = {
   clubs: "Clubs",
   pools: "Pools",
   tableaus: "Tableaus",
+  bouts: "Bouts",
 };
 
 const SECTION_KINDS = Object.keys(PINNED_SECTION_TITLES) as PinnedSectionKind[];

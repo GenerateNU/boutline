@@ -60,6 +60,7 @@ export default function TableauTabLoading() {
       </div>
       {/* Runs off the screen edge like the bracket. */}
       <div aria-hidden className="-mx-4 flex gap-11.5 overflow-hidden px-4 pt-6 pb-6 lg:-mx-10 lg:px-10">
+        <div className="hidden w-63.5 shrink-0 lg:block" />
         {BRACKET_COLUMNS.map((slots, columnIndex) => (
           <BracketColumnSkeleton key={columnIndex} slots={slots} />
         ))}

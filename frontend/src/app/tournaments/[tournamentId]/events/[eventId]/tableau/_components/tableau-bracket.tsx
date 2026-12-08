@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { TableauRound } from "../../_types/tableau";
 import { BracketRound } from "./bracket-round";
 import { latestMatchingRoundId } from "./latest-matching-round";
@@ -20,6 +21,7 @@ interface TableauBracketProps {
   onFocusedRoundChange: (roundId: string) => void;
   highlight?: RoundHighlight;
   query: string;
+  event: PinnedEvent;
 }
 
 // The entire tableau bracket: every bracket-round side by side in a horizontal row.
@@ -30,6 +32,7 @@ function TableauBracket({
   onFocusedRoundChange,
   highlight,
   query,
+  event,
 }: TableauBracketProps) {
   // The scroll container, used to read and set the horizontal scroll position.
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -60,11 +63,14 @@ function TableauBracket({
     // round buttons, then 24px of room.
     const clearance = 142;
     const gutter = parseFloat(getComputedStyle(scroller).scrollPaddingLeft) || 0;
+    // The first round goes back to the start, past desktop's empty column.
     const left =
-      scroller.scrollLeft +
-      column.getBoundingClientRect().left -
-      scroller.getBoundingClientRect().left -
-      gutter;
+      column === columnRefs.current[firstRoundId]
+        ? 0
+        : scroller.scrollLeft +
+          column.getBoundingClientRect().left -
+          scroller.getBoundingClientRect().left -
+          gutter;
     // The last rounds can't reach the left edge (nothing left to scroll), so clamp.
     const maxLeft = scroller.scrollWidth - scroller.clientWidth;
     const targetLeft = Math.min(Math.max(left, 0), maxLeft);
@@ -102,8 +108,8 @@ function TableauBracket({
       return;
     }
     const column = columnRefs.current[focusedRoundId];
-    // The round's first (top) bout: a link, or a TBA placeholder.
-    const firstBout = column?.querySelector<HTMLElement>("a, [role='group']");
+    // The round's first (top) bout, or a TBA placeholder.
+    const firstBout = column?.querySelector<HTMLElement>("[data-bout], [role='group']");
     if (column && firstBout) {
       scrollToBout(column, firstBout);
     }
@@ -186,6 +192,8 @@ function TableauBracket({
       className="-mx-4 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pt-6 pb-6 lg:-mx-10 lg:scroll-px-10 lg:px-10"
     >
       <div className="flex w-max gap-11.5">
+        {/* Desktop's empty column before the first round. */}
+        <div aria-hidden className="hidden w-63.5 shrink-0 snap-start lg:block" />
         {rounds.map((round, roundIndex) => (
           <BracketRound
             key={round.id}
@@ -199,6 +207,7 @@ function TableauBracket({
               highlight?.roundId === round.id ? highlight.count : undefined
             }
             query={query}
+            event={event}
           />
         ))}
         {/* Room past the final so it can scroll to the middle of the screen: half the screen

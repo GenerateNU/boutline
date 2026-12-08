@@ -1030,8 +1030,8 @@ can score any bout.**
 
 **Status:** Completed.
 
-**What it is:** a spectator pins the fencers, clubs, pools and tableaus they care
-about (their child, their clubmates, the pool on strip 4) and sees them together,
+**What it is:** a spectator pins the fencers, clubs, pools, tableaus and bouts they
+care about (their child, their clubmates, the pool on strip 4) and sees them together,
 without creating an account.
 
 ### 6.1 Pinned state
@@ -1039,21 +1039,21 @@ without creating an account.
 **Status:** Completed.
 
 Pins live in the browser's `sessionStorage` (`boutline:pinned`), never in the
-database: pinned fencer and bout ids, plus club, pool and tableau pins that carry
-their tournament (clubs their name, pools and tableaus their event id, pools their
-id). Only ids are saved, so names are always current. Up to 100 of each kind. Pins
-saved before this keep their fencers and bouts; their old pool pins, which carry no
-tournament, are dropped. Pinned bouts are marked in the tableau bracket but not yet
-listed on the pinned view.
+database: pinned fencer ids, plus club, pool, tableau and bout pins that carry
+their tournament (clubs their name, pools, tableaus and bouts their event id, pools
+and bouts their id). Only ids are saved, so names are always current. Up to 100 of
+each kind. Pins saved before this keep their fencers; their old pool and bout pins,
+which carry no tournament, are dropped.
 
 ### 6.2 The pinned view
 
 **Status:** Completed.
 
-`/pinned` is "View Pins", with tabs All / Fencers / Clubs / Pools / Tableaus and a
-Back link. The tab is in the URL (`?tab=fencers`, none for All), so it survives a
-reload and switching tabs keeps the page's tournament and Back target. All lists
-Fencers, Clubs, Pools and Tableaus in that order.
+`/pinned` is "View Pins", with tabs All / Fencers / Clubs / Pools / Tableaus / Bouts
+and a Back link. The tab row scrolls sideways when it doesn't fit. The tab is in the
+URL (`?tab=fencers`, none for All), so it survives a reload and switching tabs keeps
+the page's tournament and Back target. All lists Fencers, Clubs, Pools, Tableaus and
+Bouts in that order.
 
 - **Fencers:** each pinned fencer's card. Tapping it opens the Fencers tab's fencer
   dialog (§4.3), listing the events they're entered in.
@@ -1062,6 +1062,10 @@ Fencers, Clubs, Pools and Tableaus in that order.
   `GET /pool-sheets?ids=` (§11.3), sorted by event then pool number.
 - **Tableaus:** rows titled with their event's name, linking to the event's
   Tableau tab.
+- **Bouts:** tableau bout cards (round and bout, both fencers, live scores) under
+  their event's name, loaded live from each pinned event's
+  `GET /events/{id}/tableau` (§12.5), sorted by event, then round, then bout number.
+  A bout no longer in its tableau is left out.
 - Event names come from one server-side `GET /events?tournament_id=` for the page's
   tournament.
 - Every item's pin opens a confirmation, and only its Unpin button unpins the item
@@ -2002,7 +2006,7 @@ once the event's pool stage has ended:
   search sit alongside the bracket. A `?q=` link (from the event Fencers tab's bout dialog,
   §4.4) opens with that search filled in, on the round it matches.
 - Each bracket bout shows its location ("TBA Location" when it has none) and a
-  pin toggle that stores the bout in `boutIds` (§6.1). TBA positions have no bout
+  pin toggle that stores the bout with its event in `bouts` (§6.1). TBA positions have no bout
   to pin, so their pin is disabled (#337).
 - Bout cards, in the bracket and the list, don't open anything when clicked
   (#424). Staff referee tableau bouts from the event dashboard instead (§4.6).
