@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/tournament"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -195,6 +196,7 @@ func (r *userRepository) ListTournamentsByUser(
 ) ([]tournament.Tournament, int64, error) {
 	query := r.db.WithContext(ctx).
 		Model(&tournament.Tournament{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id")).
 		Joins("JOIN tournament_users ON tournament_users.tournament_id = tournaments.id").
 		Where("tournament_users.user_id = ?", userID)
 

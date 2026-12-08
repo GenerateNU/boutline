@@ -29,7 +29,7 @@ export default function TournamentDashboardLoading() {
             <Text variant="caption">Tournament Management Dashboard</Text>
             <Skeleton className="h-6 w-24 rounded-full" />
           </div>
-          <Skeleton className="h-7 w-3/4" />
+          <Skeleton className="h-7 w-3/4 max-w-80" />
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <div className="flex items-center gap-1 text-xs text-neutral-secondary">
               <CalendarTodayOutlined className="size-4 shrink-0" aria-hidden />

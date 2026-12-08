@@ -15,10 +15,10 @@ type ConfirmService interface {
 
 type confirmService struct {
 	repo        ConfirmRepository
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 }
 
-func NewConfirmService(repo ConfirmRepository, memberships tournamentuser.MembershipLookup) ConfirmService {
+func NewConfirmService(repo ConfirmRepository, memberships tournamentuser.AccessLookup) ConfirmService {
 	return &confirmService{repo: repo, memberships: memberships}
 }
 

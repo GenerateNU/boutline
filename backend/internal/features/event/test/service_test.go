@@ -59,6 +59,8 @@ func TestCreateEvent(t *testing.T) {
 	t.Parallel()
 
 	tourney := seededTournament()
+	endedTournament := seededTournament()
+	endedTournament.Status = tournament.TournamentStatusEnded
 
 	tests := []struct {
 		name        string
@@ -149,6 +151,14 @@ func TestCreateEvent(t *testing.T) {
 			wantNoEvent: true,
 		},
 		{
+			name:        "refuses an ended tournament",
+			lookup:      NewFakeTournamentLookup(endedTournament),
+			input:       &event.EventCreateInput{Body: event.EventCreateBody{TournamentID: tourney.ID.String(), Name: "lightweight"}},
+			wantCode:    http.StatusConflict,
+			wantDetail:  "an ended tournament can't get new events",
+			wantNoEvent: true,
+		},
+		{
 			name:        "reports a tournament lookup failure as a server error",
 			lookup:      &FakeTournamentLookup{Err: errors.New("connection refused")},
 			input:       &event.EventCreateInput{Body: event.EventCreateBody{TournamentID: tourney.ID.String(), Name: "lightweight"}},
@@ -193,6 +203,17 @@ func TestCreateEvent(t *testing.T) {
 			assert.Len(t, repo.Events, 1)
 		})
 	}
+}
+
+func TestGetEventByID(t *testing.T) {
+	t.Parallel()
+
+	stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
+
+	out, err := event.NewEventService(NewFakeEventRepository(stored), NewFakeTournamentLookup(), NewTestMemberships()).
+		GetEventByID(t.Context(), &event.EventIDInput{ID: stored.ID.String()})
+	require.NoError(t, err)
+	assert.Equal(t, stored.ID.String(), out.Body.ID)
 }
 
 func TestListEvents(t *testing.T) {

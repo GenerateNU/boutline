@@ -26,6 +26,7 @@ func RegisterEventService(api huma.API, service EventService) {
 		Method:        http.MethodPost,
 		Path:          eventBasePath,
 		Summary:       "Create an event",
+		Description:   "A tournament that has ended can't get new events.",
 		Tags:          []string{"Events"},
 		DefaultStatus: http.StatusCreated,
 	}, service.CreateEvent)

@@ -50,8 +50,8 @@ func (c Caller) Context(ctx context.Context) context.Context {
 	}
 }
 
-func NewTestMemberships() *tournamentusertest.FakeMembershipLookup {
-	return tournamentusertest.NewFakeMembershipLookup(
+func NewTestMemberships() *tournamentusertest.FakeAccessLookup {
+	return tournamentusertest.NewFakeAccessLookup(
 		tournamentuser.TournamentUser{
 			TournamentID: TestTournamentID, UserID: TestAdminID, Role: tournamentuser.TournamentUserRoleAdmin,
 		},
@@ -121,6 +121,10 @@ func (f *FakePoolStageRepository) GetPoolStageByID(_ context.Context, id uuid.UU
 	}
 
 	return &found, nil
+}
+
+func (f *FakePoolStageRepository) GetVisiblePoolStageByID(ctx context.Context, id uuid.UUID) (*poolstage.PoolStage, error) {
+	return f.GetPoolStageByID(ctx, id)
 }
 
 func (f *FakePoolStageRepository) GetPoolStageTournamentID(_ context.Context, id uuid.UUID) (uuid.UUID, error) {

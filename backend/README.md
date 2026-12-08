@@ -99,10 +99,12 @@ gates on. CI additionally builds the Docker image and re-diffs the models agains
 make dev-seed    # or `make db-seed` from the repo root, or visit /api/v1/seed on the backend or the frontend
 ```
 
-loads `seeds/seed.sql` into the dev database: a season of 31 tournaments, from
+loads `seeds/seed.sql` into the dev database: a season of 32 tournaments, from
 drafts to finished results. Fall Open is mid-day, with a sabre event in its
-tableau, an épée event mid-pools and a foil event still to start; Summer
-Invitational has ended with its results; the rest are upcoming. Each step
+tableau, an épée event mid-pools and a foil event still to start; Harbor
+Cup has just started, its two pools drawn and every bout still upcoming, so a
+referee can score from the first touch; Summer Invitational has ended with its
+results; the rest are upcoming. Each step
 follows from the last, so a drawn tableau always has finished pools behind it. Every seeded account's
 password is `password123`. Every row has a fixed id and conflicts are skipped,
 so rerunning it changes nothing; `make dev-reset` first for a clean set, and

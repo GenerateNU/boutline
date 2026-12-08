@@ -42,6 +42,16 @@ func RegisterScoringService(api huma.API, service ScoringService) {
 	}, service.CreateScoring)
 
 	huma.Register(api, huma.Operation{
+		OperationID:   "createDoubleTouch",
+		Method:        http.MethodPost,
+		Path:          scoringBasePath + "/double-touch",
+		Summary:       "Record an épée double touch",
+		Description:   "One point to each fencer, stored as two rows sharing a pair_id; revoking either revokes both. Épée only, and refused when both fencers are one touch from points_to_win, since both can't win, and in overtime.",
+		Tags:          []string{"Scoring"},
+		DefaultStatus: http.StatusCreated,
+	}, service.CreateDoubleTouch)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "getScoringByID",
 		Method:      http.MethodGet,
 		Path:        scoringBasePath + "/{id}",
@@ -54,7 +64,7 @@ func RegisterScoringService(api huma.API, service ScoringService) {
 		Method:      http.MethodPost,
 		Path:        scoringBasePath + "/{id}/revoke",
 		Summary:     "Revoke a scoring",
-		Description: "Only while the bout is active.",
+		Description: "Only while the bout is active. A touch from before overtime can't be revoked.",
 		Tags:        []string{"Scoring"},
 	}, service.RevokeScoring)
 
@@ -73,7 +83,7 @@ func RegisterScoringService(api huma.API, service ScoringService) {
 		Method:      http.MethodPatch,
 		Path:        scoringBasePath + "/{id}",
 		Summary:     "Update a scoring",
-		Description: "A scoring that has been revoked cannot be edited. Only while the bout is active.",
+		Description: "A scoring that has been revoked cannot be edited. Only while the bout is active. A touch from before overtime can't be edited.",
 		Tags:        []string{"Scoring"},
 	}, service.UpdateScoringByID)
 
@@ -82,7 +92,27 @@ func RegisterScoringService(api huma.API, service ScoringService) {
 		Method:      http.MethodGet,
 		Path:        scoringByMatchPath + "/history",
 		Summary:     "List a match's score history",
-		Description: "Returns all of a match's scores newest first by created_at, ties broken by id, undone ones included and marked with revoked_at, each with both competitors' running scores. Not paginated: a bout's scores are bounded by its points_to_win.",
+		Description: "Returns all of a match's scores newest first by created_at, ties broken by id, undone ones included and marked with revoked_at, each with both competitors' running scores. Once overtime has started, one overtime entry marks its start in time order, with the fencer given priority as competitor_id. Not paginated: a bout's scores are bounded by its points_to_win.",
 		Tags:        []string{"Scoring"},
 	}, service.GetScoringHistory)
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "recordBoutResult",
+		Method:        http.MethodPost,
+		Path:          "/api/v1/bouts/{id}/result",
+		Summary:       "Record a bout's final score",
+		Description:   "For a bout fenced off the app. Ends an upcoming or active bout that has no live scores and stores each side's final score as one scoring. Only the bout's assigned referee. Scores run from 0 to points_to_win and can't tie.",
+		Tags:          []string{"Scoring"},
+		DefaultStatus: http.StatusCreated,
+	}, service.RecordBoutResult)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "startOvertime",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/bouts/{id}/overtime",
+		Summary:     "Start a bout's overtime",
+		Description: "Only the bout's assigned referee, only for a tied score while the bout is active. A timed bout needs its clock run out first; an untimed one can start at any tied moment. " +
+			"Draws at random which fencer has priority; repeating returns the same advantage. Resets the clock to the one-minute overtime. Can't be undone.",
+		Tags: []string{"Bouts"},
+	}, service.StartOvertime)
 }

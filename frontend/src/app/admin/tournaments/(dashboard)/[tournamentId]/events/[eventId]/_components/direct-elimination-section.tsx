@@ -1,9 +1,10 @@
+import { getTableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_services/tableau";
 import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
 import { Section } from "@/components/primitives/section";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 
-import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
-import { getTableauDrawn } from "../_services/get-tableau-drawn";
+import { AdminTableauBoutList } from "./admin-tableau-bout-list";
 import { CreateDirectEliminationButton } from "./create-direct-elimination-button";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
@@ -19,7 +20,6 @@ async function DirectEliminationSection({
   canManage,
 }: DirectEliminationSectionProps) {
   const directElimination = await getEventDirectElimination(eventId);
-  const drawn = directElimination ? await getTableauDrawn(eventId) : false;
 
   if (!directElimination) {
     return (
@@ -33,13 +33,21 @@ async function DirectEliminationSection({
     );
   }
 
+  // Fetched only once a DE exists, so a tableau failure can't hide Create Direct Elimination.
+  const tableau = await getTableau(eventId);
+  const drawn = tableau.rounds.length > 0;
   const canDraw = canManage && !drawn && directElimination.status === "upcoming";
   const results = canDraw ? (await getPoolStageResults(eventId)).data : [];
 
   return (
     <Section title="Direct elimination">
       <EventStatusBadge status={directElimination.status} />
-      {drawn && <p className="text-sm text-neutral-secondary">Tableau drawn.</p>}
+      {drawn && (
+        <AdminTableauBoutList
+          rounds={tableau.rounds}
+          refereeBasePath={`/tournaments/${tournamentId}/events/${eventId}/bout`}
+        />
+      )}
       {!canManage && !drawn && (
         <p className="text-sm text-neutral-secondary">Waiting for an admin to draw the tableau.</p>
       )}

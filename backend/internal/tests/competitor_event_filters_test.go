@@ -19,6 +19,8 @@ import (
 // Skipped unless a real database is reachable -- see testkit.GetDBTestApp.
 const (
 	winterClassic2026 = "b0000000-0000-4000-8000-000000000002"
+	// Winter Classic is private, so reading it takes its join code.
+	winterClassicCode = "W9TXH3"
 )
 
 func TestCompetitorEventFiltersAgainstRealDatabase(t *testing.T) {
@@ -102,7 +104,7 @@ func TestCompetitorEventFiltersAgainstRealDatabase(t *testing.T) {
 					Route:   "/api/v1/competitors",
 					Method:  testkit.GET,
 					Query:   query,
-					Headers: authHeaders(t, searchTestUserID),
+					Headers: withHeaders(authHeaders(t, searchTestUserID), unlockCookie(winterClassicCode)),
 				}).
 				AssertStatus(tt.wantStatus).
 				GetBody()

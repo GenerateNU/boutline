@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -18,10 +20,14 @@ import (
 type BoutRepository interface {
 	CreateBout(ctx context.Context, bout *Bout) error
 	GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error)
+	GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error)
 	ListBouts(ctx context.Context, filter BoutListFilter) ([]Bout, int64, error)
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
+	EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time, advance directelimination.AdvanceFunc) error
+	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
+	SetRefereeModeByID(ctx context.Context, id uuid.UUID, mode RefereeMode) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	ListCompetitorBouts(ctx context.Context, competitorID uuid.UUID) ([]CompetitorBoutRow, error)
 	MoveReferee(ctx context.Context, tournamentID, refereeID uuid.UUID, from *RefereePlace, to RefereePlace) error
@@ -100,10 +106,9 @@ func (e BoutUpdate) columns() map[string]any {
 }
 
 type BoutTransition struct {
-	To          BoutStatus
-	StartedAt   *time.Time
-	CompletedAt *time.Time
-	From        []BoutStatus
+	To        BoutStatus
+	StartedAt *time.Time
+	From      []BoutStatus
 }
 
 func (t BoutTransition) columns() map[string]any {
@@ -111,11 +116,13 @@ func (t BoutTransition) columns() map[string]any {
 	if t.StartedAt != nil {
 		columns["started_at"] = *t.StartedAt
 	}
-	if t.CompletedAt != nil {
-		columns["completed_at"] = *t.CompletedAt
-	}
 
 	return columns
+}
+
+type BoutClock struct {
+	ElapsedMs  int64
+	RecordedAt time.Time
 }
 
 type BoutListFilter struct {
@@ -203,8 +210,25 @@ func (r *boutRepository) GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, 
 	return &bout, nil
 }
 
+func (r *boutRepository) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*Bout, error) {
+	var bout Bout
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "bouts.tournament_id")).
+		Where("id = ?", id).
+		First(&bout).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select bout %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select bout %s: %w", id, err)
+	}
+
+	return &bout, nil
+}
+
 func (r *boutRepository) ListBouts(ctx context.Context, filter BoutListFilter) ([]Bout, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Bout{})
+	query := r.db.WithContext(ctx).Model(&Bout{}).Scopes(tournamentuser.VisibleTournament(ctx, "bouts.tournament_id"))
 	if filter.TournamentID != nil {
 		query = query.Where("tournament_id = ?", *filter.TournamentID)
 	}
@@ -242,6 +266,28 @@ func (r *boutRepository) UpdateBoutByID(ctx context.Context, id uuid.UUID, updat
 
 func (r *boutRepository) TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+func (r *boutRepository) EndBoutByID(
+	ctx context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		tableau := directelimination.NewAdvanceRepository(tx)
+		placement, err := tableau.LockBoutTableau(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		columns := map[string]any{"status": BoutStatusEnded, "completed_at": completedAt}
+		if err := (&boutRepository{db: tx}).updateByID(ctx, id, columns, []BoutStatus{BoutStatusActive}); err != nil {
+			return err
+		}
+
+		return advance(ctx, tableau, placement, completedAt)
+	})
 }
 
 func (r *boutRepository) updateByID(
@@ -294,6 +340,53 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 // errPoolStageConfirmed doesn't wrap errs.ErrConflict, which DeleteBoutByID reads as "active".
 var errPoolStageConfirmed = errors.New("pool stage confirmed")
 
+// The mode is chosen once: the WHERE only matches a bout with no mode or the same one,
+// so a repeated request succeeds and a second, different choice matches no row.
+func (r *boutRepository) SetRefereeModeByID(ctx context.Context, id uuid.UUID, mode RefereeMode) error {
+	result := r.db.WithContext(ctx).Model(&Bout{}).
+		Where("id = ? AND status IN ?", id, BoutRefereeModeStatuses()).
+		Where("referee_mode IS NULL OR referee_mode = ?", mode).
+		Update("referee_mode", mode)
+	if result.Error != nil {
+		return translateBoutWriteError(fmt.Sprintf("set referee mode %s", id), result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		if _, err := r.GetBoutByID(ctx, id); err != nil {
+			return err
+		}
+		return fmt.Errorf("set referee mode %s: %w", id, errs.ErrConflict)
+	}
+
+	return nil
+}
+
+// The recorded_at guard lets the latest reading win, so a referee can wind the clock
+// back while a delayed or repeated older save still can't overwrite a newer one. A
+// stale save on an active bout matches no row and is not an error.
+func (r *boutRepository) SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error {
+	result := r.db.WithContext(ctx).Model(&Bout{}).
+		Where("id = ?", id).
+		Where("status = ?", BoutStatusActive).
+		Where("clock_recorded_at IS NULL OR clock_recorded_at < ?", clock.RecordedAt).
+		Updates(map[string]any{"clock_elapsed_ms": clock.ElapsedMs, "clock_recorded_at": clock.RecordedAt})
+	if result.Error != nil {
+		return translateBoutWriteError(fmt.Sprintf("save bout clock %s", id), result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		stored, err := r.GetBoutByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		if stored.Status != BoutStatusActive {
+			return fmt.Errorf("save bout clock %s: %w", id, errs.ErrConflict)
+		}
+	}
+
+	return nil
+}
+
 func (r *boutRepository) DeleteBoutByID(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Waits out a pool stage confirm, which holds this row for update.
@@ -344,7 +437,9 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 	db := r.db.WithContext(ctx)
 
 	var found int64
-	if err := db.Table("competitors").Where("id = ?", competitorID).Limit(1).Count(&found).Error; err != nil {
+	if err := db.Table("competitors").
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Where("id = ?", competitorID).Limit(1).Count(&found).Error; err != nil {
 		return nil, fmt.Errorf("check competitor %s: %w", competitorID, err)
 	}
 	if found == 0 {
@@ -353,6 +448,7 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 
 	rows := []CompetitorBoutRow{}
 	err := db.Table("bouts AS b").
+		Scopes(tournamentuser.VisibleTournament(ctx, "b.tournament_id")).
 		Select(`b.id, b.status, b.pool_id, p.number AS pool_number, b.round_size, b.slot,
 			o.id AS opponent_id, o.first_name AS opponent_first_name, o.last_name AS opponent_last_name`).
 		Joins("JOIN competitors o ON o.id IN (b.competitor_1_id, b.competitor_2_id) AND o.id <> ?", competitorID).

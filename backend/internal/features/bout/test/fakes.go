@@ -8,6 +8,8 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
+	directeliminationtest "boutline/internal/features/directelimination/test"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	tournamentusertest "boutline/internal/features/tournamentuser/test"
@@ -22,6 +24,8 @@ type FakeBoutRepository struct {
 	// Keyed by competitor; a competitor missing from the map doesn't exist.
 	CompetitorBouts map[uuid.UUID][]bout.CompetitorBoutRow
 	Err             error // when set, every method fails with it
+	// The tableau EndBoutByID advances; nil for a bout outside one.
+	Tableau *directeliminationtest.FakeAdvanceRepository
 	// The referee of each pool a move touched.
 	PoolReferees map[uuid.UUID]uuid.UUID
 }
@@ -169,10 +173,64 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	if transition.StartedAt != nil {
 		stored.StartedAt = transition.StartedAt
 	}
-	if transition.CompletedAt != nil {
-		stored.CompletedAt = transition.CompletedAt
+
+	f.save(id, stored)
+
+	return nil
+}
+
+// EndBoutByID saves the end only when advance succeeds, as the transaction would.
+func (f *FakeBoutRepository) EndBoutByID(
+	ctx context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
 	}
 
+	tableau := f.Tableau
+	if tableau == nil {
+		tableau = &directeliminationtest.FakeAdvanceRepository{}
+	}
+	if err := advance(ctx, tableau, tableau.Placement, completedAt); err != nil {
+		return err
+	}
+
+	stored.Status = bout.BoutStatusEnded
+	stored.CompletedAt = &completedAt
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeBoutRepository) SetRefereeModeByID(_ context.Context, id uuid.UUID, mode bout.RefereeMode) error {
+	stored, err := f.guard(id, bout.BoutRefereeModeStatuses())
+	if err != nil {
+		return err
+	}
+	if stored.RefereeMode != nil && *stored.RefereeMode != mode {
+		return fmt.Errorf("set referee mode %s: %w", id, errs.ErrConflict)
+	}
+
+	stored.RefereeMode = &mode
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeBoutRepository) SaveBoutClockByID(_ context.Context, id uuid.UUID, clock bout.BoutClock) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
+	}
+	if stored.ClockRecordedAt != nil && !stored.ClockRecordedAt.Before(clock.RecordedAt) {
+		return nil
+	}
+
+	stored.ClockElapsedMs, stored.ClockRecordedAt = clock.ElapsedMs, &clock.RecordedAt
 	f.save(id, stored)
 
 	return nil
@@ -271,7 +329,7 @@ var (
 
 // staffOf seeds TestAdminID as admin, and TestRefereeID and TestOtherRefereeID as
 // referees, of each tournament.
-func staffOf(tournamentIDs ...uuid.UUID) *tournamentusertest.FakeMembershipLookup {
+func staffOf(tournamentIDs ...uuid.UUID) *tournamentusertest.FakeAccessLookup {
 	seed := make([]tournamentuser.TournamentUser, 0, 3*len(tournamentIDs))
 	for _, id := range tournamentIDs {
 		seed = append(seed,
@@ -281,7 +339,7 @@ func staffOf(tournamentIDs ...uuid.UUID) *tournamentusertest.FakeMembershipLooku
 		)
 	}
 
-	return tournamentusertest.NewFakeMembershipLookup(seed...)
+	return tournamentusertest.NewFakeAccessLookup(seed...)
 }
 
 func (f *FakeBoutRepository) ListCompetitorBouts(_ context.Context, competitorID uuid.UUID) ([]bout.CompetitorBoutRow, error) {
@@ -334,4 +392,8 @@ func (f *FakeBoutRepository) MoveReferee(
 	target.RefereeID = &refereeID
 	f.save(target.ID, target)
 	return nil
+}
+
+func (f *FakeBoutRepository) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error) {
+	return f.GetBoutByID(ctx, id)
 }

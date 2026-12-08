@@ -53,13 +53,13 @@ type PoolService interface {
 type poolService struct {
 	repo        PoolRepository
 	poolStages  PoolStageLookup
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewPoolService(
 	repo PoolRepository,
 	poolStages PoolStageLookup,
-	memberships tournamentuser.MembershipLookup,
+	memberships tournamentuser.AccessLookup,
 ) PoolService {
 	return &poolService{repo: repo, poolStages: poolStages, memberships: memberships}
 }
@@ -141,7 +141,7 @@ func (s *poolService) GetPoolByID(ctx context.Context, input *PoolIDInput) (*Poo
 		return nil, errs.HumaError(err)
 	}
 
-	pool, err := s.repo.GetPoolByID(ctx, id)
+	pool, err := s.repo.GetVisiblePoolByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get pool: %w", err))
 	}

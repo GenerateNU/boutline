@@ -300,3 +300,23 @@ func TestGenerateDirectEliminationTwiceIsAConflict(t *testing.T) {
 	assert.Len(t, scenario.repo.entries, 12)
 	assert.Len(t, scenario.repo.bouts, 4)
 }
+
+func TestGenerateDirectEliminationSeatsByeVersusByeInTheSecondRound(t *testing.T) {
+	t.Parallel()
+
+	scenario := newGenerateScenario(5)
+
+	out, err := scenario.generate(generateDEID.String(), directelimination.DirectEliminationGenerateBody{})
+
+	require.NoError(t, err)
+	require.Len(t, scenario.repo.bouts, 2)
+	secondRound := scenario.repo.bouts[1]
+	assert.Equal(t, 4, secondRound.RoundSize)
+	assert.Equal(t, 2, secondRound.Slot)
+	assert.Equal(t, drawID(2), secondRound.Competitor1ID)
+	assert.Equal(t, drawID(3), secondRound.Competitor2ID)
+	assert.Equal(t, 15, secondRound.PointsToWin)
+	assert.Equal(t, "upcoming", secondRound.Status)
+	require.Len(t, out.Body.Bouts, 2)
+	assert.Equal(t, secondRound.ID.String(), out.Body.Bouts[1].ID)
+}

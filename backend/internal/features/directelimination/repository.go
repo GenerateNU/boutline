@@ -8,19 +8,25 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
+const directEliminationTournamentIDSQL = "(SELECT events.tournament_id FROM events " +
+	"WHERE events.id = direct_eliminations.event_id)"
+
 type DirectEliminationRepository interface {
 	CreateDirectElimination(ctx context.Context, de *DirectElimination) (created bool, err error)
 	GetDirectEliminationByID(ctx context.Context, id uuid.UUID) (*DirectElimination, error)
+	GetVisibleDirectEliminationByID(ctx context.Context, id uuid.UUID) (*DirectElimination, error)
 	GetDirectEliminationTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
 	UpdateDirectEliminationByID(ctx context.Context, id uuid.UUID, edit DirectEliminationEdit) error
 	TransitionDirectEliminationByID(ctx context.Context, id uuid.UUID, transition DirectEliminationTransition) error
+	WithLockedTableau(ctx context.Context, id uuid.UUID, fn func(repo AdvanceRepository, tableau LockedTableau) error) error
 	DeleteDirectEliminationByID(ctx context.Context, id uuid.UUID) error
 }
 
@@ -39,19 +45,15 @@ func (e DirectEliminationEdit) columns() map[string]any {
 }
 
 type DirectEliminationTransition struct {
-	To          DirectEliminationStatus
-	StartedAt   *time.Time
-	CompletedAt *time.Time
-	From        []DirectEliminationStatus
+	To        DirectEliminationStatus
+	StartedAt *time.Time
+	From      []DirectEliminationStatus
 }
 
 func (t DirectEliminationTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
 	if t.StartedAt != nil {
 		columns["started_at"] = *t.StartedAt
-	}
-	if t.CompletedAt != nil {
-		columns["completed_at"] = *t.CompletedAt
 	}
 
 	return columns
@@ -123,6 +125,26 @@ func (r *directEliminationRepository) GetDirectEliminationByID(
 	return &de, nil
 }
 
+func (r *directEliminationRepository) GetVisibleDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*DirectElimination, error) {
+	var de DirectElimination
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, directEliminationTournamentIDSQL)).
+		Where("id = ?", id).
+		First(&de).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select direct elimination %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select direct elimination %s: %w", id, err)
+	}
+
+	return &de, nil
+}
+
 func (r *directEliminationRepository) GetDirectEliminationTournamentID(
 	ctx context.Context,
 	id uuid.UUID,
@@ -150,7 +172,9 @@ func (r *directEliminationRepository) ListDirectElimination(
 	ctx context.Context,
 	filter DirectEliminationListFilter,
 ) ([]DirectElimination, int64, error) {
-	query := r.db.WithContext(ctx).Model(&DirectElimination{})
+	query := r.db.WithContext(ctx).Model(&DirectElimination{}).Scopes(tournamentuser.VisibleTournament(
+		ctx, directEliminationTournamentIDSQL,
+	))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)
 	}
@@ -190,6 +214,22 @@ func (r *directEliminationRepository) TransitionDirectEliminationByID(
 	transition DirectEliminationTransition,
 ) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+func (r *directEliminationRepository) WithLockedTableau(
+	ctx context.Context,
+	id uuid.UUID,
+	fn func(repo AdvanceRepository, tableau LockedTableau) error,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		advance := &advanceRepository{db: tx}
+		tableau, err := advance.lockTableau(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		return fn(advance, tableau)
+	})
 }
 
 // updateByID applies columns only while the row is in one of allowedStatuses,

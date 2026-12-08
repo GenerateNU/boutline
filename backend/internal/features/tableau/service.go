@@ -18,7 +18,7 @@ const minTableSize = 2
 
 // EventLookup is the subset of the EventRepository interface needed here.
 type EventLookup interface {
-	GetEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
+	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
 }
 
 type TableauService interface {
@@ -45,7 +45,7 @@ func (s *tableauService) GetTableau(ctx context.Context, input *TableauInput) (*
 		return nil, errs.HumaError(err)
 	}
 
-	if _, err := s.events.GetEventByID(ctx, eventID); err != nil {
+	if _, err := s.events.GetVisibleEventByID(ctx, eventID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
 	}
 
@@ -146,6 +146,9 @@ func newTableauBoutResponse(row BoutRow, scores map[scoreKey]int) (TableauBoutRe
 	if row.Status != bout.BoutStatusUpcoming {
 		top, bottom := scores[scoreKey{row.ID, row.TopID}], scores[scoreKey{row.ID, row.BottomID}]
 		resp.TopScore, resp.BottomScore = &top, &bottom
+		if row.Status == bout.BoutStatusEnded {
+			resp.WinnerID = utils.OptionalUUIDString(utils.WinnerID(row.TopID, row.BottomID, top, bottom, row.AdvantageID))
+		}
 	}
 
 	return resp, nil

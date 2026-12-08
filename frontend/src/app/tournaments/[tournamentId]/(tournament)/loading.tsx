@@ -28,7 +28,7 @@ export default function TournamentLoading() {
             All tournaments
           </BackButton>
           <TournamentTabTitle tournamentId={tournamentId}>
-            <Skeleton className="h-7 w-2/3" />
+            <Skeleton className="h-7 w-2/3 max-w-80" />
           </TournamentTabTitle>
         </TabPageOnly>
       </TournamentTabBody>

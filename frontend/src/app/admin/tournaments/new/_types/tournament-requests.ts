@@ -1,3 +1,5 @@
+import { TournamentVisibility } from "@/features/tournament/types/tournament";
+
 export interface TournamentLocationRequest {
   latitude: number;
   longitude: number;
@@ -10,6 +12,7 @@ export interface TournamentRequest {
   venue: string;
   start_time: string;
   sanctioning_authority: string;
+  visibility: TournamentVisibility;
   location: TournamentLocationRequest;
 }
 

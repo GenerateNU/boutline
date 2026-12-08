@@ -36,7 +36,7 @@ func (s *poolStageResultService) ListPoolStageResults(
 	}
 	term := strings.TrimSpace(input.Query)
 
-	if _, err := s.events.GetEventByID(ctx, eventID); err != nil {
+	if _, err := s.events.GetVisibleEventByID(ctx, eventID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
 	}
 

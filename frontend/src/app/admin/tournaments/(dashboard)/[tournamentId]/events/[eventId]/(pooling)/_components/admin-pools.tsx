@@ -47,34 +47,30 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
       <div className="flex flex-col gap-4">
         {canManage && (
           <div className="flex items-center gap-3">
-            {!editing && (
-              <>
-                <AddPoolSheet
-                  tournamentId={tournamentId}
-                  eventId={eventId}
-                  poolStageId={poolStage?.id ?? null}
-                  maxFencers={maxFencers}
-                  nextNumber={nextNumber}
-                  excludedIds={pools.flatMap((pool) => pool.fencers.map((fencer) => fencer.competitor_id))}
-                  disabled={addBlockedReason !== null}
-                />
-                {pools.length === 0 && (
-                  <GeneratePoolsSheet
-                    eventId={eventId}
-                    poolStageId={poolStage?.id ?? null}
-                    checkedInCount={competitors.checkedIn}
-                    fencerCount={competitors.total}
-                    disabled={addBlockedReason !== null}
-                  />
-                )}
-              </>
+            <AddPoolSheet
+              tournamentId={tournamentId}
+              eventId={eventId}
+              poolStageId={poolStage?.id ?? null}
+              maxFencers={maxFencers}
+              nextNumber={nextNumber}
+              excludedIds={pools.flatMap((pool) => pool.fencers.map((fencer) => fencer.competitor_id))}
+              disabled={addBlockedReason !== null}
+            />
+            {pools.length === 0 && (
+              <GeneratePoolsSheet
+                eventId={eventId}
+                poolStageId={poolStage?.id ?? null}
+                checkedInCount={competitors.checkedIn}
+                fencerCount={competitors.total}
+                disabled={addBlockedReason !== null}
+              />
             )}
             {pools.length > 0 && (
               <EditModeLink editing={editing} path={eventPath} />
             )}
           </div>
         )}
-        {canManage && !editing && addBlockedReason && <Text variant="muted">{addBlockedReason}</Text>}
+        {canManage && addBlockedReason && <Text variant="muted">{addBlockedReason}</Text>}
         {pools.length === 0 ? (
           <Text variant="muted">No pools yet.</Text>
         ) : (

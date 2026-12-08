@@ -75,7 +75,7 @@ type FakeEventLookup struct {
 	Events map[uuid.UUID]event.Event
 }
 
-func (f *FakeEventLookup) GetEventByID(_ context.Context, id uuid.UUID) (*event.Event, error) {
+func (f *FakeEventLookup) GetVisibleEventByID(_ context.Context, id uuid.UUID) (*event.Event, error) {
 	found, ok := f.Events[id]
 	if !ok {
 		return nil, fmt.Errorf("select event %s: %w", id, errs.ErrNotFound)

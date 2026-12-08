@@ -1,5 +1,5 @@
 import { EventDraft } from "./_types/tournament-draft";
-import { newEventDraft } from "./tournament-draft-helpers";
+import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "./tournament-draft-helpers";
 import { AUTHORITY_VALUES, eventRequest, localStartTime, tournamentRequest } from "./tournament-request-helpers";
 
 describe("localStartTime", () => {
@@ -19,6 +19,7 @@ describe("tournamentRequest", () => {
       date: "2026-11-20",
       time: "09:00",
       authority,
+      visibility: "private" as const,
       saved: false,
       events: [],
     };
@@ -28,8 +29,18 @@ describe("tournamentRequest", () => {
       venue: "Cabot",
       start_time: localStartTime("2026-11-20", "09:00"),
       sanctioning_authority: wire,
+      visibility: "private",
       location: { latitude: 42.3601, longitude: -71.0589, city: "Boston", state_code: "MA" },
     });
+  });
+
+  it.each([
+    { name: "the default draft", draft: EMPTY_TOURNAMENT_DRAFT, want: "private" },
+    { name: "a public draft", draft: { ...EMPTY_TOURNAMENT_DRAFT, visibility: "public" as const }, want: "public" },
+  ])("sends $want for $name", ({ draft, want }) => {
+    const filled = { ...draft, location: BOSTON, date: "2026-11-20", time: "09:00", authority: "FIE" };
+
+    expect(tournamentRequest(filled).visibility).toBe(want);
   });
 
   it("omits city when the picked location has no locality", () => {
@@ -40,6 +51,7 @@ describe("tournamentRequest", () => {
       date: "2026-11-20",
       time: "09:00",
       authority: "Other",
+      visibility: "private" as const,
       saved: false,
       events: [],
     };
@@ -58,6 +70,7 @@ describe("tournamentRequest", () => {
       date: "2026-11-20",
       time: "09:00",
       authority: "Other",
+      visibility: "private" as const,
       saved: false,
       events: [],
     };

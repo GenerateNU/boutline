@@ -29,6 +29,7 @@ export async function getTableau(eventId: string): Promise<Tableau> {
         bottom: toTableauFencer(bout.bottom),
         topScore: bout.top_score ?? undefined,
         bottomScore: bout.bottom_score ?? undefined,
+        winnerId: bout.winner_id ?? undefined,
       })),
     })),
   };

@@ -38,7 +38,7 @@ type TournamentService interface {
 	CreateTournament(ctx context.Context, input *TournamentCreateInput) (*TournamentOutput, error)
 	GetTournamentByID(ctx context.Context, input *TournamentIDInput) (*TournamentOutput, error)
 	GetCallerTournamentRole(ctx context.Context, input *TournamentIDInput) (*TournamentRoleOutput, error)
-	GetTournamentByCode(ctx context.Context, input *TournamentCodeInput) (*TournamentOutput, error)
+	GetTournamentByCode(ctx context.Context, input *TournamentCodeInput) (*TournamentCodeOutput, error)
 	ListTournaments(ctx context.Context, input *TournamentListInput) (*TournamentListOutput, error)
 	ListTournamentCountries(ctx context.Context, input *TournamentCountryListInput) (*TournamentCountryListOutput, error)
 	UpdateTournamentByID(ctx context.Context, input *TournamentUpdateInput) (*TournamentOutput, error)
@@ -55,10 +55,19 @@ type TournamentService interface {
 type tournamentService struct {
 	repo           TournamentRepository
 	membershipRepo tournamentuser.TournamentUserRepository
+	secureCookies  bool
 }
 
-func NewTournamentService(repo TournamentRepository, membershipRepo tournamentuser.TournamentUserRepository) TournamentService {
-	return &tournamentService{repo: repo, membershipRepo: membershipRepo}
+func NewTournamentService(
+	repo TournamentRepository,
+	membershipRepo tournamentuser.TournamentUserRepository,
+	secureCookies bool,
+) TournamentService {
+	return &tournamentService{
+		repo:           repo,
+		membershipRepo: membershipRepo,
+		secureCookies:  secureCookies,
+	}
 }
 
 func NormalizeTournamentCode(code string) string {
@@ -171,7 +180,7 @@ func (s *tournamentService) GetTournamentByID(
 		return nil, errs.HumaError(err)
 	}
 
-	tournament, err := s.repo.GetTournamentByID(ctx, id)
+	tournament, err := s.repo.GetVisibleTournamentByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
 	}
@@ -208,7 +217,7 @@ func (s *tournamentService) GetCallerTournamentRole(
 func (s *tournamentService) GetTournamentByCode(
 	ctx context.Context,
 	input *TournamentCodeInput,
-) (*TournamentOutput, error) {
+) (*TournamentCodeOutput, error) {
 	code := NormalizeTournamentCode(input.Code)
 	if code == "" {
 		return nil, errs.HumaError(errs.Public("code must not be blank", errs.ErrInvalidInput))
@@ -219,7 +228,12 @@ func (s *tournamentService) GetTournamentByCode(
 		return nil, errs.HumaError(fmt.Errorf("get tournament by code: %w", err))
 	}
 
-	return &TournamentOutput{Body: NewTournamentResponse(*tournament)}, nil
+	out := &TournamentCodeOutput{Body: NewTournamentResponse(*tournament)}
+	if tournament.Visibility == TournamentVisibilityPrivate {
+		out.SetCookie = session.UnlockCookies(ctx, tournament.Code, time.Now(), s.secureCookies)
+	}
+
+	return out, nil
 }
 
 func (s *tournamentService) ListTournaments(
@@ -596,6 +610,9 @@ func (s *tournamentService) ListUsersByTournament(
 	tournamentID, err := utils.ParseUUID(input.TournamentID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+	if err := tournamentuser.RequireVisible(ctx, s.membershipRepo, tournamentID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("list tournament users: %w", err))
 	}
 
 	limit, offset := page(input.Limit, input.Offset)

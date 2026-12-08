@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useId } from "react";
 import { cn } from "cn";
 
@@ -10,6 +9,8 @@ import { PoolStatusBadge } from "@/features/pool/components/pool-status-badge";
 import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bout-detail";
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
+
+import { RefereeBoutButton } from "@/features/referee-mode/components/referee-bout-button";
 
 interface AdminBoutCardProps {
   detail: PoolBoutDetail;
@@ -89,9 +90,7 @@ export function AdminBoutCard({
           View Audit Log
         </Button>
       ) : (
-        <Button asChild size="sm">
-          <Link href={refereeHref}>{detail.status === "active" ? "Continue Match" : "Start Match"}</Link>
-        </Button>
+        <RefereeBoutButton bout={detail} refereePath={refereeHref} />
       )}
     </Card>
   );

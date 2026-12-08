@@ -131,6 +131,20 @@ func (tb *IntegrationTestBuilder) AssertArraySize(size int) *IntegrationTestBuil
 	return tb
 }
 
+// Cookie returns the cookie the response set under name, or nil if it set none.
+func (tb *IntegrationTestBuilder) Cookie(name string) *http.Cookie {
+	for _, cookie := range tb.response.Cookies() {
+		if cookie.Name == name {
+			return cookie
+		}
+	}
+	return nil
+}
+
+func (tb *IntegrationTestBuilder) Cookies() []*http.Cookie {
+	return tb.response.Cookies()
+}
+
 func (tb *IntegrationTestBuilder) GetBody() map[string]any {
 	return tb.body
 }
