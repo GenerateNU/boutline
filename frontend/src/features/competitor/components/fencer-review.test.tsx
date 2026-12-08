@@ -38,13 +38,19 @@ function draft(id: string, patch: Partial<FencerDraft> = {}): FencerDraft {
   };
 }
 
-function renderReview(drafts: FencerDraft[], extra: Partial<FencerImport> = {}, onDone = jest.fn()) {
+function renderReview(
+  drafts: FencerDraft[],
+  extra: Partial<FencerImport> = {},
+  onDone = jest.fn(),
+  fixedEvent?: EventOption,
+) {
   render(
     <Toaster>
       <FencerReview
         tournamentId="t1"
         fencerImport={{ drafts, skipped: 0, registered: [], ...extra }}
-        events={EVENTS}
+        events={fixedEvent ? [fixedEvent] : EVENTS}
+        fixedEvent={fixedEvent}
         onSavingChange={jest.fn()}
         onBack={jest.fn()}
         onDone={onDone}
@@ -94,6 +100,13 @@ describe("FencerReview", () => {
     renderReview([draft("1", patch)], { registered: registered as FencerImport["registered"] });
 
     expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it("on an event dashboard, blocks Add for a fencer the CSV lists for another event", () => {
+    renderReview([draft("1"), draft("2", { event: "Div II Epee" })], {}, jest.fn(), EVENTS[0]);
+
+    expect(screen.getByText("Listed for “Div II Epee”, not Y14 Foil")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add 2 fencers" })).toBeDisabled();
   });
 
   it("shows a fencer's rating with a two-digit year", () => {

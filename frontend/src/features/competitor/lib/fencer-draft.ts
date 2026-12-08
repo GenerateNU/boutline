@@ -60,10 +60,12 @@ function fencerKey({ eventId, memberNumber, firstName, lastName, birthdate }: Fe
 }
 
 // Everything that would stop a draft from being saved, keyed by draft id.
+// With a fixed event, a non-blank Event column must name it, so a file for another event isn't added here.
 export function fencerProblems(
   drafts: FencerDraft[],
   events: EventOption[],
   registered: FencerIdentity[],
+  fixedEvent?: EventOption,
 ): Map<string, string[]> {
   const eventNames = new Map(events.map((event) => [event.id, event.name]));
   const registeredKeys = new Set(registered.map(fencerKey));
@@ -79,6 +81,12 @@ export function fencerProblems(
 
     if (draft.eventId === "") {
       messages.push(draft.event.trim() === "" ? "Missing event" : `No event named “${draft.event.trim()}”`);
+    }
+
+    const isListedForOtherEvent =
+      fixedEvent !== undefined && draft.event.trim() !== "" && eventKey(draft.event) !== eventKey(fixedEvent.name);
+    if (isListedForOtherEvent) {
+      messages.push(`Listed for “${draft.event.trim()}”, not ${fixedEvent.name}`);
     }
 
     // Duplicates are per event: one fencer may enter two events, but only once each.
