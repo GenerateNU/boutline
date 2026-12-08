@@ -89,7 +89,9 @@ type FakeScoringRepository struct {
 	Err    error // when set, every method fails with it
 	// Weapons holds each bout's event weapon; a bout without an entry has none.
 	Weapons map[uuid.UUID]event.EventWeapon
-	nextID  int64
+	// Bouts is where StartOvertime writes, the lookup the service reloads the bout from.
+	Bouts  *FakeBoutLookup
+	nextID int64
 
 	// BeforeListScoringHistoryReturn, if set, runs after ListScoringHistory
 	// has computed its result but before returning it — lets a test simulate
@@ -322,6 +324,35 @@ func (f *FakeScoringRepository) HasLiveCard(_ context.Context, boutID, competito
 	}
 
 	return false, nil
+}
+
+func (f *FakeScoringRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
+	if f.Err != nil {
+		return f.Err
+	}
+
+	match, ok := f.Bouts.Bouts[boutID]
+	if !ok {
+		return fmt.Errorf("lock bout %s: %w", boutID, errs.ErrNotFound)
+	}
+	if match.OvertimeStartedAt != nil {
+		return nil
+	}
+	totals, err := f.SumLiveScores(ctx, boutID)
+	if err != nil {
+		return err
+	}
+	if match.Status != bout.BoutStatusActive || totals[match.Competitor1ID] != totals[match.Competitor2ID] {
+		return fmt.Errorf("bout %s is not active and tied: %w", boutID, errs.ErrConflict)
+	}
+
+	match.AdvantageCompetitorID = &advantageID
+	match.OvertimeStartedAt = &startedAt
+	match.ClockElapsedMs = 0
+	match.ClockRecordedAt = nil
+	f.Bouts.Bouts[boutID] = match
+
+	return nil
 }
 
 // RecordBoutResult refuses a bout with live scores. It can't see bout statuses; the

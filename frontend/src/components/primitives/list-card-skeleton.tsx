@@ -12,8 +12,8 @@ function ListCardSkeleton({ badge = false, details = false }: ListCardSkeletonPr
   return (
     <div className="flex items-center gap-2.5 rounded-[12px] border border-outline bg-card py-3.5 pr-3 pl-4 shadow-sm">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Skeleton className="h-3.5 w-2/3" />
-        <Skeleton className={cn("h-3 w-1/2", details && "@3xl:hidden")} />
+        <Skeleton className="h-3.5 w-2/3 max-w-56" />
+        <Skeleton className={cn("h-3 w-1/2 max-w-40", details && "@3xl:hidden")} />
       </div>
       {details && (
         <div className="hidden min-w-0 flex-[2] grid-cols-[1fr_6rem] items-center gap-4 @3xl:grid">

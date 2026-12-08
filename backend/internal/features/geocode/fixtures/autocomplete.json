@@ -1,0 +1,303 @@
+{
+  "_comment": "Mirrors the Geoapify /geocode/autocomplete endpoint",
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Boston, MA, United States of America",
+        "city": "Boston",
+        "state": "Massachusetts",
+        "state_code": "MA",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 42.3601,
+        "lon": -71.0589,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-71.0589, 42.3601] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Roxbury Crossing, Boston, MA 02120, United States of America",
+        "city": "Roxbury Crossing",
+        "state": "Massachusetts",
+        "state_code": "MA",
+        "postcode": "02120",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 42.3313,
+        "lon": -71.0952,
+        "result_type": "suburb"
+      },
+      "geometry": { "type": "Point", "coordinates": [-71.0952, 42.3313] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Cambridge, MA, United States of America",
+        "city": "Cambridge",
+        "state": "Massachusetts",
+        "state_code": "MA",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 42.3736,
+        "lon": -71.1097,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-71.1097, 42.3736] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Worcester, MA, United States of America",
+        "city": "Worcester",
+        "state": "Massachusetts",
+        "state_code": "MA",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 42.2626,
+        "lon": -71.8023,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-71.8023, 42.2626] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Springfield, MA, United States of America",
+        "city": "Springfield",
+        "state": "Massachusetts",
+        "state_code": "MA",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 42.1015,
+        "lon": -72.5898,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-72.5898, 42.1015] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Providence, RI, United States of America",
+        "city": "Providence",
+        "state": "Rhode Island",
+        "state_code": "RI",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 41.824,
+        "lon": -71.4128,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-71.4128, 41.824] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "New York, NY, United States of America",
+        "city": "New York",
+        "state": "New York",
+        "state_code": "NY",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 40.7128,
+        "lon": -74.006,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-74.006, 40.7128] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Brooklyn, New York, NY, United States of America",
+        "city": "Brooklyn",
+        "state": "New York",
+        "state_code": "NY",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 40.6782,
+        "lon": -73.9442,
+        "result_type": "suburb"
+      },
+      "geometry": { "type": "Point", "coordinates": [-73.9442, 40.6782] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Philadelphia, PA, United States of America",
+        "city": "Philadelphia",
+        "state": "Pennsylvania",
+        "state_code": "PA",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 39.9526,
+        "lon": -75.1652,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-75.1652, 39.9526] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Chicago, IL, United States of America",
+        "city": "Chicago",
+        "state": "Illinois",
+        "state_code": "IL",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 41.8781,
+        "lon": -87.6298,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-87.6298, 41.8781] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Columbus, OH, United States of America",
+        "city": "Columbus",
+        "state": "Ohio",
+        "state_code": "OH",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 39.9612,
+        "lon": -82.9988,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-82.9988, 39.9612] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Austin, TX, United States of America",
+        "city": "Austin",
+        "state": "Texas",
+        "state_code": "TX",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 30.2672,
+        "lon": -97.7431,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-97.7431, 30.2672] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Denver, CO, United States of America",
+        "city": "Denver",
+        "state": "Colorado",
+        "state_code": "CO",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 39.7392,
+        "lon": -104.9903,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-104.9903, 39.7392] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Portland, OR, United States of America",
+        "city": "Portland",
+        "state": "Oregon",
+        "state_code": "OR",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 45.5152,
+        "lon": -122.6784,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.6784, 45.5152] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "San Francisco, CA, United States of America",
+        "city": "San Francisco",
+        "state": "California",
+        "state_code": "CA",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 37.7749,
+        "lon": -122.4194,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-122.4194, 37.7749] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Los Angeles, CA, United States of America",
+        "city": "Los Angeles",
+        "state": "California",
+        "state_code": "CA",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 34.0522,
+        "lon": -118.2437,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-118.2437, 34.0522] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Honolulu, HI, United States of America",
+        "city": "Honolulu",
+        "state": "Hawaii",
+        "state_code": "HI",
+        "country": "United States of America",
+        "country_code": "us",
+        "lat": 21.3069,
+        "lon": -157.8583,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-157.8583, 21.3069] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Toronto, Ontario, Canada",
+        "city": "Toronto",
+        "state": "Ontario",
+        "country": "Canada",
+        "country_code": "ca",
+        "lat": 43.6532,
+        "lon": -79.3832,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [-79.3832, 43.6532] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Paris, Île-de-France, France",
+        "city": "Paris",
+        "state": "Île-de-France",
+        "country": "France",
+        "country_code": "fr",
+        "lat": 48.8566,
+        "lon": 2.3522,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [2.3522, 48.8566] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "formatted": "Budapest, Hungary",
+        "city": "Budapest",
+        "country": "Hungary",
+        "country_code": "hu",
+        "lat": 47.4979,
+        "lon": 19.0402,
+        "result_type": "city"
+      },
+      "geometry": { "type": "Point", "coordinates": [19.0402, 47.4979] }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { Background } from "@/components/primitives/background";
 import { getSessionToken } from "@/features/auth/services/session";
 import { CreateTournamentCard } from "@/features/tournament/components/create-tournament-card";
 import { StatusTabs } from "@/features/tournament/components/status-tabs";
@@ -21,21 +22,22 @@ async function AdminTournamentBrowser({ query }: AdminTournamentBrowserProps) {
   const { data, total, limit } = await getTournaments(TOURNAMENT_PAGE_SIZE, 0, filters, token);
 
   return (
-    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col gap-5 px-5 pt-5 pb-6 font-manrope">
+    <main className="mx-auto flex w-full max-w-mobile flex-1 flex-col gap-5 px-5 pt-5 pb-6 font-manrope lg:max-w-none lg:px-10">
       <CreateTournamentCard />
 
-      <div className="flex flex-col gap-1.25 pt-1.25">
+      <div className="flex flex-col gap-1.25 pt-1.25 lg:max-w-mobile">
         <h1 className="px-1 text-xl font-semibold text-obsidian">
           Manage Tournaments
         </h1>
         <StatusTabs basePath={BASE_PATH} status={status} />
       </div>
 
-      {data.length === 0 && (
-        <p className="text-sm text-neutral-secondary">No tournaments found.</p>
-      )}
-
-      <TournamentList tournaments={data} total={total} pageSize={limit} filters={filters} admin />
+      {/* The pattern starts under the tabs and runs edge to edge to the bottom of the page. */}
+      <section className="relative isolate -mx-5 -mb-6 flex flex-1 flex-col gap-5 px-5 pb-6 lg:-mx-10 lg:px-10">
+        <Background version={3} className="opacity-25" />
+        {data.length === 0 && <p className="text-sm text-neutral-secondary">No tournaments found.</p>}
+        <TournamentList tournaments={data} total={total} pageSize={limit} filters={filters} admin />
+      </section>
     </main>
   );
 }

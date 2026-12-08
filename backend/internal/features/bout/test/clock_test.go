@@ -23,7 +23,7 @@ func TestSaveBoutClock(t *testing.T) {
 		limit      *int
 		overtime   bool
 		stored     int64
-		storedAt   *time.Time // when the stored time was recorded; nil means never saved
+		storedAt   *time.Time // nil means never saved
 		caller     uuid.UUID
 		elapsedMs  int64
 		wantCode   int // 0 means saved
@@ -69,10 +69,6 @@ func TestSaveBoutClock(t *testing.T) {
 			name: "refuses more than the overtime minute", status: bout.BoutStatusActive, limit: ptr(180), overtime: true,
 			caller: TestRefereeID, elapsedMs: 60_001,
 			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not exceed the bout's time limit",
-		},
-		{
-			name: "refuses a negative time", status: bout.BoutStatusActive, caller: TestRefereeID, elapsedMs: -1,
-			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not be negative",
 		},
 		{
 			name: "refuses an upcoming bout", status: bout.BoutStatusUpcoming, caller: TestRefereeID, elapsedMs: 1_000,

@@ -37,7 +37,6 @@ function TableauBoutItem({ bout, title, refereeBasePath }: TableauBoutItemProps)
           <RefereeBoutButton
             bout={toRefereedBout(bout)}
             refereePath={`${refereeBasePath}/${bout.id}/referee`}
-            label={bout.status === "active" ? "Continue Match" : "Start Match"}
           />
         )}
       </div>

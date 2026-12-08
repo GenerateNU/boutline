@@ -66,6 +66,11 @@ type PoolStageOutput struct {
 	Body PoolStageResponse
 }
 
+type PoolStageCreateOutput struct {
+	Status int
+	Body   PoolStageResponse
+}
+
 type PoolStageListBody struct {
 	Data   []PoolStageResponse `json:"data"`
 	Total  int64               `json:"total" doc:"Rows matching the filter, ignoring the page"`
@@ -91,6 +96,7 @@ type PoolStageProposedFencer struct {
 	FirstName    string `json:"first_name"`
 	LastName     string `json:"last_name"`
 	Rating       string `json:"rating" enum:"A,B,C,D,E,U"`
+	RatingYear   *int16 `json:"rating_year" nullable:"true" doc:"Two-digit year the rating was earned"`
 	Team         string `json:"team"`
 }
 

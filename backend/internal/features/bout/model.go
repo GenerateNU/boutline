@@ -65,22 +65,18 @@ type Bout struct {
 	RoundSize           *int                                 `gorm:"uniqueIndex:idx_bouts_tableau_slot;check:chk_bouts_round_size,round_size >= 2 AND (round_size & (round_size - 1)) = 0"`
 	Slot                *int                                 `gorm:"uniqueIndex:idx_bouts_pool_id_slot,priority:2;uniqueIndex:idx_bouts_tableau_slot;check:chk_bouts_slot,slot >= 1 AND (round_size IS NULL OR slot <= round_size / 2)"`
 	TimeLimitSeconds    *int                                 `gorm:"check:chk_bouts_time_limit_seconds,time_limit_seconds > 0"`
-	// ClockElapsedMs is how much of the bout's time the referee's clock has run,
-	// saved by the referee screen while it keeps time (§15).
+	// Measures the overtime minute once OvertimeStartedAt is set.
 	ClockElapsedMs int64 `gorm:"not null;default:0;check:chk_bouts_clock_elapsed_ms,clock_elapsed_ms >= 0"`
-	// ClockRecordedAt is when the referee's screen read the saved time; a save
-	// recorded earlier than it is stale and ignored.
+	// A clock save recorded before this is stale and ignored.
 	ClockRecordedAt *time.Time
 	// AdvantageCompetitorID is the fencer with priority, drawn at random when
-	// overtime starts; a bout that ends tied goes to them. Once OvertimeStartedAt
-	// is set, ClockElapsedMs measures the overtime minute.
-	AdvantageCompetitorID *uuid.UUID `gorm:"type:uuid;check:chk_bouts_advantage_competitor,advantage_competitor_id IN (competitor_1_id, competitor_2_id)"`
-	OvertimeStartedAt     *time.Time `gorm:"check:chk_bouts_overtime,(overtime_started_at IS NULL) = (advantage_competitor_id IS NULL)"`
-	// RefereeMode is how the referee chose to referee the bout, made once; nil until then.
-	RefereeMode *RefereeMode `gorm:"type:text;check:chk_bouts_referee_mode,referee_mode IN ('timed','untimed','result')"`
-	PointsToWin int          `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
-	GroupNumber int          `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
-	Status      BoutStatus   `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
+	// overtime starts; a bout that ends tied goes to them.
+	AdvantageCompetitorID *uuid.UUID   `gorm:"type:uuid;check:chk_bouts_advantage_competitor,advantage_competitor_id IN (competitor_1_id, competitor_2_id)"`
+	OvertimeStartedAt     *time.Time   `gorm:"check:chk_bouts_overtime,(overtime_started_at IS NULL) = (advantage_competitor_id IS NULL)"`
+	RefereeMode           *RefereeMode `gorm:"type:text;check:chk_bouts_referee_mode,referee_mode IN ('timed','untimed','result')"`
+	PointsToWin           int          `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
+	GroupNumber           int          `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
+	Status                BoutStatus   `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
 	// RESTRICT rather than CASCADE so removing a competitor cannot silently
 	// erase the bouts they fought.
 	Competitor1ID uuid.UUID              `gorm:"column:competitor_1_id;type:uuid;not null;index:idx_bouts_competitor_1_id"`

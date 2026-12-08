@@ -143,7 +143,7 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
       onOpenChange={handleOpenChange}
       title={review ? "Review Fencers" : "Add Fencers"}
       description={description}
-      trigger={<Button size="sm">Add Fencers</Button>}
+      trigger={<Button size="sm" fromDisabled>Add Fencers</Button>}
     >
       {review ? (
         <FencerReview

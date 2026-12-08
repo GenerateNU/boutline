@@ -1,45 +1,65 @@
 import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 
-import { Button } from "@/components/primitives/button";
-
 import { ScoringPhase } from "../_types/scoring-state";
 import { winnerFirst } from "../tally-helper";
 
-import { BoutOverBanner } from "./bout-over-banner";
-import { WinnerBanner } from "./winner-banner";
+import { ActionButton } from "./action-button";
+import { Banner } from "./banner";
 
 interface PhaseHeaderProps {
   phase: ScoringPhase;
   scores: [number, number];
   competitorIds: [string, string];
   starting: boolean;
+  // Set once overtime has started.
+  advantageName: string | null;
   nameOf: (competitorId: string) => string;
   onStart: () => void;
 }
 
-export function PhaseHeader({ phase, scores, competitorIds, starting, nameOf, onStart }: PhaseHeaderProps) {
+export function PhaseHeader({ phase, scores, competitorIds, starting, advantageName, nameOf, onStart }: PhaseHeaderProps) {
+  const overtime = advantageName && (
+    <Banner label="Overtime" className="gap-1 py-4">
+      <p className="text-sm font-medium uppercase">Overtime</p>
+      <p className="w-full text-xl font-semibold break-words">
+        Advantage: <span className="uppercase">{advantageName}</span>
+      </p>
+    </Banner>
+  );
+
   switch (phase.kind) {
     case "not-started":
       return (
-        <Button
-          disabled={starting}
-          onClick={onStart}
-          className="h-14 w-full touch-manipulation rounded-xl text-base"
-        >
+        <ActionButton disabled={starting} onClick={onStart}>
           <PlayArrowOutlined />
           {starting ? "Starting…" : "Start match"}
-        </Button>
+        </ActionButton>
       );
     case "scoring":
-      return null;
-    case "decided":
+      return overtime;
+    case "decided": {
+      const [winnerScore, loserScore] = winnerFirst(scores, competitorIds, phase.winnerId);
       return (
-        <WinnerBanner
-          winnerName={nameOf(phase.winnerId)}
-          score={winnerFirst(scores, competitorIds, phase.winnerId)}
-        />
+        <>
+          {overtime}
+          <Banner label="Result">
+            <p className="w-full text-3xl font-semibold break-words">
+              <span className="uppercase">{nameOf(phase.winnerId)}</span> wins {winnerScore} - {loserScore}
+            </p>
+          </Banner>
+        </>
       );
+    }
     case "over":
-      return <BoutOverBanner winnerName={phase.winnerId && nameOf(phase.winnerId)} />;
+      return (
+        <Banner label="Bout over">
+          <p className="text-4xl font-semibold tracking-wide uppercase">Bout over</p>
+          {phase.winnerId && (
+            <p className="w-full text-xl font-medium break-words">
+              <span className="uppercase">{nameOf(phase.winnerId)}</span> wins
+            </p>
+          )}
+        </Banner>
+      );
   }
 }

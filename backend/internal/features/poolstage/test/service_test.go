@@ -49,14 +49,18 @@ func TestCreatePoolStage(t *testing.T) {
 	t.Parallel()
 
 	parent := seededEvent()
+	existing := seededPoolStage(poolstage.PoolStageStatusActive, parent.ID)
 
 	tests := []struct {
 		name        string
 		caller      Caller
 		lookup      *FakeEventLookup
+		seed        []poolstage.PoolStage
 		input       *poolstage.PoolStageCreateInput
 		wantCode    int
 		wantDetail  string
+		wantStatus  int
+		wantState   poolstage.PoolStageStatus
 		wantMax     int
 		wantNoStage bool
 	}{
@@ -67,7 +71,9 @@ func TestCreatePoolStage(t *testing.T) {
 				EventID:              parent.ID.String(),
 				MaxCompetitorPerPool: 6,
 			}},
-			wantMax: 6,
+			wantStatus: http.StatusCreated,
+			wantState:  poolstage.PoolStageStatusUpcoming,
+			wantMax:    6,
 		},
 		{
 			name:   "accepts the smallest allowed pool size",
@@ -76,7 +82,21 @@ func TestCreatePoolStage(t *testing.T) {
 				EventID:              parent.ID.String(),
 				MaxCompetitorPerPool: 4,
 			}},
-			wantMax: 4,
+			wantStatus: http.StatusCreated,
+			wantState:  poolstage.PoolStageStatusUpcoming,
+			wantMax:    4,
+		},
+		{
+			name:   "returns the event's existing pool stage with 200",
+			lookup: NewFakeEventLookup(parent),
+			seed:   []poolstage.PoolStage{existing},
+			input: &poolstage.PoolStageCreateInput{Body: poolstage.PoolStageCreateBody{
+				EventID:              parent.ID.String(),
+				MaxCompetitorPerPool: 10,
+			}},
+			wantStatus: http.StatusOK,
+			wantState:  poolstage.PoolStageStatusActive,
+			wantMax:    existing.MaxCompetitorPerPool,
 		},
 		{
 			name:   "rejects an event_id that does not exist",
@@ -164,7 +184,7 @@ func TestCreatePoolStage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := NewFakePoolStageRepository()
+			repo := NewFakePoolStageRepository(tt.seed...)
 			out, err := poolstage.NewPoolStageService(repo, tt.lookup, NewTestMemberships()).CreatePoolStage(tt.caller.Context(t.Context()), tt.input)
 
 			if tt.wantCode != 0 {
@@ -180,7 +200,8 @@ func TestCreatePoolStage(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			assert.Equal(t, poolstage.PoolStageStatusUpcoming, out.Body.Status)
+			assert.Equal(t, tt.wantStatus, out.Status)
+			assert.Equal(t, tt.wantState, out.Body.Status)
 			assert.Equal(t, parent.ID.String(), out.Body.EventID)
 			assert.Equal(t, tt.wantMax, out.Body.MaxCompetitorPerPool)
 			assert.Len(t, repo.PoolStages, 1)

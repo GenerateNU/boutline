@@ -27,14 +27,10 @@ import { useSettingsDraft } from "../../../../_hooks/use-settings-draft";
 import { NONE, NONE_OPTION } from "../../../../constants";
 import { updateFrom, valuesFrom } from "../_lib/event-settings-values";
 import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
+import { FORMAT_LABELS } from "../_lib/event-format-labels";
 import { LabelledButtonGroup } from "./labelled-button-group";
 
-const FORMAT_OPTIONS = [
-  {
-    value: "pool_then_direct_elimination",
-    label: "Pools into Direct Elimination",
-  },
-];
+const FORMAT_OPTIONS = Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label }));
 
 const TYPE_CHOICES = [NONE_OPTION, ...TYPE_OPTIONS];
 const AGE_CHOICES = [NONE_OPTION, ...AGE_OPTIONS];
@@ -54,15 +50,7 @@ function withCurrent<T extends string>(
     : options;
 }
 
-interface EventSettingsFormProps {
-  event: TournamentEvent;
-  canManage: boolean;
-}
-
-export function EventSettingsForm({
-  event,
-  canManage,
-}: EventSettingsFormProps) {
+export function EventSettingsForm({ event }: { event: TournamentEvent }) {
   const draft = useSettingsDraft({
     source: event,
     valuesFrom,
@@ -79,7 +67,7 @@ export function EventSettingsForm({
     <SettingsCard
       title="Event Information"
       draft={draft}
-      canManage={canManage}
+      canManage
       editable={event.status === "upcoming"}
       lockedNote="Events can only be edited before they start."
     >

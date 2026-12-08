@@ -1,4 +1,5 @@
 import { BackButton } from "@/components/primitives/back-button";
+import { Background } from "@/components/primitives/background";
 import { Text } from "@/components/primitives/text";
 import { getEvents } from "@/features/event/services/getEvents";
 import { PinnedItemsView } from "@/features/pinning/components/pinned-items-view";
@@ -18,7 +19,9 @@ export default async function PinnedPage({ searchParams }: PageProps<"/pinned">)
   const backHref = safeRedirectPath(readStringParam(query, "from"), tournamentHref);
 
   return (
-    <main className="mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 pt-4 pb-20 font-manrope lg:max-w-none lg:px-10">
+    // Spans the screen through its padding below laptops, so the pattern isn't clipped to the column.
+    <main className="relative isolate flex w-full flex-1 flex-col gap-4 px-[max(--spacing(4),calc((100%-var(--container-mobile))/2+--spacing(4)))] pt-4 pb-20 font-manrope lg:px-10">
+      <Background version={5} className="opacity-50" />
       <BackButton href={backHref} className="self-start" />
       <Text as="h1" variant="title">
         View Pins

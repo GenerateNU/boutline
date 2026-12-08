@@ -8,9 +8,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// newScoring builds the row a create body asks for. For a card the server decides
-// who the points go to and how many, so a client can't record an inconsistent card.
-// priorCard says the carded fencer already has a live card, so a yellow counts as red.
+// For a card the server decides who the points go to and how many, so a client can't
+// record an inconsistent card. priorCard turns a yellow into a red.
 func newScoring(body ScoringCreateBody, match *bout.Bout, priorCard bool) (*Scoring, error) {
 	kind := body.Kind
 	if kind == "" {

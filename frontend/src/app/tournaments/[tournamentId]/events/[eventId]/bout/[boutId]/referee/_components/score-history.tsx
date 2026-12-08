@@ -1,11 +1,10 @@
 import { cn } from "cn";
 
 import { Text } from "@/components/primitives/text";
+import { HISTORY_KIND_LABELS } from "@/lib/scoring-history";
 import { formatTime } from "@/utils/format-time";
 
 import { HistoryRow } from "../_types/history-row";
-
-import { KIND_LABELS } from "./card-labels";
 
 interface ScoreHistoryProps {
   rows: HistoryRow[];
@@ -26,7 +25,7 @@ export function ScoreHistory({ rows, nameOf }: ScoreHistoryProps) {
             <li key={key} className="flex items-center justify-between gap-4 py-2">
               <p className="shrink-0 text-xs text-neutral-secondary tabular-nums">{formatTime(recordedAt)}</p>
               <p className={cn("min-w-0 flex-1 truncate", revoked && "text-neutral-secondary line-through")}>
-                {KIND_LABELS[kind]}
+                {HISTORY_KIND_LABELS[kind]}
                 {fencerId !== null && <span className="font-medium uppercase"> {nameOf(fencerId)}</span>}
               </p>
               {scores !== null && (

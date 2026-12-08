@@ -60,6 +60,15 @@ describe("BoutAuditLogDialog", () => {
     expect(screen.queryByText(/ADA QUINN/)).not.toBeInTheDocument();
   });
 
+  it("names the carded fencer on a red card, not the opponent who gets the point", async () => {
+    apiRequestMock.mockResolvedValue({
+      data: [{ ...entry(1, "b", [0, 1], false), kind: "red", carded_competitor_id: "a" }],
+    });
+    renderDialog();
+
+    expect(await screen.findByText("Red card ADA QUINN")).toBeInTheDocument();
+  });
+
   it("shows the overtime entry in order among the touches with the tied score", async () => {
     apiRequestMock.mockResolvedValue({
       data: [

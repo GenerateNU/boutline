@@ -3,7 +3,7 @@ package directelimination
 import (
 	"sort"
 
-	"boutline/internal/features/pool"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 )
@@ -66,7 +66,7 @@ func PlaceDirectEliminationFencers(
 	}
 	for _, b := range bouts {
 		ended := b.Status == directEliminationBoutStatusEnded
-		winner := pool.WinnerID(b.Competitor1ID, b.Competitor2ID, b.Competitor1Score, b.Competitor2Score, b.AdvantageCompetitorID)
+		winner := utils.WinnerID(b.Competitor1ID, b.Competitor2ID, b.Competitor1Score, b.Competitor2Score, b.AdvantageCompetitorID)
 		credit(b.Competitor1ID, b.RoundSize, ended && winner != nil && *winner == b.Competitor1ID)
 		credit(b.Competitor2ID, b.RoundSize, ended && winner != nil && *winner == b.Competitor2ID)
 	}

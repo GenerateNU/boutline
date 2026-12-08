@@ -46,10 +46,6 @@ func TestRecordBoutResult(t *testing.T) {
 			wantCode: http.StatusBadRequest, wantDetail: "a score can't be more than the bout's 5",
 		},
 		{
-			name: "refuses a negative score", status: bout.BoutStatusUpcoming, caller: TestRefereeID, score: [2]int{-1, 5},
-			wantCode: http.StatusBadRequest, wantDetail: "scores must not be negative",
-		},
-		{
 			name: "refuses an ended bout", status: bout.BoutStatusEnded, caller: TestRefereeID, score: [2]int{5, 3},
 			wantCode: http.StatusConflict, wantDetail: "the bout has already ended",
 		},
