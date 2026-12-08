@@ -3,6 +3,8 @@ package directelimination
 import (
 	"sort"
 
+	"boutline/internal/utils"
+
 	"github.com/google/uuid"
 )
 
@@ -17,12 +19,13 @@ type DirectEliminationEntrant struct {
 }
 
 type DirectEliminationBoutScore struct {
-	RoundSize        int
-	Status           string
-	Competitor1ID    uuid.UUID `gorm:"column:competitor_1_id"`
-	Competitor2ID    uuid.UUID `gorm:"column:competitor_2_id"`
-	Competitor1Score int       `gorm:"column:competitor_1_score"`
-	Competitor2Score int       `gorm:"column:competitor_2_score"`
+	RoundSize             int
+	Status                string
+	Competitor1ID         uuid.UUID  `gorm:"column:competitor_1_id"`
+	Competitor2ID         uuid.UUID  `gorm:"column:competitor_2_id"`
+	Competitor1Score      int        `gorm:"column:competitor_1_score"`
+	Competitor2Score      int        `gorm:"column:competitor_2_score"`
+	AdvantageCompetitorID *uuid.UUID `gorm:"column:advantage_competitor_id"`
 }
 
 type DirectEliminationPlacing struct {
@@ -63,8 +66,9 @@ func PlaceDirectEliminationFencers(
 	}
 	for _, b := range bouts {
 		ended := b.Status == directEliminationBoutStatusEnded
-		credit(b.Competitor1ID, b.RoundSize, ended && b.Competitor1Score > b.Competitor2Score)
-		credit(b.Competitor2ID, b.RoundSize, ended && b.Competitor2Score > b.Competitor1Score)
+		winner := utils.WinnerID(b.Competitor1ID, b.Competitor2ID, b.Competitor1Score, b.Competitor2Score, b.AdvantageCompetitorID)
+		credit(b.Competitor1ID, b.RoundSize, ended && winner != nil && *winner == b.Competitor1ID)
+		credit(b.Competitor2ID, b.RoundSize, ended && winner != nil && *winner == b.Competitor2ID)
 	}
 
 	ranked := make([]reachedEntrant, len(entrants))

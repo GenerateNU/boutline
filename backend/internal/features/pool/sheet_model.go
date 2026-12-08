@@ -70,17 +70,18 @@ type PoolSheetFencerRow struct {
 // these, like a SQL view, so it is not a second copy of the bout. It exists
 // because bout imports pool and scoring imports bout, so pool can't use their types.
 type PoolSheetBoutRow struct {
-	ID               uuid.UUID
-	PoolID           uuid.UUID
-	Slot             int
-	Status           string
-	Competitor1ID    uuid.UUID `gorm:"column:competitor_1_id"`
-	Competitor2ID    uuid.UUID `gorm:"column:competitor_2_id"`
-	Competitor1Score int       `gorm:"column:competitor_1_score"`
-	Competitor2Score int       `gorm:"column:competitor_2_score"`
-	Location         *string
-	StartTime        *time.Time
-	RefereeID        *uuid.UUID
-	RefereeFirstName *string
-	RefereeLastName  *string
+	ID                    uuid.UUID
+	PoolID                uuid.UUID
+	Slot                  int
+	Status                string
+	Competitor1ID         uuid.UUID  `gorm:"column:competitor_1_id"`
+	Competitor2ID         uuid.UUID  `gorm:"column:competitor_2_id"`
+	Competitor1Score      int        `gorm:"column:competitor_1_score"`
+	Competitor2Score      int        `gorm:"column:competitor_2_score"`
+	AdvantageCompetitorID *uuid.UUID `gorm:"column:advantage_competitor_id"`
+	Location              *string
+	StartTime             *time.Time
+	RefereeID             *uuid.UUID
+	RefereeFirstName      *string
+	RefereeLastName       *string
 }

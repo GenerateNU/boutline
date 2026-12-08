@@ -145,11 +145,11 @@ function RefereeRoster({
       {canManage && (
         <div className="flex items-center gap-2">
           {!editing && (
-            <Button size="sm" onClick={() => setAddOpen(true)}>
+            <Button size="sm" fromDisabled onClick={() => setAddOpen(true)}>
               Add Referees
             </Button>
           )}
-          <Button ref={editButton} size="sm" variant="outline" onClick={() => setEditing(!editing)}>
+          <Button ref={editButton} size="sm" variant="outline" fromDisabled onClick={() => setEditing(!editing)}>
             {editing ? "Exit Edit Mode" : "Edit Mode"}
           </Button>
         </div>

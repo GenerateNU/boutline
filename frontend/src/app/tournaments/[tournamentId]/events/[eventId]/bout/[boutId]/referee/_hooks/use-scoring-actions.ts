@@ -6,12 +6,15 @@ import { errorMessage } from "@/utils/error-message";
 
 import {
   claimBout,
+  createCard,
+  createDoubleTouch,
   createScoring,
   endBout,
   getBout,
   listScoring,
   revokeScoring,
   startBout,
+  startOvertime,
 } from "../_services/scoring-api";
 import { Matchup } from "../_types/matchup";
 import { ScoringAction } from "../_types/scoring-state";
@@ -32,8 +35,7 @@ interface ScoringActionsOptions {
   refreshHistory: () => Promise<void>;
 }
 
-// Sends the referee's actions (start, touch, undo, end) to the server one at a time,
-// and recovers when one fails. A tap while an action is saving is ignored.
+// Sends the referee's actions to the server one at a time, and recovers when one fails. A tap while an action is saving is ignored.
 export function useScoringActions({
   boutId,
   matchup,
@@ -46,9 +48,6 @@ export function useScoringActions({
   // history's "Saving…" row read it the same way whatever the length.
   const [pending, setPending] = useState<ScoringAction[]>([]);
   const [error, setError] = useState<string | null>(null);
-  // Bumped whenever the score may have changed, which voids result confirmations
-  // given against the old score (see useResultConfirmation).
-  const [scoreVersion, setScoreVersion] = useState(0);
   // State only updates on the next render, too late to stop a second tap in the same
   // tick, so a ref decides whether an action is already running.
   const busy = useRef(false);
@@ -66,11 +65,7 @@ export function useScoringActions({
       return;
     }
     busy.current = true;
-    const changesScore = action.kind === "touch" || action.kind === "undo";
     setError(null);
-    if (changesScore) {
-      setScoreVersion((current) => current + 1);
-    }
     setPending([action]);
     sendAndRecover(action);
   }
@@ -91,44 +86,40 @@ export function useScoringActions({
   async function send(action: ScoringAction) {
     switch (action.kind) {
       case "start":
-        return startMatch();
+        if (!matchup?.bout.referee_id) {
+          await claimBout(boutId);
+        }
+        setBout(await startBout(boutId));
+        return;
       case "end":
-        return endMatch(action.touchCount);
+        setBout(await endBout(boutId));
+        return;
+      case "overtime":
+        setBout(await startOvertime(boutId));
+        return refreshHistoryQuietly();
       case "touch":
-        return recordTouch(action.competitorId);
+        return saveScores(createScoring(boutId, action.competitorId, scorerId));
+      case "double":
+        return saveScores(createDoubleTouch(boutId, scorerId));
+      case "card":
+        return saveScores(createCard(boutId, action.card, action.competitorId, scorerId));
       case "undo":
         return undoLastTouch();
     }
   }
 
-  async function startMatch() {
-    if (!matchup?.bout.referee_id) {
-      await claimBout(boutId);
-    }
-    setBout(await startBout(boutId));
-  }
-
-  // touchCount is the number of touches both fencers confirmed. If an undo or touch
-  // landed since, the result they agreed to is stale, so the end is refused.
-  async function endMatch(touchCount: number) {
-    if (confirmed.current.length !== touchCount) {
-      throw new Error("The score changed before the bout could end");
-    }
-    setBout(await endBout(boutId));
-  }
-
-  // The touch stays pending until this returns, and the optimistic score already counts
-  // it, so it joins the saved scores last. Adding it before the history refresh would
-  // count it twice until the refresh finished.
-  async function recordTouch(competitorId: string) {
-    const created = await createScoring(boutId, competitorId, scorerId);
+  // The action stays pending until this returns, and the optimistic score already counts
+  // it, so its rows join the saved scores last. Adding them before the history refresh
+  // would count them twice until the refresh finished.
+  async function saveScores(request: Promise<Scoring | Scoring[]>) {
+    const created = await request;
     await refreshHistoryQuietly();
-    setConfirmed(byRecordedOrder([...confirmed.current, created]));
+    setConfirmed(byRecordedOrder(confirmed.current.concat(created)));
   }
 
-  // Revokes the latest saved touch. Only one action runs at a time, so that is the
-  // touch the referee saw last when they tapped undo. Like recordTouch, it updates the
-  // saved scores last, so the pending undo isn't applied twice.
+  // Revokes the latest saved touch, card or double touch. Only one action runs at a time,
+  // so that is the one the referee saw last when they tapped undo. Like saveScores, it
+  // updates the saved scores last, so the pending undo isn't applied twice.
   async function undoLastTouch() {
     const latest = confirmed.current.at(-1);
     if (!latest) {
@@ -136,7 +127,12 @@ export function useScoringActions({
     }
     await revokeScoring(latest.id, scorerId);
     await refreshHistoryQuietly();
-    setConfirmed(confirmed.current.filter((score) => score.id !== latest.id));
+    // The server revokes both rows of a double touch together.
+    setConfirmed(
+      confirmed.current.filter(
+        (score) => score.id !== latest.id && (latest.pair_id === null || score.pair_id !== latest.pair_id),
+      ),
+    );
   }
 
   async function refreshHistoryQuietly() {
@@ -150,11 +146,8 @@ export function useScoringActions({
   // Shows the error and replaces the optimistic score with what the server has. Taps
   // stay ignored until the reload finishes.
   async function recoverFrom(caught: unknown) {
-    setScoreVersion((current) => current + 1);
     setError(errorMessage(caught));
     await reloadFromServer();
-    // The reload may have replaced the score, so confirmations given while it ran are void.
-    setScoreVersion((current) => current + 1);
   }
 
   // Each part reloads independently, so one failing doesn't leave the others stale.
@@ -169,5 +162,5 @@ export function useScoringActions({
     await Promise.allSettled([reloadBout(), reloadScores(), refreshHistory()]);
   }
 
-  return { pending, error, scoreVersion, submit };
+  return { pending, error, submit };
 }

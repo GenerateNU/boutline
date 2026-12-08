@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/cache"
+	"boutline/internal/features/event"
 
 	"github.com/google/uuid"
 )
@@ -54,6 +55,16 @@ func (r *cachedScoringRepository) CreateScoring(ctx context.Context, scoring *Sc
 	return nil
 }
 
+func (r *cachedScoringRepository) CreateDoubleTouch(ctx context.Context, pair []Scoring) error {
+	if err := r.inner.CreateDoubleTouch(ctx, pair); err != nil {
+		return err
+	}
+
+	r.clearHistoryCache(ctx, pair[0].BoutID)
+
+	return nil
+}
+
 func (r *cachedScoringRepository) UpdateScoring(ctx context.Context, scoring *Scoring) error {
 	if err := r.inner.UpdateScoring(ctx, scoring); err != nil {
 		return err
@@ -87,4 +98,32 @@ func (r *cachedScoringRepository) ListScoring(
 	filter ScoringListFilter,
 ) ([]Scoring, int64, error) {
 	return r.inner.ListScoring(ctx, filter)
+}
+
+func (r *cachedScoringRepository) HasLiveCard(ctx context.Context, boutID, competitorID uuid.UUID) (bool, error) {
+	return r.inner.HasLiveCard(ctx, boutID, competitorID)
+}
+
+func (r *cachedScoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error {
+	if err := r.inner.RecordBoutResult(ctx, boutID, scores, endedAt); err != nil {
+		return err
+	}
+
+	r.clearHistoryCache(ctx, boutID)
+
+	return nil
+}
+
+func (r *cachedScoringRepository) SumLiveScores(ctx context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error) {
+	return r.inner.SumLiveScores(ctx, boutID)
+}
+
+func (r *cachedScoringRepository) GetBoutWeapon(ctx context.Context, boutID uuid.UUID) (*event.EventWeapon, error) {
+	return r.inner.GetBoutWeapon(ctx, boutID)
+}
+
+// The history's overtime entry comes from the bout, not the cached rows, so starting
+// overtime leaves the cache alone.
+func (r *cachedScoringRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
+	return r.inner.StartOvertime(ctx, boutID, advantageID, startedAt)
 }

@@ -841,3 +841,101 @@ func TestGetScoringHistory(t *testing.T) {
 		})
 	}
 }
+
+// overtimeFixture is a bout tied 1-1 before overtime started, with one touch after it by competitor 1.
+func overtimeFixture() (bout.Bout, []scoring.Scoring) {
+	c1, c2 := uuid.New(), uuid.New()
+	started := time.Now()
+	match := bout.Bout{
+		ID: uuid.New(), TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive,
+		Competitor1ID: c1, Competitor2ID: c2, OvertimeStartedAt: &started, AdvantageCompetitorID: &c2,
+	}
+	before1, before2, after := touch(1, match.ID, c1, 1), touch(2, match.ID, c2, 1), touch(3, match.ID, c1, 1)
+	for _, row := range []*scoring.Scoring{&before1, &before2, &after} {
+		row.Kind = scoring.ScoringKindTouch
+	}
+	before1.CreatedAt = started.Add(-2 * time.Minute)
+	before2.CreatedAt = started.Add(-time.Minute)
+	after.CreatedAt = started.Add(time.Second)
+
+	return match, []scoring.Scoring{before1, before2, after}
+}
+
+func TestGetScoringHistoryOvertimeEntry(t *testing.T) {
+	t.Parallel()
+
+	match, seed := overtimeFixture()
+	noTouchesAfter := seed[:2]
+
+	tests := []struct {
+		name       string
+		seed       []scoring.Scoring
+		wantKinds  []string // kind per entry, newest first
+		wantScores [][2]int
+	}{
+		{
+			name: "sits between the last pre-overtime touch and the first overtime touch",
+			seed: seed, wantKinds: []string{"touch", "overtime", "touch", "touch"}, wantScores: [][2]int{{2, 1}, {1, 1}, {1, 1}, {1, 0}},
+		},
+		{
+			name: "is newest when no touch followed it",
+			seed: noTouchesAfter, wantKinds: []string{"overtime", "touch", "touch"}, wantScores: [][2]int{{1, 1}, {1, 1}, {1, 0}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			out, err := scoring.NewScoringService(NewFakeScoringRepository(tt.seed...), NewFakeBoutLookup(match), NewTestMemberships()).
+				GetScoringHistory(t.Context(), &scoring.ScoringHistoryInput{BoutID: match.ID.String()})
+
+			require.NoError(t, err)
+			kinds, scores := []string{}, [][2]int{}
+			for _, entry := range out.Body.Data {
+				kinds = append(kinds, string(entry.Kind))
+				scores = append(scores, [2]int{entry.Competitor1Score, entry.Competitor2Score})
+				if entry.Kind == "overtime" {
+					assert.Equal(t, match.AdvantageCompetitorID.String(), entry.CompetitorID)
+					assert.Equal(t, int64(0), entry.ID)
+					assert.Equal(t, 0, entry.Points)
+					assert.Nil(t, entry.CardedCompetitorID)
+					assert.Nil(t, entry.RevokedAt)
+					assert.True(t, entry.CreatedAt.Equal(*match.OvertimeStartedAt))
+				}
+			}
+			assert.Equal(t, tt.wantKinds, kinds)
+			assert.Equal(t, tt.wantScores, scores)
+		})
+	}
+}
+
+func TestOvertimeLocksEarlierTouches(t *testing.T) {
+	t.Parallel()
+
+	const lockedDetail = "touches from before overtime can't be changed"
+	match, seed := overtimeFixture()
+	newService := func() scoring.ScoringService {
+		return scoring.NewScoringService(NewFakeScoringRepository(seed...), NewFakeBoutLookup(match), NewTestMemberships())
+	}
+	ctx := callerCtx(t, TestRefereeID)
+	revoke := func(id int64) error {
+		_, err := newService().RevokeScoring(ctx, &scoring.ScoringRevokeInput{ID: id, Body: scoring.ScoringRevokeBody{RevokedBy: uuid.NewString()}})
+		return err
+	}
+	edit := func(id int64) error {
+		_, err := newService().UpdateScoringByID(ctx, &scoring.ScoringUpdateInput{ID: id, Body: scoring.ScoringUpdateBody{Points: ptr(2)}})
+		return err
+	}
+
+	for name, fn := range map[string]func(int64) error{"revoke": revoke, "edit": edit} {
+		t.Run(name+" refuses a touch from before overtime", func(t *testing.T) {
+			code, detail := apiError(t, fn(1))
+			assert.Equal(t, http.StatusConflict, code)
+			assert.Equal(t, lockedDetail, detail)
+		})
+		t.Run(name+" still takes an overtime touch", func(t *testing.T) {
+			assert.NoError(t, fn(3))
+		})
+	}
+}

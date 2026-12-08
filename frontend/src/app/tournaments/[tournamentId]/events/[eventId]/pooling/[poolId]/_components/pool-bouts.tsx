@@ -18,14 +18,12 @@ import { BoutTapHint } from "./bout-tap-hint";
 interface PoolBoutsProps {
   pool: PoolBoard;
   fencersPath: string;
-  boutsPath: string;
-  canReferee: boolean;
   // Opens selected, e.g. from the fencer dialog's link.
   initialBoutId?: string;
 }
 
 
-export function PoolBouts({ pool, fencersPath, boutsPath, canReferee, initialBoutId }: PoolBoutsProps) {
+export function PoolBouts({ pool, fencersPath, initialBoutId }: PoolBoutsProps) {
   const initial = initialBoutId && poolBoutDetail(pool, initialBoutId) ? initialBoutId : null;
   const [selectedBoutId, setSelectedBoutId] = useState<string | null>(initial);
   const [shownBoutId, setShownBoutId] = useState<string | null>(initial);
@@ -72,7 +70,6 @@ export function PoolBouts({ pool, fencersPath, boutsPath, canReferee, initialBou
             <BoutCard
               detail={detail}
               fencersPath={fencersPath}
-              refereePath={canReferee ? `${boutsPath}/${detail.id}/referee` : null}
               onShowAll={() => selectBout(null)}
             />
           </div>

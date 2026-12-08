@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import type { PoolBoard, PoolBout, PoolFencer } from "@/features/pool/types/pool-board";
@@ -7,8 +7,9 @@ import { apiRequest } from "@/services/api-request";
 import { PoolBoutBoard } from "./pool-bout-board";
 
 const refresh = jest.fn();
+const push = jest.fn();
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 jest.mock("../../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
 const apiRequestMock = jest.mocked(apiRequest);
@@ -72,18 +73,27 @@ function card(boutNumber: number) {
 describe("PoolBoutBoard", () => {
   beforeEach(() => {
     refresh.mockClear();
+    push.mockClear();
     apiRequestMock.mockReset();
   });
 
-  const mainButtons = [
-    { name: "upcoming starts the match", index: 1, label: "Start Match", href: `${REFEREE_BASE}/u/referee` },
-    { name: "active continues the match", index: 2, label: "Continue Match", href: `${REFEREE_BASE}/l/referee` },
-  ];
-
-  it.each(mainButtons)("$name", ({ index, label, href }) => {
+  it("asks how to referee an upcoming bout with no mode chosen", async () => {
+    apiRequestMock.mockResolvedValue({ referee_mode: null });
     renderBoard();
 
-    expect(within(card(index)).getByRole("link", { name: label })).toHaveAttribute("href", href);
+    fireEvent.click(within(card(1)).getByRole("button", { name: "Start Match" }));
+
+    expect(await screen.findByRole("dialog", { name: "Referee bout" })).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("continues an active bout straight to the referee screen once its mode is chosen", async () => {
+    apiRequestMock.mockResolvedValue({ referee_mode: "untimed" });
+    renderBoard();
+
+    fireEvent.click(within(card(2)).getByRole("button", { name: "Continue Match" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`${REFEREE_BASE}/l/referee`));
   });
 
   it("opens the audit log for an ended bout", () => {

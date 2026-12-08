@@ -20,7 +20,7 @@ const boutScoreColumns = `
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_2_id), 0)::bigint AS competitor_2_score`
 
 const poolStageBoutsQuery = `
-SELECT b.status, b.competitor_1_id, b.competitor_2_id,` + boutScoreColumns + `
+SELECT b.status, b.competitor_1_id, b.competitor_2_id, b.advantage_competitor_id,` + boutScoreColumns + `
 FROM bouts b
 JOIN pools p ON p.id = b.pool_id
 LEFT JOIN scorings s ON s.bout_id = b.id AND s.revoked_at IS NULL
@@ -37,7 +37,7 @@ JOIN competitors c ON c.id IN (b.competitor_1_id, b.competitor_2_id)
 WHERE p.pool_stage_id = ?`
 
 const directEliminationBoutsQuery = `
-SELECT b.round_size, b.status, b.competitor_1_id, b.competitor_2_id,` + boutScoreColumns + `
+SELECT b.round_size, b.status, b.competitor_1_id, b.competitor_2_id, b.advantage_competitor_id,` + boutScoreColumns + `
 FROM bouts b
 LEFT JOIN scorings s ON s.bout_id = b.id AND s.revoked_at IS NULL
 WHERE b.direct_elimination_id = ?

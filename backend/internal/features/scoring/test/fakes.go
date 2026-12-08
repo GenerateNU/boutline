@@ -9,6 +9,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/event"
 	"boutline/internal/features/scoring"
 	"boutline/internal/features/tournamentuser"
 	tournamentusertest "boutline/internal/features/tournamentuser/test"
@@ -31,13 +32,19 @@ var (
 	TestAdminID        = uuid.New()
 	TestRefereeID      = uuid.New()
 	TestOutsiderID     = uuid.New()
+	TestFencer1ID      = uuid.New()
+	TestFencer2ID      = uuid.New()
 )
 
-// Only TestAdminBoutID is refereed by TestAdminID; the rest by TestRefereeID.
-// No test seeds scores for TestEmptyBoutID.
+// TestBoutID is TestFencer1ID against TestFencer2ID. Only TestAdminBoutID is
+// refereed by TestAdminID; the rest by TestRefereeID. No test seeds scores for
+// TestEmptyBoutID.
 func NewTestBouts() *FakeBoutLookup {
 	return NewFakeBoutLookup(
-		bout.Bout{ID: TestBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive},
+		bout.Bout{
+			ID: TestBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusActive,
+			Competitor1ID: TestFencer1ID, Competitor2ID: TestFencer2ID, PointsToWin: 5,
+		},
 		bout.Bout{ID: TestAdminBoutID, TournamentID: TestTournamentID, RefereeID: &TestAdminID, Status: bout.BoutStatusActive},
 		bout.Bout{ID: TestUpcomingBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusUpcoming},
 		bout.Bout{ID: TestEndedBoutID, TournamentID: TestTournamentID, RefereeID: &TestRefereeID, Status: bout.BoutStatusEnded},
@@ -83,6 +90,10 @@ func (f *FakeBoutLookup) GetBoutByID(_ context.Context, id uuid.UUID) (*bout.Bou
 type FakeScoringRepository struct {
 	Scores map[int64]scoring.Scoring
 	Err    error // when set, every method fails with it
+	// Weapons holds each bout's event weapon; a bout without an entry has none.
+	Weapons map[uuid.UUID]event.EventWeapon
+	// Bouts is where StartOvertime writes, the lookup the service reloads the bout from.
+	Bouts  *FakeBoutLookup
 	nextID int64
 
 	// BeforeListScoringHistoryReturn, if set, runs after ListScoringHistory
@@ -102,7 +113,7 @@ func NewFakeScoringRepository(seed ...scoring.Scoring) *FakeScoringRepository {
 		}
 	}
 
-	return &FakeScoringRepository{Scores: scores, nextID: maxID + 1}
+	return &FakeScoringRepository{Scores: scores, Weapons: map[uuid.UUID]event.EventWeapon{}, nextID: maxID + 1}
 }
 
 func (f *FakeScoringRepository) CreateScoring(_ context.Context, toCreate *scoring.Scoring) error {
@@ -205,13 +216,8 @@ func (f *FakeScoringRepository) RevokeScoring(_ context.Context, revoked *scorin
 		return f.Err
 	}
 
-	stored, ok := f.Scores[revoked.ID]
-	if !ok {
+	if _, ok := f.Scores[revoked.ID]; !ok {
 		return fmt.Errorf("revoke scoring %d: %w", revoked.ID, errs.ErrNotFound)
-	}
-
-	if stored.RevokedAt != nil {
-		return fmt.Errorf("revoke scoring %d: %w", revoked.ID, errs.ErrConflict)
 	}
 
 	now := time.Now()
@@ -219,12 +225,67 @@ func (f *FakeScoringRepository) RevokeScoring(_ context.Context, revoked *scorin
 		revoked.RevokedAt = &now
 	}
 
-	stored.RevokedAt = revoked.RevokedAt
-	stored.RevokedBy = revoked.RevokedBy
-	stored.UpdatedAt = now
-	f.Scores[revoked.ID] = stored
+	// Like the SQL: every live row of the pair, or just this one.
+	revokedAny := false
+	for id, stored := range f.Scores {
+		samePair := revoked.PairID != nil && stored.PairID != nil && *stored.PairID == *revoked.PairID
+		if (id != revoked.ID && !samePair) || stored.RevokedAt != nil {
+			continue
+		}
+		stored.RevokedAt = revoked.RevokedAt
+		stored.RevokedBy = revoked.RevokedBy
+		stored.UpdatedAt = now
+		f.Scores[id] = stored
+		revokedAny = true
+	}
+	if !revokedAny {
+		return fmt.Errorf("revoke scoring %d: %w", revoked.ID, errs.ErrConflict)
+	}
 
 	return nil
+}
+
+func (f *FakeScoringRepository) CreateDoubleTouch(_ context.Context, pair []scoring.Scoring) error {
+	if f.Err != nil {
+		return f.Err
+	}
+
+	for i := range pair {
+		pair[i].ID = f.nextID
+		f.nextID++
+		pair[i].UpdatedAt = pair[i].CreatedAt
+		f.Scores[pair[i].ID] = pair[i]
+	}
+
+	return nil
+}
+
+func (f *FakeScoringRepository) SumLiveScores(_ context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	totals := map[uuid.UUID]int{}
+	for _, stored := range f.Scores {
+		if stored.BoutID == boutID && stored.RevokedAt == nil {
+			totals[stored.CompetitorID] += stored.Points
+		}
+	}
+
+	return totals, nil
+}
+
+func (f *FakeScoringRepository) GetBoutWeapon(_ context.Context, boutID uuid.UUID) (*event.EventWeapon, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	weapon, ok := f.Weapons[boutID]
+	if !ok {
+		return nil, nil
+	}
+
+	return &weapon, nil
 }
 
 func (f *FakeScoringRepository) ListScoringHistory(_ context.Context, boutID uuid.UUID) ([]scoring.Scoring, error) {
@@ -259,4 +320,74 @@ func (f *FakeBoutLookup) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (
 
 func (f *FakeScoringRepository) GetVisibleScoringByID(ctx context.Context, id int64) (*scoring.Scoring, error) {
 	return f.GetScoringByID(ctx, id)
+}
+
+func (f *FakeScoringRepository) HasLiveCard(_ context.Context, boutID, competitorID uuid.UUID) (bool, error) {
+	if f.Err != nil {
+		return false, f.Err
+	}
+
+	for _, stored := range f.Scores {
+		if stored.BoutID == boutID && stored.RevokedAt == nil &&
+			stored.CardedCompetitorID != nil && *stored.CardedCompetitorID == competitorID {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
+func (f *FakeScoringRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
+	if f.Err != nil {
+		return f.Err
+	}
+
+	match, ok := f.Bouts.Bouts[boutID]
+	if !ok {
+		return fmt.Errorf("lock bout %s: %w", boutID, errs.ErrNotFound)
+	}
+	if match.OvertimeStartedAt != nil {
+		return nil
+	}
+	totals, err := f.SumLiveScores(ctx, boutID)
+	if err != nil {
+		return err
+	}
+	if match.Status != bout.BoutStatusActive || totals[match.Competitor1ID] != totals[match.Competitor2ID] {
+		return fmt.Errorf("bout %s is not active and tied: %w", boutID, errs.ErrConflict)
+	}
+
+	match.AdvantageCompetitorID = &advantageID
+	match.OvertimeStartedAt = &startedAt
+	match.ClockElapsedMs = 0
+	match.ClockRecordedAt = nil
+	f.Bouts.Bouts[boutID] = match
+
+	return nil
+}
+
+// RecordBoutResult refuses a bout with live scores. It can't see bout statuses; the
+// service checks those against the bout lookup.
+func (f *FakeScoringRepository) RecordBoutResult(
+	_ context.Context,
+	boutID uuid.UUID,
+	scores []scoring.Scoring,
+	_ time.Time,
+) error {
+	if f.Err != nil {
+		return f.Err
+	}
+	for _, stored := range f.Scores {
+		if stored.BoutID == boutID && stored.RevokedAt == nil {
+			return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
+		}
+	}
+
+	for i := range scores {
+		scores[i].ID = f.nextID
+		f.nextID++
+		f.Scores[scores[i].ID] = scores[i]
+	}
+
+	return nil
 }

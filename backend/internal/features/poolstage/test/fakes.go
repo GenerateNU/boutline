@@ -90,9 +90,16 @@ func NewFakePoolStageRepository(seed ...poolstage.PoolStage) *FakePoolStageRepos
 	}
 }
 
-func (f *FakePoolStageRepository) CreatePoolStage(_ context.Context, toCreate *poolstage.PoolStage) error {
+func (f *FakePoolStageRepository) CreatePoolStage(_ context.Context, toCreate *poolstage.PoolStage) (bool, error) {
 	if f.Err != nil {
-		return f.Err
+		return false, f.Err
+	}
+
+	for _, existing := range f.PoolStages {
+		if existing.EventID == toCreate.EventID {
+			*toCreate = existing
+			return false, nil
+		}
 	}
 
 	toCreate.ID = uuid.New()
@@ -100,7 +107,7 @@ func (f *FakePoolStageRepository) CreatePoolStage(_ context.Context, toCreate *p
 	toCreate.UpdatedAt = toCreate.CreatedAt
 	f.PoolStages[toCreate.ID] = *toCreate
 
-	return nil
+	return true, nil
 }
 
 func (f *FakePoolStageRepository) GetPoolStageByID(_ context.Context, id uuid.UUID) (*poolstage.PoolStage, error) {

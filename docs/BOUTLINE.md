@@ -30,7 +30,7 @@ Every chapter and subsection carries a status:
 | --- | --- | --- |
 | Built | 1 Platform · 2 Data and API · 3 Accounts · 4 Browsing tournaments · 5 Live scoring · 6 Pinning | Completed or Partial |
 | Current scope | 7 Identity and access · 8 Schema corrections · 9 Bout integrity · 10 Tournament setup · 11 Pools · 12 Direct elimination · 13 Results · 14 Live updates | Planned |
-| After the current scope | 15 Bout clock · 16 Cards · 17 Withdrawal | Next in line, then Out of scope |
+| After the current scope | 15 Bout clock · 16 Cards · 17 Withdrawal | 15 and 16 Partial (pulled ahead for local tournaments), 17 Out of scope |
 
 A planned chapter's "Done when" list gates the backend work of the next chapter.
 Frontend work against placeholder data can run ahead of its chapter, and a chapter
@@ -54,7 +54,7 @@ The whole product, in the order an organizer meets it:
    clubmates apart. The admin adjusts and saves them, and assigns referees
    (chapter 11).
 4. **Fence.** Each referee opens a bout on a phone and scores it touch by touch.
-   Both fencers confirm the result before it ends (chapter 5). Spectators follow
+   The referee ends it once a fencer reaches the winning score (chapter 5). Spectators follow
    along live (chapter 14).
 5. **Tableau.** When pools end, their ranking seeds a direct-elimination bracket.
    Each winner advances as soon as their next opponent is known (chapter 12).
@@ -351,12 +351,13 @@ chapter 11.
 A pool stage is an event's round-robin round. A pool is one group of fencers in it,
 each with a referee.
 
-- `pool_stages`: `event_id`, `max_competitor_per_pool` (≥ 4), `status`,
-  `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
+- `pool_stages`: `event_id` (unique, so one per event), `max_competitor_per_pool`
+  (≥ 4), `status`, `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
   `start_time` (scheduled), `started_at`, `completed_at` (§11.1). `bouts.pool_id`
   links a pool's bouts to it.
-- Pool stage routes: CRUD (edit and delete only while `upcoming`; delete is a 409
-  once a pool has bouts), plus:
+- Pool stage routes: CRUD (`POST` is idempotent per event: 201 with the new one,
+  200 with the event's existing one whatever its status; edit and delete only
+  while `upcoming`; delete is a 409 once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
     one pool.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
@@ -403,7 +404,10 @@ timed, on a strip.
 `competitor_1_id`, `competitor_2_id` (must differ), `points_to_win` (> 0),
 `time_limit_seconds?`, `location?` (strip, max 200 chars), `group_number`,
 `start_time`, `status` (`upcoming` | `active` | `ended`), `started_at`,
-`completed_at`.
+`completed_at`, `clock_elapsed_ms` (≥ 0, default 0; how much of the time the
+referee's clock has run, §15), `clock_recorded_at` (when the referee's screen read
+that time), `referee_mode` (`timed` | `untimed` | `result`, null until chosen; the
+referee's one-time choice of how to referee the bout, §5.1), `advantage_competitor_id?` (one of the two competitors) and `overtime_started_at?` (set together, once overtime starts; every bout response carries both).
 
 | Method | Path | Rules |
 | --- | --- | --- |
@@ -415,6 +419,10 @@ timed, on a strip.
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
 | POST | `/bouts/{id}/end` | `active → ended` |
+| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. Registered by the scoring feature |
+| POST | `/bouts/{id}/overtime` | no body; the assigned referee (403 otherwise); returns the bout. Starts overtime, the priority minute, and draws at random which fencer has advantage, once. 409 unless the bout is `active` (`overtime can only start while the bout is active`), for a bout entered as a final score, for a score that isn't tied, and for a timed bout whose clock hasn't reached its limit (`overtime starts once the bout's time has run out`; a null `referee_mode` counts as untimed). Idempotent: a repeat returns the same advantage, whatever the bout's status now. The tie check and the write happen under the bout row lock, which waits for in-flight scoring writes. It resets `clock_elapsed_ms` to 0 and `clock_recorded_at` to null. Registered by the scoring feature |
+| PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
+| PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 180 s when the bout has no time limit. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
 | DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
 
 ### 2.9 Scoring
@@ -422,21 +430,27 @@ timed, on a strip.
 **Status:** Completed. The server refuses writes on non-active bouts; the rest of
 the server-side rules are §9.1.
 
-A scoring row is one touch awarded to a fencer in a bout. A touch is never
-deleted: undo marks it revoked, so the full history of a bout survives.
+A scoring row is one touch, one yellow or red card (chapter 16), or half of an épée double touch (§14.2), in a bout. A
+row is never deleted: undo marks it revoked, so the full history of a bout
+survives.
 
-`scorings`: `id` (bigserial, so touches sort by insert order), `bout_id`,
-`competitor_id`, `points` (≥ 1, default 1), `created_by`, `revoked_at`,
-`revoked_by`.
+`scorings`: `id` (bigserial, so rows sort by insert order), `bout_id`, `kind`
+(`touch` | `yellow` | `red` | `yellow_red` | `double`, default `touch`), `competitor_id` (who the points go
+to), `carded_competitor_id` (who got the card; null exactly for a touch),
+`points` (≥ 1 for a touch, 1 for a red or `yellow_red` card, 0 for a yellow card, 1 for each row of a double touch), `pair_id`, `created_by`,
+`revoked_at`, `revoked_by`. `pair_id` (uuid, nullable, unique with `competitor_id`) links the two rows of a double touch and is null for every other kind; every scoring response includes it. A row's points always go to `competitor_id`, so every
+score sum (pools, tableau, results) adds up `points` by `competitor_id` and never
+looks at `kind`.
 
 | Method | Path | |
 | --- | --- | --- |
-| POST | `/scoring` | award a touch; 409 unless the bout is `active` |
+| POST | `/scoring` | award a touch (`competitor_id`, `points`), or give a card (`kind`, `carded_competitor_id`, one of the bout's two fencers, 400 otherwise). For a card the server sets `competitor_id` and `points`: a yellow is 0 to the carded fencer, a red 1 to their opponent. A yellow for a fencer who already has a live card in the bout is stored as `yellow_red` and counts as a red. `points` sent with a card is ignored. `double` isn't accepted here. 409 unless the bout is `active` |
+| POST | `/scoring/double-touch` | épée only: one point to each fencer (`bout_id`, `created_by`). Stores two `double` rows sharing `pair_id` and `created_at`, and returns both as `{data, total, limit, offset}` (201). Only the bout's assigned referee (403 otherwise). 409 unless the bout is `active`. 400 `a double touch is only allowed in épée` for foil, sabre or a bout with no event weapon. 409 `a double touch at N-N is annulled: both fencers can't win` when the fencers are tied one touch from `points_to_win`. A double that brings one fencer to `points_to_win` (4–3 to 5–4) decides the bout like a winning touch. 409 `no double touches in overtime` once overtime has started |
 | GET | `/scoring/{id}` | |
-| PATCH | `/scoring/{id}` | change points or competitor; 409 if revoked or the bout isn't `active` |
-| POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) or the bout isn't `active` |
+| PATCH | `/scoring/{id}` | change a touch's points or competitor; 409 if revoked, a card, or the bout isn't `active`; 409 `a double touch can't be edited; undo it and record it again` for a double; 409 `touches from before overtime can't be changed` for a row from before overtime |
+| POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) or the bout isn't `active`; 409 `touches from before overtime can't be changed` for a row from before overtime started. Revoking either row of a double revokes both |
 | GET | `/scoring/match/{bout_id}?include_revoked` | live touches, paginated |
-| GET | `/scoring/match/{bout_id}/history` | every touch, newest first, with running `competitor_1_score` / `competitor_2_score`; revoked touches are listed but not counted; never paginated |
+| GET | `/scoring/match/{bout_id}/history` | every touch, newest first, with running `competitor_1_score` / `competitor_2_score`; revoked touches are listed but not counted; a double is one entry (`kind` double, competitor 1's row id, both running scores +1); once overtime has started, one entry `kind` `overtime` (id 0, `competitor_id` the advantage fencer, no card, 0 points, `created_at` the overtime start, the tied totals then) sits in time order; never paginated |
 
 ### 2.10 Users
 
@@ -527,9 +541,9 @@ different roles in different tournaments.
 
 ## 4. Browsing tournaments
 
-**Status:** Partial. The tournament screens, the event's Pools tab (§11.6) and its
-Tableau tab (§12.5) use the real API. The Results tab and the bout page run on
-placeholder data until chapter 13.
+**Status:** Partial. The tournament screens and the event's Pools (§11.6), Tableau
+(§12.5) and Results (§13.3) tabs use the real API. The bout page runs on
+placeholder data.
 
 **What it is:** the public face of Boutline. Anyone can find a tournament by name
 or date, open a private one by its code, and look through its events, fencers and
@@ -661,10 +675,9 @@ tournament. An event not in the tournament is a 404.
   fencer with no bouts left shows "No upcoming bouts".
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
-- **Results** (Placeholder): static text. Replaced in §13.3.
-- **Bout page** (`…/bout/[boutId]`, Placeholder): the two scores, a touch log and a
-  link to the referee screen, from fixture data. Only the referee link reaches the
-  real API.
+- **Results** (Completed): see §13.3.
+- **Bout page** (`…/bout/[boutId]`, Placeholder): the two scores and a touch log,
+  from fixture data.
 
 ### 4.5 Admin home (`/admin/tournaments`)
 
@@ -695,7 +708,7 @@ The header shows the tournament's name, status (Completed, In Progress or
 Scheduled), date range (as on the Overview in §4.3), location, and, for a private
 tournament only, the join code with a button that copies it so staff can share it.
 
-Tabs: Fencers (the index page) · Referees · Events · Settings.
+Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirects to Events.
 
 - **Referees:** a searchable, infinitely scrolling roster of the tournament's referees, from
   `GET /tournaments/{id}/users?role=referee`, one card per referee showing their
@@ -738,12 +751,20 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     Edit controls; referees see the tabs read-only.
   - **Pools** (the index page): the event's pools as cards (number, strip,
     status, fencers), each opening its pool page. Admins always see Add Pools and
-    Edit Mode, and can:
+    Edit Mode, plus Generate Pools while the event has no pools, and can:
     - Add a pool, while the tournament is active and the event has no pool stage
       or it is upcoming (otherwise Add Pools is disabled with the reason): number,
       strip and 4–10 fencers picked from the event's checked-in fencers not already
       in another pool. Adding the first pool of an event with no pool stage creates
       the stage (max 10 fencers per pool).
+    - Generate pools, under the same conditions as Add Pools and only while the
+      event has no pools: Generate Pools opens a sheet that creates the pool stage
+      if there is none, proposes pools from the event's checked-in fencers (§11.2)
+      and lists each pool's fencers in seed order with rating and club. It shows
+      how many of the event's fencers are checked in, and with fewer than 4 it asks
+      for check-ins instead of proposing. Create N
+      pools saves them all in one request. Still to do: adjusting the proposal in
+      the sheet before it's created.
     - Edit a pool's number, strip and fencers. Changing the fencers re-seats the
       pool and regenerates its bouts, and is allowed only before the pool starts.
       Status is shown, not edited; it changes by starting and ending.
@@ -766,8 +787,8 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
   - **Pool page** (`/admin/tournaments/[id]/events/[eventId]/pools/[poolId]`):
     nested under Pools, it keeps the event's tabs and has a back button in place
     of the header. It lists the pool's bouts (bout n of total, fencers, scores,
-    status), searchable by fencer and filterable by status. Each bout opens the
-    referee screen (Start Match or Continue Match) or, once ended, an audit log of
+    status), searchable by fencer and filterable by status. Each bout starts refereeing
+    (Start Match or Continue Match, §5.1) or, once ended, opens an audit log of
     its touches from the scoring history. In edit mode admins can change an
     upcoming bout's two fencers, or delete a bout that isn't active, after a
     confirmation.
@@ -788,6 +809,7 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     format and rating level. An admin can edit them while the event is `upcoming`
     (`PATCH /events/{id}`, §2.4), and setting type or age category back to None
     clears it. Format is read-only, and a started event's settings are read-only.
+    Referees see the same values as a read-only summary.
 
 ---
 
@@ -797,23 +819,47 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
 
 **What it is:** the referee's phone screen for running one bout. The referee
 starts the bout, taps a large button for each touch, and can undo the last one.
-When a fencer reaches the winning score, both fencers confirm the result before
-the bout ends. It is the only screen where people write data under time pressure,
+When a fencer reaches the winning score, the screen shows the result and the
+referee ends the bout. It is the only screen where people write data under time pressure,
 so it is built to survive double taps, slow networks and failed requests.
 
 ### 5.1 Referee screen (`…/bout/[boutId]/referee`)
 
 **Status:** Completed.
 
-Its back button leads to the event's Pools tab, where referee links start; the bout
-page only knows the seeded bouts.
+Refereeing starts only from the admin pool page (§4.6), which any of the tournament's
+staff can open; the spectator Pools tab and bout page don't link here. The screen's
+back button leads to the bout's pool on the admin dashboard, or to the admin event's
+Pools tab for a bout outside the pool stage.
+
+**Choosing how to referee.** On the admin pool page, a bout's Start Match (or
+Continue Match) reads the bout first. If its referee has already
+chosen, it goes straight there: the referee screen for a timed or untimed bout,
+the final-score form for a result. Otherwise it opens a dialog with three options:
+
+- **Referee with the clock** (`timed`): the screen with the bout clock (§15).
+- **Referee without the clock** (`untimed`): the screen without it, for a referee
+  keeping time elsewhere.
+- **Enter the final score** (`result`): a form in the dialog for a bout that has
+  already been fenced. Save result calls `POST /bouts/{id}/result`, closes and
+  refreshes the pool. The server's refusal (a tie, a score past the target,
+  touches already recorded) shows in the form. Cancel closes it; the next "Referee
+  bout" reopens the form.
+
+The choice is made once. The first tap on an option arms it ("Tap again to
+confirm. This can't be changed."), and a second tap on the same option confirms.
+Tapping another option moves the confirmation to it. Confirming claims an upcoming
+bout, saves the mode with `PUT /bouts/{id}/referee-mode`, then opens the choice.
+The referee screen reads the mode from the bout, so every reload and phone opens it
+the same way. A bout with no mode (opened directly, or from before modes were
+saved) shows the clock only if its clock has run.
 
 | Phase | When | Referee sees |
 | --- | --- | --- |
 | `not-started` | bout `upcoming` | "Start match" (claims the bout for the signed-in referee if none is assigned) |
-| `scoring` | active, no winner | a large "Touch {name}" button per fencer, Undo, a match-point banner when a side is one touch away (both sides can be) |
-| `confirming` | a side reached `points_to_win` | "{winner} wins A–B", one confirm button per fencer, Undo |
-| `over` | bout `ended` | the winner banner; no controls |
+| `scoring` | active, no winner | a large "Touch {name}" button per fencer with Yellow and Red card buttons under it, Undo, End bout (see Ending, §5.2). Double touch (épée only). Start overtime when the score is tied (§5.2). In overtime, an "Overtime" banner naming who has advantage and an "Advantage" tag on that fencer's score panel |
+| `decided` | a side reached `points_to_win` | "{winner} wins A–B", End bout, Undo |
+| `over` | bout `ended` | the winner banner (the side ahead, or the fencer with advantage for a tie); no controls |
 
 ### 5.2 Scoring rules
 
@@ -824,14 +870,23 @@ page only knows the seeded bouts.
 - **One action in flight.** Touch, undo, start and end go through a single queue
   that refuses new input while a request is pending. Touches show immediately as
   "Saving…" rows (optimistic) and settle when the server replies.
-- **Undo** revokes the most recent live touch, whichever fencer it belongs to.
-  Available in `scoring` and `confirming`.
-- **Two-party confirmation.** The bout ends only when both fencers have confirmed
-  the same score. Each confirmation records the score version it was given
-  against, so a touch or undo in between cancels earlier confirmations.
-- **End guard.** The client refuses to end the bout if the number of touches it has
-  confirmed differs from the tally it is ending on ("The score changed before the
-  bout could end").
+- **Undo** revokes the most recent live touch or card, whichever fencer it
+  belongs to.
+  Available in `scoring` and `decided`, so a mistaken winning touch can be taken
+  back before the bout ends.
+- **Double touch.** In an épée bout (the weapon comes from the event in the screen's URL) a full-width "Double touch" button sits between the score panels and Undo while scoring. It goes through the queue like other actions and stops the clock. At a tie one touch from `points_to_win` it is disabled with "Annulled at 4 - 4: both fencers can't win." under it. One Undo takes back both points, score history shows one "Double touch" row, and the admin audit log labels it "Double touch".
+- **Ending.** Reaching `points_to_win` closes scoring but doesn't end the bout:
+  the referee taps End bout. Ending can't be undone, so a popup asks "End bout?"
+  with who wins ("{winner} wins A - B. Ending can't be undone."). End bout there
+  stops the clock and calls `POST /bouts/{id}/end`; Keep fencing closes it. A failed
+  end shows the error and leaves End bout to try again.
+- **Ending at time.** Short of `points_to_win`, End bout is there too: without the
+  clock it's available any time, since the referee keeps time elsewhere; with the
+  clock, only once it reads 0:00. It's never available while tied (a tie goes to
+  overtime: "A tied bout can't end. Start overtime."). It confirms the same way,
+  naming the side ahead, who wins.
+- **Overtime.** At a tied score the referee can start overtime: untimed, at any tied moment while scoring; timed, once the clock reads 0:00. A popup asks "Start overtime?" ("Tied {a} - {a}. Advantage is drawn at random, and overtime can't be undone.") and the server draws who has advantage (§2.8). The clock resets to 1:00. The first touch or red card decides. End bout at 0:00 (timed) or any time (untimed) with no overtime score gives the win to the advantage fencer; its confirmation reads "{ADV} wins on priority, {a} - {a}.". Overtime can't be undone.
+- **In overtime.** No double touches: the button is disabled with "No double touches in overtime: the next touch decides the bout." Touches from before overtime can't be undone, so Undo only takes back overtime touches, and undoing the winning overtime touch returns to overtime.
 - **Recovery.** Any failed request shows an error, then reloads the bout, touches
   and history from the server, which wins.
 - **History.** A newest-first log of time, "Touch {name}", running score
@@ -1130,7 +1185,6 @@ editable. Block writes to all of them once the tournament has ended.
   more of them.
 - `GET /scoring/match/{id}` returns newest first, but its description says "in the
   order they were recorded".
-- With `points_to_win = 1`, both fencers show as on match point at 0–0.
 - Status guards the CRUD routes lack: a pool can be created in a stage that has
   started, a pool's referee can be changed after it has ended, and a DE can be
   deleted in any state.
@@ -1191,8 +1245,9 @@ the bout row lock:
 | `time` | the winner is ahead |
 | `priority` | nothing about the score; a tie is allowed |
 
+Until this is built, the advantage column stands in for a stored winner on tied bouts.
 Pool results, DE advancement and placings read these columns, never a fresh sum of
-touches. The referee screen keeps two-party confirmation as UX, and gains a way to
+touches. The referee screen keeps End bout for a win on touches, and gains a way to
 end at time or on priority. Until the bout clock (chapter 15), the referee keeps
 time separately and picks the reason by hand.
 
@@ -1436,7 +1491,9 @@ generates the DE once pools end.
 ## 11. Pools
 
 **Status:** Partial. Seeding, the manual pool and stage transitions and the pool
-sheet are built; generation, stage results and the screens are planned.
+sheet are built; generation is partial (Propose and Create APIs and the Generate
+Pools sheet are built; adjusting a proposal isn't), and stage results and the
+screens are planned.
 
 **What it is:** the first round of an event. Fencers are split into pools of about
 six or seven, equally strong and with clubmates apart, and everyone in a pool
@@ -1476,10 +1533,14 @@ Generation is three steps, all admin only and only while the pool stage is
 Creating pools creates bouts, which requires an `active` tournament (§2.8), so
 pools are generated after the tournament starts.
 
+The event dashboard's Generate Pools (§4.6) runs Propose on the event's checked-in
+fencers and sends the proposal to Create unchanged. Still to do: adjusting the
+proposal in that sheet before it's created.
+
 1. **Propose** (Partial): `POST /pool-stages/{id}/proposed-pools` takes
    an optional `{competitor_ids}` and returns
    `{pools: [{number, fencers: [{competitor_id, first_name, last_name, rating,
-   team}]}]}` without saving anything, each pool's fencers in seed order. The
+   rating_year, team}]}]}` without saving anything, each pool's fencers in seed order. The
    stage must exist (404), be `upcoming` and have no pools yet (409); existing
    pools are changed by re-seating. Omitted, `competitor_ids` defaults to the
    event's checked-in fencers; a supplied list is 4 to 1,000 (422 otherwise), and
@@ -1580,8 +1641,8 @@ Two reads share one standings function (`pool/standings.go`):
     with its own SQL, because `bout` imports `pool` and `scoring` imports `bout`.
   - Still to do: fencers come from the pool's bouts and are positioned by
     registration order, which can differ from the order create seats them in
-    (§11.2). Until `bouts.winner_id` exists (§9.2), the higher score wins, so a
-    priority win at a tied score shows no winner.
+    (§11.2). Until `bouts.winner_id` exists (§9.2), the winner is the higher
+    score, else the fencer with advantage (§2.8).
 - **Stage results** (built): `GET /events/{id}/pool-stage-results` returns the
   overall ranking of the event's latest pool stage, computed from ended bouts:
   each fencer's place (shared when tied), standing, club, pool number and status.
@@ -1612,7 +1673,9 @@ ranking seeds the DE, so the results endpoint and the DE draw (§12.2) share one
 standings function.
 
 V comes from `bouts.winner_id` (§9.2), not from comparing scores. A bout won at
-time can be `V3`–`D2`, and a priority win can be `V2`–`D2`.
+time can be `V3`–`D2`, and a priority win can be `V2`–`D2`. Until §9.2 is built,
+V comes from the higher score, else the fencer with advantage. The same rule picks
+the pool sheet's winner and the DE placings.
 
 ### 11.4 Pool and stage lifecycle
 
@@ -1786,7 +1849,7 @@ once the event's pool stage has ended:
   first, `size: 2` being the final. Each bout carries `id`, `slot` (1-based, top
   to bottom), `status` (`upcoming`, `active` or `ended`), `location` (the strip,
   `null` until assigned), `top` and `bottom` fencers (`id`, `first_name`,
-  `last_name`, `club`, `seed`), and `top_score` and `bottom_score`. `club` is the
+  `last_name`, `club`, `seed`), and `top_score` and `bottom_score`, and `winner_id` (`null` until the bout ends; on a tied score, the fencer with advantage). `club` is the
   fencer's primary club and is `null` when they have none.
 - Scores are `null` while the bout is `upcoming`; once it has started they are
   the sum of the fencer's unrevoked scorings, `0` if there are none yet.
@@ -1831,17 +1894,19 @@ Admins export placings in askFRED / USA Fencing format.
 
 ### 13.3 Results tab and podiums
 
-**Status:** Planned.
+**Status:** Partial. The tab is built; podiums are planned.
 
-The Results tab (static today) shows the table, and the tournament overview links
-each ended event's podium. The tab appears only once the event's tableau has started
+The Results tab shows the event's final placings from `GET /events/{id}/results`
+(place, name, club, rating), the same list as the dashboard's Results tab (§4.6),
+or "Results appear once a stage ends." while there are none. The tournament
+overview links each ended event's podium. The tab appears only once the event's tableau has started
 (§4.4), since it shows tableau placements.
 
 ---
 
 ## 14. Live updates
 
-**Status:** Planned.
+**Status:** Partial. Double touches are built; live scores are not.
 
 **What it is:** spectators see scores and brackets change as they happen, without
 reloading. This chapter also covers the one scoring action still missing from the
@@ -1860,43 +1925,70 @@ already connected and is the obvious pub/sub channel.
 
 ### 14.2 Double touches
 
-**Status:** Planned.
+**Status:** Completed.
 
 In épée, a double touch is one action that awards both fencers a touch. A double
-at one touch from the end (4–4, 14–14) cannot produce a winner the "first to
-`points_to_win`" rule understands (§C).
+at one touch from the end (4–4, 14–14) is annulled, because both fencers can't win; the server refuses it and
+the button is disabled. There are no doubles in overtime. Endpoint and rules are in §2.9, the screen in §5.2.
 
 ---
 
 ## 15. Bout clock
 
-**Status:** Next in line. Wanted, but outside the current scope.
+**Status:** Partial. The clock, saving its time, ending at time and priority
+(overtime) are built; periods are not.
 
 **What it is:** the referee runs the bout's clock on the same screen as the score,
 instead of on a separate timer.
 
-Until it ships, the referee keeps time separately and ends a bout at time or on
-priority by hand (§9.2).
+The referee picks it when choosing how to referee a bout (§5.1). With it, End bout
+short of the winning score waits for 0:00 (§5.2). A tie at time goes to overtime.
 
-- Start/stop, and a `time_limit_seconds` countdown.
+- **Built:** Start/stop, and a countdown from the bout's `time_limit_seconds`
+  (180 when the bout has none). It runs only while the bout is being scored,
+  stops on every touch (each touch is a halt), and stops itself at 0:00, shown as
+  "Time".
+- **Built:** the referee can wind the clock back or forward while the bout is
+  active. −10s and +10s buttons change the time remaining, and tapping the time
+  stops the clock and opens an editor that takes `m:ss` or plain seconds, up to
+  the time limit. A running clock keeps running after ±10s; winding back from
+  "Time" lets it run again.
+- **Built:** the screen saves the elapsed time to `clock_elapsed_ms`
+  (`PUT /bouts/{id}/clock`) at every halt (stop, touch, card, ending the bout,
+  reaching 0:00), on every change of the time, and every 5 seconds while it runs.
+  A reload or another phone opens the bout with the clock stopped at the saved
+  time, at most 5 seconds behind. Saves don't go through the scoring queue (§5.2), so they never
+  block a touch; a failed save shows a notice and the next save retries it.
 - Periods and the 1-minute break for DE bouts (§8.5).
-- At time with a tied score, priority is assigned at random and the bout goes one
-  more minute.
+- **Built:** at time with a tied score, priority is assigned at random and the bout goes one
+  more minute (§5.2): starting overtime resets the clock to 1:00.
 
 ---
 
 ## 16. Cards
 
-**Status:** Out of scope.
+**Status:** Partial. Yellow and red cards are built; black cards and withdrawal
+(chapter 17) are not.
 
 **What it is:** the referee gives a fencer a card for a foul, from the referee
 screen. Yellow is a warning, red gives the opponent a penalty touch, and black
 excludes the fencer.
 
-- Cards are scoring rows with a `kind`. A yellow card is worth no touches, so the
-  `points ≥ 1` check applies only to `touch` and `red`, and the score sums only
-  those kinds.
-- A red card at match point can end the bout.
+- **Built:** cards are scoring rows with a `kind` (§2.9). A yellow card is worth
+  no touches; a red card is one touch for the carded fencer's opponent, stored
+  with the opponent as `competitor_id` so the score sums need no change.
+- **Built:** the referee screen gives a card from Yellow and Red buttons under each
+  fencer's touch button while the bout is being scored. Each fencer's live cards
+  show as small yellow or red swatches under their club. A card stops the bout
+  clock (§15), goes through the scoring queue like a touch, and Undo takes it
+  back.
+- **Built:** a red card at match point decides the bout; the referee ends it as
+  usual (§5.2).
+- **Built:** a yellow card for a fencer who already has a live card in the bout
+  (a yellow or a red) is turned into a red by the server: kind `yellow_red`, one
+  touch to the opponent. It shows as a swatch split diagonally yellow and red, and
+  in the history as "Yellow card (red)". Undoing the earlier card first means the
+  next yellow is a warning again.
 - A black card withdraws the fencer from the event (chapter 17).
 - Cards stay in the bout's history and the audit trail (#17).
 
@@ -2066,9 +2158,6 @@ Network code must survive retries and races:
 - Should ratings and rankings come from a USA Fencing lookup instead of import?
 - Does the Pools tab show a start time per pool? If not, pools need no
   `start_time` of their own.
-- Épée double touch at one touch from the end (4–4, 14–14): annul it, or allow
-  5–5? The current rules give a bout no winner in that case, so the scoring
-  rules and the `confirming` phase have to pick one.
 - What happens when a referee has to step away from a pool mid-way? Reassigning
   the pool's referee moves its upcoming bouts to the new one (§11.1), but an
   active bout keeps its referee, and only the assigned referee can score it
