@@ -4,19 +4,23 @@ import { Text } from "@/components/primitives/text";
 import { HISTORY_KIND_LABELS } from "@/lib/scoring-history";
 import { formatTime } from "@/utils/format-time";
 
-import { HistoryRow } from "../_types/history-row";
+import { HistoryRow } from "../types/history-row";
 
 interface ScoreHistoryProps {
   rows: HistoryRow[];
+  meta?: React.ReactNode;
   nameOf: (competitorId: string) => string;
 }
 
-export function ScoreHistory({ rows, nameOf }: ScoreHistoryProps) {
+export function ScoreHistory({ rows, nameOf, meta }: ScoreHistoryProps) {
   return (
     <section className="flex flex-col gap-3 rounded-[12px] border border-outline bg-card p-4 shadow-sm">
-      <Text as="h2" variant="subtitle" className="uppercase">
-        Score history
-      </Text>
+      <div className="flex items-center justify-between gap-3">
+        <Text as="h2" variant="subtitle" className="uppercase">
+          Score history
+        </Text>
+        {meta}
+      </div>
       {rows.length === 0 ? (
         <Text variant="muted">Nothing recorded yet.</Text>
       ) : (

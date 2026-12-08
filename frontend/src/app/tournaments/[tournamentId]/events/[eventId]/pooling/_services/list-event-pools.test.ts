@@ -13,7 +13,9 @@ describe("listEventPools", () => {
 
     await expect(listEventPools({ event_id: "e", q: "maya", sort: "strip" })).resolves.toEqual(list);
 
-    expect(apiRequest).toHaveBeenCalledWith("/pool-sheets?event_id=e&q=maya&sort=strip&limit=100&offset=0");
+    expect(apiRequest).toHaveBeenCalledWith("/pool-sheets?event_id=e&q=maya&sort=strip&limit=100&offset=0", {
+      signal: undefined,
+    });
   });
 
   it("loads the pools past the first 100 and keeps the first page's options", async () => {

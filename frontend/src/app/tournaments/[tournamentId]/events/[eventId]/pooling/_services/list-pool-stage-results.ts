@@ -4,7 +4,7 @@ import { QueryParams, toSearchParams } from "@/services/query-params";
 import { PoolStageResultList } from "../_types/pool-stage-result";
 
 // The browser-side twin of getPoolStageResults, for searches and filters.
-export function listPoolStageResults(eventId: string, params: QueryParams): Promise<PoolStageResultList> {
+export function listPoolStageResults(eventId: string, params: QueryParams, signal?: AbortSignal): Promise<PoolStageResultList> {
   const search = toSearchParams(params);
-  return apiRequest<PoolStageResultList>(`/events/${encodeURIComponent(eventId)}/pool-stage-results?${search}`);
+  return apiRequest<PoolStageResultList>(`/events/${encodeURIComponent(eventId)}/pool-stage-results?${search}`, { signal });
 }

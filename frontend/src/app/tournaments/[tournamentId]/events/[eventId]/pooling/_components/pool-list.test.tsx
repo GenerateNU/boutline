@@ -271,6 +271,28 @@ describe("PoolList query", () => {
   });
 });
 
+describe("PoolList live updates", () => {
+  it("replaces the pools in place when a poll returns new data", async () => {
+    jest.useFakeTimers();
+    try {
+      apiRequestMock.mockResolvedValue(list([POOL_1, POOL_2, POOL_3]));
+      renderList();
+      expect(titles()).toHaveLength(2);
+      expect(screen.getByText("Updated just now")).toBeInTheDocument();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10_000);
+      });
+
+      expect(titles()).toHaveLength(3);
+      expect(screen.queryByText("Loading pools")).not.toBeInTheDocument();
+      expect(screen.getByText(/^Updated/)).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe("PoolList empty states", () => {
   it.each([
     { case: "a search", search: "zzz", status: null, message: 'No pools match "zzz".' },

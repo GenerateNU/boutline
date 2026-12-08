@@ -32,7 +32,7 @@ function TableauBoutItem({ bout, title, refereeBasePath }: TableauBoutItemProps)
     <li>
       {/* Every bout's button reads "Start Match", so the group names which bout it starts. */}
       <div role="group" aria-label={title} className="flex flex-col gap-2">
-        <BoutCard bout={bout} title={title} />
+        <BoutCard bout={bout} title={title} audit={false} />
         {bout.status !== "ended" && (
           <RefereeBoutButton
             bout={toRefereedBout(bout)}

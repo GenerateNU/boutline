@@ -18,6 +18,6 @@ describe("listPoolStageResults", () => {
 
     await expect(listPoolStageResults("e 1", params)).resolves.toBe(list);
 
-    expect(apiRequest).toHaveBeenCalledWith(`/events/e%201/pool-stage-results?${want}`);
+    expect(apiRequest).toHaveBeenCalledWith(`/events/e%201/pool-stage-results?${want}`, { signal: undefined });
   });
 });

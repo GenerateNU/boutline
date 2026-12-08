@@ -4,10 +4,10 @@ import { TableauResponse } from "@/app/tournaments/[tournamentId]/events/[eventI
 import { apiRequest } from "@/services/api-request";
 
 // No endpoint returns tableau bouts by id, so each pinned bout's event tableau is loaded whole.
-async function fetchPinnedTableaus(eventIds: string[]): Promise<Record<string, Tableau>> {
+async function fetchPinnedTableaus(eventIds: string[], signal?: AbortSignal): Promise<Record<string, Tableau>> {
   const tableaus = await Promise.all(
     eventIds.map(async (eventId) =>
-      toTableau(await apiRequest<TableauResponse>(`/events/${encodeURIComponent(eventId)}/tableau`)),
+      toTableau(await apiRequest<TableauResponse>(`/events/${encodeURIComponent(eventId)}/tableau`, { signal })),
     ),
   );
   return Object.fromEntries(eventIds.map((eventId, index) => [eventId, tableaus[index]]));

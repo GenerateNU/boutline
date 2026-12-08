@@ -1,11 +1,27 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
+import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
+import { ScoringHistoryEntry } from "@/types/scoring";
 import { poolTitle } from "../../_services/pool-title";
 
 import { PoolBouts } from "./pool-bouts";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
+jest.mock("../../../../../../../../features/scoring/services/fetch-score-history");
+
+const fetchMock = jest.mocked(fetchScoreHistory);
+const touch: ScoringHistoryEntry = {
+  id: 1,
+  kind: "touch",
+  competitor_id: "",
+  carded_competitor_id: null,
+  points: 1,
+  created_at: "2026-01-01T10:00:00Z",
+  revoked_at: null,
+  competitor_1_score: 5,
+  competitor_2_score: 2,
+};
 
 const fencersPath = "/tournaments/t/events/e/fencers";
 const pool = buildPool({
@@ -37,6 +53,11 @@ const hintHidden = () =>
   screen.getByText("Tap a square to see its bout").closest("p")?.getAttribute("aria-hidden") === "true";
 
 describe("PoolBouts", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue([]);
+  });
+
   it.each([
     ["nothing is tapped", () => {}, false],
     ["a bout is selected", () => tap("Wang, Yan vs Lee, Caitlin"), true],
@@ -112,4 +133,24 @@ describe("PoolBouts", () => {
       expect(within(card()!).queryByRole("button", { name: "Referee bout" })).not.toBeInTheDocument();
     },
   );
+
+  it("shows the shown bout's score history outside the live region", async () => {
+    fetchMock.mockResolvedValue([{ ...touch, competitor_id: pool.bouts[0].competitor_1_id }]);
+    renderBouts();
+    tap("Wang, Yan vs Lee, Caitlin");
+
+    const list = await screen.findByRole("list", { name: "Score history" });
+    expect(within(list).getByText("5 - 2")).toBeInTheDocument();
+    expect(list.closest("[aria-live]")).toBeNull();
+    expect(card()!.closest("[aria-live]")).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(pool.bouts[0].id, expect.any(AbortSignal));
+  });
+
+  it("shows nothing recorded for an upcoming bout without a request", () => {
+    renderBouts();
+    tap("Lee, Caitlin vs Min, Claire");
+
+    expect(screen.getByText("Nothing recorded yet.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

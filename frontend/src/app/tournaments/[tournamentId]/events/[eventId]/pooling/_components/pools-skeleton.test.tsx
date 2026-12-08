@@ -55,7 +55,7 @@ describe("PoolsSkeleton", () => {
 
     expect(searchbox()).toHaveValue("maya");
     await waitFor(() => expect(titles()).toEqual(["Pool 2 · Strip 4"]));
-    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&q=maya&limit=100&offset=0");
+    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&q=maya&limit=100&offset=0", expect.anything());
   });
 
   it("carries a filter applied while loading into the loaded pools' request", async () => {
@@ -70,7 +70,7 @@ describe("PoolsSkeleton", () => {
 
     expect(screen.getByRole("button", { name: "Filter pools (filters applied)" })).toBeInTheDocument();
     await waitFor(() => expect(titles()).toEqual(["Pool 2 · Strip 4"]));
-    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&status=ended&limit=100&offset=0");
+    expect(apiRequestMock).toHaveBeenCalledWith("/pool-sheets?event_id=e&status=ended&limit=100&offset=0", expect.anything());
   });
 
   it("starts the next load empty once a loading screen leaves without its pools", () => {

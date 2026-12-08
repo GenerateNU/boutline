@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "cn";
 
+import { LiveScoreHistory } from "@/features/scoring/components/live-score-history";
 import { PoolTable } from "@/features/pool/components/pool-table";
 
 import { PoolStandingsTable } from "../../_components/pool-standings-table";
@@ -55,7 +56,6 @@ export function PoolBouts({ pool, fencersPath, initialBoutId }: PoolBoutsProps) 
       </div>
       {/* On laptops the column stays; the faded-out card or panel overlays the shown one. */}
       <div
-        aria-live="polite"
         className="overflow-hidden lg:relative lg:ml-6 lg:self-stretch lg:overflow-visible"
       >
         {detail && (
@@ -67,10 +67,17 @@ export function PoolBouts({ pool, fencersPath, initialBoutId }: PoolBoutsProps) 
               open ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-150 lg:absolute lg:inset-x-0 lg:top-0",
             )}
           >
-            <BoutCard
-              detail={detail}
-              fencersPath={fencersPath}
-              onShowAll={() => selectBout(null)}
+            <div aria-live="polite">
+              <BoutCard
+                detail={detail}
+                fencersPath={fencersPath}
+                onShowAll={() => selectBout(null)}
+              />
+            </div>
+            <LiveScoreHistory
+              boutId={detail.id}
+              status={detail.status}
+              nameOf={(competitorId) => detail.sides.find((side) => side.competitorId === competitorId)?.name ?? ""}
             />
           </div>
         )}

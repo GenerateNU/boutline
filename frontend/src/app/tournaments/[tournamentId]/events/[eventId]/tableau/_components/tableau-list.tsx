@@ -1,4 +1,4 @@
-import type { TableauBout, TableauRound } from "../../_types/tableau";
+import { TableauBout, TableauRound } from "../../_types/tableau";
 import { BoutCard } from "./bout-card";
 import { boutTitle, matchesQuery } from "./tableau-utils";
 
@@ -20,6 +20,7 @@ function TableauListItem({
       <BoutCard
         bout={bout}
         title={boutTitle(round, bout.number)}
+        roundName={round.name}
         nextLabel={nextLabel}
       />
     </li>

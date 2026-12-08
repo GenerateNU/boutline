@@ -5,12 +5,15 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ButtonGroup } from "@/components/primitives/button-group";
+import { LastUpdated } from "@/components/primitives/last-updated";
 import { PinButton } from "@/components/primitives/pin-button";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import { useIsStuck } from "@/lib/hooks/use-is-stuck";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useLiveQuery } from "@/lib/hooks/use-live-query";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { Tableau } from "../../_types/tableau";
+import { fetchTableau } from "../../_services/fetch-tableau";
 import { latestMatchingRoundId } from "./latest-matching-round";
 import { RoundHighlight, TableauBracket } from "./tableau-bracket";
 import { TableauList } from "./tableau-list";
@@ -25,7 +28,11 @@ interface TableauViewProps {
   event: PinnedEvent;
 }
 
-function TableauView({ tableau, event }: TableauViewProps) {
+function TableauView({ tableau: initialTableau, event }: TableauViewProps) {
+  const live = useLiveQuery(event.eventId, (signal) => fetchTableau(event.eventId, signal), {
+    seed: { key: event.eventId, value: initialTableau },
+  });
+  const tableau = live.value ?? initialTableau;
   const { isPinned, togglePin } = usePinnedItems();
   const pinned = isPinned("tableau", event);
   const { sentinelRef, stuck } = useIsStuck(STICKY_TOP);
@@ -35,9 +42,13 @@ function TableauView({ tableau, event }: TableauViewProps) {
   const linkedQuery = useSearchParams().get("q") ?? "";
   const [query, setQuery] = useState(() => loadingDraft<string | null>(keys.query, null) ?? linkedQuery);
   // A search typed while the tableau loaded, or linked, opens on its round, as if typed here.
-  const [selectedRoundId, setSelectedRoundId] = useState(
+  const [pickedRoundId, setSelectedRoundId] = useState(
     () => latestMatchingRoundId(tableau.rounds, query) ?? tableau.rounds[0]?.id ?? "",
   );
+  // A live draw can replace the rounds the pick came from.
+  const selectedRoundId = tableau.rounds.some((round) => round.id === pickedRoundId)
+    ? pickedRoundId
+    : (tableau.rounds[0]?.id ?? "");
   const [highlight, setHighlight] = useState<RoundHighlight | undefined>(() => {
     const roundId = latestMatchingRoundId(tableau.rounds, query);
     return roundId ? { roundId, count: 1 } : undefined;
@@ -72,9 +83,12 @@ function TableauView({ tableau, event }: TableauViewProps) {
 
   if (tableau.rounds.length === 0) {
     return (
-      <p className="py-8 text-center text-muted-foreground lg:text-left">
-        The tableau hasn&apos;t been drawn yet.
-      </p>
+      <>
+        <p className="py-8 text-center text-muted-foreground lg:text-left">
+          The tableau hasn&apos;t been drawn yet.
+        </p>
+        <LastUpdated updatedAt={live.updatedAt} failing={live.failing} />
+      </>
     );
   }
 
@@ -143,6 +157,7 @@ function TableauView({ tableau, event }: TableauViewProps) {
           </div>
         )}
       </div>
+      <LastUpdated updatedAt={live.updatedAt} failing={live.failing} className="pb-6" />
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import type { Ref } from "react";
+import { Ref } from "react";
 
-import type { PinnedEvent } from "@/features/pinning/types/pinning";
-import type { TableauBout, TableauRound } from "../../_types/tableau";
+import { PinnedEvent } from "@/features/pinning/types/pinning";
+import { TableauBout, TableauRound } from "../../_types/tableau";
 import { BracketGroup, type Slot } from "./bracket-group";
 
 function pairUp(slots: Slot[]): Slot[][] {
@@ -63,6 +63,7 @@ function BracketRound({
         <BracketGroup
           key={groupIndex}
           slots={group}
+          roundName={round.name}
           pullPair={isFirst}
           query={query}
           event={event}

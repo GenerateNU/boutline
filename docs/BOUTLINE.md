@@ -241,7 +241,7 @@ ending, how pools and brackets are generated.
 - Middleware, in order: recover, logger, CORS (origins from `APP_ALLOWED_ORIGINS`),
   compress, helmet, then the auth middleware (§3.2).
 - Postgres and Redis are pinged at startup, and the server shuts down gracefully
-  on SIGINT/SIGTERM. Redis is connected but nothing reads or writes it yet.
+  on SIGINT/SIGTERM. Redis holds the rate limits (§3.5) and the cached reads (§14.3).
 - Conventions (errors, pagination, search) are in Appendix B.
 
 ### 2.2 Tournaments
@@ -506,7 +506,7 @@ looks at `kind`.
 | PATCH | `/scoring/{id}` | change a touch's points or competitor; 409 if revoked, a card, or the bout isn't `active`; 409 `a double touch can't be edited; undo it and record it again` for a double; 409 `touches from before overtime can't be changed` for a row from before overtime |
 | POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) or the bout isn't `active`; 409 `touches from before overtime can't be changed` for a row from before overtime started. Revoking either row of a double revokes both |
 | GET | `/scoring/match/{bout_id}?include_revoked` | live touches, paginated |
-| GET | `/scoring/match/{bout_id}/history` | every touch, newest first, with running `competitor_1_score` / `competitor_2_score`; revoked touches are listed but not counted; a double is one entry (`kind` double, competitor 1's row id, both running scores +1); once overtime has started, one entry `kind` `overtime` (id 0, `competitor_id` the advantage fencer, no card, 0 points, `created_at` the overtime start, the tied totals then) sits in time order; never paginated |
+| GET | `/scoring/match/{bout_id}/history` | every touch, newest first, with running `competitor_1_score` / `competitor_2_score`; revoked touches are listed but not counted; a double is one entry (`kind` double, competitor 1's row id, both running scores +1); once overtime has started, one entry `kind` `overtime` (id 0, `competitor_id` the advantage fencer, no card, 0 points, `created_at` the overtime start, the tied totals then) sits in time order; never paginated. Public like the other reads, visibility-checked and cached 15 s (§14.3): spectators read it too, for the score history on the pool page, the Tableau tab and pinned bouts |
 
 ### 2.10 Users
 
@@ -1015,7 +1015,9 @@ Bouts in that order.
 - **Bouts:** tableau bout cards (round and bout, both fencers, live scores) under
   their event's name, loaded live from each pinned event's
   `GET /events/{id}/tableau` (§12.5), sorted by event, then round, then bout number.
-  A bout no longer in its tableau is left out.
+  A bout no longer in its tableau is left out. Tapping a bout card opens its matchup,
+  status, round, strip and score history, as on the Tableau tab (§12.5).
+- The Pools and Bouts tabs refresh every 10 s (§14.1).
 - Event names come from one server-side `GET /events?tournament_id=` for the page's
   tournament.
 - Every item's pin opens a confirmation, and only its Unpin button unpins the item
@@ -1816,9 +1818,11 @@ API, and the pool results read the stage results (§11.3).
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
   the grid shows that bout: its fencers, scores, winner, status and strip; a
   `?bout=` link (from the event Fencers tab's bout dialog, §4.4) opens with that
-  bout shown. For the
+  bout shown. It also lists the bout's score history as on the referee screen, undone
+  touches included and marked, refreshing every 10 s while the bout is active. For the
   tournament's staff (any role from `GET /tournaments/{id}/role`) it links to that
   bout's referee screen (§5.1).
+- The pool list, pool results and pool page refresh every 10 s (§14.1).
 - Club short codes and fencer country are not shown yet, since the data has neither.
 
 ---
@@ -1954,12 +1958,14 @@ once the event's pool stage has ended:
   round buttons follows the bracket as it scrolls, and picking one scrolls the
   bracket to that round (#168). A list view of the selected round and a name/club
   search sit alongside the bracket. A `?q=` link (from the event Fencers tab's bout dialog,
-  §4.4) opens with that search filled in, on the round it matches.
+  §4.4) opens with that search filled in, on the round it matches. The tab
+  refreshes every 10 s (§14.1).
 - Each bracket bout shows its location ("TBA Location" when it has none) and a
   pin toggle that stores the bout with its event in `bouts` (§6.1). TBA positions have no bout
   to pin, so their pin is disabled (#337).
-- Bout cards, in the bracket and the list, don't open anything when clicked
-  (#424). Staff referee tableau bouts from the event dashboard instead (§4.6).
+- Tapping a drawn bout card, in the bracket or the list, opens its matchup, status,
+  round, strip and score history (§2.9). TBA slots don't open. Staff referee tableau
+  bouts from the event dashboard (§4.6).
 
 ---
 
@@ -2000,7 +2006,7 @@ overview links each ended event's podium. The tab appears only once the event's 
 
 ## 14. Live updates
 
-**Status:** Partial. Double touches are built; live scores are not.
+**Status:** Completed. Live scores poll; push (SSE) is not built.
 
 **What it is:** spectators see scores and brackets change as they happen, without
 reloading. This chapter also covers the one scoring action still missing from the
@@ -2012,10 +2018,15 @@ referee screen in scope, the épée double touch.
 
 ### 14.1 Live scores
 
-**Status:** Planned. Issues: #13, #102.
+**Status:** Completed. Issues: #13, #102.
 
-Spectators follow bouts through SSE or polling against `/history`. Redis is
-already connected and is the obvious pub/sub channel.
+The screens that show bout scores poll every 10 seconds: the pool page, the Pools
+tab (list and results views), the Tableau tab, and the Pinned Pools and Bouts tabs.
+Polling pauses while the browser tab is hidden and catches up when it is visible
+again. New data replaces the old in place, with no loading state, and the screen
+shows when it was last updated ("Updated 15s ago"). A failed refresh keeps what is
+shown, says it couldn't refresh and retries on the next tick. SSE or other push is
+not built.
 
 ### 14.2 Double touches
 
@@ -2024,6 +2035,41 @@ already connected and is the obvious pub/sub channel.
 In épée, a double touch is one action that awards both fencers a touch. A double
 at one touch from the end (4–4, 14–14) is annulled, because both fencers can't win; the server refuses it and
 the button is disabled. There are no doubles in overtime. Endpoint and rules are in §2.9, the screen in §5.2.
+
+### 14.3 Cached reads
+
+**Status:** Completed.
+
+The polled reads come from Redis, so many spectators polling cost one database read
+per key per 15 seconds. Every key lives 15 seconds (the scoring history, §2.9, also
+15 seconds):
+
+- `pool:{id}:sheet`: a pool's full sheet (header, fencers, bouts).
+- `direct-elimination:{id}:tableau`: a tableau's full body.
+- `pool-stage:{id}:bouts`: a pool stage's bout rows, which the stage results read.
+
+Every read goes through `cache.Fetch`: a hit returns the stored value, a miss loads
+from Postgres and refills the key. A write only drops keys and never writes through.
+Each key has a generation token, so a read that started before a write cannot refill
+the key with the old value. Dropping happens after the write commits, and a failed
+drop is logged, never returned.
+
+Visibility (a missing or hidden event or pool) is checked uncached before a cached
+key is read, so the cache never serves something the caller may not see.
+
+| Write | Drops |
+|---|---|
+| Score, double touch, edit or revoke a scoring; record a bout result; start overtime | the bout's pool sheet, stage bouts and tableau |
+| Create, update, claim, transition, end or delete a bout | the same, for that bout |
+| Move a bout's referee | the same, for both bouts, plus the pools involved |
+| Create pools, replace a pool's bouts, move a pool's fencers | the stage's pools and the stage bouts |
+| Update, start, end or delete a pool | that pool and its stage |
+| Confirm a pool stage | the stage's pools and the stage bouts |
+| Remove a tournament user | the pools and upcoming bouts they referee |
+| Save a bout's clock, change a referee mode, draw a tableau, delete a stage or event | nothing |
+
+Competitor and user name or club edits and a `/seed` reload are not dropped; they
+show once the 15 seconds pass.
 
 ---
 
