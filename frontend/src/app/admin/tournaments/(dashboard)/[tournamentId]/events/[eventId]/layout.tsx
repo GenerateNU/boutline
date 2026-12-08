@@ -22,7 +22,7 @@ export default async function EventDashboardLayout({
   }
 
   return (
-    <div className="flex flex-col pt-4">
+    <div className="flex flex-1 flex-col pt-4">
       <TabPageOnly
         basePath={`/admin/tournaments/${tournamentId}/events/${eventId}`}
         fallback={<h1 className="sr-only">{event.name}</h1>}
@@ -30,7 +30,8 @@ export default async function EventDashboardLayout({
         <EventDashboardHeader event={event} competitorCount={competitors.total} />
       </TabPageOnly>
       <EventDashboardTabNav />
-      <div className="pt-6">{children}</div>
+      {/* Each tab's pattern starts under these tabs and runs edge to edge to the bottom. */}
+      <div className="relative isolate -mx-4 -mb-20 flex-1 px-4 pt-6 pb-20 lg:-mx-10 lg:px-10">{children}</div>
     </div>
   );
 }

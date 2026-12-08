@@ -183,6 +183,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
   loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
+  On a main page the section starts under the page's tabs and runs edge to edge to
+  the bottom, so the heading and tabs sit on plain background. Admin pages show
+  their pattern at 25% opacity.
 
 ## Components
 

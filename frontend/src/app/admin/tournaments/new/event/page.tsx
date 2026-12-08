@@ -8,7 +8,7 @@ export default async function NewTournamentEventPage({ searchParams }: PageProps
 
   return (
     <main className="relative isolate mx-auto flex w-full max-w-mobile flex-col gap-6 overflow-hidden px-7 py-5 lg:max-w-4xl lg:px-10">
-      <Background version={4} className="opacity-50" />
+      <Background version={4} className="opacity-25" />
       <EventForm eventId={eventId} />
     </main>
   );

@@ -1,3 +1,4 @@
+import { Background } from "@/components/primitives/background";
 import { notFound } from "next/navigation";
 
 import { getEvent } from "@/features/event/services/getEvent";
@@ -15,5 +16,10 @@ export default async function SettingsTab({
   }
 
   // Referees can look; only admins get the Edit button, and the backend guards the write anyway.
-  return <EventSettingsForm event={event} canManage={role === "admin"} />;
+  return (
+    <>
+      <Background version={6} className="opacity-25" />
+      <EventSettingsForm event={event} canManage={role === "admin"} />
+    </>
+  );
 }
