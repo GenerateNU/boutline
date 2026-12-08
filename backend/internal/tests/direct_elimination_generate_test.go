@@ -174,7 +174,7 @@ func TestGenerateTableauDrawsAgainstRealDatabase(t *testing.T) {
 	assert.Equal(t, 4, stored.RoundSize)
 	assert.Equal(t, 2, stored.Slot)
 	assert.Equal(t, 15, stored.PointsToWin)
-	assert.Equal(t, 180, stored.TimeLimitSeconds)
+	assert.Equal(t, 540, stored.TimeLimitSeconds)
 
 	testkit.New(t).
 		Request(testkit.Request{App: app, Route: route, Method: testkit.POST, Body: map[string]any{}, Headers: headers}).

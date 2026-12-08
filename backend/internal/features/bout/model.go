@@ -38,8 +38,9 @@ const (
 
 const (
 	OvertimeSeconds = 60
-	// DefaultClockSeconds is what the referee screen counts down from when a bout has no time limit.
-	DefaultClockSeconds = 180
+	// What the referee screen counts down from when a bout has no time limit; a DE bout's three 180 s periods run as one clock.
+	DefaultClockSeconds                  = 180
+	DefaultDirectEliminationClockSeconds = 540
 )
 
 // Two competitor columns hard-code the number of sides into the table. That is
@@ -97,6 +98,9 @@ func (b Bout) ClockLimitMs() int64 {
 	}
 	if b.TimeLimitSeconds != nil {
 		return int64(*b.TimeLimitSeconds) * 1000
+	}
+	if b.DirectEliminationID != nil {
+		return DefaultDirectEliminationClockSeconds * 1000
 	}
 	return DefaultClockSeconds * 1000
 }

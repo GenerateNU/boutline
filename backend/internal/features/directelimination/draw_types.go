@@ -3,7 +3,7 @@ package directelimination
 type DirectEliminationGenerateBody struct {
 	AdvancePercent   int `json:"advance_percent,omitempty" default:"100" minimum:"1" maximum:"100" doc:"Share of the pool ranking that advances; fencers tied at the cut line all advance"`
 	PointsToWin      int `json:"points_to_win,omitempty" default:"15" minimum:"1" doc:"Touches to win each first-round bout; later rounds copy it"`
-	TimeLimitSeconds int `json:"time_limit_seconds,omitempty" default:"180" minimum:"1" doc:"Time limit of each first-round bout; later rounds copy it"`
+	TimeLimitSeconds int `json:"time_limit_seconds,omitempty" default:"540" minimum:"1" doc:"Time limit of each first-round bout; later rounds copy it"`
 }
 
 type DirectEliminationGenerateInput struct {

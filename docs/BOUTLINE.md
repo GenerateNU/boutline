@@ -463,7 +463,7 @@ timed, on a strip.
 `completed_at`, `clock_elapsed_ms` (≥ 0, default 0; how much of the time the
 referee's clock has run, §15), `clock_recorded_at` (when the referee's screen read
 that time), `referee_mode` (`timed` | `untimed` | `result`, null until chosen; the
-referee's one-time choice of how to referee the bout, §5.1), `advantage_competitor_id?` (one of the two competitors) and `overtime_started_at?` (set together, once overtime starts; every bout response carries both).
+referee's one-time choice of how to referee the bout, §5.1), `advantage_competitor_id?` (one of the two competitors) and `overtime_started_at?` (set together, once overtime starts; every bout response carries both). Every bout response also carries `direct_elimination_id` (null outside the DE, §12).
 
 | Method | Path | Rules |
 | --- | --- | --- |
@@ -478,7 +478,7 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 | POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. Registered by the scoring feature |
 | POST | `/bouts/{id}/overtime` | no body; the assigned referee (403 otherwise); returns the bout. Starts overtime, the priority minute, and draws at random which fencer has advantage, once. 409 unless the bout is `active` (`overtime can only start while the bout is active`), for a bout entered as a final score, for a score that isn't tied, and for a timed bout whose clock hasn't reached its limit (`overtime starts once the bout's time has run out`; a null `referee_mode` counts as untimed). Idempotent: a repeat returns the same advantage, whatever the bout's status now. The tie check and the write happen under the bout row lock, which waits for in-flight scoring writes. It resets `clock_elapsed_ms` to 0 and `clock_recorded_at` to null. Registered by the scoring feature |
 | PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
-| PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 180 s when the bout has no time limit. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
+| PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 540 s for a DE bout with no time limit, 180 s for any other. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
 | DELETE | `/bouts/{id}` | only while `upcoming` or `ended`; never a tableau bout (409 `a tableau bout can't be deleted`); narrowed further in §8.3 |
 
 ### 2.9 Scoring
@@ -1876,7 +1876,7 @@ draw's single write and the cleanup when the DE is deleted all belong to the DE.
 
 ### 12.2 Draw
 
-**Status:** Partial. `POST /direct-eliminations/{id}/generate` is built; touches and time come from the request (default 15 and 180 s) until §8.5.
+**Status:** Partial. `POST /direct-eliminations/{id}/generate` is built; touches and time come from the request (default 15 and 540 s, the three 180 s DE periods as one clock) until §8.5.
 
 `POST /direct-eliminations/{id}/generate`, admin only, while `upcoming`, and only
 once the event's pool stage has ended:
@@ -2035,7 +2035,7 @@ The referee picks it when choosing how to referee a bout (§5.1). With it, End b
 short of the winning score waits for 0:00 (§5.2). A tie at time goes to overtime.
 
 - **Built:** Start/stop, and a countdown from the bout's `time_limit_seconds`
-  (180 when the bout has none). It runs only while the bout is being scored,
+  (540 for a DE bout that has none, 180 for any other). It runs only while the bout is being scored,
   stops on every touch (each touch is a halt), and stops itself at 0:00, shown as
   "Time".
 - **Built:** the referee can wind the clock back or forward while the bout is

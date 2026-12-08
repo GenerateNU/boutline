@@ -270,7 +270,7 @@ func TestGenerateDirectEliminationDefaults(t *testing.T) {
 	require.NotEmpty(t, scenario.repo.bouts)
 	for _, bout := range scenario.repo.bouts {
 		assert.Equal(t, 15, bout.PointsToWin)
-		assert.Equal(t, 180, bout.TimeLimitSeconds)
+		assert.Equal(t, 540, bout.TimeLimitSeconds)
 	}
 }
 
