@@ -11,16 +11,17 @@ import (
 	"github.com/google/uuid"
 )
 
-// MembershipLookup is the subset of TournamentUserRepository a role check needs.
-type MembershipLookup interface {
+// AccessLookup is the subset of TournamentUserRepository the role and visibility checks need.
+type AccessLookup interface {
 	GetTournamentUser(ctx context.Context, tournamentID, userID uuid.UUID) (*TournamentUser, error)
+	IsTournamentVisible(ctx context.Context, tournamentID uuid.UUID) (bool, error)
 }
 
 // RequireRole refuses the caller unless they hold role in the tournament. An
 // admin passes a referee check too, since an admin may do anything a referee can.
 func RequireRole(
 	ctx context.Context,
-	memberships MembershipLookup,
+	memberships AccessLookup,
 	tournamentID uuid.UUID,
 	role TournamentUserRole,
 ) error {
@@ -46,7 +47,7 @@ func RequireRole(
 	return nil
 }
 
-func RequireAdmin(ctx context.Context, memberships MembershipLookup, tournamentID uuid.UUID) error {
+func RequireAdmin(ctx context.Context, memberships AccessLookup, tournamentID uuid.UUID) error {
 	return RequireRole(ctx, memberships, tournamentID, TournamentUserRoleAdmin)
 }
 
@@ -55,7 +56,7 @@ func RequireAdmin(ctx context.Context, memberships MembershipLookup, tournamentI
 // is an error. Use it to decide what to show rather than whether to proceed.
 func HasRole(
 	ctx context.Context,
-	memberships MembershipLookup,
+	memberships AccessLookup,
 	tournamentID uuid.UUID,
 	role TournamentUserRole,
 ) (bool, error) {
@@ -75,7 +76,7 @@ func HasRole(
 // alone is not enough: an admin referees only the bouts they are assigned to.
 func RequireAssignedReferee(
 	ctx context.Context,
-	memberships MembershipLookup,
+	memberships AccessLookup,
 	tournamentID uuid.UUID,
 	refereeID *uuid.UUID,
 ) error {

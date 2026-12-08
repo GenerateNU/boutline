@@ -13,6 +13,7 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/session"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -107,7 +108,7 @@ func TestCreateTournament(t *testing.T) {
 			members := NewFakeTournamentUserRepository()
 			repo := NewFakeTournamentRepository()
 			repo.Members = members
-			out, err := tournament.NewTournamentService(repo, members).
+			out, err := tournament.NewTournamentService(repo, members, false).
 				CreateTournament(tt.caller.Context(t.Context()), tt.input)
 
 			if tt.wantCode != 0 {
@@ -141,7 +142,7 @@ func TestCreateTournamentGeneratesACode(t *testing.T) {
 	t.Parallel()
 
 	ctx := CallerAdmin.Context(t.Context())
-	service := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository())
+	service := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false)
 
 	first, err := service.CreateTournament(ctx, createInput("one", ""))
 	require.NoError(t, err)
@@ -164,7 +165,7 @@ func TestCreateTournamentKeepsTheScheduledStart(t *testing.T) {
 
 	startTime := time.Now().UTC().Add(time.Hour)
 
-	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 		CreateTournament(CallerAdmin.Context(t.Context()), &tournament.TournamentCreateInput{
 			Body: tournament.TournamentCreateBody{
 				Name:      "scheduled",
@@ -185,7 +186,7 @@ func TestCreateTournamentRejectsAnUnknownCreator(t *testing.T) {
 	repo.Err = fmt.Errorf("create tournament: %w",
 		errs.Public("created_by must reference an existing user", errs.ErrInvalidInput))
 
-	_, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
+	_, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
 		CreateTournament(CallerAdmin.Context(t.Context()), createInput("orphan", ""))
 
 	code, detail := apiError(t, err)
@@ -197,7 +198,7 @@ func TestGetTournamentByID(t *testing.T) {
 	t.Parallel()
 
 	stored := seeded("stored", tournament.TournamentStatusPending)
-	service := tournament.NewTournamentService(NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository())
+	service := tournament.NewTournamentService(NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(), false)
 
 	t.Run("returns the stored tournament", func(t *testing.T) {
 		t.Parallel()
@@ -236,7 +237,7 @@ func TestGetTournamentByCodeIsCaseInsensitive(t *testing.T) {
 	t.Parallel()
 
 	stored := seeded("stored", tournament.TournamentStatusPending)
-	service := tournament.NewTournamentService(NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository())
+	service := tournament.NewTournamentService(NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(), false)
 
 	t.Run("finds the row from a lowercase code", func(t *testing.T) {
 		t.Parallel()
@@ -267,6 +268,116 @@ func TestGetTournamentByCodeIsCaseInsensitive(t *testing.T) {
 		code, _ := apiError(t, err)
 		assert.Equal(t, http.StatusNotFound, code)
 	})
+}
+
+func TestGetTournamentByCodeSetsTheUnlockedCookie(t *testing.T) {
+	t.Parallel()
+
+	stored := seeded("stored", tournament.TournamentStatusPending)
+	public := seeded("public", tournament.TournamentStatusPending)
+	public.Visibility = tournament.TournamentVisibilityPublic
+	service := tournament.NewTournamentService(NewFakeTournamentRepository(stored, public), NewFakeTournamentUserRepository(), true)
+
+	others := func(n int) []string {
+		codes := make([]string, n)
+		for i := range codes {
+			codes[i] = fmt.Sprintf("OLD%03d", i)
+		}
+
+		return codes
+	}
+
+	tests := []struct {
+		name         string
+		existing     []string
+		input        string
+		wantExpired  []string
+		wantNoCookie bool
+	}{
+		{name: "a public tournament sets no cookie", input: public.Code, wantNoCookie: true},
+		{name: "no existing codes", input: stored.Code},
+		{
+			name:     "an already unlocked code is set again without touching the others",
+			existing: []string{"AAAAAA", stored.Code, "BBBBBB"},
+			input:    strings.ToLower(stored.Code),
+		},
+		{
+			name:        "the oldest code expires at the cap",
+			existing:    others(session.MaxUnlockedCodes),
+			input:       stored.Code,
+			wantExpired: []string{session.UnlockedCodeCookiePrefix + others(session.MaxUnlockedCodes)[session.MaxUnlockedCodes-1]},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := session.WithUnlockedCodes(t.Context(), tt.existing)
+			out, err := service.GetTournamentByCode(ctx, &tournament.TournamentCodeInput{Code: tt.input})
+
+			require.NoError(t, err)
+			if tt.wantNoCookie {
+				assert.Empty(t, out.SetCookie)
+
+				return
+			}
+			require.NotEmpty(t, out.SetCookie)
+			set := out.SetCookie[0]
+			assert.Equal(t, session.UnlockedCodeCookiePrefix+stored.Code, set.Name)
+			assert.Zero(t, set.MaxAge)
+
+			var expired []string
+			for _, cookie := range out.SetCookie[1:] {
+				assert.Negative(t, cookie.MaxAge)
+				expired = append(expired, cookie.Name)
+			}
+			assert.Equal(t, tt.wantExpired, expired)
+			for _, cookie := range out.SetCookie {
+				assert.True(t, cookie.Secure)
+			}
+		})
+	}
+}
+
+func TestHiddenTournamentReadsAreNotFound(t *testing.T) {
+	t.Parallel()
+
+	stored := seeded("stored", tournament.TournamentStatusPending)
+	reads := map[string]func(tournament.TournamentService, context.Context) error{
+		"list users": func(s tournament.TournamentService, ctx context.Context) error {
+			_, err := s.ListUsersByTournament(ctx, &tournament.TournamentUserListInput{
+				TournamentID: stored.ID.String(), Limit: 5,
+			})
+
+			return err
+		},
+	}
+
+	for name, read := range reads {
+		for _, hidden := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s hidden=%t", name, hidden), func(t *testing.T) {
+				t.Parallel()
+
+				members := NewFakeTournamentUserRepository()
+				if hidden {
+					members.Hidden = map[uuid.UUID]bool{stored.ID: true}
+				}
+				service := tournament.NewTournamentService(NewFakeTournamentRepository(stored), members, false)
+
+				err := read(service, t.Context())
+
+				if !hidden {
+					require.NoError(t, err)
+
+					return
+				}
+				code, detail := apiError(t, err)
+				assert.Equal(t, http.StatusNotFound, code)
+				assert.Equal(t, "not found", detail)
+			})
+		}
+	}
 }
 
 func TestListTournaments(t *testing.T) {
@@ -356,7 +467,7 @@ func TestListTournaments(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(tt.seed...), NewFakeTournamentUserRepository()).
+			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(tt.seed...), NewFakeTournamentUserRepository(), false).
 				ListTournaments(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -474,7 +585,7 @@ func TestListTournamentsFilters(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(seed...), NewFakeTournamentUserRepository()).
+			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(seed...), NewFakeTournamentUserRepository(), false).
 				ListTournaments(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -547,7 +658,7 @@ func TestListTournamentsWithQuery(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakeTournamentRepository(seed...)
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
 				ListTournaments(t.Context(), tt.input)
 
 			require.NoError(t, err)
@@ -691,7 +802,7 @@ func TestUpdateTournamentByID(t *testing.T) {
 				id = uuid.New().String()
 			}
 
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(stored.ID)...)).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
 				UpdateTournamentByID(tt.caller.Context(t.Context()), &tournament.TournamentUpdateInput{ID: id, Body: tt.body})
 
 			if tt.wantCode != 0 {
@@ -770,7 +881,7 @@ func TestStartTournament(t *testing.T) {
 			stored := seeded("bracket", tt.seedStatus)
 			repo := NewFakeTournamentRepository(stored)
 
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(stored.ID)...)).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
 				StartTournament(tt.caller.Context(t.Context()), &tournament.TournamentIDInput{ID: stored.ID.String()})
 
 			if tt.wantCode != 0 {
@@ -846,7 +957,7 @@ func TestCompleteTournament(t *testing.T) {
 			stored := seeded("bracket", tt.seedStatus)
 			repo := NewFakeTournamentRepository(stored)
 
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(stored.ID)...)).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
 				CompleteTournament(tt.caller.Context(t.Context()), &tournament.TournamentIDInput{ID: stored.ID.String()})
 
 			if tt.wantCode != 0 {
@@ -873,7 +984,7 @@ func TestRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakeTournamentRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
+	_, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
 		ListTournaments(t.Context(), &tournament.TournamentListInput{})
 
 	code, detail := apiError(t, err)
@@ -999,7 +1110,7 @@ func TestAddTournamentUser(t *testing.T) {
 			repo := NewFakeTournamentUserRepository(append(Staff(tournamentID),
 				seededMembership(tournamentID, existing, tournamentuser.TournamentUserRoleReferee),
 				seededMembership(tournamentID, existingAdmin, tournamentuser.TournamentUserRoleAdmin))...)
-			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo)
+			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo, false)
 
 			output, err := service.AddTournamentUser(tt.caller.Context(t.Context()), &tournament.TournamentUserAddInput{
 				TournamentID: tt.tournamentID,
@@ -1125,7 +1236,7 @@ func TestListUsersByTournament(t *testing.T) {
 
 			repo := NewFakeTournamentUserRepository(seed...)
 			repo.Names = names
-			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo)
+			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo, false)
 
 			tt.input.TournamentID = tt.tournamentID.String()
 			output, err := service.ListUsersByTournament(context.Background(), &tt.input)
@@ -1150,7 +1261,7 @@ func TestListUsersByTournament(t *testing.T) {
 
 		repo := NewFakeTournamentUserRepository(seed...)
 		repo.Names = names
-		service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo)
+		service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo, false)
 
 		output, err := service.ListUsersByTournament(context.Background(), &tournament.TournamentUserListInput{
 			TournamentID: tournamentID.String(),
@@ -1244,7 +1355,7 @@ func TestListUsersByTournamentStaffFilters(t *testing.T) {
 				sam:           "sam@boutline.dev",
 			}
 			repo.Pools = map[uuid.UUID][]uuid.UUID{TestRefereeID: {poolOne}, sam: {poolTwo}}
-			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo)
+			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo, false)
 
 			tt.input.TournamentID = tournamentID.String()
 			output, err := service.ListUsersByTournament(tt.caller.Context(context.Background()), &tt.input)
@@ -1342,7 +1453,7 @@ func TestListUsersByTournamentRefereeStatusFilters(t *testing.T) {
 			repo.Events = map[uuid.UUID][]uuid.UUID{TestRefereeID: {eventID}}
 			repo.Bouts = map[uuid.UUID][]uuid.UUID{TestRefereeID: {boutID}}
 			repo.Assignments = map[uuid.UUID]*tournamentuser.MemberAssignment{TestRefereeID: assignment}
-			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo)
+			service := tournament.NewTournamentService(NewFakeTournamentRepository(), repo, false)
 
 			tt.input.TournamentID = tournamentID.String()
 			output, err := service.ListUsersByTournament(CallerAnonymous.Context(context.Background()), &tt.input)
@@ -1442,7 +1553,7 @@ func TestUpdateTournamentUserRole(t *testing.T) {
 			repo := NewFakeTournamentUserRepository(append(Staff(tournamentID),
 				seededMembership(tournamentID, userID, tournamentuser.TournamentUserRoleReferee))...)
 			service := tournament.NewTournamentService(
-				NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo)
+				NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo, false)
 
 			output, err := service.UpdateTournamentUserRole(
 				tt.caller.Context(t.Context()),
@@ -1480,7 +1591,8 @@ func TestRemoveTournamentUser(t *testing.T) {
 		repo := NewFakeTournamentUserRepository(append(Staff(tournamentID),
 			seededMembership(tournamentID, userID, tournamentuser.TournamentUserRoleReferee))...)
 		service := tournament.NewTournamentService(
-			NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo)
+			NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo, false)
+
 		input := &tournament.TournamentUserRemoveInput{
 			TournamentID: tournamentID.String(),
 			UserID:       userID.String(),
@@ -1503,7 +1615,7 @@ func TestRemoveTournamentUser(t *testing.T) {
 			seededMembership(tournamentID, userID, tournamentuser.TournamentUserRoleReferee))...)
 		repo.Statuses = map[uuid.UUID]tournamentuser.MemberStatus{userID: tournamentuser.MemberStatusOccupied}
 		service := tournament.NewTournamentService(
-			NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo)
+			NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo, false)
 
 		_, err := service.RemoveTournamentUser(CallerAdmin.Context(t.Context()), &tournament.TournamentUserRemoveInput{
 			TournamentID: tournamentID.String(),
@@ -1527,7 +1639,7 @@ func TestRemoveTournamentUser(t *testing.T) {
 			repo := NewFakeTournamentUserRepository(append(Staff(tournamentID),
 				seededMembership(tournamentID, userID, tournamentuser.TournamentUserRoleReferee))...)
 			service := tournament.NewTournamentService(
-				NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo)
+				NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, TestAdminID)), repo, false)
 
 			_, err := service.RemoveTournamentUser(caller.Context(t.Context()), &tournament.TournamentUserRemoveInput{
 				TournamentID: tournamentID.String(),
@@ -1544,7 +1656,7 @@ func TestRemoveTournamentUser(t *testing.T) {
 	t.Run("rejects a user id that is not a uuid", func(t *testing.T) {
 		t.Parallel()
 
-		service := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(Staff(tournamentID)...))
+		service := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(Staff(tournamentID)...), false)
 
 		_, err := service.RemoveTournamentUser(CallerAdmin.Context(t.Context()), &tournament.TournamentUserRemoveInput{
 			TournamentID: tournamentID.String(),
@@ -1595,7 +1707,7 @@ func TestTournamentLocation(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakeTournamentRepository(tt.stored)
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(tt.stored.ID)...)).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(tt.stored.ID)...), false).
 				UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
 					ID:   tt.stored.ID.String(),
 					Body: tournament.TournamentUpdateBody{Location: tt.location},
@@ -1614,7 +1726,7 @@ func TestCreateTournamentStoresBlankLocationAsNull(t *testing.T) {
 	input := createInput("located", "")
 	input.Body.Location = &tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589, City: "  "}
 
-	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 		CreateTournament(CallerAdmin.Context(t.Context()), input)
 
 	require.NoError(t, err)
@@ -1629,7 +1741,7 @@ func TestCreateTournamentIgnoresTheLegacyCityField(t *testing.T) {
 	input := createInput("legacy city", "")
 	input.Body.City = "Boston"
 
-	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 		CreateTournament(CallerAdmin.Context(t.Context()), input)
 
 	require.NoError(t, err)
@@ -1662,7 +1774,7 @@ func TestCreateTournamentStoresAPickedLocation(t *testing.T) {
 	}
 
 	repo := NewFakeTournamentRepository()
-	out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
+	out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
 		CreateTournament(CallerAdmin.Context(t.Context()), input)
 
 	require.NoError(t, err)
@@ -1678,7 +1790,7 @@ func TestLocationCityAndStateCodeAreOptional(t *testing.T) {
 	input := createInput("minimal point", tournament.TournamentVisibilityPublic)
 	input.Body.Location = &tournament.LocationBody{Latitude: 42.3601, Longitude: -71.0589}
 
-	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+	out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 		CreateTournament(CallerAdmin.Context(t.Context()), input)
 
 	require.NoError(t, err)
@@ -1694,7 +1806,7 @@ func TestPatchReplacesAPickedLocation(t *testing.T) {
 	stored := withPoint(seeded("before", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
 
 	out, err := tournament.NewTournamentService(
-		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...)).
+		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
 		UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
 			ID: stored.ID.String(),
 			Body: tournament.TournamentUpdateBody{
@@ -1721,7 +1833,7 @@ func TestPatchClearsTheLocation(t *testing.T) {
 	stored.City = ptr("Boston")
 
 	out, err := tournament.NewTournamentService(
-		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...)).
+		NewFakeTournamentRepository(stored), NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
 		UpdateTournamentByID(CallerAdmin.Context(t.Context()), &tournament.TournamentUpdateInput{
 			ID:   stored.ID.String(),
 			Body: tournament.TournamentUpdateBody{Location: presentLocation(nil)},
@@ -1815,7 +1927,7 @@ func TestListTournamentsByStateAndProximity(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakeTournamentRepository(boston, cambridge, worcester, providence, newYork, unplaced)
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
 				ListTournaments(t.Context(), tt.input)
 
 			require.NoError(t, err)
@@ -1849,7 +1961,7 @@ func TestListTournamentsRejectsAMalformedPoint(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+			_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 				ListTournaments(t.Context(), &tournament.TournamentListInput{Near: tt.near})
 
 			require.Error(t, err)
@@ -1865,7 +1977,7 @@ func TestListTournamentsRejectsAMalformedPoint(t *testing.T) {
 func TestListTournamentsRejectsANonFiniteRadius(t *testing.T) {
 	t.Parallel()
 
-	_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+	_, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 		ListTournaments(t.Context(), &tournament.TournamentListInput{Near: "0,0", RadiusMi: math.NaN()})
 
 	require.Error(t, err)
@@ -1882,7 +1994,7 @@ func TestListTournamentsAcceptsTheNullIsland(t *testing.T) {
 	boston := withPoint(seeded("Boston Open", tournament.TournamentStatusPending), 42.3601, -71.0589, "MA")
 
 	out, err := tournament.NewTournamentService(
-		NewFakeTournamentRepository(atSea, boston), NewFakeTournamentUserRepository()).
+		NewFakeTournamentRepository(atSea, boston), NewFakeTournamentUserRepository(), false).
 		ListTournaments(t.Context(), &tournament.TournamentListInput{Near: "0,0", RadiusMi: 10})
 
 	require.NoError(t, err)
@@ -1941,7 +2053,7 @@ func TestListTournamentsByClub(t *testing.T) {
 				summer.ID: {"Tokyo Fencing Club"},
 			}
 
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository()).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(), false).
 				ListTournaments(t.Context(), tt.input)
 
 			require.NoError(t, err)
@@ -2016,7 +2128,7 @@ func TestTournamentCreatorStaysAnAdmin(t *testing.T) {
 				seededMembership(tournamentID, creator, tournamentuser.TournamentUserRoleAdmin),
 				seededMembership(tournamentID, otherAdmin, tournamentuser.TournamentUserRoleAdmin))...)
 			service := tournament.NewTournamentService(
-				NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, creator)), members)
+				NewFakeTournamentRepository(tournamentCreatedBy(tournamentID, creator)), members, false)
 
 			err := tt.call(CallerAdmin.Context(t.Context()), service)
 
@@ -2091,7 +2203,7 @@ func TestGetCallerTournamentRole(t *testing.T) {
 			members := NewFakeTournamentUserRepository(Staff(stored.ID)...)
 			members.Err = tt.repoErr
 
-			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(stored), members).
+			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(stored), members, false).
 				GetCallerTournamentRole(tt.caller.Context(t.Context()), &tournament.TournamentIDInput{ID: tt.id})
 
 			if tt.wantStatus != 0 {
@@ -2183,7 +2295,7 @@ func TestListTournamentsMine(t *testing.T) {
 			members := NewFakeTournamentUserRepository(memberships...)
 			repo := NewFakeTournamentRepository(administered, refereed, theirs, legacy)
 			repo.Members = members
-			service := tournament.NewTournamentService(repo, members)
+			service := tournament.NewTournamentService(repo, members, false)
 
 			out, err := service.ListTournaments(tt.caller.Context(t.Context()), tt.input)
 
@@ -2261,7 +2373,7 @@ func TestTournamentVenueAndAuthority(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakeTournamentRepository(withDetails)
-			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(withDetails.ID)...)).
+			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(withDetails.ID)...), false).
 				UpdateTournamentByID(CallerAdmin.Context(t.Context()),
 					&tournament.TournamentUpdateInput{ID: withDetails.ID.String(), Body: tt.body})
 
@@ -2305,7 +2417,7 @@ func TestCreateTournamentStoresVenueAndAuthority(t *testing.T) {
 			input.Body.Venue = tt.venue
 			input.Body.SanctioningAuthority = tt.authority
 
-			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository()).
+			out, err := tournament.NewTournamentService(NewFakeTournamentRepository(), NewFakeTournamentUserRepository(), false).
 				CreateTournament(CallerAdmin.Context(t.Context()), input)
 
 			if tt.wantCode != 0 {

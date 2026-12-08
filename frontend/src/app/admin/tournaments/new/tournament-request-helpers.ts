@@ -1,4 +1,5 @@
 import { SANCTIONING_AUTHORITY_OPTIONS } from "@/features/tournament/lib/sanctioning-authorities";
+import { TournamentVisibility } from "@/features/tournament/types/tournament";
 
 import { DraftLocation, EventDraft, TournamentDraft } from "./_types/tournament-draft";
 import { EventRequest, TournamentRequest } from "./_types/tournament-requests";
@@ -31,6 +32,11 @@ export const RATING_LEVEL_VALUES: Record<string, string> = {
 };
 export const QUALIFIER_VALUES: Record<string, boolean> = { No: false, Yes: true };
 
+export const VISIBILITY_OPTIONS: { value: TournamentVisibility; label: string }[] = [
+  { value: "private", label: "Private" },
+  { value: "public", label: "Public" },
+];
+
 export const AUTHORITIES = Object.keys(AUTHORITY_VALUES);
 export const AGE_CATEGORIES = Object.keys(AGE_CATEGORY_VALUES);
 export const RATING_LEVELS = Object.keys(RATING_LEVEL_VALUES);
@@ -50,6 +56,7 @@ export function tournamentRequest(draft: SavableTournamentDraft): TournamentRequ
     venue: draft.venue.trim(),
     start_time: localStartTime(draft.date, draft.time),
     sanctioning_authority: AUTHORITY_VALUES[draft.authority],
+    visibility: draft.visibility,
     location: {
       latitude: draft.location.latitude,
       longitude: draft.location.longitude,

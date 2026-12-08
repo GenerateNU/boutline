@@ -107,3 +107,7 @@ func (m fakeMemberships) GetTournamentUser(
 
 	return nil, fmt.Errorf("select tournament user: %w", errs.ErrNotFound)
 }
+
+func (m fakeMemberships) IsTournamentVisible(context.Context, uuid.UUID) (bool, error) {
+	return true, nil
+}

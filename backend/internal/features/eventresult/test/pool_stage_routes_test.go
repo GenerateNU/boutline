@@ -96,7 +96,7 @@ func (f poolStageFixture) get(t *testing.T, path string) *httptest.ResponseRecor
 	t.Helper()
 
 	_, api := humatest.New(t)
-	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID}}}
+	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID, TournamentID: tournamentID}}}
 	eventresult.RegisterPoolStageResultService(api, eventresult.NewPoolStageResultService(f.repo, events))
 
 	return api.Get(path)
@@ -347,6 +347,7 @@ func TestPoolStageResultsEndpointErrors(t *testing.T) {
 	}{
 		{name: "malformed id is rejected", fx: newPoolStageFixture(), id: "nope", wantStatus: http.StatusUnprocessableEntity},
 		{name: "unknown event is 404", fx: newPoolStageFixture(), id: uuid.NewString(), wantStatus: http.StatusNotFound},
+		{name: "visible tournament is 200", fx: newPoolStageFixture(), wantStatus: http.StatusOK},
 		{name: "repository failure is 500", fx: failing, wantStatus: http.StatusInternalServerError},
 	}
 

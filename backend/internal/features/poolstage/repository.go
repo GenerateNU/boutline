@@ -8,15 +8,19 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
+const poolStageTournamentIDSQL = "(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)"
+
 type PoolStageRepository interface {
 	CreatePoolStage(ctx context.Context, stage *PoolStage) (created bool, err error)
 	GetPoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error)
+	GetVisiblePoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error)
 	GetPoolStageTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListPoolStages(ctx context.Context, filter PoolStageListFilter) ([]PoolStage, int64, error)
 	UpdatePoolStageByID(ctx context.Context, id uuid.UUID, update PoolStageUpdate) error
@@ -122,6 +126,23 @@ func (r *poolStageRepository) GetPoolStageByID(ctx context.Context, id uuid.UUID
 	return &stage, nil
 }
 
+func (r *poolStageRepository) GetVisiblePoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error) {
+	var stage PoolStage
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, poolStageTournamentIDSQL)).
+		Where("id = ?", id).
+		First(&stage).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select pool stage %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select pool stage %s: %w", id, err)
+	}
+
+	return &stage, nil
+}
+
 func (r *poolStageRepository) GetPoolStageTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
 	var tournamentID uuid.UUID
 
@@ -146,7 +167,7 @@ func (r *poolStageRepository) ListPoolStages(
 	ctx context.Context,
 	filter PoolStageListFilter,
 ) ([]PoolStage, int64, error) {
-	query := r.db.WithContext(ctx).Model(&PoolStage{})
+	query := r.db.WithContext(ctx).Model(&PoolStage{}).Scopes(tournamentuser.VisibleTournament(ctx, poolStageTournamentIDSQL))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)
 	}

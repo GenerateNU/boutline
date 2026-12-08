@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -15,10 +16,15 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+const poolTournamentIDSQL = "(SELECT events.tournament_id FROM pool_stages " +
+	"JOIN events ON events.id = pool_stages.event_id " +
+	"WHERE pool_stages.id = pools.pool_stage_id)"
+
 type PoolRepository interface {
 	WithLockedPoolStage(ctx context.Context, poolStageID uuid.UUID, fn func(repo PoolRepository, stage LockedPoolStage) error) error
 	CreatePoolsWithBouts(ctx context.Context, lineups []PoolLineup) error
 	GetPoolByID(ctx context.Context, id uuid.UUID) (*Pool, error)
+	GetVisiblePoolByID(ctx context.Context, id uuid.UUID) (*Pool, error)
 	GetPoolTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListPoolEntrants(ctx context.Context, poolStageID uuid.UUID, competitorIDs []uuid.UUID, exceptPoolID uuid.UUID) ([]PoolEntrant, error)
 	GetPoolBoutSummary(ctx context.Context, poolID uuid.UUID) (PoolBoutSummary, error)
@@ -132,6 +138,23 @@ func (r *poolRepository) GetPoolByID(ctx context.Context, id uuid.UUID) (*Pool, 
 	return &pool, nil
 }
 
+func (r *poolRepository) GetVisiblePoolByID(ctx context.Context, id uuid.UUID) (*Pool, error) {
+	var pool Pool
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, poolTournamentIDSQL)).
+		Where("id = ?", id).
+		First(&pool).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select pool %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select pool %s: %w", id, err)
+	}
+
+	return &pool, nil
+}
+
 func (r *poolRepository) GetPoolTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
 	var tournamentID uuid.UUID
 
@@ -211,7 +234,7 @@ func (r *poolRepository) ListPoolEntrants(
 }
 
 func (r *poolRepository) ListPools(ctx context.Context, filter PoolListFilter) ([]Pool, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Pool{})
+	query := r.db.WithContext(ctx).Model(&Pool{}).Scopes(tournamentuser.VisibleTournament(ctx, poolTournamentIDSQL))
 	if filter.PoolStageID != nil {
 		query = query.Where("pool_stage_id = ?", *filter.PoolStageID)
 	}

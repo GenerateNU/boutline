@@ -101,4 +101,18 @@ describe("DashboardHeader", () => {
       }
     },
   );
+
+  it.each([
+    { visibility: "private" as const, shown: true },
+    { visibility: "public" as const, shown: false },
+  ])("shows the join code for a $visibility tournament: $shown", ({ visibility, shown }) => {
+    render(
+      <Toaster>
+        <DashboardHeader tournament={{ ...TOURNAMENT, visibility }} dates={null} isAdmin={false} hasEvents />
+      </Toaster>,
+    );
+
+    expect(screen.queryByText("ABC123") !== null).toBe(shown);
+    expect(screen.queryByRole("button", { name: "Copy join code" }) !== null).toBe(shown);
+  });
 });

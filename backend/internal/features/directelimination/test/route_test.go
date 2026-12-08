@@ -154,7 +154,7 @@ func TestDirectEliminationCreateEndpoint(t *testing.T) {
 func TestDirectEliminationGetByIDEndpoint(t *testing.T) {
 	t.Parallel()
 
-	stored := seededDirectElimination(uuid.New(), directelimination.DirectEliminationStatusUpcoming)
+	stored := seededDirectElimination(TestEventID, directelimination.DirectEliminationStatusUpcoming)
 
 	tests := []struct {
 		name       string

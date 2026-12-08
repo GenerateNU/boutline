@@ -5,7 +5,6 @@ import (
 
 	"boutline/internal/features/athlete"
 	"boutline/internal/features/event"
-	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
@@ -22,7 +21,6 @@ func RegisterCompetitorRoutes(api huma.API, params *types.ServiceParams) {
 	RegisterCompetitorService(api, NewCompetitorService(
 		NewCompetitorRepository(params.DB),
 		event.NewEventRepository(params.DB),
-		tournament.NewTournamentRepository(params.DB),
 		tournamentuser.NewTournamentUserRepository(params.DB),
 		athlete.NewAthleteRepository(params.DB),
 	))

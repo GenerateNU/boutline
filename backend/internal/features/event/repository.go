@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -15,6 +16,7 @@ import (
 type EventRepository interface {
 	CreateEvent(ctx context.Context, event *Event) error
 	GetEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
+	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
 	ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error)
 	ListCompetitorEvents(ctx context.Context, competitorID uuid.UUID) ([]Event, error)
 	UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error
@@ -104,8 +106,26 @@ func (r *eventRepository) GetEventByID(ctx context.Context, id uuid.UUID) (*Even
 	return &event, nil
 }
 
+func (r *eventRepository) GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*Event, error) {
+	var event Event
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, "events.tournament_id")).
+		Where("id = ?", id).
+		First(&event).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select event %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select event %s: %w", id, err)
+	}
+
+	return &event, nil
+}
+
 func (r *eventRepository) ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error) {
-	query := r.db.WithContext(ctx).Model(&Event{})
+	query := r.db.WithContext(ctx).Model(&Event{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "events.tournament_id"))
 	if filter.TournamentID != nil {
 		query = query.Where("tournament_id = ?", *filter.TournamentID)
 	}
@@ -138,7 +158,9 @@ func (r *eventRepository) ListCompetitorEvents(ctx context.Context, competitorID
 	db := r.db.WithContext(ctx)
 
 	var found int64
-	if err := db.Table("competitors").Where("id = ?", competitorID).Limit(1).Count(&found).Error; err != nil {
+	if err := db.Table("competitors").Where("id = ?", competitorID).
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Limit(1).Count(&found).Error; err != nil {
 		return nil, fmt.Errorf("check competitor %s: %w", competitorID, err)
 	}
 	if found == 0 {

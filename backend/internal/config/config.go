@@ -60,6 +60,12 @@ func LoadConfiguration() (*Configuration, error) {
 	}, nil
 }
 
+// SecureCookies marks cookies HTTPS-only everywhere but dev, which serves plain
+// HTTP on localhost.
+func (c *Configuration) SecureCookies() bool {
+	return c.Environment != DefaultEnvironment
+}
+
 // loadJWTSecret reads APP_ENVIRONMENT raw rather than through its "dev"
 // default, so a deploy that forgets to set it fails to start instead of
 // silently signing tokens with the public dev secret.

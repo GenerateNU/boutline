@@ -12,17 +12,12 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/event"
-	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/session"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 )
-
-type TournamentLookup interface {
-	GetTournamentByID(ctx context.Context, id uuid.UUID) (*tournament.Tournament, error)
-}
 
 type EventLookup interface {
 	GetEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
@@ -56,20 +51,18 @@ type CompetitorService interface {
 type competitorService struct {
 	repo        CompetitorRepository
 	events      EventLookup
-	tournaments TournamentLookup
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 	athletes    AthleteLinker
 }
 
 func NewCompetitorService(
 	repo CompetitorRepository,
 	events EventLookup,
-	tournaments TournamentLookup,
-	memberships tournamentuser.MembershipLookup,
+	memberships tournamentuser.AccessLookup,
 	athletes AthleteLinker,
 ) CompetitorService {
 	return &competitorService{
-		repo: repo, events: events, tournaments: tournaments, memberships: memberships, athletes: athletes,
+		repo: repo, events: events, memberships: memberships, athletes: athletes,
 	}
 }
 
@@ -195,7 +188,7 @@ func (s *competitorService) GetCompetitorByID(
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	competitor, err := s.repo.GetCompetitorByID(ctx, id)
+	competitor, err := s.repo.GetVisibleCompetitorByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get competitor: %w", err))
 	}
@@ -449,7 +442,7 @@ func (s *competitorService) ListTeamsByTournament(
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	if _, err := s.tournaments.GetTournamentByID(ctx, tournamentID); err != nil {
+	if err := tournamentuser.RequireVisible(ctx, s.memberships, tournamentID); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
 	}
 

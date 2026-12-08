@@ -137,8 +137,28 @@ func TestCreateEndpoint(t *testing.T) {
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
-			name:       "rejects a missing competitor_id",
+			name:       "rejects a touch with no competitor_id",
+			caller:     TestRefereeID,
 			body:       map[string]any{"created_by": creator, "bout_id": match},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:   "gives a red card's point to the carded fencer's opponent",
+			caller: TestRefereeID,
+			body: map[string]any{
+				"created_by": creator, "kind": "red", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
+			},
+			wantStatus: http.StatusCreated,
+			wantFields: map[string]any{
+				"kind": "red", "points": float64(1),
+				"competitor_id": TestFencer2ID.String(), "carded_competitor_id": TestFencer1ID.String(),
+			},
+		},
+		{
+			name: "rejects an unknown kind before the handler runs",
+			body: map[string]any{
+				"created_by": creator, "kind": "black", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
+			},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
@@ -190,7 +210,7 @@ func TestCreateEndpoint(t *testing.T) {
 func TestGetByIDEndpoint(t *testing.T) {
 	t.Parallel()
 
-	stored := seeded(1, uuid.New())
+	stored := seeded(1, TestBoutID)
 
 	tests := []struct {
 		name       string
@@ -217,8 +237,8 @@ func TestGetByIDEndpoint(t *testing.T) {
 func TestListEndpoint(t *testing.T) {
 	t.Parallel()
 
-	match := uuid.New()
-	otherMatch := uuid.New()
+	match := TestBoutID
+	otherMatch := TestAdminBoutID
 
 	seed := []scoring.Scoring{
 		seeded(1, match),
@@ -260,7 +280,7 @@ func TestListEndpoint(t *testing.T) {
 	t.Run("returns an empty list for a match with no scores", func(t *testing.T) {
 		t.Parallel()
 
-		resp := newTestAPI(t, seed...).Get(base + uuid.New().String())
+		resp := newTestAPI(t, seed...).Get(base + TestEmptyBoutID.String())
 
 		require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body)
 

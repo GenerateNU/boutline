@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
-import { Button } from "@/components/primitives/button";
 import { Section } from "@/components/primitives/section";
 
 import { findBout } from "../../_services/bouts";
@@ -38,13 +36,6 @@ export default async function BoutPage({ params }: BoutPageProps) {
             </div>
           ))}
         </div>
-        <Button asChild className="rounded-full">
-          <Link
-            href={`/tournaments/${tournamentId}/events/${eventId}/bout/${boutId}/referee`}
-          >
-            Referee view
-          </Link>
-        </Button>
       </Section>
 
       <Section title="Score audit">

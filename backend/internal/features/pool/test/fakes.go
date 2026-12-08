@@ -23,8 +23,8 @@ var (
 )
 
 // NewTestMemberships seeds an admin and a referee of TestTournamentID.
-func NewTestMemberships() *tournamentusertest.FakeMembershipLookup {
-	return tournamentusertest.NewFakeMembershipLookup(
+func NewTestMemberships() *tournamentusertest.FakeAccessLookup {
+	return tournamentusertest.NewFakeAccessLookup(
 		tournamentuser.TournamentUser{
 			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
 		},
@@ -194,6 +194,10 @@ func (f *FakePoolRepository) GetPoolByID(_ context.Context, id uuid.UUID) (*pool
 	}
 
 	return &found, nil
+}
+
+func (f *FakePoolRepository) GetVisiblePoolByID(ctx context.Context, id uuid.UUID) (*pool.Pool, error) {
+	return f.GetPoolByID(ctx, id)
 }
 
 func (f *FakePoolRepository) GetPoolTournamentID(_ context.Context, id uuid.UUID) (uuid.UUID, error) {

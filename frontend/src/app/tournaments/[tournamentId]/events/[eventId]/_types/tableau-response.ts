@@ -17,6 +17,7 @@ export interface TableauBoutResponse {
   bottom: TableauFencerResponse;
   top_score: number | null;
   bottom_score: number | null;
+  winner_id: string | null;
 }
 
 export interface TableauRoundResponse {

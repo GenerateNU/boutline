@@ -93,6 +93,10 @@ func TestCachedScoringRepository_InvalidatesOnWrite(t *testing.T) {
 			t.Helper()
 			require.NoError(t, repo.CreateScoring(t.Context(), &scoring.Scoring{BoutID: boutID, Points: 1}))
 		},
+		"double touch": func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
+			t.Helper()
+			require.NoError(t, repo.CreateDoubleTouch(t.Context(), []scoring.Scoring{{BoutID: boutID}, {BoutID: boutID}}))
+		},
 		"update": func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
 			t.Helper()
 			require.NoError(t, repo.UpdateScoring(t.Context(), &scoring.Scoring{ID: 1, BoutID: boutID, Points: 2}))

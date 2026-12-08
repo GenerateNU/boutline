@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { fencerName } from "@/features/pool/lib/fencer-name";
 import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
+import { entryFencerId, HISTORY_KIND_LABELS } from "@/lib/scoring-history";
 import type { ScoringHistoryEntry } from "@/types/scoring";
 import { errorMessage } from "@/utils/error-message";
 
@@ -22,6 +23,12 @@ type HistoryState =
   | { status: "loading" }
   | { status: "failed"; message: string }
   | { status: "loaded"; entries: ScoringHistoryEntry[] };
+
+function entryLabel(entry: ScoringHistoryEntry, scorerName: (competitorId: string) => string) {
+  const fencerId = entryFencerId(entry);
+  const label = HISTORY_KIND_LABELS[entry.kind];
+  return fencerId ? `${label} ${scorerName(fencerId)}` : label;
+}
 
 export function BoutAuditLogDialog({ bout, pool, onOpenChange }: BoutAuditLogDialogProps) {
   const [history, setHistory] = useState<HistoryState>({ status: "loading" });
@@ -76,7 +83,7 @@ export function BoutAuditLogDialog({ bout, pool, onOpenChange }: BoutAuditLogDia
               <li key={entry.id} className="flex items-center justify-between gap-3 py-2">
                 <div className="flex flex-col">
                   <Text variant="caption">{new Date(entry.created_at).toLocaleTimeString("en-US")}</Text>
-                  <Text>Touch {scorerName(entry.competitor_id)}</Text>
+                  <Text>{entryLabel(entry, scorerName)}</Text>
                   {entry.revoked_at && <p className="text-xs text-neutral-muted">Revoked</p>}
                 </div>
                 <Text variant="subtitle">

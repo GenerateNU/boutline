@@ -10,7 +10,6 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/competitor"
 	"boutline/internal/features/event"
-	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
@@ -34,6 +33,16 @@ var otherTestEventID = uuid.MustParse("22222222-2222-2222-2222-222222222222")
 // foreignTestEventID is an event of a different tournament, for tests that need an event the caller cannot use.
 var foreignTestEventID = uuid.MustParse("33333333-3333-3333-3333-333333333333")
 
+// newHiddenTournamentService is a service in which the caller may not read TestTournamentID.
+func newHiddenTournamentService(repo competitor.CompetitorRepository) competitor.CompetitorService {
+	memberships := tournamentusertest.NewFakeAccessLookup()
+	memberships.Hidden = map[uuid.UUID]bool{TestTournamentID: true}
+
+	return competitor.NewCompetitorService(repo,
+		FakeEventLookup{testEventID: {ID: testEventID, TournamentID: TestTournamentID}},
+		memberships, FakeAthleteLinker{})
+}
+
 func NewTestService(repo competitor.CompetitorRepository) competitor.CompetitorService {
 	return NewTestServiceWithAthletes(repo, FakeAthleteLinker{})
 }
@@ -42,26 +51,25 @@ func NewTestServiceWithAthletes(
 	repo competitor.CompetitorRepository,
 	athletes competitor.AthleteLinker,
 ) competitor.CompetitorService {
+	memberships := tournamentusertest.NewFakeAccessLookup(
+		tournamentuser.TournamentUser{
+			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
+		},
+		tournamentuser.TournamentUser{
+			UserID: TestRefereeID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleReferee,
+		},
+		tournamentuser.TournamentUser{
+			UserID: TestOtherAdminID, TournamentID: uuid.New(), Role: tournamentuser.TournamentUserRoleAdmin,
+		},
+	)
+
 	return competitor.NewCompetitorService(repo,
 		FakeEventLookup{
 			testEventID:        {ID: testEventID, TournamentID: TestTournamentID},
 			otherTestEventID:   {ID: otherTestEventID, TournamentID: TestTournamentID},
 			foreignTestEventID: {ID: foreignTestEventID, TournamentID: uuid.New()},
 		},
-		FakeTournamentLookup{
-			TestTournamentID: {ID: TestTournamentID, CreatedBy: TestCreatorID},
-		},
-		tournamentusertest.NewFakeMembershipLookup(
-			tournamentuser.TournamentUser{
-				UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
-			},
-			tournamentuser.TournamentUser{
-				UserID: TestRefereeID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleReferee,
-			},
-			tournamentuser.TournamentUser{
-				UserID: TestOtherAdminID, TournamentID: uuid.New(), Role: tournamentuser.TournamentUserRoleAdmin,
-			},
-		),
+		memberships,
 		athletes)
 }
 
@@ -457,25 +465,17 @@ func (f FakeEventLookup) GetEventByID(_ context.Context, id uuid.UUID) (*event.E
 	return &found, nil
 }
 
-var _ competitor.TournamentLookup = FakeTournamentLookup(nil)
-
-type FakeTournamentLookup map[uuid.UUID]tournament.Tournament
-
-func (f FakeTournamentLookup) GetTournamentByID(
-	_ context.Context,
-	id uuid.UUID,
-) (*tournament.Tournament, error) {
-	found, ok := f[id]
-	if !ok {
-		return nil, fmt.Errorf("select tournament %s: %w", id, errs.ErrNotFound)
-	}
-	return &found, nil
-}
-
 // emptyToNil mirrors real repository; stores NULL for a cleared field.
 func emptyToNil(value string) *string {
 	if value == "" {
 		return nil
 	}
 	return &value
+}
+
+func (f *FakeCompetitorRepository) GetVisibleCompetitorByID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*competitor.Competitor, error) {
+	return f.GetCompetitorByID(ctx, id)
 }

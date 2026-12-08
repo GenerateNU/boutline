@@ -32,14 +32,14 @@ type DrawService interface {
 
 type drawService struct {
 	repo        DrawRepository
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 	newRNG      func() *rand.Rand
 }
 
 // newRNG is a factory because *rand.Rand is not safe for concurrent use.
 func NewDrawService(
 	repo DrawRepository,
-	memberships tournamentuser.MembershipLookup,
+	memberships tournamentuser.AccessLookup,
 	newRNG func() *rand.Rand,
 ) DrawService {
 	return &drawService{repo: repo, memberships: memberships, newRNG: newRNG}

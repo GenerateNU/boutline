@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -33,7 +34,7 @@ ORDER BY m.pool_id, position`
 
 // SUM(bigint) is numeric in Postgres, hence the casts back to bigint.
 const poolSheetBoutsQuery = `
-SELECT b.id, b.pool_id, b.slot, b.status, b.competitor_1_id, b.competitor_2_id, b.location, b.start_time,
+SELECT b.id, b.pool_id, b.slot, b.status, b.competitor_1_id, b.competitor_2_id, b.advantage_competitor_id, b.location, b.start_time,
        b.referee_id, u.first_name AS referee_first_name, u.last_name AS referee_last_name,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_1_id), 0)::bigint AS competitor_1_score,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_2_id), 0)::bigint AS competitor_2_score
@@ -86,7 +87,7 @@ func (r *poolSheetRepository) ReadSnapshot(ctx context.Context, read func(repo P
 
 func (r *poolSheetRepository) ListPoolSheets(ctx context.Context, filter PoolSheetListFilter) ([]PoolSheetPoolRow, int64, error) {
 	base := func() *gorm.DB {
-		return applyPoolSheetFilters(poolSheetScope(r.db.WithContext(ctx), filter), filter)
+		return applyPoolSheetFilters(poolSheetScope(ctx, r.db.WithContext(ctx), filter), filter)
 	}
 
 	var total int64
@@ -114,7 +115,10 @@ func (r *poolSheetRepository) GetPoolSheetByID(ctx context.Context, id uuid.UUID
 
 	err := r.db.WithContext(ctx).
 		Table("pools").
+		Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id").
 		Joins(poolSheetRefereeJoin).
+		Scopes(tournamentuser.VisibleTournament(ctx,
+			"(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)")).
 		Select(poolSheetPoolColumns).
 		Where("pools.id = ?", id).
 		Take(&row).Error

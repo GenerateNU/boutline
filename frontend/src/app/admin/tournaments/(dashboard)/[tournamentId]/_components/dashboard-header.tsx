@@ -8,6 +8,7 @@ import type { Tournament } from "@/features/tournament/types/tournament";
 import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
 import { UnfinishedBouts } from "../_services/get-unfinished-bouts";
+import { JoinCode } from "./join-code";
 import { TournamentStatusAction } from "./tournament-status-action";
 
 interface DashboardHeaderProps {
@@ -49,6 +50,7 @@ export function DashboardHeader({ tournament, dates, isAdmin, hasEvents, unfinis
           )}
         </div>
       )}
+      {tournament.visibility === "private" && <JoinCode code={tournament.code} />}
       {isAdmin && tournament.status !== "ended" && (
         <TournamentStatusAction
           key={tournament.status}

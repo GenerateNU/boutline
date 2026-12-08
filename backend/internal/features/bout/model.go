@@ -26,6 +26,22 @@ func (s BoutStatus) IsValid() bool {
 		s == BoutStatusEnded
 }
 
+// RefereeMode is a referee's one-time choice for a bout: run its clock on the referee
+// screen, keep time elsewhere, or enter the final score of a bout fenced off the app.
+type RefereeMode string
+
+const (
+	RefereeModeTimed   RefereeMode = "timed"
+	RefereeModeUntimed RefereeMode = "untimed"
+	RefereeModeResult  RefereeMode = "result"
+)
+
+const (
+	OvertimeSeconds = 60
+	// DefaultClockSeconds is what the referee screen counts down from when a bout has no time limit.
+	DefaultClockSeconds = 180
+)
+
 // Two competitor columns hard-code the number of sides into the table. That is
 // knowingly worse than a join table, but every bout here has exactly two.
 type Bout struct {
@@ -49,9 +65,18 @@ type Bout struct {
 	RoundSize           *int                                 `gorm:"uniqueIndex:idx_bouts_tableau_slot;check:chk_bouts_round_size,round_size >= 2 AND (round_size & (round_size - 1)) = 0"`
 	Slot                *int                                 `gorm:"uniqueIndex:idx_bouts_pool_id_slot,priority:2;uniqueIndex:idx_bouts_tableau_slot;check:chk_bouts_slot,slot >= 1 AND (round_size IS NULL OR slot <= round_size / 2)"`
 	TimeLimitSeconds    *int                                 `gorm:"check:chk_bouts_time_limit_seconds,time_limit_seconds > 0"`
-	PointsToWin         int                                  `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
-	GroupNumber         int                                  `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
-	Status              BoutStatus                           `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
+	// Measures the overtime minute once OvertimeStartedAt is set.
+	ClockElapsedMs int64 `gorm:"not null;default:0;check:chk_bouts_clock_elapsed_ms,clock_elapsed_ms >= 0"`
+	// A clock save recorded before this is stale and ignored.
+	ClockRecordedAt *time.Time
+	// AdvantageCompetitorID is the fencer with priority, drawn at random when
+	// overtime starts; a bout that ends tied goes to them.
+	AdvantageCompetitorID *uuid.UUID   `gorm:"type:uuid;check:chk_bouts_advantage_competitor,advantage_competitor_id IN (competitor_1_id, competitor_2_id)"`
+	OvertimeStartedAt     *time.Time   `gorm:"check:chk_bouts_overtime,(overtime_started_at IS NULL) = (advantage_competitor_id IS NULL)"`
+	RefereeMode           *RefereeMode `gorm:"type:text;check:chk_bouts_referee_mode,referee_mode IN ('timed','untimed','result')"`
+	PointsToWin           int          `gorm:"not null;check:chk_bouts_points_to_win,points_to_win > 0"`
+	GroupNumber           int          `gorm:"not null;default:0;check:chk_bouts_group_number,group_number >= 0"`
+	Status                BoutStatus   `gorm:"type:text;not null;index;default:upcoming;check:chk_bouts_status,status IN ('upcoming','active','ended')"`
 	// RESTRICT rather than CASCADE so removing a competitor cannot silently
 	// erase the bouts they fought.
 	Competitor1ID uuid.UUID              `gorm:"column:competitor_1_id;type:uuid;not null;index:idx_bouts_competitor_1_id"`
@@ -66,8 +91,22 @@ func (Bout) TableName() string {
 	return "bouts"
 }
 
+func (b Bout) ClockLimitMs() int64 {
+	if b.OvertimeStartedAt != nil {
+		return OvertimeSeconds * 1000
+	}
+	if b.TimeLimitSeconds != nil {
+		return int64(*b.TimeLimitSeconds) * 1000
+	}
+	return DefaultClockSeconds * 1000
+}
+
 func BoutEditableStatuses() []BoutStatus {
 	return []BoutStatus{BoutStatusUpcoming}
+}
+
+func BoutRefereeModeStatuses() []BoutStatus {
+	return []BoutStatus{BoutStatusUpcoming, BoutStatusActive}
 }
 
 func BoutDeletableStatuses() []BoutStatus {

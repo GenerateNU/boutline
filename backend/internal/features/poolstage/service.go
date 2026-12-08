@@ -47,13 +47,13 @@ type PoolStageService interface {
 type poolStageService struct {
 	repo        PoolStageRepository
 	events      EventLookup
-	memberships tournamentuser.MembershipLookup
+	memberships tournamentuser.AccessLookup
 }
 
 func NewPoolStageService(
 	repo PoolStageRepository,
 	events EventLookup,
-	memberships tournamentuser.MembershipLookup,
+	memberships tournamentuser.AccessLookup,
 ) PoolStageService {
 	return &poolStageService{repo: repo, events: events, memberships: memberships}
 }
@@ -127,7 +127,7 @@ func (s *poolStageService) GetPoolStageByID(
 		return nil, errs.HumaError(err)
 	}
 
-	stage, err := s.repo.GetPoolStageByID(ctx, id)
+	stage, err := s.repo.GetVisiblePoolStageByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get pool stage: %w", err))
 	}
