@@ -1820,7 +1820,7 @@ draw's single write and the cleanup when the DE is deleted all belong to the DE.
 
 ### 12.2 Draw
 
-**Status:** Partial. `POST /direct-eliminations/{id}/generate` is built; touches and time come from the request (default 15 and 180 s) until §8.5.
+**Status:** Partial. `POST /direct-eliminations/{id}/generate` is built; touches and time come from the request (default 15 and 540 s, the three 180 s DE periods as one clock) until §8.5.
 
 `POST /direct-eliminations/{id}/generate`, admin only, while `upcoming`, and only
 once the event's pool stage has ended:

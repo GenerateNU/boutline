@@ -20,7 +20,7 @@ import (
 const (
 	defaultAdvancePercent   = 100
 	defaultDrawPointsToWin  = 15
-	defaultDrawTimeLimitSec = 180
+	defaultDrawTimeLimitSec = 540
 )
 
 type DrawService interface {
