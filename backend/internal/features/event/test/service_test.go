@@ -59,6 +59,8 @@ func TestCreateEvent(t *testing.T) {
 	t.Parallel()
 
 	tourney := seededTournament()
+	endedTournament := seededTournament()
+	endedTournament.Status = tournament.TournamentStatusEnded
 
 	tests := []struct {
 		name        string
@@ -146,6 +148,14 @@ func TestCreateEvent(t *testing.T) {
 			caller:      TestRefereeID,
 			wantCode:    http.StatusForbidden,
 			wantDetail:  "this requires the admin role in the tournament",
+			wantNoEvent: true,
+		},
+		{
+			name:        "refuses an ended tournament",
+			lookup:      NewFakeTournamentLookup(endedTournament),
+			input:       &event.EventCreateInput{Body: event.EventCreateBody{TournamentID: tourney.ID.String(), Name: "lightweight"}},
+			wantCode:    http.StatusConflict,
+			wantDetail:  "an ended tournament can't get new events",
 			wantNoEvent: true,
 		},
 		{

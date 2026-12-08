@@ -72,7 +72,7 @@ export default async function AdminEventFencersTab({
 
       {canManage && (
         <div className="flex gap-3">
-          {!editing && <AddFencerSheet tournamentId={tournamentId} events={[eventOption]} fixedEvent={eventOption} />}
+          <AddFencerSheet tournamentId={tournamentId} events={[eventOption]} fixedEvent={eventOption} />
           <EditModeLink editing={editing} path={basePath} searchParams={query} />
         </div>
       )}

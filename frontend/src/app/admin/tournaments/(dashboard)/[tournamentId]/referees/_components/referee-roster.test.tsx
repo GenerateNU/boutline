@@ -127,7 +127,7 @@ describe("RefereeRoster", () => {
     expect(screen.queryByRole("button", { name: "Edit Mode" })).not.toBeInTheDocument();
   });
 
-  it("toggles trash buttons and hides Add Referees in edit mode", () => {
+  it("toggles trash buttons and keeps Add Referees in edit mode", () => {
     renderRoster(REFEREES);
 
     expect(screen.getByRole("button", { name: "Add Referees" })).toBeInTheDocument();
@@ -137,7 +137,7 @@ describe("RefereeRoster", () => {
 
     expect(screen.getByRole("button", { name: "Remove Ana Diaz" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove Yan Wang" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add Referees" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Referees" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Exit Edit Mode" }));
 

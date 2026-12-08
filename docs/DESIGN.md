@@ -98,7 +98,9 @@ still look like the earlier outlined set. Components use tokens, never raw color
   `surface="light"`). The event dashboard's row replaces the tournament's rather than
   stacking under it. Both levels space alike: the header sits 1rem under the navbar with
   1.5rem under it, and the tab's body starts 2.5rem under the row. Both headers use
-  `Text` `caption` for the label and meta and `title` for the name. The pinned page
+  `Text` `caption` for the label and meta and `title` for the name. The header
+  stays white, and the tab's pattern fades in from white over its first 5rem
+  (`PatternEdgeFade`), so it never starts on a hard edge. The pinned page
   uses the same row under its title, with its tabs shrinking to their labels (`px-4`)
   from `lg` rather than splitting the wide page.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
@@ -306,7 +308,8 @@ data changes when it lands. Controls that would act on unloaded data are disable
 - A page's Add and Edit Mode buttons render disabled in its skeleton
   (`EditModeRowSkeleton`, which follows `?edit=1` like `EditModeLink`), and the real
   ones ease out of those disabled colours over 200ms (`Button`'s `fromDisabled`, via
-  `starting:`), since they land in the same spot.
+  `starting:`), since they land in the same spot. Add buttons stay in Edit Mode too,
+  so the row doesn't shift when it's toggled.
 - A text-line skeleton sized as a fraction of its row (`w-2/3`) also gets a fixed
   `max-w-*` it never reaches on a phone, so on desktop a title or list row's line
   doesn't stretch across the page.

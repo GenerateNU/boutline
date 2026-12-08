@@ -7,14 +7,19 @@ import { TournamentStatusBadge } from "@/features/tournament/components/tourname
 import type { Tournament } from "@/features/tournament/types/tournament";
 import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
+import { UnfinishedBouts } from "../_services/get-unfinished-bouts";
 import { JoinCode } from "./join-code";
+import { TournamentStatusAction } from "./tournament-status-action";
 
 interface DashboardHeaderProps {
   tournament: Tournament;
   dates: string | null;
+  isAdmin: boolean;
+  hasEvents: boolean;
+  unfinishedBouts?: UnfinishedBouts | null;
 }
 
-export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
+export function DashboardHeader({ tournament, dates, isAdmin, hasEvents, unfinishedBouts }: DashboardHeaderProps) {
   const location = tournamentLocation(tournament);
 
   return (
@@ -46,6 +51,17 @@ export function DashboardHeader({ tournament, dates }: DashboardHeaderProps) {
         </div>
       )}
       {tournament.visibility === "private" && <JoinCode code={tournament.code} />}
+      {isAdmin && tournament.status !== "ended" && (
+        <TournamentStatusAction
+          key={tournament.status}
+          tournamentId={tournament.id}
+          action={tournament.status === "pending" ? "start" : "complete"}
+          blockedReason={
+            tournament.status === "pending" && !hasEvents ? "Add an event before starting." : undefined
+          }
+          unfinishedBouts={unfinishedBouts}
+        />
+      )}
     </header>
   );
 }

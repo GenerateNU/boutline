@@ -16,12 +16,11 @@ export function EditModeRowSkeleton({ addLabels = [], className }: EditModeRowSk
 
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      {!editing &&
-        addLabels.map((label) => (
-          <Button key={label} size="sm" disabled>
-            {label}
-          </Button>
-        ))}
+      {addLabels.map((label) => (
+        <Button key={label} size="sm" disabled>
+          {label}
+        </Button>
+      ))}
       <Button size="sm" variant={editing ? "filled" : "outline"} disabled>
         {editing ? "Exit Edit Mode" : "Edit Mode"}
       </Button>

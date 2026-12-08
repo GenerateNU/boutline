@@ -293,7 +293,7 @@ attributes; the responses return them. `PATCH /events/{id}` also takes `clear`, 
 list of `type`, `age_category` and `rating_limit` to set back to empty; a field can't
 be both set and cleared in one request.
 
-`POST /events` (tournament must exist), `GET /events?tournament_id&status`,
+`POST /events` (tournament must exist and not have ended; 409 once it has), `GET /events?tournament_id&status`,
 `GET /events/{id}`, `PATCH /events/{id}` and `DELETE /events/{id}` (both only while
 `upcoming`; delete cascades to pool stages, but see §8.2). Events have no
 transitions yet.
@@ -707,6 +707,13 @@ redirected to login by the proxy (§3.3).
 The header shows the tournament's name, status (Completed, In Progress or
 Scheduled), date range (as on the Overview in §4.3), location, and, for a private
 tournament only, the join code with a button that copies it so staff can share it.
+Admins also get a Start Tournament button while it is Scheduled and a Complete
+Tournament button while it is In Progress (`POST /tournaments/{id}/start` and
+`/complete`, §2.2). Each opens a confirmation, and the status updates on success.
+Complete's confirmation warns how many bouts are still being fenced or haven't
+started, but doesn't block completing.
+Start stays disabled until the tournament has an event. Referees see neither, and
+nothing shows once it is Completed.
 
 Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirects to Events.
 
@@ -738,7 +745,9 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
   shows the start time, competitor count and status, and links to the event dashboard
   below, or to the public results once the event has ended. Admins get Edit Mode,
   where each card offers delete after a confirmation; only upcoming events can be
-  deleted (§2.4).
+  deleted (§2.4). Until the tournament ends, admins also get Add Events, which
+  opens a page with the creation form's event fields (§10.6) and creates the event
+  (`POST /events`) on submit.
 - **Settings:** the tournament's name, location, venue, sanctioning authority, and
   start date and time. An admin can edit them until the tournament ends
   (`PATCH /tournaments/{id}`, §2.2); a blank location or venue, or an authority of
@@ -1290,8 +1299,8 @@ into it.
 
 ## 10. Tournament setup
 
-**Status:** Partial. The creation form saves; staff, check-in and starting are
-still to build.
+**Status:** Partial. The creation form saves and the dashboard starts and completes
+a tournament; staff and check-in are still to build.
 
 **What it is:** everything an organizer does before the first bout. That means
 creating the tournament and its events, importing fencers from askFRED or USA
@@ -1313,6 +1322,9 @@ Fencing, adding staff, and checking fencers in on the day.
   organizer contact, fees, description.
 - Starting a tournament requires at least one event. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.
+  Only the dashboard checks the first rule, and nothing checks the second yet: the
+  server accepts both transitions on status alone, and events can't reach `ended`
+  until §10.2 exists.
 
 ### 10.2 Event lifecycle
 
@@ -1489,9 +1501,9 @@ the admin home (§4.5). The admin home already lists the caller's tournaments wi
 endpoint exists. The tournament dashboard (§4.6) is the console's per-tournament
 page.
 
-On the day, the admin checks fencers in, starts the tournament, generates pools
-(which creates bouts, so it needs the tournament `active`), assigns referees, and
-generates the DE once pools end.
+On the day, the admin checks fencers in, starts the tournament from its dashboard
+(§4.6), generates pools (which creates bouts, so it needs the tournament `active`),
+assigns referees, and generates the DE once pools end.
 
 ---
 
