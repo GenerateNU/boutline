@@ -15,11 +15,10 @@ export function DashboardTabNav() {
       <NavigationBar
         aria-label="Tournament management sections"
         surface="light"
-        className="lg:*:flex-none lg:*:px-4"
         items={[
-          { label: "Fencers", href: basePath, active: pathname === basePath, replace: true },
-          { label: "Referees", href: `${basePath}/referees`, active: pathname.startsWith(`${basePath}/referees`), replace: true },
           { label: "Events", href: `${basePath}/events`, active: pathname.startsWith(`${basePath}/events`), replace: true },
+          { label: "Fencers", href: `${basePath}/fencers`, active: pathname.startsWith(`${basePath}/fencers`), replace: true },
+          { label: "Referees", href: `${basePath}/referees`, active: pathname.startsWith(`${basePath}/referees`), replace: true },
           { label: "Settings", href: `${basePath}/settings`, active: pathname.startsWith(`${basePath}/settings`), replace: true },
         ]}
       />
