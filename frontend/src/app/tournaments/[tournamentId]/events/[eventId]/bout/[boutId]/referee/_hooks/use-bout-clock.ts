@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { Bout } from "@/types/bout";
+
 import { saveBoutClock } from "../_services/scoring-api";
 
 const TICK_MS = 100;
 const SAVE_EVERY_MS = 5_000;
+const OVERTIME_SECONDS = 60;
+// Bouts created without a limit get the pool-bout default the server uses (§11).
+const DEFAULT_TIME_LIMIT_SECONDS = 180;
 
 interface ClockState {
   bankedMs: number;
@@ -23,8 +28,10 @@ function elapsedAt({ bankedMs, startedAt }: ClockState, now: number) {
 // referee runs the clock here, it shows what the server saved, which arrives after the
 // first render. The local clock belongs to one period (the bout's overtime start, or
 // null before it); when the period changes it is dropped for the server's saved time.
-export function useBoutClock(boutId: string, limitSeconds: number, savedElapsedMs: number, period: string | null) {
-  const limitMs = limitSeconds * 1000;
+export function useBoutClock(boutId: string, bout: Bout | undefined) {
+  const period = bout?.overtime_started_at ?? null;
+  const limitMs = (period ? OVERTIME_SECONDS : (bout?.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS)) * 1000;
+  const savedElapsedMs = bout?.clock_elapsed_ms ?? 0;
   const [stored, setStored] = useState<LocalClock | null>(null);
   const local = stored?.period === period ? stored : null;
   const setLocal = (next: ClockState) => setStored({ ...next, period });

@@ -5,38 +5,23 @@ import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 
 import { Button } from "@/components/primitives/button";
 
+import type { useBoutClock } from "../_hooks/use-bout-clock";
+
 import { ClockTimeEditor } from "./clock-time-editor";
 import { formatClock } from "./clock-format";
 
 const NUDGE_MS = 10_000;
 
 interface BoutClockProps {
-  remainingMs: number;
-  limitMs: number;
-  running: boolean;
-  saveFailed: boolean;
+  clock: ReturnType<typeof useBoutClock>;
   // The bout is being scored, so the clock may run.
   canRun: boolean;
   // The bout is active, so the server accepts a changed time.
   canAdjust: boolean;
-  onStart: () => void;
-  onStop: () => void;
-  onSetRemaining: (remainingMs: number) => void;
-  onAddRemaining: (deltaMs: number) => void;
 }
 
-export function BoutClock({
-  remainingMs,
-  limitMs,
-  running,
-  saveFailed,
-  canRun,
-  canAdjust,
-  onStart,
-  onStop,
-  onSetRemaining,
-  onAddRemaining,
-}: BoutClockProps) {
+export function BoutClock({ clock, canRun, canAdjust }: BoutClockProps) {
+  const { remainingMs, limitMs, running, saveFailed } = clock;
   const [editing, setEditing] = useState(false);
   const expired = remainingMs === 0;
   const time = (
@@ -56,7 +41,7 @@ export function BoutClock({
             remainingMs={remainingMs}
             limitMs={limitMs}
             onSave={(next) => {
-              onSetRemaining(next);
+              clock.setRemaining(next);
               setEditing(false);
             }}
             onCancel={() => setEditing(false)}
@@ -70,7 +55,7 @@ export function BoutClock({
                 size={null}
                 aria-label="Edit time remaining"
                 onClick={() => {
-                  onStop();
+                  clock.stop();
                   setEditing(true);
                 }}
                 className="flex-1 touch-manipulation justify-start"
@@ -83,12 +68,12 @@ export function BoutClock({
             {expired ? (
               <p className="text-base font-semibold tracking-wide text-red-dark uppercase">Time</p>
             ) : running ? (
-              <Button variant="outline" onClick={onStop} className="h-14 touch-manipulation rounded-xl px-6 text-base">
+              <Button variant="outline" onClick={clock.stop} className="h-14 touch-manipulation rounded-xl px-6 text-base">
                 <PauseOutlined />
                 Stop clock
               </Button>
             ) : (
-              <Button disabled={!canRun} onClick={onStart} className="h-14 touch-manipulation rounded-xl px-6 text-base">
+              <Button disabled={!canRun} onClick={clock.start} className="h-14 touch-manipulation rounded-xl px-6 text-base">
                 <PlayArrowOutlined />
                 Start clock
               </Button>
@@ -100,7 +85,7 @@ export function BoutClock({
             variant="tonal"
             aria-label="Take 10 seconds off the clock"
             disabled={!canAdjust || remainingMs === 0}
-            onClick={() => onAddRemaining(-NUDGE_MS)}
+            onClick={() => clock.addRemaining(-NUDGE_MS)}
             className="h-12 touch-manipulation rounded-xl text-base tabular-nums"
           >
             −10s
@@ -109,7 +94,7 @@ export function BoutClock({
             variant="tonal"
             aria-label="Put 10 seconds back on the clock"
             disabled={!canAdjust || remainingMs === limitMs}
-            onClick={() => onAddRemaining(NUDGE_MS)}
+            onClick={() => clock.addRemaining(NUDGE_MS)}
             className="h-12 touch-manipulation rounded-xl text-base tabular-nums"
           >
             +10s

@@ -1,8 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 
-import { BOUT_ID, installBackend } from "../fake-backend";
+import { Bout } from "@/types/bout";
+
+import { BOUT_ID, OVERTIME_AT, installBackend } from "../fake-backend";
 
 import { useBoutClock } from "./use-bout-clock";
+
+function bout(fields: Partial<Bout> = {}) {
+  return { time_limit_seconds: 180, clock_elapsed_ms: 0, overtime_started_at: null, ...fields } as Bout;
+}
 
 // A number advances time; add and set change the time remaining.
 type Step = "start" | "stop" | number | { add: number } | { set: number };
@@ -90,7 +96,7 @@ describe("useBoutClock", () => {
   ])("$name", async ({ saved = 0, failSave = false, steps, remainingMs, running, stored, saveFailed = false }) => {
     const { backend } = installBackend([], { clockElapsedMs: saved });
     backend.failNextClock = failSave;
-    const { result } = renderHook(() => useBoutClock(BOUT_ID, 180, saved, null));
+    const { result } = renderHook(() => useBoutClock(BOUT_ID, bout({ clock_elapsed_ms: saved })));
 
     for (const step of steps) {
       act(() => {
@@ -117,7 +123,7 @@ describe("useBoutClock", () => {
 
   it("shows a saved time that arrives after the first render", () => {
     installBackend([]);
-    const { result, rerender } = renderHook(({ saved }) => useBoutClock(BOUT_ID, 180, saved, null), {
+    const { result, rerender } = renderHook(({ saved }) => useBoutClock(BOUT_ID, bout({ clock_elapsed_ms: saved })), {
       initialProps: { saved: 0 },
     });
 
@@ -129,8 +135,8 @@ describe("useBoutClock", () => {
   it("drops its local time when the period changes and shows the saved time against the new limit", async () => {
     installBackend([]);
     const { result, rerender } = renderHook(
-      ({ limit, period }) => useBoutClock(BOUT_ID, limit, 0, period),
-      { initialProps: { limit: 180, period: null as string | null } },
+      ({ period }) => useBoutClock(BOUT_ID, bout({ overtime_started_at: period })),
+      { initialProps: { period: null as string | null } },
     );
     act(() => result.current.start());
     act(() => {
@@ -139,7 +145,7 @@ describe("useBoutClock", () => {
     await flushSaves();
     expect(result.current.running).toBe(true);
 
-    rerender({ limit: 60, period: "2026-10-14T12:30:00Z" });
+    rerender({ period: OVERTIME_AT });
 
     expect(result.current.remainingMs).toBe(60_000);
     expect(result.current.running).toBe(false);

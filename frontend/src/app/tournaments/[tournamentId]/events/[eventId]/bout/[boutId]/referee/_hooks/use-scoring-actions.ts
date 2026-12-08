@@ -1,7 +1,7 @@
 import { useRef, useState, RefObject } from "react";
 
 import { Bout } from "@/types/bout";
-import { CardKind, Scoring } from "@/types/scoring";
+import { Scoring } from "@/types/scoring";
 import { errorMessage } from "@/utils/error-message";
 
 import {
@@ -86,62 +86,40 @@ export function useScoringActions({
   async function send(action: ScoringAction) {
     switch (action.kind) {
       case "start":
-        return startMatch();
+        if (!matchup?.bout.referee_id) {
+          await claimBout(boutId);
+        }
+        setBout(await startBout(boutId));
+        return;
       case "end":
-        return endMatch();
-      case "touch":
-        return recordTouch(action.competitorId);
-      case "double":
-        return recordDoubleTouch();
-      case "card":
-        return recordCard(action.card, action.competitorId);
+        setBout(await endBout(boutId));
+        return;
       case "overtime":
-        return beginOvertime();
+        setBout(await startOvertime(boutId));
+        return refreshHistoryQuietly();
+      case "touch":
+        return saveScores(createScoring(boutId, action.competitorId, scorerId));
+      case "double":
+        return saveScores(createDoubleTouch(boutId, scorerId));
+      case "card":
+        return saveScores(createCard(boutId, action.card, action.competitorId, scorerId));
       case "undo":
         return undoLastTouch();
     }
   }
 
-  async function startMatch() {
-    if (!matchup?.bout.referee_id) {
-      await claimBout(boutId);
-    }
-    setBout(await startBout(boutId));
-  }
-
-  async function endMatch() {
-    setBout(await endBout(boutId));
-  }
-
-  async function beginOvertime() {
-    setBout(await startOvertime(boutId));
+  // The action stays pending until this returns, and the optimistic score already counts
+  // it, so its rows join the saved scores last. Adding them before the history refresh
+  // would count them twice until the refresh finished.
+  async function saveScores(request: Promise<Scoring | Scoring[]>) {
+    const created = await request;
     await refreshHistoryQuietly();
+    setConfirmed(byRecordedOrder(confirmed.current.concat(created)));
   }
 
-  // The touch stays pending until this returns, and the optimistic score already counts
-  // it, so it joins the saved scores last. Adding it before the history refresh would
-  // count it twice until the refresh finished.
-  async function recordTouch(competitorId: string) {
-    const created = await createScoring(boutId, competitorId, scorerId);
-    await refreshHistoryQuietly();
-    setConfirmed(byRecordedOrder([...confirmed.current, created]));
-  }
-
-  async function recordDoubleTouch() {
-    const created = await createDoubleTouch(boutId, scorerId);
-    await refreshHistoryQuietly();
-    setConfirmed(byRecordedOrder([...confirmed.current, ...created]));
-  }
-
-  async function recordCard(card: CardKind, cardedId: string) {
-    const created = await createCard(boutId, card, cardedId, scorerId);
-    await refreshHistoryQuietly();
-    setConfirmed(byRecordedOrder([...confirmed.current, created]));
-  }
-
-  // Revokes the latest saved touch, card or double touch. Only one action runs at a time, so that is the
-  // touch the referee saw last when they tapped undo. Like recordTouch, it updates the
-  // saved scores last, so the pending undo isn't applied twice.
+  // Revokes the latest saved touch, card or double touch. Only one action runs at a time,
+  // so that is the one the referee saw last when they tapped undo. Like saveScores, it
+  // updates the saved scores last, so the pending undo isn't applied twice.
   async function undoLastTouch() {
     const latest = confirmed.current.at(-1);
     if (!latest) {

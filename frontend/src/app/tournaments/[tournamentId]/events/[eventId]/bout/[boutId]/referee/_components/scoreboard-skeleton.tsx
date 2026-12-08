@@ -1,10 +1,9 @@
 import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 
-import { Button } from "@/components/primitives/button";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 
-import { RefereeHeader } from "./referee-header";
+import { ActionButton } from "./action-button";
 
 const SIDES = [0, 1];
 const HISTORY_ROWS = Array.from({ length: 3 }, (_, index) => index);
@@ -16,11 +15,16 @@ export function ScoreboardSkeleton() {
         Loading bout
       </span>
       <section className="flex flex-col gap-4">
-        <RefereeHeader />
-        <Button disabled className="h-14 w-full touch-manipulation rounded-xl text-base">
+        <div className="flex items-center gap-1">
+          <Text variant="caption" className="uppercase">
+            First to
+          </Text>
+          <Skeleton className="h-3 w-4" />
+        </div>
+        <ActionButton disabled>
           <PlayArrowOutlined />
           Start match
-        </Button>
+        </ActionButton>
         <ul aria-hidden className="grid grid-cols-2 gap-3">
           {SIDES.map((side) => (
             <li
