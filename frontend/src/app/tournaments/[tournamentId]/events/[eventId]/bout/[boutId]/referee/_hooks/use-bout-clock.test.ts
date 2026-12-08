@@ -7,7 +7,7 @@ import { BOUT_ID, OVERTIME_AT, installBackend } from "../fake-backend";
 import { useBoutClock } from "./use-bout-clock";
 
 function bout(fields: Partial<Bout> = {}) {
-  return { time_limit_seconds: 180, clock_elapsed_ms: 0, overtime_started_at: null, ...fields } as Bout;
+  return { time_limit_seconds: 180, clock_elapsed_ms: 0, overtime_started_at: null, direct_elimination_id: null, ...fields } as Bout;
 }
 
 // A number advances time; add and set change the time remaining.
@@ -119,6 +119,23 @@ describe("useBoutClock", () => {
     expect(result.current.running).toBe(running);
     expect(backend.clockElapsedMs).toBe(stored);
     expect(result.current.saveFailed).toBe(saveFailed);
+  });
+
+  it.each<{ name: string; fields: Partial<Bout>; limitMs: number }>([
+    { name: "a pool bout has no limit", fields: { time_limit_seconds: null }, limitMs: 180_000 },
+    { name: "a DE bout has no limit", fields: { time_limit_seconds: null, direct_elimination_id: "de-1" }, limitMs: 540_000 },
+    { name: "a DE bout has its own limit", fields: { time_limit_seconds: 300, direct_elimination_id: "de-1" }, limitMs: 300_000 },
+    {
+      name: "a DE bout is in overtime",
+      fields: { time_limit_seconds: null, direct_elimination_id: "de-1", overtime_started_at: OVERTIME_AT },
+      limitMs: 60_000,
+    },
+  ])("counts down from $limitMs when $name", ({ fields, limitMs }) => {
+    installBackend([]);
+    const { result } = renderHook(() => useBoutClock(BOUT_ID, bout(fields)));
+
+    expect(result.current.limitMs).toBe(limitMs);
+    expect(result.current.remainingMs).toBe(limitMs);
   });
 
   it("shows a saved time that arrives after the first render", () => {

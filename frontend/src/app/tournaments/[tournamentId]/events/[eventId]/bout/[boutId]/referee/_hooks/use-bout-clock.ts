@@ -7,8 +7,9 @@ import { saveBoutClock } from "../_services/scoring-api";
 const TICK_MS = 100;
 const SAVE_EVERY_MS = 5_000;
 const OVERTIME_SECONDS = 60;
-// Bouts created without a limit get the pool-bout default the server uses (§11).
+// A bout without a limit gets the server's default: 540 s for a DE bout, 180 s for any other (§15).
 const DEFAULT_TIME_LIMIT_SECONDS = 180;
+const DE_DEFAULT_TIME_LIMIT_SECONDS = 540;
 
 interface ClockState {
   bankedMs: number;
@@ -30,7 +31,8 @@ function elapsedAt({ bankedMs, startedAt }: ClockState, now: number) {
 // null before it); when the period changes it is dropped for the server's saved time.
 export function useBoutClock(boutId: string, bout: Bout | undefined) {
   const period = bout?.overtime_started_at ?? null;
-  const limitMs = (period ? OVERTIME_SECONDS : (bout?.time_limit_seconds ?? DEFAULT_TIME_LIMIT_SECONDS)) * 1000;
+  const defaultSeconds = bout?.direct_elimination_id ? DE_DEFAULT_TIME_LIMIT_SECONDS : DEFAULT_TIME_LIMIT_SECONDS;
+  const limitMs = (period ? OVERTIME_SECONDS : (bout?.time_limit_seconds ?? defaultSeconds)) * 1000;
   const savedElapsedMs = bout?.clock_elapsed_ms ?? 0;
   const [stored, setStored] = useState<LocalClock | null>(null);
   const local = stored?.period === period ? stored : null;
