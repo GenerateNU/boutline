@@ -15,7 +15,7 @@ interface DashboardHeaderProps {
   dates: string | null;
   isAdmin: boolean;
   hasEvents: boolean;
-  unfinishedBouts: UnfinishedBouts | null;
+  unfinishedBouts?: UnfinishedBouts | null;
 }
 
 export function DashboardHeader({ tournament, dates, isAdmin, hasEvents, unfinishedBouts }: DashboardHeaderProps) {
@@ -57,7 +57,7 @@ export function DashboardHeader({ tournament, dates, isAdmin, hasEvents, unfinis
           blockedReason={
             tournament.status === "pending" && !hasEvents ? "Add an event before starting." : undefined
           }
-          unfinishedBouts={unfinishedBouts ?? undefined}
+          unfinishedBouts={unfinishedBouts}
         />
       )}
     </header>

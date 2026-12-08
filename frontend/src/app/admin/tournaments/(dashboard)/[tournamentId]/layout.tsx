@@ -28,7 +28,7 @@ export default async function TournamentDashboardLayout({
     notFound();
   }
   const unfinishedBouts =
-    role === "admin" && tournament.status === "active" ? await getUnfinishedBouts(tournamentId) : null;
+    role === "admin" && tournament.status === "active" ? await getUnfinishedBouts(tournamentId) : undefined;
 
   return (
     <div className="relative isolate flex flex-1 flex-col overflow-x-clip">

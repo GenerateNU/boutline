@@ -60,6 +60,7 @@ describe("TournamentStatusAction", () => {
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Start" })).toBeDisabled());
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
     fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     resolve(TOURNAMENT);
@@ -130,9 +131,38 @@ describe("TournamentStatusAction", () => {
 
     confirm("Start Tournament", "Start");
     await screen.findByRole("alert");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toBeEnabled());
+    fireEvent.click(cancel);
 
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("still refreshes on close when a Retry after a timeout fails", async () => {
+    updateMock
+      .mockRejectedValueOnce(new RequestTimeoutError())
+      .mockRejectedValueOnce(new ApiError("Service unavailable", 503));
+    renderAction({ tournamentId: "t1", action: "start" });
+
+    confirm("Start Tournament", "Start");
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Service unavailable");
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toBeEnabled());
+    fireEvent.click(cancel);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("says when the unfinished bouts couldn't be counted", () => {
+    renderAction({ tournamentId: "t1", action: "complete", unfinishedBouts: null });
+
+    fireEvent.click(screen.getByRole("button", { name: "Complete Tournament" }));
+
+    expect(within(screen.getByRole("dialog")).getByText("Couldn't check for unfinished bouts.")).toBeInTheDocument();
   });
 });

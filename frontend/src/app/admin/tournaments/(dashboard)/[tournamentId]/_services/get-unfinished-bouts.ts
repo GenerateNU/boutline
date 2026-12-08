@@ -17,10 +17,15 @@ async function countBouts(tournamentId: string, status: BoutStatus): Promise<num
   return total;
 }
 
-export async function getUnfinishedBouts(tournamentId: string): Promise<UnfinishedBouts> {
-  const [active, upcoming] = await Promise.all([
-    countBouts(tournamentId, "active"),
-    countBouts(tournamentId, "upcoming"),
-  ]);
-  return { active, upcoming };
+// The counts only feed a warning, so a failure leaves them unknown (null) rather than breaking the dashboard.
+export async function getUnfinishedBouts(tournamentId: string): Promise<UnfinishedBouts | null> {
+  try {
+    const [active, upcoming] = await Promise.all([
+      countBouts(tournamentId, "active"),
+      countBouts(tournamentId, "upcoming"),
+    ]);
+    return { active, upcoming };
+  } catch {
+    return null;
+  }
 }

@@ -38,10 +38,15 @@ interface TournamentStatusActionProps {
   tournamentId: string;
   action: keyof typeof ACTIONS;
   blockedReason?: string;
-  unfinishedBouts?: UnfinishedBouts;
+  // null when the counts couldn't be loaded.
+  unfinishedBouts?: UnfinishedBouts | null;
 }
 
-function unfinishedBoutsWarning({ active, upcoming }: UnfinishedBouts) {
+function unfinishedBoutsWarning(unfinishedBouts: UnfinishedBouts | null) {
+  if (!unfinishedBouts) {
+    return "Couldn't check for unfinished bouts.";
+  }
+  const { active, upcoming } = unfinishedBouts;
   const parts = [];
   if (active > 0) {
     parts.push(`${active} ${active === 1 ? "bout is" : "bouts are"} still being fenced`);
@@ -63,6 +68,8 @@ export function TournamentStatusAction({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
+  // A timed-out try may have gone through; a failed Retry keeps this set.
+  const [needsRefresh, setNeedsRefresh] = useState(false);
   const [pending, startTransition] = useTransition();
   const { label, confirmLabel, confirmVariant, description } = ACTIONS[action];
 
@@ -70,13 +77,13 @@ export function TournamentStatusAction({
     if (pending) {
       return;
     }
-    // A timed-out try may have gone through.
-    if (!next && timedOut) {
+    if (!next && needsRefresh) {
       router.refresh();
     }
     setOpen(next);
     setError(null);
     setTimedOut(false);
+    setNeedsRefresh(false);
   }
 
   function handleConfirm() {
@@ -93,6 +100,7 @@ export function TournamentStatusAction({
           router.refresh();
         } else if (err instanceof RequestTimeoutError) {
           setTimedOut(true);
+          setNeedsRefresh(true);
         } else {
           setError(errorMessage(err));
         }
@@ -101,7 +109,7 @@ export function TournamentStatusAction({
   }
 
   const message = timedOut ? REQUEST_TIMEOUT_MESSAGE : error;
-  const warning = unfinishedBouts && unfinishedBoutsWarning(unfinishedBouts);
+  const warning = unfinishedBouts !== undefined && unfinishedBoutsWarning(unfinishedBouts);
 
   const modal = (
     <Modal
