@@ -27,7 +27,7 @@ export default function AdminPoolLoading() {
         Loading pool
       </p>
       <div className="flex flex-col gap-2">
-        <BackButton href={`/admin/tournaments/${tournamentId}/events/${eventId}`} aria-label="Back to Pools">
+        <BackButton href={`/admin/tournaments/${tournamentId}/events/${eventId}`} aria-label="Back to Pools" className="self-start">
           Pools
         </BackButton>
         <Skeleton className="h-7 w-48" />
