@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import EditNoteOutlined from "@mui/icons-material/EditNoteOutlined";
@@ -7,11 +9,11 @@ import TimerOutlined from "@mui/icons-material/TimerOutlined";
 import { Button } from "@/components/primitives/button";
 import { ConfirmSleeve } from "@/components/primitives/confirm-sleeve";
 import { Modal } from "@/components/primitives/modal";
-import type { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
 import type { RefereeMode } from "@/types/bout";
 import { errorMessage } from "@/utils/error-message";
 
-import { chooseRefereeMode, getBout } from "../_services/referee-bout";
+import { chooseRefereeMode, getBout } from "../services/referee-bout";
+import type { RefereedBout } from "../types/refereed-bout";
 
 import { FinalScoreForm } from "./final-score-form";
 
@@ -37,13 +39,13 @@ const OPTIONS: { mode: RefereeMode; icon: React.ReactNode; title: string; descri
 ];
 
 interface RefereeBoutButtonProps {
-  detail: PoolBoutDetail;
+  bout: RefereedBout;
   refereePath: string;
 }
 
 // The referee mode is read fresh on each tap, so a bout whose referee already chose goes
 // straight to that choice. The choice is saved once, so each option asks for a second tap.
-export function RefereeBoutButton({ detail, refereePath }: RefereeBoutButtonProps) {
+export function RefereeBoutButton({ bout, refereePath }: RefereeBoutButtonProps) {
   const router = useRouter();
   const [step, setStep] = useState<"choose" | "final-score" | null>(null);
   const [armed, setArmed] = useState<RefereeMode | null>(null);
@@ -54,7 +56,7 @@ export function RefereeBoutButton({ detail, refereePath }: RefereeBoutButtonProp
     setBusy(true);
     setError(null);
     try {
-      const { referee_mode: mode } = await getBout(detail.id);
+      const { referee_mode: mode } = await getBout(bout.id);
       if (mode === "timed" || mode === "untimed") {
         router.push(refereePath);
         return;
@@ -70,7 +72,7 @@ export function RefereeBoutButton({ detail, refereePath }: RefereeBoutButtonProp
     setBusy(true);
     setError(null);
     try {
-      await chooseRefereeMode(detail.id, detail.status, mode);
+      await chooseRefereeMode(bout.id, bout.status, mode);
       if (mode !== "result") {
         router.push(refereePath);
         return;
@@ -98,7 +100,7 @@ export function RefereeBoutButton({ detail, refereePath }: RefereeBoutButtonProp
   return (
     <>
       <Button size="sm" disabled={busy} onClick={open}>
-        {detail.status === "active" ? "Continue Match" : "Start Match"}
+        {bout.status === "active" ? "Continue Match" : "Start Match"}
       </Button>
       {step === null && errorAlert}
       <Modal
@@ -108,12 +110,12 @@ export function RefereeBoutButton({ detail, refereePath }: RefereeBoutButtonProp
         description={
           step === "final-score"
             ? "For a bout that's already been fenced."
-            : `${detail.sides[0].name} vs ${detail.sides[1].name}`
+            : `${bout.sides[0].name} vs ${bout.sides[1].name}`
         }
       >
         {step === "final-score" ? (
           <FinalScoreForm
-            detail={detail}
+            bout={bout}
             onCancel={close}
             onSaved={() => {
               close();

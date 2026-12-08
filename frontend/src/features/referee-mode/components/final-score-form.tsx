@@ -3,18 +3,18 @@ import { useState } from "react";
 import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 import { ModalFooter } from "@/components/primitives/modal";
-import type { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
 import { errorMessage } from "@/utils/error-message";
 
-import { recordBoutResult } from "../_services/referee-bout";
+import { recordBoutResult } from "../services/referee-bout";
+import type { RefereedBout } from "../types/refereed-bout";
 
 interface FinalScoreFormProps {
-  detail: PoolBoutDetail;
+  bout: RefereedBout;
   onCancel: () => void;
   onSaved: () => void;
 }
 
-export function FinalScoreForm({ detail, onCancel, onSaved }: FinalScoreFormProps) {
+export function FinalScoreForm({ bout, onCancel, onSaved }: FinalScoreFormProps) {
   const [scores, setScores] = useState<[string, string]>(["", ""]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export function FinalScoreForm({ detail, onCancel, onSaved }: FinalScoreFormProp
     setSaving(true);
     setError(null);
     try {
-      await recordBoutResult(detail.id, detail.status, [first, second]);
+      await recordBoutResult(bout.id, bout.status, [first, second]);
       onSaved();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -44,7 +44,7 @@ export function FinalScoreForm({ detail, onCancel, onSaved }: FinalScoreFormProp
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
-        {detail.sides.map((side, index) => (
+        {bout.sides.map((side, index) => (
           <label key={side.competitorId} className="flex min-w-0 flex-col gap-1 text-sm font-medium">
             <span className="truncate">{side.name}</span>
             <Input

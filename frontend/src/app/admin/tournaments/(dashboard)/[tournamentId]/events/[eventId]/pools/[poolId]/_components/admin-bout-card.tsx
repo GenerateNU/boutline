@@ -10,7 +10,7 @@ import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bo
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 
-import { RefereeBoutButton } from "./referee-bout-button";
+import { RefereeBoutButton } from "@/features/referee-mode/components/referee-bout-button";
 
 interface AdminBoutCardProps {
   detail: PoolBoutDetail;
@@ -90,7 +90,7 @@ export function AdminBoutCard({
           View Audit Log
         </Button>
       ) : (
-        <RefereeBoutButton detail={detail} refereePath={refereeHref} />
+        <RefereeBoutButton bout={detail} refereePath={refereeHref} />
       )}
     </Card>
   );
