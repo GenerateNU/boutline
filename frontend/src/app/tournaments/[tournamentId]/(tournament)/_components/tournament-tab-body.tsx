@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { usePathname } from "next/navigation";
 
 import { Background, type BackgroundVersion } from "@/components/primitives/background";
+import { PatternEdgeFade } from "@/components/primitives/pattern-edge-fade";
 
 // Fencers shares its pattern with an event's Fencers tab.
 const TAB_BACKGROUNDS: Partial<Record<string, BackgroundVersion>> = {
@@ -33,7 +34,12 @@ function TournamentTabBody({ children }: TournamentTabBodyProps) {
         "lg:max-w-none lg:px-10",
       )}
     >
-      {background && <Background version={background} className="opacity-50" />}
+      {background && (
+        <>
+          <Background version={background} className="opacity-50" />
+          <PatternEdgeFade />
+        </>
+      )}
       {children}
     </div>
   );
