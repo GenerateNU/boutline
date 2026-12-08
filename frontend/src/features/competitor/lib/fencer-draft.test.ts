@@ -123,6 +123,17 @@ describe("fencerProblems", () => {
     expect(Object.fromEntries(problems)).toEqual({ a: ["Already in Y14 Foil"] });
   });
 
+  it.each([
+    { name: "same event in another case", event: " y14 FOIL ", want: {} },
+    { name: "blank event", event: "", want: {} },
+    { name: "another event", event: "Div II Epee", want: { a: ["Listed for “Div II Epee”, not Y14 Foil"] } },
+    { name: "unknown event", event: "Saber", want: { a: ["Listed for “Saber”, not Y14 Foil"] } },
+  ])("on a fixed event, checks the Event column: $name", ({ event, want }) => {
+    const problems = fencerProblems([draft("a", { event })], [EVENTS[0]], [], EVENTS[0]);
+
+    expect(Object.fromEntries(problems)).toEqual(want);
+  });
+
   it("doesn't match a different birth date without a member number", () => {
     const registered = [{ eventId: "e1", memberNumber: null, firstName: "Lee", lastName: "Kiefer", birthdate: "2012-01-01" }];
 

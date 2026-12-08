@@ -1305,14 +1305,16 @@ one competitor row per event entered, with name, club and rating.
   `sample-competitors.csv`. The sample is the valid rows of #80's example upload
   (`example-competitor-import.ts`), and a parser test keeps every row of it valid.
 - **Events:** rows join events by their Event column, matched by name ignoring case.
-  On an event's dashboard every row joins that event. Duplicates are per event, so
+  On an event's dashboard every row joins that event, and the column verifies the
+  file: a row naming another event is flagged "Listed for …, not …" and blocks the
+  save, while a blank one is taken as that event. Duplicates are per event, so
   one member number can enter two events in one upload. Rejected files and parse
   errors show inline.
 - **Review:** rows are grouped by event under a summary line. A card with a problem
-  says "Missing …", "Missing event", "No event named …", "Already in …" or "Listed
-  twice for …". A fencer is the same one as an existing or listed fencer in that
-  event when the member numbers match, or, without a member number, when the first
-  name, last name and birth date match. Cards can be edited or removed, and "Add N
+  says "Missing …", "Missing event", "No event named …", "Listed for …, not …",
+  "Already in …" or "Listed twice for …". A fencer is the same one as an existing
+  or listed fencer in that event when the member numbers match, or, without a member
+  number, when the first name, last name and birth date match. Cards can be edited or removed, and "Add N
   fencers" stays blocked while anything is flagged.
 - **Commit:** "Add N fencers" sends every row in one
   `POST /competitors/batch-create` (§2.5) and reports how many were added and

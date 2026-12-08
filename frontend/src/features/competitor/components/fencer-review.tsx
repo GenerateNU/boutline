@@ -59,7 +59,7 @@ function FencerReview({ tournamentId, fencerImport, events, fixedEvent, onSaving
   // Set when a save failed without a response, so it may have gone through.
   const [unconfirmed, setUnconfirmed] = useState(false);
 
-  const problems = fencerProblems(drafts, events, registered);
+  const problems = fencerProblems(drafts, events, registered, fixedEvent);
   const groups = [...events, { id: "", name: "No matching event" }]
     .map((event) => ({ event, fencers: drafts.filter(({ eventId }) => eventId === event.id) }))
     .filter(({ fencers }) => fencers.length > 0);
