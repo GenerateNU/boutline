@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"time"
 
 	"boutline/internal/errs"
@@ -33,7 +34,7 @@ type EventLookup interface {
 }
 
 type PoolStageService interface {
-	CreatePoolStage(ctx context.Context, input *PoolStageCreateInput) (*PoolStageOutput, error)
+	CreatePoolStage(ctx context.Context, input *PoolStageCreateInput) (*PoolStageCreateOutput, error)
 	GetPoolStageByID(ctx context.Context, input *PoolStageIDInput) (*PoolStageOutput, error)
 	ListPoolStages(ctx context.Context, input *PoolStageListInput) (*PoolStageListOutput, error)
 	UpdatePoolStageByID(ctx context.Context, input *PoolStageUpdateInput) (*PoolStageOutput, error)
@@ -74,7 +75,7 @@ func errMaxCompetitorPerPoolTooSmall() error {
 func (s *poolStageService) CreatePoolStage(
 	ctx context.Context,
 	input *PoolStageCreateInput,
-) (*PoolStageOutput, error) {
+) (*PoolStageCreateOutput, error) {
 	eventID, err := utils.ParseUUID(input.Body.EventID, "event_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
@@ -104,11 +105,17 @@ func (s *poolStageService) CreatePoolStage(
 		Status:               PoolStageStatusUpcoming,
 		StartTime:            input.Body.StartTime,
 	}
-	if err := s.repo.CreatePoolStage(ctx, stage); err != nil {
+	created, err := s.repo.CreatePoolStage(ctx, stage)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create pool stage: %w", err))
 	}
 
-	return &PoolStageOutput{Body: newPoolStageResponse(*stage)}, nil
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+
+	return &PoolStageCreateOutput{Status: status, Body: newPoolStageResponse(*stage)}, nil
 }
 
 func (s *poolStageService) GetPoolStageByID(

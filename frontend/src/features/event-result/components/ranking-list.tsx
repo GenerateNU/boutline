@@ -1,4 +1,4 @@
-import type { EventResult } from "../_types/event-result";
+import type { EventResult } from "../types/event-result";
 import { RankingRow } from "./ranking-row";
 
 function RankingList({ results }: { results: EventResult[] }) {

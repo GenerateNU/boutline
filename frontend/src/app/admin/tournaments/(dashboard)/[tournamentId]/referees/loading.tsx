@@ -6,6 +6,7 @@ import { Card } from "@/components/primitives/card";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
+import { EditModeRowSkeleton } from "../_components/edit-mode-row-skeleton";
 import { RefereeFilterSheet } from "./_components/referee-filter-sheet";
 
 const REFEREE_ROWS = Array.from({ length: 5 }, (_, index) => index);
@@ -31,10 +32,7 @@ export default function RefereesLoading() {
             admin-only Email field need the page's data, so they fill in then. */}
         <RefereeFilterSheet tournamentId={tournamentId} canSearchEmails={false} events={[]} />
       </div>
-      <div aria-hidden className="flex items-center gap-2">
-        <Skeleton className="h-8 w-28 rounded-md" />
-        <Skeleton className="h-8 w-24 rounded-md" />
-      </div>
+      <EditModeRowSkeleton addLabels={["Add Referees"]} className="gap-2" />
       <ul aria-hidden className="flex flex-col gap-3 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:items-start lg:gap-4">
         {REFEREE_ROWS.map((index) => (
           <li key={index}>
