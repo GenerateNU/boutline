@@ -32,8 +32,9 @@ describe("RankingList", () => {
 
     expect(screen.getByText("A26")).toBeInTheDocument();
     expect(screen.getByText("B")).toBeInTheDocument();
-    expect(screen.getByText(/Blades/)).toBeInTheDocument();
-    expect(screen.getByText(/No club/)).toBeInTheDocument();
+    // Once under the name and once in the wide list's club column.
+    expect(screen.getAllByText(/Blades/)).toHaveLength(2);
+    expect(screen.getAllByText(/No club/)).toHaveLength(2);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

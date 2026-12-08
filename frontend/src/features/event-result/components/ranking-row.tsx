@@ -17,10 +17,15 @@ function RankingRow({ result }: { result: EventResult }) {
         <Text variant="subtitle" className="truncate uppercase">
           {first_name} {last_name}
         </Text>
-        <Text variant="caption" className="truncate uppercase">
+        <Text variant="caption" className="truncate uppercase @3xl:hidden">
           <MockCountry /> &middot; {club || "No club"}
         </Text>
       </div>
+      {/* In a wide list, club and country get their own columns. */}
+      <Text variant="caption" className="hidden min-w-0 flex-[2] grid-cols-[1fr_6rem] gap-4 uppercase @3xl:grid">
+        <span className="truncate">{club || "No club"}</span>
+        <MockCountry />
+      </Text>
       <RatingBadge tone="subtle">{ratingLabel(rating, rating_year)}</RatingBadge>
     </Card>
   );

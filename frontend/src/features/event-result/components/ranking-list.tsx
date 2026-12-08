@@ -3,7 +3,7 @@ import { RankingRow } from "./ranking-row";
 
 function RankingList({ results }: { results: EventResult[] }) {
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="@container flex flex-col gap-3">
       {results.map((result) => (
         <li key={result.competitor_id}>
           <RankingRow result={result} />
