@@ -17,14 +17,11 @@ function LastUpdated({ updatedAt, failing, className }: LastUpdatedProps) {
   return (
     <Text variant="caption" className={className}>
       <time dateTime={dateTime}>{formatUpdatedAgo(elapsed)}</time>
-      {failing && (
-        <>
-          <span className="text-destructive"> · Couldn&apos;t refresh</span>
-          <span className="sr-only" role="status">
-            Live updates paused, retrying
-          </span>
-        </>
-      )}
+      {failing && <span className="text-destructive"> · Couldn&apos;t refresh</span>}
+      {/* Always mounted, so the text change is announced */}
+      <span className="sr-only" role="status">
+        {failing ? "Live updates paused, retrying" : ""}
+      </span>
     </Text>
   );
 }

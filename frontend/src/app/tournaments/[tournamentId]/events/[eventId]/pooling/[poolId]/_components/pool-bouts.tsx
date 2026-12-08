@@ -56,6 +56,7 @@ export function PoolBouts({ pool, fencersPath, initialBoutId }: PoolBoutsProps) 
       </div>
       {/* On laptops the column stays; the faded-out card or panel overlays the shown one. */}
       <div
+        aria-live="polite"
         className="overflow-hidden lg:relative lg:ml-6 lg:self-stretch lg:overflow-visible"
       >
         {detail && (
@@ -67,18 +68,21 @@ export function PoolBouts({ pool, fencersPath, initialBoutId }: PoolBoutsProps) 
               open ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-150 lg:absolute lg:inset-x-0 lg:top-0",
             )}
           >
-            <div aria-live="polite">
-              <BoutCard
-                detail={detail}
-                fencersPath={fencersPath}
-                onShowAll={() => selectBout(null)}
-              />
-            </div>
-            <LiveScoreHistory
-              boutId={detail.id}
-              status={detail.status}
-              nameOf={(competitorId) => detail.sides.find((side) => side.competitorId === competitorId)?.name ?? ""}
+            <BoutCard
+              detail={detail}
+              fencersPath={fencersPath}
+              onShowAll={() => selectBout(null)}
             />
+            {/* Polls only while shown; kept out of the column's announcements */}
+            {open && (
+              <div aria-live="off">
+                <LiveScoreHistory
+                  boutId={detail.id}
+                  status={detail.status}
+                  nameOf={(competitorId) => detail.sides.find((side) => side.competitorId === competitorId)?.name ?? ""}
+                />
+              </div>
+            )}
           </div>
         )}
         <BoutEmptyPanel visible={!open} />

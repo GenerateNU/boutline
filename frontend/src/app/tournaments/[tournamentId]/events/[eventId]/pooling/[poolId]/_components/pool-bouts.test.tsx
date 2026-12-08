@@ -141,9 +141,20 @@ describe("PoolBouts", () => {
 
     const list = await screen.findByRole("list", { name: "Score history" });
     expect(within(list).getByText("5 - 2")).toBeInTheDocument();
-    expect(list.closest("[aria-live]")).toBeNull();
-    expect(card()!.closest("[aria-live]")).not.toBeNull();
+    expect(list.closest("[aria-live]")).toHaveAttribute("aria-live", "off");
+    expect(card()!.closest("[aria-live]")).toHaveAttribute("aria-live", "polite");
     expect(fetchMock).toHaveBeenCalledWith(pool.bouts[0].id, expect.any(AbortSignal));
+  });
+
+  it("drops the score history once the bout is closed", async () => {
+    fetchMock.mockResolvedValue([{ ...touch, competitor_id: pool.bouts[0].competitor_1_id }]);
+    renderBouts();
+    tap("Wang, Yan vs Lee, Caitlin");
+    await screen.findByRole("list", { name: "Score history" });
+
+    tap("Wang, Yan vs Lee, Caitlin");
+
+    expect(screen.queryByRole("list", { name: "Score history", hidden: true })).toBeNull();
   });
 
   it("shows nothing recorded for an upcoming bout without a request", () => {

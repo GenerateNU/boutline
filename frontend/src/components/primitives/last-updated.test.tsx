@@ -18,7 +18,7 @@ describe("LastUpdated", () => {
     render(<LastUpdated updatedAt={null} failing={false} />);
 
     expect(screen.getByText("Updated just now")).toBeInTheDocument();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("counts up as time passes", () => {
