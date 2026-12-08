@@ -351,12 +351,13 @@ chapter 11.
 A pool stage is an event's round-robin round. A pool is one group of fencers in it,
 each with a referee.
 
-- `pool_stages`: `event_id`, `max_competitor_per_pool` (≥ 4), `status`,
-  `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
+- `pool_stages`: `event_id` (unique, so one per event), `max_competitor_per_pool`
+  (≥ 4), `status`, `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
   `start_time` (scheduled), `started_at`, `completed_at` (§11.1). `bouts.pool_id`
   links a pool's bouts to it.
-- Pool stage routes: CRUD (edit and delete only while `upcoming`; delete is a 409
-  once a pool has bouts), plus:
+- Pool stage routes: CRUD (`POST` is idempotent per event: 201 with the new one,
+  200 with the event's existing one whatever its status; edit and delete only
+  while `upcoming`; delete is a 409 once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
     one pool.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
@@ -527,9 +528,9 @@ different roles in different tournaments.
 
 ## 4. Browsing tournaments
 
-**Status:** Partial. The tournament screens, the event's Pools tab (§11.6) and its
-Tableau tab (§12.5) use the real API. The Results tab and the bout page run on
-placeholder data until chapter 13.
+**Status:** Partial. The tournament screens and the event's Pools (§11.6), Tableau
+(§12.5) and Results (§13.3) tabs use the real API. The bout page runs on
+placeholder data.
 
 **What it is:** the public face of Boutline. Anyone can find a tournament by name
 or date, open a private one by its code, and look through its events, fencers and
@@ -658,7 +659,7 @@ tournament. An event not in the tournament is a 404.
   fencer with no bouts left shows "No upcoming bouts".
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
-- **Results** (Placeholder): static text. Replaced in §13.3.
+- **Results** (Completed): see §13.3.
 - **Bout page** (`…/bout/[boutId]`, Placeholder): the two scores, a touch log and a
   link to the referee screen, from fixture data. Only the referee link reaches the
   real API.
@@ -691,7 +692,7 @@ redirected to login by the proxy (§3.3).
 The header shows the tournament's name, status (Completed, In Progress or
 Scheduled), date range (as on the Overview in §4.3) and location.
 
-Tabs: Fencers (the index page) · Referees · Events · Settings.
+Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirects to Events.
 
 - **Referees:** a searchable, infinitely scrolling roster of the tournament's referees, from
   `GET /tournaments/{id}/users?role=referee`, one card per referee showing their
@@ -734,12 +735,20 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     Edit controls; referees see the tabs read-only.
   - **Pools** (the index page): the event's pools as cards (number, strip,
     status, fencers), each opening its pool page. Admins always see Add Pools and
-    Edit Mode, and can:
+    Edit Mode, plus Generate Pools while the event has no pools, and can:
     - Add a pool, while the tournament is active and the event has no pool stage
       or it is upcoming (otherwise Add Pools is disabled with the reason): number,
       strip and 4–10 fencers picked from the event's checked-in fencers not already
       in another pool. Adding the first pool of an event with no pool stage creates
       the stage (max 10 fencers per pool).
+    - Generate pools, under the same conditions as Add Pools and only while the
+      event has no pools: Generate Pools opens a sheet that creates the pool stage
+      if there is none, proposes pools from the event's checked-in fencers (§11.2)
+      and lists each pool's fencers in seed order with rating and club. It shows
+      how many of the event's fencers are checked in, and with fewer than 4 it asks
+      for check-ins instead of proposing. Create N
+      pools saves them all in one request. Still to do: adjusting the proposal in
+      the sheet before it's created.
     - Edit a pool's number, strip and fencers. Changing the fencers re-seats the
       pool and regenerates its bouts, and is allowed only before the pool starts.
       Status is shown, not edited; it changes by starting and ending.
@@ -1403,7 +1412,9 @@ generates the DE once pools end.
 ## 11. Pools
 
 **Status:** Partial. Seeding, the manual pool and stage transitions and the pool
-sheet are built; generation, stage results and the screens are planned.
+sheet are built; generation is partial (Propose and Create APIs and the Generate
+Pools sheet are built; adjusting a proposal isn't), and stage results and the
+screens are planned.
 
 **What it is:** the first round of an event. Fencers are split into pools of about
 six or seven, equally strong and with clubmates apart, and everyone in a pool
@@ -1443,10 +1454,14 @@ Generation is three steps, all admin only and only while the pool stage is
 Creating pools creates bouts, which requires an `active` tournament (§2.8), so
 pools are generated after the tournament starts.
 
+The event dashboard's Generate Pools (§4.6) runs Propose on the event's checked-in
+fencers and sends the proposal to Create unchanged. Still to do: adjusting the
+proposal in that sheet before it's created.
+
 1. **Propose** (Partial): `POST /pool-stages/{id}/proposed-pools` takes
    an optional `{competitor_ids}` and returns
    `{pools: [{number, fencers: [{competitor_id, first_name, last_name, rating,
-   team}]}]}` without saving anything, each pool's fencers in seed order. The
+   rating_year, team}]}]}` without saving anything, each pool's fencers in seed order. The
    stage must exist (404), be `upcoming` and have no pools yet (409); existing
    pools are changed by re-seating. Omitted, `competitor_ids` defaults to the
    event's checked-in fencers; a supplied list is 4 to 1,000 (422 otherwise), and
@@ -1798,10 +1813,12 @@ Admins export placings in askFRED / USA Fencing format.
 
 ### 13.3 Results tab and podiums
 
-**Status:** Planned.
+**Status:** Partial. The tab is built; podiums are planned.
 
-The Results tab (static today) shows the table, and the tournament overview links
-each ended event's podium. The tab appears only once the event's tableau has started
+The Results tab shows the event's final placings from `GET /events/{id}/results`
+(place, name, club, rating), the same list as the dashboard's Results tab (§4.6),
+or "Results appear once a stage ends." while there are none. The tournament
+overview links each ended event's podium. The tab appears only once the event's tableau has started
 (§4.4), since it shows tableau placements.
 
 ---

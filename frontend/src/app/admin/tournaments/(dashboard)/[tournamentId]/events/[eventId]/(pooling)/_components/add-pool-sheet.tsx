@@ -83,7 +83,7 @@ function AddPoolSheet({
       title="Add Pools"
       description="Set the pool number, strip and fencers."
       trigger={
-        <Button size="sm" disabled={disabled}>
+        <Button size="sm" disabled={disabled} fromDisabled>
           Add Pools
         </Button>
       }

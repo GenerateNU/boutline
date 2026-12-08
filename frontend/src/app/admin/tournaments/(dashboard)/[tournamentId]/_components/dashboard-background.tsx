@@ -4,11 +4,11 @@ import { useSelectedLayoutSegments } from "next/navigation";
 
 import { Background, type BackgroundVersion } from "@/components/primitives/background";
 
-// Keyed by tab segment; the Fencers tab is the index page, so it has none.
+// Keyed by tab segment.
 const TAB_BACKGROUNDS: Record<string, BackgroundVersion> = { fencers: 8, referees: 8, events: 6, settings: 6 };
 
 export function DashboardBackground() {
-  const [tab = "fencers", ...rest] = useSelectedLayoutSegments();
+  const [tab, ...rest] = useSelectedLayoutSegments();
   const version = TAB_BACKGROUNDS[tab];
   // Pages inside a tab, like an event's, draw their own pattern.
   if (!version || rest.length > 0) {

@@ -190,6 +190,7 @@ func newPoolStageProposalResult(pools [][]uuid.UUID, competitors map[uuid.UUID]P
 				FirstName:    competitor.FirstName,
 				LastName:     competitor.LastName,
 				Rating:       string(competitor.Rating),
+				RatingYear:   competitor.RatingYear,
 				Team:         competitor.Team,
 			})
 		}

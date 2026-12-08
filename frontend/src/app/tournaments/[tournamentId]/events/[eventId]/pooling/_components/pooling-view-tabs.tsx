@@ -15,7 +15,7 @@ export function PoolingViewTabs() {
     <NavigationBar
       aria-label="Pooling view"
       surface="light"
-      className="lg:*:flex-none lg:*:px-4"
+      className="-mt-2"
       items={[
         { label: "Pools", href: pathname, active: view === "pools" },
         { label: "Pool Results", href: `${pathname}?view=results`, active: view === "results" },

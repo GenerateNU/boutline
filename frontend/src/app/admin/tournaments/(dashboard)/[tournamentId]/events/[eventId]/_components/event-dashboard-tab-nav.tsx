@@ -16,7 +16,6 @@ export function EventDashboardTabNav() {
     <NavigationBar
       aria-label="Event sections"
       surface="light"
-      className="lg:*:flex-none lg:*:px-4"
       items={[
         { label: "Pools", href: basePath, active: poolsActive, replace: true },
         { label: "Fencers", href: `${basePath}/fencers`, active: pathname.startsWith(`${basePath}/fencers`), replace: true },

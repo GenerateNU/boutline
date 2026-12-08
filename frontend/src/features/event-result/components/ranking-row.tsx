@@ -4,7 +4,7 @@ import { RatingBadge } from "@/components/primitives/rating-badge";
 import { Text } from "@/components/primitives/text";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
 
-import type { EventResult } from "../_types/event-result";
+import type { EventResult } from "../types/event-result";
 
 function RankingRow({ result }: { result: EventResult }) {
   const { place, first_name, last_name, club, rating, rating_year } = result;
