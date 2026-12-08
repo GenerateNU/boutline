@@ -15,7 +15,7 @@ export function parsePoolStageResultFilters(searchParams: URLSearchParams): Pool
 
   return {
     status: STATUSES.find((candidate) => candidate === status) ?? null,
-    poolNumber: Number.isInteger(poolNumber) ? poolNumber : null,
+    poolNumber: Number.isInteger(poolNumber) && poolNumber > 0 ? poolNumber : null,
   };
 }
 

@@ -19,7 +19,7 @@ export function parsePoolFilters(searchParams: URLSearchParams): PoolFilters {
     fencer: readStringParam(query, "fencer"),
     club: readStringParam(query, "club"),
     status: STATUSES.find((candidate) => candidate === status) ?? null,
-    poolNumber: Number.isInteger(poolNumber) ? poolNumber : null,
+    poolNumber: Number.isInteger(poolNumber) && poolNumber > 0 ? poolNumber : null,
     sort: SORT_KEYS.find((candidate) => candidate === sort) ?? DEFAULT_POOL_FILTERS.sort,
   };
 }

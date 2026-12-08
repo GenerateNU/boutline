@@ -40,7 +40,9 @@ function BackButton({
     if (event.defaultPrevented) {
       return;
     }
-    if (hasNavigatedThisSession()) {
+    const isModifiedClick =
+      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0;
+    if (!isModifiedClick && props.target !== "_blank" && hasNavigatedThisSession()) {
       event.preventDefault();
       router.back();
     }

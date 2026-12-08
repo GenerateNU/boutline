@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
@@ -12,6 +12,7 @@ import type { PoolBoard } from "@/features/pool/types/pool-board";
 import { useSyncUrlParams } from "@/features/tournament/hooks/use-sync-url-params";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
+import { toQuery } from "@/lib/search-params";
 import { errorMessage } from "@/utils/error-message";
 
 import { boutDraftKeys } from "../bout-draft-helpers";
@@ -38,6 +39,7 @@ interface PoolBoutBoardProps {
 
 export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBasePath }: PoolBoutBoardProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const keys = boutDraftKeys(pool.id);
   const initialFilters = useInitialBoutFilters();
@@ -87,7 +89,7 @@ export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBaseP
         <BoutStatusFilterSheet statuses={statuses} onApply={setStatuses} />
       </div>
       {canManage && (
-        <EditModeLink editing={editing} path={poolPath} className="self-start" />
+        <EditModeLink editing={editing} path={poolPath} searchParams={toQuery(searchParams)} className="self-start" />
       )}
       {details.length > 0 ? (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] lg:items-start">
