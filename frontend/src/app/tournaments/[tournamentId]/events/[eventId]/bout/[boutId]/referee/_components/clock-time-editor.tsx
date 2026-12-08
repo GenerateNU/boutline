@@ -45,7 +45,7 @@ export function ClockTimeEditor({ remainingMs, limitMs, onSave, onCancel }: Cloc
               onCancel();
             }
           }}
-          className="h-14 flex-1 text-3xl text-obsidian tabular-nums"
+          className="h-14 min-w-0 flex-1 text-3xl text-obsidian tabular-nums"
         />
         <Button type="submit" className="h-14 touch-manipulation rounded-xl px-5 text-base">
           Set

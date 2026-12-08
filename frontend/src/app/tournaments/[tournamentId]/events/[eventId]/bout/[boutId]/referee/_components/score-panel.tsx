@@ -54,7 +54,7 @@ export function ScorePanel({ name, team, score, cards, scoringClosed, advantage,
       </div>
       <output
         aria-label={`${name} score`}
-        className={cn("font-semibold text-obsidian tabular-nums", scoringClosed ? "text-9xl" : "text-8xl")}
+        className={cn("font-semibold text-obsidian tabular-nums", scoringClosed ? "text-8xl min-[380px]:text-9xl" : "text-8xl")}
       >
         {score}
       </output>
@@ -73,14 +73,14 @@ export function ScorePanel({ name, team, score, cards, scoringClosed, advantage,
             <Button
               aria-label={`Yellow card ${name}`}
               onClick={() => onCard("yellow")}
-              className="h-12 touch-manipulation rounded-xl bg-yellow text-charcoal hover:bg-yellow/80"
+              className="h-12 touch-manipulation rounded-xl px-1 bg-yellow text-charcoal hover:bg-yellow/80"
             >
               Yellow
             </Button>
             <Button
               aria-label={`Red card ${name}`}
               onClick={() => onCard("red")}
-              className="h-12 touch-manipulation rounded-xl bg-red text-white hover:bg-red-dark"
+              className="h-12 touch-manipulation rounded-xl px-1 bg-red text-white hover:bg-red-dark"
             >
               Red
             </Button>

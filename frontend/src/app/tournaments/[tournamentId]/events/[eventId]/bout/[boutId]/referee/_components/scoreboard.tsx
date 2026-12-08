@@ -62,8 +62,8 @@ export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
   const [leading, trailing] = winnerFirst(tally.scores, competitorIds, leader);
   const endResult =
     inOvertime && tied && advantageId
-      ? `${nameOf(advantageId)} wins on priority, ${leading} - ${trailing}.`
-      : `${nameOf(leader)} wins ${leading} - ${trailing}.`;
+      ? `${nameOf(advantageId)} wins on priority,\u00A0${leading}\u00A0-\u00A0${trailing}.`
+      : `${nameOf(leader)} wins\u00A0${leading}\u00A0-\u00A0${trailing}.`;
 
   // Touches, cards, overtime and the end are all given at a halt, and the clock stops at every halt.
   function submitAtHalt(action: ScoringAction) {
