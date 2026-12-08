@@ -3,6 +3,7 @@ package poolstage
 import (
 	"net/http"
 
+	"boutline/internal/features/boutcache"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
@@ -10,8 +11,12 @@ import (
 )
 
 func RegisterPoolStageConfirmRoutes(api huma.API, params *types.ServiceParams) {
-	RegisterConfirmService(api, NewConfirmService(
-		NewConfirmRepository(params.DB), tournamentuser.NewTournamentUserRepository(params.DB)))
+	repo := NewConfirmRepository(params.DB)
+	if params.Redis != nil {
+		repo = NewCachedConfirmRepository(repo, boutcache.NewRedisInvalidator(params.DB, params.Redis))
+	}
+
+	RegisterConfirmService(api, NewConfirmService(repo, tournamentuser.NewTournamentUserRepository(params.DB)))
 }
 
 func RegisterConfirmService(api huma.API, service ConfirmService) {

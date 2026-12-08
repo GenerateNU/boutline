@@ -1,9 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
+
 import { PINNED_STORAGE_KEY } from "@/features/pinning/types/pinning";
 
-import type { TableauBout } from "../../_types/tableau";
+import { TableauBout } from "../../_types/tableau";
 import { BracketMatch } from "./bracket-match";
+
+jest.mock("../../../../../../../features/scoring/services/fetch-score-history");
 
 const fencer = (id: string, firstName: string) => ({
   id,
@@ -35,6 +39,7 @@ function renderMatch(
 ) {
   render(
     <BracketMatch
+      roundName="Table of 16"
       bout={testBout}
       event={{ tournamentId: "t1", eventId: "e1" }}
       dimmed={props.dimmed ?? false}
@@ -57,6 +62,7 @@ function storedBouts() {
 describe("BracketMatch", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
+    jest.mocked(fetchScoreHistory).mockResolvedValue([]);
   });
 
   it("shows a dash instead of a score for a bout that hasn't started", () => {
@@ -93,6 +99,18 @@ describe("BracketMatch", () => {
       "false",
     );
     expect(storedBouts()).toEqual([]);
+  });
+
+  it("opens the bout detail when the card is pressed, but not when the pin is", async () => {
+    renderMatch(bout("ended", 15, 11));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pin bout" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Score history, Maya Fencer vs Kenji Fencer" }),
+    );
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Table of 16, bout 1");
   });
 
   it("doesn't link anywhere", () => {

@@ -6,8 +6,7 @@ import { getEvent } from "@/features/event/services/getEvent";
 
 import { getPool } from "@/features/pool/services/get-pool";
 
-import { PoolBouts } from "./_components/pool-bouts";
-import { PoolHeader } from "./_components/pool-header";
+import { LivePool } from "./_components/live-pool";
 
 interface PoolPageProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/pooling/[poolId]"> {}
@@ -23,14 +22,11 @@ export default async function PoolPage({ params, searchParams }: PoolPageProps) 
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
-      <PoolHeader
-        pool={pool}
+      <LivePool
+        initialPool={pool}
         poolingPath={`${eventPath}/pooling`}
         event={{ tournamentId, eventId }}
         eventName={event.name}
-      />
-      <PoolBouts
-        pool={pool}
         initialBoutId={readStringParam(query, "bout")}
       />
     </div>

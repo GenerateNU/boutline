@@ -350,4 +350,76 @@ describe("PinnedItemsView", () => {
     const dialog = await screen.findByRole("dialog", { name: "Ann Smith" });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Network down");
   });
+
+  it("shows an Updated caption under the Pools and Bouts headings", async () => {
+    render(<PinnedItemsView eventNames={EVENT_NAMES} />);
+
+    await screen.findByText("No pinned pools yet");
+    for (const name of ["Pools", "Bouts"]) {
+      const section = screen.getByRole("heading", { name }).closest("section")!;
+      expect(within(section).getByText("Updated just now")).toBeInTheDocument();
+    }
+  });
+
+  it("keeps the other pinned pools shown while an unpin reloads", async () => {
+    seed({
+      pools: [
+        { tournamentId: "t1", eventId: "e1", id: "pool-1" },
+        { tournamentId: "t1", eventId: "e1", id: "pool-2" },
+      ],
+    });
+    render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} tab="pools" />);
+    await screen.findByRole("heading", { name: "Pool 2 · Strip 2" });
+
+    const fetchMock = global.fetch as jest.Mock;
+    const realFetch = fetchMock.getMockImplementation()!;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fetchMock.mockImplementation(async (...args: [RequestInfo | URL]) => {
+      await gate;
+      return realFetch(...args);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpin Pool 1 · Strip 1" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unpin" }));
+
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Pool 1 · Strip 1" })).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "Pool 2 · Strip 2" })).toBeInTheDocument();
+    expect(screen.queryByText("No pinned pools yet")).not.toBeInTheDocument();
+    await act(async () => release());
+  });
+
+  describe("polling", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("refreshes a pinned pool in place after 10 seconds", async () => {
+      seed({ pools: [{ tournamentId: "t1", eventId: "e1", id: "pool-1" }] });
+      render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} tab="pools" />);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByRole("heading", { name: "Pool 1 · Strip 1" })).toBeInTheDocument();
+
+      const realFetch = (global.fetch as jest.Mock).getMockImplementation()!;
+      (global.fetch as jest.Mock).mockImplementation(async (input: RequestInfo | URL) => {
+        const response = await realFetch(input);
+        return String(input).includes("/pool-sheets")
+          ? respond({ data: [{ ...POOL_ONE, strip: "Strip 9" }], total: 1, limit: 1, offset: 0 })
+          : response;
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10_000);
+      });
+
+      expect(screen.getByRole("heading", { name: "Pool 1 · Strip 9" })).toBeInTheDocument();
+    });
+  });
 });

@@ -19,7 +19,7 @@ func newSheetTestAPI(t *testing.T) humatest.TestAPI {
 	t.Helper()
 
 	_, api := humatest.New(t)
-	pool.RegisterPoolSheetService(api, pool.NewPoolSheetService(seededSheetRepository()))
+	pool.RegisterPoolSheetService(api, newSheetService(seededSheetRepository()))
 
 	return api
 }

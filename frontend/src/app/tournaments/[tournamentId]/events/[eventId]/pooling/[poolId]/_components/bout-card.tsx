@@ -1,55 +1,14 @@
 import { useId } from "react";
-import { cn } from "cn";
 
 import { Button } from "@/components/primitives/button";
-import type { BoutStatus } from "@/types/bout";
-
-import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bout-detail";
+import { BoutFencerRow } from "@/features/bout/components/bout-fencer-row";
+import { BoutInfoGrid } from "@/features/bout/components/bout-info-grid";
+import { BOUT_STATUS_LABELS } from "@/features/bout/components/bout-status-label";
+import { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
 
 interface BoutCardProps {
   detail: PoolBoutDetail;
   onShowAll: () => void;
-}
-
-const statusLabels: Record<BoutStatus, string> = {
-  ended: "Final",
-  active: "In Progress",
-  upcoming: "Upcoming",
-};
-
-function FencerRow({ side }: { side: PoolBoutSide }) {
-  const won = side.result === "V";
-
-  return (
-    <div className={cn("flex items-center gap-3 rounded-md p-3", won ? "bg-green-light" : "bg-surface")}>
-      {side.result && (
-        <span
-          className={cn(
-            "flex size-6 items-center justify-center rounded-[4px] text-xs font-semibold text-white",
-            won ? "bg-green" : "bg-neutral-muted",
-          )}
-        >
-          {side.result}
-        </span>
-      )}
-      <div className="flex-1">
-        <p className="text-base font-medium">{side.name}</p>
-        <p className="text-xs text-neutral-secondary">{side.team}</p>
-      </div>
-      <span className={cn("text-xl font-semibold", won ? "text-green-dark" : "text-neutral-secondary")}>
-        {side.score ?? "–"}
-      </span>
-    </div>
-  );
-}
-
-function InfoCell({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex flex-col px-3 py-2">
-      <span className="text-sm font-bold">{value}</span>
-      <span className="text-xs text-neutral-secondary">{label}</span>
-    </div>
-  );
 }
 
 export function BoutCard({ detail, onShowAll }: BoutCardProps) {
@@ -74,13 +33,15 @@ export function BoutCard({ detail, onShowAll }: BoutCardProps) {
         </Button>
       </div>
       {detail.sides.map((side) => (
-        <FencerRow key={side.competitorId} side={side} />
+        <BoutFencerRow key={side.competitorId} name={side.name} team={side.team} score={side.score} result={side.result} />
       ))}
-      <div className="grid grid-cols-3 divide-x divide-outline rounded-md border border-outline">
-        <InfoCell label="Status" value={statusLabels[detail.status]} />
-        <InfoCell label="Pool" value={detail.poolNumber} />
-        <InfoCell label="Strip" value={detail.strip ?? "–"} />
-      </div>
+      <BoutInfoGrid
+        cells={[
+          { label: "Status", value: BOUT_STATUS_LABELS[detail.status] },
+          { label: "Pool", value: detail.poolNumber },
+          { label: "Strip", value: detail.strip ?? "–" },
+        ]}
+      />
     </section>
   );
 }

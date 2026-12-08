@@ -5,6 +5,7 @@ import UndoOutlined from "@mui/icons-material/UndoOutlined";
 
 import { Text } from "@/components/primitives/text";
 import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
+import { ScoreHistory } from "@/features/scoring/components/score-history";
 
 import { useBoutClock } from "../_hooks/use-bout-clock";
 import { useBoutScoring } from "../_hooks/use-bout-scoring";
@@ -17,7 +18,6 @@ import { AutoplayControl } from "./autoplay-control";
 import { BoutClock } from "./bout-clock";
 import { EndBoutButton } from "./end-bout-button";
 import { PhaseHeader } from "./phase-header";
-import { ScoreHistory } from "./score-history";
 import { ScorePanel } from "./score-panel";
 import { ScoreboardSkeleton } from "./scoreboard-skeleton";
 import { StartOvertimeButton } from "./start-overtime-button";

@@ -3,8 +3,9 @@
 import { cn } from "cn";
 
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
-import type { PinnedEvent } from "@/features/pinning/types/pinning";
-import type { TableauBout } from "../../_types/tableau";
+import { PinnedEvent } from "@/features/pinning/types/pinning";
+import { TableauBout } from "../../_types/tableau";
+import { BoutAuditDialog } from "./bout-audit-dialog";
 import { BoutLocation } from "./bout-location";
 import { BoutPinButton } from "./bout-pin-button";
 import { BracketFencerRow } from "./bracket-fencer-row";
@@ -15,6 +16,7 @@ interface BracketMatchProps {
   event: PinnedEvent;
   dimmed: boolean; // true when it doesn't match a search
   matched?: boolean; // true when it matches a non-empty search
+  roundName: string;
 }
 
 function BracketMatch({
@@ -22,6 +24,7 @@ function BracketMatch({
   event,
   dimmed = false,
   matched = false,
+  roundName,
 }: BracketMatchProps) {
   const { isPinned, togglePin } = usePinnedItems();
   const pin = { ...event, id: bout.id };
@@ -63,6 +66,7 @@ function BracketMatch({
           </div>
         </div>
       </div>
+      <BoutAuditDialog bout={bout} roundName={roundName} />
       <BoutPinButton
         pinned={pinned}
         onClick={() => togglePin("bout", pin)}

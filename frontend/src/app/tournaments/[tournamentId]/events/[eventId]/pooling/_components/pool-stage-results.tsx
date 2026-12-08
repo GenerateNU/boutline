@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 
+import { LastUpdated } from "@/components/primitives/last-updated";
 import { ListError } from "@/components/primitives/list-error";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { useLiveQuery } from "@/lib/hooks/use-live-query";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import { toSearchParams } from "@/services/query-params";
 
-import { useFirstPage } from "../_hooks/use-first-page";
 import { useShownPage } from "../_hooks/use-shown-page";
 import { listPoolStageResults } from "../_services/list-pool-stage-results";
 import { NO_POOL_STAGE_RESULT_FILTERS, poolStageResultParams } from "../_services/pool-stage-result-query";
@@ -36,10 +37,12 @@ export function PoolStageResults({ initial, eventId, actions }: PoolStageResults
   const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
   const params = poolStageResultParams(debouncedSearch, filters);
   const queryKey = toSearchParams(params).toString();
-  const { page, error, retry } = useFirstPage(queryKey, { key: NO_PARAMS_KEY, page: initial }, () =>
-    listPoolStageResults(eventId, params),
+  const { value, error, updatedAt, failing, retry } = useLiveQuery(
+    queryKey,
+    (signal) => listPoolStageResults(eventId, params, signal),
+    { seed: { key: NO_PARAMS_KEY, value: initial } },
   );
-  const shown = useShownPage(queryKey, page, params, { key: NO_PARAMS_KEY, page: initial, query: {} });
+  const shown = useShownPage(queryKey, value, params, { key: NO_PARAMS_KEY, page: initial, query: {} });
   const filtered = shown.key !== NO_PARAMS_KEY;
 
   let content: React.ReactNode;
@@ -47,15 +50,18 @@ export function PoolStageResults({ initial, eventId, actions }: PoolStageResults
     content = <ListError error={error} retry={retry} />;
   } else {
     content = (
-      <RefetchingResults refetching={shown.stale} label="Loading pool results">
-        {shown.page.data.length === 0 ? (
-          <p className="text-sm text-neutral-secondary">
-            {filtered ? "No fencers match your search or filters." : "No pool results yet."}
-          </p>
-        ) : (
-          <PoolStageResultsTable results={shown.page.data} statuses={shown.page.options.statuses} />
-        )}
-      </RefetchingResults>
+      <>
+        <LastUpdated updatedAt={updatedAt} failing={failing} />
+        <RefetchingResults refetching={shown.stale} label="Loading pool results">
+          {shown.page.data.length === 0 ? (
+            <p className="text-sm text-neutral-secondary">
+              {filtered ? "No fencers match your search or filters." : "No pool results yet."}
+            </p>
+          ) : (
+            <PoolStageResultsTable results={shown.page.data} statuses={shown.page.options.statuses} />
+          )}
+        </RefetchingResults>
+      </>
     );
   }
 

@@ -1,9 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
 import type { Tableau } from "../../_types/tableau";
+import { fetchTableau } from "../../_services/fetch-tableau";
 import TableauTabLoading from "../loading";
 import { TableauView } from "./tableau-view";
+
+jest.mock("../../_services/fetch-tableau", () => ({ fetchTableau: jest.fn() }));
 
 let searchParams = new URLSearchParams();
 
@@ -173,5 +176,35 @@ describe("TableauView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Finals" }));
 
     expect(screen.getByText("No bouts in this round yet.")).toBeInTheDocument();
+  });
+
+  it("replaces bouts in place on a poll and shows when it updated", async () => {
+    jest.useFakeTimers();
+    const polled: Tableau = {
+      rounds: [
+        {
+          ...TABLEAU.rounds[0],
+          bouts: [{ ...TABLEAU.rounds[0].bouts[0], top: fencer("a", "Maia") }, TABLEAU.rounds[0].bouts[1]],
+        },
+        TABLEAU.rounds[1],
+      ],
+    };
+    jest.mocked(fetchTableau).mockResolvedValue(polled);
+    try {
+      renderView();
+      fireEvent.click(screen.getByRole("button", { name: "Show as list" }));
+      expect(screen.getByText("Maya Fencer")).toBeInTheDocument();
+
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10_000);
+      });
+
+      expect(screen.getByText("Maia Fencer")).toBeInTheDocument();
+      expect(screen.queryByText("Maya Fencer")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Show as bracket" })).toBeInTheDocument();
+      expect(screen.getByText("Updated just now")).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

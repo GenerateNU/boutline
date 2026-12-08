@@ -31,4 +31,18 @@ describe("fetchPinnedPools", () => {
     expect(await fetchPinnedPools([])).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("passes the abort signal to the request", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [], total: 0, limit: 1, offset: 0 }),
+    });
+    const controller = new AbortController();
+
+    await fetchPinnedPools(["p1"], controller.signal);
+
+    controller.abort();
+    expect((fetchMock.mock.calls[0][1] as RequestInit).signal?.aborted).toBe(true);
+  });
 });

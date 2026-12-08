@@ -6,6 +6,7 @@ import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pool
 import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
 import { BoutCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/bout-card";
 import { boutTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/tableau-utils";
+import { LastUpdated } from "@/components/primitives/last-updated";
 import { PinButton } from "@/components/primitives/pin-button";
 import { ListCard } from "@/components/primitives/list-card";
 import { TimeGroupList } from "@/components/primitives/time-group";
@@ -68,16 +69,18 @@ interface PinnedSectionProps {
   isEmpty: boolean;
   // A section whose request failed shows why, while the other sections stay usable.
   error?: string | null;
+  live?: { updatedAt: number | null; failing: boolean };
   listClassName?: string;
   children: React.ReactNode;
 }
 
-function PinnedSection({ title, empty, isEmpty, error, listClassName, children }: PinnedSectionProps) {
+function PinnedSection({ title, empty, isEmpty, error, live, listClassName, children }: PinnedSectionProps) {
   return (
     <section className="flex flex-col gap-3">
       <Text as="h2" variant="title">
         {title}
       </Text>
+      {live && !error && <LastUpdated updatedAt={live.updatedAt} failing={live.failing} />}
       {error ? (
         <p role="alert" className="text-sm text-red-dark">
           {error}
@@ -106,6 +109,7 @@ function PinnedBoutItem({ entry: { bout, round }, eventName, onUnpin }: PinnedBo
       <BoutCard
         bout={bout}
         title={boutTitle(round, bout.number)}
+        roundName={round.name}
         pin={
           <PinButton
             variant="plain"
@@ -142,8 +146,8 @@ function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsV
     [pinned, eventNames, tournamentId],
   );
   const { fencers, error: fencersError } = usePinnedFencers(tournamentId);
-  const { pools, error: poolsError } = usePinnedPools(scoped.pools);
-  const { bouts, error: boutsError } = usePinnedBouts(scoped.bouts);
+  const { pools, error: poolsError, updatedAt: poolsUpdatedAt, failing: poolsFailing } = usePinnedPools(scoped.pools);
+  const { bouts, error: boutsError, updatedAt: boutsUpdatedAt, failing: boutsFailing } = usePinnedBouts(scoped.bouts);
 
   // Wait until each request has either loaded or failed, so no section flashes its empty message.
   const loading = (!fencers && !fencersError) || (!pools && !poolsError) || (!bouts && !boutsError);
@@ -198,6 +202,7 @@ function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsV
       empty="No pinned pools yet"
       isEmpty={!pools?.length}
       error={poolsError}
+      live={{ updatedAt: poolsUpdatedAt, failing: poolsFailing }}
       listClassName="gap-6 lg:grid-cols-3 lg:gap-6"
     >
       {sortPools(pools ?? [], eventNames).map(({ pool, pin }) => (
@@ -243,6 +248,7 @@ function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsV
       empty="No pinned bouts yet"
       isEmpty={!bouts?.length}
       error={boutsError}
+      live={{ updatedAt: boutsUpdatedAt, failing: boutsFailing }}
       listClassName="gap-6 lg:grid-cols-3 lg:gap-6"
     >
       {sortBouts(bouts ?? [], eventNames).map((entry) => (

@@ -3,6 +3,7 @@ package eventresult
 import (
 	"net/http"
 
+	"boutline/internal/cache"
 	"boutline/internal/features/event"
 	"boutline/internal/types"
 
@@ -12,10 +13,13 @@ import (
 const poolStageResultPath = "/api/v1/events/{id}/pool-stage-results"
 
 func RegisterPoolStageResultRoutes(api huma.API, params *types.ServiceParams) {
-	RegisterPoolStageResultService(api, NewPoolStageResultService(
-		NewEventResultRepository(params.DB),
-		event.NewEventRepository(params.DB),
-	))
+	repo := NewEventResultRepository(params.DB)
+	// nil in the shared test app, which builds routes without a real Redis connection.
+	if params.Redis != nil {
+		repo = NewCachedEventResultRepository(repo, cache.NewRedisCache(params.Redis))
+	}
+
+	RegisterPoolStageResultService(api, NewPoolStageResultService(repo, event.NewEventRepository(params.DB)))
 }
 
 func RegisterPoolStageResultService(api huma.API, service PoolStageResultService) {

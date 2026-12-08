@@ -7,8 +7,6 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/utils"
-
-	"github.com/google/uuid"
 )
 
 const (
@@ -24,11 +22,12 @@ type PoolSheetService interface {
 }
 
 type poolSheetService struct {
-	repo PoolSheetRepository
+	repo   PoolSheetRepository
+	sheets PoolSheetLoader
 }
 
-func NewPoolSheetService(repo PoolSheetRepository) PoolSheetService {
-	return &poolSheetService{repo: repo}
+func NewPoolSheetService(repo PoolSheetRepository, sheets PoolSheetLoader) PoolSheetService {
+	return &poolSheetService{repo: repo, sheets: sheets}
 }
 
 func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetListInput) (*PoolSheetListOutput, error) {
@@ -37,18 +36,14 @@ func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetL
 		return nil, errs.HumaError(err)
 	}
 
-	var data []PoolSheetResponse
+	var pools []PoolSheetPoolRow
 	var total int64
 	var options PoolSheetOptionRows
 	err = s.repo.ReadSnapshot(ctx, func(repo PoolSheetRepository) error {
-		pools, count, err := repo.ListPoolSheets(ctx, filter)
+		var err error
+		pools, total, err = repo.ListPoolSheets(ctx, filter)
 		if err != nil {
 			return fmt.Errorf("list pool sheets: %w", err)
-		}
-		total = count
-		data, err = assemblePoolSheets(ctx, repo, pools)
-		if err != nil {
-			return err
 		}
 		// Only the first page's options are read.
 		if filter.Offset > 0 {
@@ -62,6 +57,16 @@ func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetL
 	})
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+
+	// Each sheet is read after the list snapshot, so it comes from its own cache key.
+	data := make([]PoolSheetResponse, 0, len(pools))
+	for _, row := range pools {
+		sheet, err := s.sheets.LoadPoolSheet(ctx, row.ID)
+		if err != nil {
+			return nil, errs.HumaError(err)
+		}
+		data = append(data, sheet)
 	}
 
 	return &PoolSheetListOutput{Body: PoolSheetListBody{
@@ -130,68 +135,14 @@ func (s *poolSheetService) GetPoolSheetByID(ctx context.Context, input *PoolShee
 		return nil, errs.HumaError(err)
 	}
 
-	var sheet PoolSheetResponse
-	err = s.repo.ReadSnapshot(ctx, func(repo PoolSheetRepository) error {
-		pool, err := repo.GetPoolSheetByID(ctx, id)
-		if err != nil {
-			return fmt.Errorf("get pool sheet: %w", err)
-		}
-		fencers, bouts, err := loadSheetRows(ctx, repo, []uuid.UUID{id})
-		if err != nil {
-			return err
-		}
-		sheet = newPoolSheetResponse(*pool, fencers, bouts)
-		return nil
-	})
+	// Visibility and 404 are checked uncached before any cached read.
+	if _, err := s.repo.GetPoolSheetByID(ctx, id); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get pool sheet: %w", err))
+	}
+	sheet, err := s.sheets.LoadPoolSheet(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
 	return &PoolSheetOutput{Body: sheet}, nil
-}
-
-// assemblePoolSheets loads every listed pool's fencers and bouts in one query each
-// and groups them back onto their pools, keeping the pools' order.
-func assemblePoolSheets(ctx context.Context, repo PoolSheetRepository, pools []PoolSheetPoolRow) ([]PoolSheetResponse, error) {
-	data := make([]PoolSheetResponse, 0, len(pools))
-	if len(pools) == 0 {
-		return data, nil
-	}
-
-	ids := make([]uuid.UUID, 0, len(pools))
-	for _, pool := range pools {
-		ids = append(ids, pool.ID)
-	}
-	fencers, bouts, err := loadSheetRows(ctx, repo, ids)
-	if err != nil {
-		return nil, err
-	}
-
-	fencersByPool := make(map[uuid.UUID][]PoolSheetFencerRow, len(pools))
-	for _, fencer := range fencers {
-		fencersByPool[fencer.PoolID] = append(fencersByPool[fencer.PoolID], fencer)
-	}
-	boutsByPool := make(map[uuid.UUID][]PoolSheetBoutRow, len(pools))
-	for _, bout := range bouts {
-		boutsByPool[bout.PoolID] = append(boutsByPool[bout.PoolID], bout)
-	}
-
-	for _, pool := range pools {
-		data = append(data, newPoolSheetResponse(pool, fencersByPool[pool.ID], boutsByPool[pool.ID]))
-	}
-	return data, nil
-}
-
-func loadSheetRows(ctx context.Context, repo PoolSheetRepository, poolIDs []uuid.UUID) ([]PoolSheetFencerRow, []PoolSheetBoutRow, error) {
-	fencers, err := repo.ListPoolSheetFencers(ctx, poolIDs)
-	if err != nil {
-		return nil, nil, fmt.Errorf("list pool sheet fencers: %w", err)
-	}
-
-	bouts, err := repo.ListPoolSheetBouts(ctx, poolIDs)
-	if err != nil {
-		return nil, nil, fmt.Errorf("list pool sheet bouts: %w", err)
-	}
-
-	return fencers, bouts, nil
 }

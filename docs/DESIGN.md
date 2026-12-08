@@ -286,6 +286,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   fields; fills every field it owns with valid sample data; hidden when demo tools are off.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
+- **Score history:** one list shared by the referee screen and the spectator views
+  (pool page, tableau bout dialog, pinned bouts), read-only outside the referee
+  screen. A live audit's ticking text sits outside `aria-live` regions.
 - A component used by one route stays in that route's `_components/` until a second
   route needs it.
 
@@ -329,6 +332,11 @@ data changes when it lands. Controls that would act on unloaded data are disable
 - A skeleton's first child is a screen-reader-only `role="status"` "Loading …"
   label; the blocks are `aria-hidden`. `Skeleton` shimmers with `motion-safe:` and
   stays flat when reduced motion is on.
+- Live content refreshes in place: a poll never brings back the skeleton, dims the
+  list or shows a spinner. A `LastUpdated` caption says when it last landed ("Updated
+  just now", "Updated 15s ago", "Updated 2 min ago") and adds " · Couldn't refresh"
+  when a poll fails. The ticking text is never a live region; only the paused,
+  retrying status is announced, once.
 - The `Loading` spinner is left for inline waits, such as `FilterSearchField`
   suggestions.
 - A form modal or sheet can't be closed while its save is pending: its submit and

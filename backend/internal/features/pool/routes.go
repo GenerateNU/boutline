@@ -3,6 +3,7 @@ package pool
 import (
 	"net/http"
 
+	"boutline/internal/features/boutcache"
 	"boutline/internal/features/poolstage"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
@@ -13,8 +14,14 @@ import (
 const poolBasePath = "/api/v1/pools"
 
 func RegisterPoolRoutes(api huma.API, params *types.ServiceParams) {
+	repo := NewPoolRepository(params.DB)
+	// nil in the shared test app, which builds routes without a real Redis connection.
+	if params.Redis != nil {
+		repo = NewCachedPoolRepository(repo, boutcache.NewRedisInvalidator(params.DB, params.Redis))
+	}
+
 	RegisterPoolService(api, NewPoolService(
-		NewPoolRepository(params.DB),
+		repo,
 		poolstage.NewPoolStageRepository(params.DB),
 		tournamentuser.NewTournamentUserRepository(params.DB),
 	))

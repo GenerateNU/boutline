@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cn } from "cn";
 
+import { LiveScoreHistory } from "@/features/scoring/components/live-score-history";
 import { PoolTable } from "@/features/pool/components/pool-table";
 
 import { PoolStandingsTable } from "../../_components/pool-standings-table";
@@ -70,6 +71,16 @@ export function PoolBouts({ pool, initialBoutId }: PoolBoutsProps) {
               detail={detail}
               onShowAll={() => selectBout(null)}
             />
+            {/* Polls only while shown; kept out of the column's announcements */}
+            {open && (
+              <div aria-live="off">
+                <LiveScoreHistory
+                  boutId={detail.id}
+                  status={detail.status}
+                  nameOf={(competitorId) => detail.sides.find((side) => side.competitorId === competitorId)?.name ?? ""}
+                />
+              </div>
+            )}
           </div>
         )}
         <BoutEmptyPanel visible={!open} />

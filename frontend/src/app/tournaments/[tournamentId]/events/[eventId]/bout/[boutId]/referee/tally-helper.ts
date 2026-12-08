@@ -1,8 +1,8 @@
-import { entryFencerId } from "@/lib/scoring-history";
+import { toHistoryRows } from "@/features/scoring/lib/history-rows";
+import { HistoryRow } from "@/features/scoring/types/history-row";
 import { Bout, BoutStatus } from "@/types/bout";
 import { CardKind, RecordedCard, Scoring, ScoringHistoryEntry } from "@/types/scoring";
 
-import { HistoryRow } from "./_types/history-row";
 import { ScoringAction, ScoringPhase } from "./_types/scoring-state";
 import { Tally, Touch } from "./_types/tally";
 
@@ -106,15 +106,7 @@ export function historyRows(entries: ScoringHistoryEntry[], pending: ScoringActi
         : [],
     )
     .reverse();
-  const saved = entries.map((entry): HistoryRow => ({
-    key: String(entry.id),
-    kind: entry.kind,
-    fencerId: entryFencerId(entry),
-    recordedAt: entry.created_at,
-    scores: [entry.competitor_1_score, entry.competitor_2_score],
-    revoked: entry.revoked_at !== null,
-  }));
-  return [...saving, ...saved];
+  return [...saving, ...toHistoryRows(entries)];
 }
 
 export function scoringPhase(

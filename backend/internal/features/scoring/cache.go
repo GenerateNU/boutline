@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/cache"
+	"boutline/internal/features/boutcache"
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 
@@ -14,18 +15,20 @@ import (
 )
 
 // Cache is automatically invalidated on write, but this TTL is an extra guarantee against stale data
-const historyCacheTTL = 30 * time.Second
+const historyCacheTTL = boutcache.TTL
 
 // cachedScoringRepository caches ListScoringHistory, the endpoint a live bout's
 // scoreboard polls repeatedly, and invalidates it on every write to that bout.
+// Writes also drop the pool, stage and tableau views that show the bout's score.
 // Every other method passes straight through to inner.
 type cachedScoringRepository struct {
 	inner ScoringRepository
 	cache cache.Cache
+	bouts boutcache.Invalidator
 }
 
-func NewCachedScoringRepository(inner ScoringRepository, c cache.Cache) ScoringRepository {
-	return &cachedScoringRepository{inner: inner, cache: c}
+func NewCachedScoringRepository(inner ScoringRepository, c cache.Cache, bouts boutcache.Invalidator) ScoringRepository {
+	return &cachedScoringRepository{inner: inner, cache: c, bouts: bouts}
 }
 
 // Cache key for a bout's scoring history
@@ -46,12 +49,21 @@ func (r *cachedScoringRepository) clearHistoryCache(ctx context.Context, boutID 
 	}
 }
 
+func (r *cachedScoringRepository) afterWrite(ctx context.Context, boutID uuid.UUID) {
+	r.clearHistoryCache(ctx, boutID)
+	r.dropBoutViews(ctx, boutID)
+}
+
+func (r *cachedScoringRepository) dropBoutViews(ctx context.Context, boutID uuid.UUID) {
+	r.bouts.Drop(ctx, r.bouts.OfBouts(ctx, boutID))
+}
+
 func (r *cachedScoringRepository) CreateScoring(ctx context.Context, scoring *Scoring) error {
 	if err := r.inner.CreateScoring(ctx, scoring); err != nil {
 		return err
 	}
 
-	r.clearHistoryCache(ctx, scoring.BoutID)
+	r.afterWrite(ctx, scoring.BoutID)
 
 	return nil
 }
@@ -61,7 +73,7 @@ func (r *cachedScoringRepository) CreateDoubleTouch(ctx context.Context, pair []
 		return err
 	}
 
-	r.clearHistoryCache(ctx, pair[0].BoutID)
+	r.afterWrite(ctx, pair[0].BoutID)
 
 	return nil
 }
@@ -71,7 +83,7 @@ func (r *cachedScoringRepository) UpdateScoring(ctx context.Context, scoring *Sc
 		return err
 	}
 
-	r.clearHistoryCache(ctx, scoring.BoutID)
+	r.afterWrite(ctx, scoring.BoutID)
 
 	return nil
 }
@@ -81,7 +93,7 @@ func (r *cachedScoringRepository) RevokeScoring(ctx context.Context, scoring *Sc
 		return err
 	}
 
-	r.clearHistoryCache(ctx, scoring.BoutID)
+	r.afterWrite(ctx, scoring.BoutID)
 
 	return nil
 }
@@ -116,7 +128,7 @@ func (r *cachedScoringRepository) RecordBoutResult(
 		return err
 	}
 
-	r.clearHistoryCache(ctx, boutID)
+	r.afterWrite(ctx, boutID)
 
 	return nil
 }
@@ -129,8 +141,14 @@ func (r *cachedScoringRepository) GetBoutWeapon(ctx context.Context, boutID uuid
 	return r.inner.GetBoutWeapon(ctx, boutID)
 }
 
-// The history's overtime entry comes from the bout, not the cached rows, so starting
-// overtime leaves the cache alone.
+// The history's overtime entry comes from the bout, not the cached rows, so only the
+// pool, stage and tableau views are dropped.
 func (r *cachedScoringRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
-	return r.inner.StartOvertime(ctx, boutID, advantageID, startedAt)
+	if err := r.inner.StartOvertime(ctx, boutID, advantageID, startedAt); err != nil {
+		return err
+	}
+
+	r.dropBoutViews(ctx, boutID)
+
+	return nil
 }

@@ -106,7 +106,7 @@ describe("PoolStageResults", () => {
       await jest.advanceTimersByTimeAsync(300);
     });
 
-    expect(apiRequestMock).toHaveBeenCalledWith("/events/e1/pool-stage-results?q=kowal");
+    expect(apiRequestMock).toHaveBeenCalledWith("/events/e1/pool-stage-results?q=kowal", expect.anything());
     expect(rowTexts()).toEqual([["2", "", "2", "Eliminated", "1", "0.33", "8", "11", "-3"]]);
   });
 
@@ -122,7 +122,7 @@ describe("PoolStageResults", () => {
       fireEvent.click(within(sheet).getByRole("button", { name: "Show results" }));
     });
 
-    expect(apiRequestMock).toHaveBeenCalledWith("/events/e1/pool-stage-results?status=eliminated&pool=2");
+    expect(apiRequestMock).toHaveBeenCalledWith("/events/e1/pool-stage-results?status=eliminated&pool=2", expect.anything());
     expect(rowTexts()).toHaveLength(1);
   });
 
@@ -143,7 +143,7 @@ describe("PoolStageResults", () => {
       fireEvent.click(screen.getByRole("button", { name: "Remove Pool: 2" }));
     });
 
-    expect(apiRequestMock).toHaveBeenLastCalledWith("/events/e1/pool-stage-results?status=eliminated");
+    expect(apiRequestMock).toHaveBeenLastCalledWith("/events/e1/pool-stage-results?status=eliminated", expect.anything());
     expect(pills().map((pill) => pill.textContent)).toEqual(["Status: Eliminated"]);
   });
 
@@ -191,6 +191,21 @@ describe("PoolStageResults", () => {
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     });
     expect(rowTexts()).toHaveLength(1);
+  });
+
+  it("replaces the rows in place when a poll returns new data", async () => {
+    apiRequestMock.mockResolvedValue(list([CHEN, KOWALSKI]));
+    render(<PoolStageResults initial={list([CHEN])} eventId="e1" />);
+    expect(rowTexts()).toHaveLength(1);
+    expect(screen.getByText("Updated just now")).toBeInTheDocument();
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+
+    expect(rowTexts()).toHaveLength(2);
+    expect(screen.getByRole("table").closest("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    expect(screen.getByText(/^Updated/)).toBeInTheDocument();
   });
 
   it.each([
