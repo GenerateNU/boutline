@@ -1,8 +1,18 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render as renderPlain, screen, waitFor, within } from "@testing-library/react";
+
+import { Toaster } from "@/components/primitives/toast";
+import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
 
 import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
 import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "../tournament-draft-helpers";
 import { NewTournamentForm } from "./new-tournament-form";
+
+jest.mock("../../../../../features/demo/services/register-demo-fencers", () => ({ registerDemoFencers: jest.fn() }));
+const mockRegisterDemoFencers = jest.mocked(registerDemoFencers);
+
+function render(ui: React.ReactElement) {
+  return renderPlain(<Toaster>{ui}</Toaster>);
+}
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -90,6 +100,7 @@ describe("NewTournamentForm", () => {
     apiCalls = [];
     created = 0;
     mockPush.mockClear();
+    mockRegisterDemoFencers.mockReset();
     mockApi();
   });
   afterEach(() => {
@@ -317,6 +328,42 @@ describe("NewTournamentForm", () => {
 
     unmount();
     expect(storedDraft()).toMatchObject({ name: "", events: [] });
+  });
+
+  it("fills the form on Autofill, then registers demo fencers after creating", async () => {
+    mockRegisterDemoFencers.mockResolvedValue({ registered: 48, failed: 0, checkedIn: 40, checkInFailed: false });
+    render(<NewTournamentForm />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+    expect(screen.getByRole("textbox", { name: "Name of Tournament" })).not.toHaveValue("");
+    expect(within(screen.getByRole("list", { name: "Events" })).getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
+    expect(requests().filter((request) => request === "POST /api/v1/events")).toHaveLength(2);
+    expect(mockRegisterDemoFencers).toHaveBeenCalledWith("id-1");
+    expect(screen.getByText("Added 48 demo fencers, 40 checked in.")).toBeInTheDocument();
+  });
+
+  it("still opens the tournament when registering demo fencers fails", async () => {
+    mockRegisterDemoFencers.mockRejectedValue(new Error("boom"));
+    render(<NewTournamentForm />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
+    expect(screen.getByText("Couldn't add the demo fencers: boom. Use Autofill in Add Fencers.")).toBeInTheDocument();
+  });
+
+  it("doesn't register demo fencers without Autofill", async () => {
+    saveDraft([filledEvent()]);
+    render(<NewTournamentForm />);
+
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalled());
+    expect(mockRegisterDemoFencers).not.toHaveBeenCalled();
   });
 
   it("keeps the draft when the form unmounts without creating the tournament", () => {

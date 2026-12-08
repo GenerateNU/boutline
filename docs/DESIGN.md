@@ -280,6 +280,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   Space open it, arrow keys move it up and down or switch its side. The snap takes
   200ms ease-in-out, only under `motion-safe`. Its position is remembered per device,
   and a reset-position control sits in the sheet it opens.
+- **Autofill (demo tools):** one text `sm` button per form, end-aligned above its
+  fields; fills every field it owns with valid sample data; hidden when demo tools are off.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second

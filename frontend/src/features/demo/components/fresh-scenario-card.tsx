@@ -22,7 +22,7 @@ export function FreshScenarioCard({ onNavigate }: FreshScenarioCardProps) {
       <CardHeader>
         <CardTitle className="text-lg">Fresh</CardTitle>
         <CardDescription className="whitespace-normal text-sm text-neutral-secondary">
-          Build the tournament live: prefill the creation form, then import the 24 fencers from the CSV.
+          Prefill the creation form; its fencers are registered on Continue.
         </CardDescription>
       </CardHeader>
       <div className="flex flex-wrap gap-3">

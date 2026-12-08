@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
+import { getEvents } from "@/features/event/services/getEvents";
 import { getTournament } from "@/features/tournament/services/getTournament";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
@@ -11,7 +12,11 @@ interface NewEventPageProps extends PageProps<"/admin/tournaments/[tournamentId]
 
 export default async function NewEventPage({ params }: NewEventPageProps) {
   const { tournamentId } = await params;
-  const [tournament, role] = await Promise.all([getTournament(tournamentId), getTournamentRole(tournamentId)]);
+  const [tournament, role, events] = await Promise.all([
+    getTournament(tournamentId),
+    getTournamentRole(tournamentId),
+    getEvents(tournamentId),
+  ]);
   if (!tournament || role !== "admin" || tournament.status === "ended") {
     notFound();
   }
@@ -26,7 +31,7 @@ export default async function NewEventPage({ params }: NewEventPageProps) {
           Add Event
         </Text>
       </div>
-      <AddEventForm tournamentId={tournamentId} />
+      <AddEventForm tournamentId={tournamentId} takenNames={events.map(({ name }) => name)} />
     </div>
   );
 }

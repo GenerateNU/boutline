@@ -9,7 +9,7 @@ import { EMPTY_TOURNAMENT_DRAFT, isBlankEvent, newEventDraft } from "../tourname
 // Account-scoped so logging out clears it; "-v2" (2026-12-06) since geocoder changes
 const DRAFT_KEY = `${ACCOUNT_STORAGE_PREFIX}tournament-creation-draft-v2`;
 
-export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "tournamentId" | "location">;
+export type TournamentField = Exclude<keyof TournamentDraft, "events" | "saved" | "demoFencers" | "tournamentId" | "location">;
 
 // The whole creation form, events included, kept in sessionStorage
 // so a reload doesn't lose it. Every change goes through an updater so it
@@ -31,6 +31,10 @@ export function useTournamentDraft() {
   // not the copy it started from.
   function updateEventWith(id: string, update: (event: EventDraft) => EventDraft) {
     updateEvents((events) => events.map((event) => (event.id === id ? update(event) : event)));
+  }
+
+  function updateDraft(update: (current: TournamentDraft) => TournamentDraft) {
+    setDraft(update);
   }
 
   function setField(field: TournamentField, value: string) {
@@ -72,6 +76,7 @@ export function useTournamentDraft() {
 
   return {
     draft,
+    updateDraft,
     setField,
     setLocation,
     setTournamentId,

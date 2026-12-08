@@ -75,4 +75,19 @@ describe("SignupForm", () => {
       expect(push).toHaveBeenCalledWith("/admin");
     }
   });
+
+  it("autofills the demo presenter with matching passwords", async () => {
+    render(<SignupForm redirectTo="/admin" loginHref="/login" />);
+    const password = screen.getByLabelText("New Password", { exact: false });
+
+    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+
+    await waitFor(() => expect(screen.getByLabelText("First Name", { exact: false })).toHaveValue("Demo"));
+    expect(screen.getByLabelText("Last Name", { exact: false })).toHaveValue("Presenter");
+    expect((screen.getByLabelText("Email", { exact: false }) as HTMLInputElement).value).toMatch(
+      /^demo\..+@boutline\.dev$/,
+    );
+    expect(password).toHaveValue("password123");
+    expect(screen.getByLabelText("Confirm Password", { exact: false })).toHaveValue("password123");
+  });
 });

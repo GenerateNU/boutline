@@ -21,6 +21,7 @@ describe("tournamentRequest", () => {
       authority,
       visibility: "private" as const,
       saved: false,
+      demoFencers: false,
       events: [],
     };
 
@@ -53,6 +54,7 @@ describe("tournamentRequest", () => {
       authority: "Other",
       visibility: "private" as const,
       saved: false,
+      demoFencers: false,
       events: [],
     };
 
@@ -72,6 +74,7 @@ describe("tournamentRequest", () => {
       authority: "Other",
       visibility: "private" as const,
       saved: false,
+      demoFencers: false,
       events: [],
     };
 

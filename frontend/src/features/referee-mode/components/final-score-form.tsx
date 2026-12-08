@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 import { ModalFooter } from "@/components/primitives/modal";
+import { AutofillButton } from "@/features/demo/components/autofill-button";
 import { errorMessage } from "@/utils/error-message";
 
 import { recordBoutResult } from "../services/referee-bout";
@@ -43,6 +44,7 @@ export function FinalScoreForm({ bout, onCancel, onSaved }: FinalScoreFormProps)
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      <AutofillButton className="self-end" onAutofill={() => setScores(["5", "3"])} />
       <div className="grid grid-cols-2 gap-3">
         {bout.sides.map((side, index) => (
           <label key={side.competitorId} className="flex min-w-0 flex-col gap-1 text-sm font-medium">

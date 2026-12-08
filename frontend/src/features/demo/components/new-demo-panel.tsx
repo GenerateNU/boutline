@@ -3,13 +3,13 @@
 import { TextField } from "@/components/primitives/text-field";
 import { ACCOUNT_STORAGE_PREFIX } from "@/features/auth/services/account-storage";
 import { useCreateDemoScenario } from "@/features/demo/hooks/use-create-demo-scenario";
+import { DEFAULT_REFEREE_EMAIL } from "@/features/demo/lib/demo-accounts";
 import { DEMO_SCENARIOS } from "@/features/demo/lib/demo-scenarios";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 
 import { FreshScenarioCard } from "./fresh-scenario-card";
 import { ScenarioCard } from "./scenario-card";
 
-const DEFAULT_REFEREE_EMAIL = "jordan.lee@boutline.dev";
 const REFEREE_EMAIL_KEY = `${ACCOUNT_STORAGE_PREFIX}demo-referee-email`;
 
 interface NewDemoPanelProps {

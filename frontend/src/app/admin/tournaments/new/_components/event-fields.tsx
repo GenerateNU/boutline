@@ -7,6 +7,8 @@ import { DateField } from "@/components/primitives/date-field";
 import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
 import { TimeField } from "@/components/primitives/time-field";
+import { AutofillButton } from "@/features/demo/components/autofill-button";
+import { demoEventFields } from "@/features/demo/lib/demo-tournament-draft";
 import { GENDER_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
 
@@ -24,10 +26,12 @@ interface EventFieldsProps {
   event: EventDraft;
   // True once Continue has failed, so empty fields stay marked from then on.
   attempted: boolean;
+  // Names already used in the tournament, so Autofill picks a different demo event.
+  takenNames: string[];
   onChange: (patch: Partial<EventDraft>) => void;
 }
 
-function EventFields({ event, attempted, onChange }: EventFieldsProps) {
+function EventFields({ event, attempted, takenNames, onChange }: EventFieldsProps) {
   const errorId = useId();
   // Recomputed from the event, so a field turns back to normal once it's filled.
   const invalid = new Set<RequiredEventField>(attempted ? missingEventFields(event) : []);
@@ -39,6 +43,7 @@ function EventFields({ event, attempted, onChange }: EventFieldsProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-6">
+      <AutofillButton className="lg:col-span-2 justify-self-end" onAutofill={() => onChange(demoEventFields(takenNames))} />
       <TextField
         label={EVENT_FIELD_LABELS.name}
         placeholder="Y14 Women's Foil"

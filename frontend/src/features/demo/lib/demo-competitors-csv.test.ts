@@ -1,6 +1,6 @@
 import { parseCompetitorImport } from "@/lib/competitor-import/parse-competitor-import";
 
-import { DEMO_COMPETITORS_CSV } from "@/features/demo/lib/demo-competitors-csv";
+import { DEMO_COMPETITORS_CSV, demoCompetitorsCsv } from "@/features/demo/lib/demo-competitors-csv";
 import { DEMO_EVENT_NAME } from "@/features/demo/lib/demo-tournament-draft";
 
 // jsdom's Blob lacks text(), which every browser has.
@@ -23,5 +23,18 @@ describe("DEMO_COMPETITORS_CSV", () => {
     expect(rows).toHaveLength(24);
     expect(rows.every((row) => row.status === "valid")).toBe(true);
     expect(rows.every((row) => row.competitor.event === DEMO_EVENT_NAME)).toBe(true);
+  });
+});
+
+describe("demoCompetitorsCsv", () => {
+  it("writes every fencer once per event", async () => {
+    const csv = demoCompetitorsCsv(["Men's Épée", "Men's Foil"]);
+    const file = new File([csv], "demo.csv", { type: "text/csv" });
+
+    const { rows } = await parseCompetitorImport(file);
+
+    expect(rows).toHaveLength(48);
+    expect(rows.every((row) => row.status === "valid")).toBe(true);
+    expect(rows.filter((row) => row.competitor.event === "Men's Foil")).toHaveLength(24);
   });
 });

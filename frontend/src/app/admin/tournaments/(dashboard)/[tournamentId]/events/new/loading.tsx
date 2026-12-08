@@ -23,7 +23,7 @@ export default function NewEventLoading() {
           Add Event
         </Text>
       </div>
-      <AddEventForm tournamentId={tournamentId} disabled />
+      <AddEventForm tournamentId={tournamentId} takenNames={[]} disabled />
     </div>
   );
 }
