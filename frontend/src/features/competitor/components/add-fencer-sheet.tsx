@@ -24,6 +24,8 @@ import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body
 import { apiRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
 import { createCompetitor } from "@/features/competitor/services/createCompetitor";
 import { readFencerImport, type FencerImport } from "@/features/competitor/services/readFencerImport";
+import { AutofillButton } from "@/features/demo/components/autofill-button";
+import { demoCompetitorsCsv } from "@/features/demo/lib/demo-competitors-csv";
 import { ApiError } from "@/services/api-request";
 import { errorMessage } from "@/utils/error-message";
 
@@ -121,6 +123,11 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
     });
   }
 
+  function handleAutofill() {
+    const names = fixedEvent ? [fixedEvent.name] : events.map(({ name }) => name);
+    handleFile(new File([demoCompetitorsCsv(names)], "demo-fencers.csv", { type: "text/csv" }));
+  }
+
   function handleOpenChange(next: boolean) {
     if (saving || pending) {
       return;
@@ -157,6 +164,7 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
         />
       ) : (
         <form onSubmit={handleSubmit} className={EMD_FORM_FIELDS}>
+          <AutofillButton onAutofill={handleAutofill} disabled={pending} className="self-end" />
           <ImportDropzone
             accept={CSV_ACCEPT}
             title="Already have fencer info?"

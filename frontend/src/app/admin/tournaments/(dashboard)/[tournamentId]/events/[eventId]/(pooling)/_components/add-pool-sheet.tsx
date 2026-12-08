@@ -7,6 +7,8 @@ import { Button } from "@/components/primitives/button";
 import { Sheet } from "@/components/primitives/sheet";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
+import { AutofillButton } from "@/features/demo/components/autofill-button";
+import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
 import { isValidPool } from "@/features/pool/lib/pool-limits";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
@@ -15,6 +17,8 @@ import { EMD_FORM_FIELDS } from "../../constants";
 import { createPool } from "../_services/create-pool";
 import type { PickedFencer } from "../_types/picked-fencer";
 import { PoolFencerField } from "./pool-fencer-field";
+
+const DEMO_POOL_SIZE = 6;
 
 interface AddPoolSheetProps {
   tournamentId: string;
@@ -57,6 +61,20 @@ function AddPoolSheet({
     }
   }
 
+  async function handleAutofill() {
+    try {
+      const competitors = await listEventCompetitors(tournamentId, eventId);
+      const picked = competitors
+        .filter(({ checkedInAt, id }) => checkedInAt !== null && !excludedIds.includes(id))
+        .slice(0, Math.min(maxFencers, DEMO_POOL_SIZE))
+        .map(({ id, firstName, lastName }) => ({ id, name: `${firstName} ${lastName}` }));
+      setStrip(number);
+      setFencers(picked);
+    } catch (err) {
+      toast({ description: errorMessage(err) });
+    }
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setTimedOut(false);
@@ -89,6 +107,7 @@ function AddPoolSheet({
       }
     >
       <form onSubmit={handleSubmit} className={EMD_FORM_FIELDS}>
+        <AutofillButton className="self-end" onAutofill={handleAutofill} />
         <TextField
           label="Number"
           type="number"

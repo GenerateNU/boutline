@@ -443,11 +443,7 @@ func (s *boutService) StartBout(ctx context.Context, input *BoutIDInput) (*BoutO
 	}
 
 	now := time.Now().UTC()
-	err = s.repo.TransitionBoutByID(ctx, id, BoutTransition{
-		To:        BoutStatusActive,
-		StartedAt: &now,
-		From:      []BoutStatus{BoutStatusUpcoming},
-	})
+	err = s.repo.StartBoutByID(ctx, id, now)
 
 	return s.afterUpdate(ctx, id, err, "only an upcoming bout can be started")
 }

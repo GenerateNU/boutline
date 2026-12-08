@@ -121,5 +121,6 @@ func (r *confirmRepository) EndPoolStageFromPools(ctx context.Context, id uuid.U
 		return fmt.Errorf("end pool stage %s: %w", id, err)
 	}
 
-	return nil
+	// A stage confirmed straight from upcoming has still started, and so has its event.
+	return StartEventOfPoolStageTx(r.db.WithContext(ctx), id)
 }

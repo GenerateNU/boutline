@@ -26,7 +26,7 @@ function Chip({
     <div
       data-slot="chip"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-blue-light bg-blue-lightest py-1 pr-2.5 pl-2 text-xs font-medium text-blue shadow-sm [&_svg]:size-4 [&_svg]:shrink-0",
+        "inline-flex w-fit items-center gap-1.5 rounded-md border border-blue-light bg-blue-lightest py-1 pr-2.5 pl-2 text-xs font-medium text-blue shadow-sm [&_svg]:size-4 [&_svg]:shrink-0",
         { "hover:bg-blue-lighter": removable },
         className,
       )}

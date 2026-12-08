@@ -88,7 +88,7 @@ func RegisterBoutService(api huma.API, service BoutService) {
 		Method:      http.MethodPost,
 		Path:        boutBasePath + "/{id}/start",
 		Summary:     "Start a bout",
-		Description: "Moves an upcoming bout to active and records started_at. The tournament must be active and the bout must have a referee.",
+		Description: "Moves an upcoming bout to active and records started_at. The tournament must be active and the bout must have a referee. For a pool bout it also starts its pool and moves its pool stage to active if they haven't started.",
 		Tags:        []string{"Bouts"},
 	}, service.StartBout)
 
@@ -97,7 +97,7 @@ func RegisterBoutService(api huma.API, service BoutService) {
 		Method:      http.MethodPost,
 		Path:        boutBasePath + "/{id}/end",
 		Summary:     "End a bout",
-		Description: "Moves an active bout to end and records completed_at.",
+		Description: "Moves an active bout to end and records completed_at. For a pool bout it also completes its pool once every bout of the pool has ended.",
 		Tags:        []string{"Bouts"},
 	}, service.EndBout)
 

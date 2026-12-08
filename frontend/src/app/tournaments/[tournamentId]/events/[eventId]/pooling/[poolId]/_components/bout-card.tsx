@@ -1,5 +1,3 @@
-import ArrowForwardOutlined from "@mui/icons-material/ArrowForwardOutlined";
-import Link from "next/link";
 import { useId } from "react";
 
 import { Button } from "@/components/primitives/button";
@@ -10,11 +8,10 @@ import { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
 
 interface BoutCardProps {
   detail: PoolBoutDetail;
-  fencersPath: string;
   onShowAll: () => void;
 }
 
-export function BoutCard({ detail, fencersPath, onShowAll }: BoutCardProps) {
+export function BoutCard({ detail, onShowAll }: BoutCardProps) {
   const headingId = useId();
 
   return (
@@ -45,16 +42,6 @@ export function BoutCard({ detail, fencersPath, onShowAll }: BoutCardProps) {
           { label: "Strip", value: detail.strip ?? "–" },
         ]}
       />
-      <div className="grid grid-cols-2 gap-3">
-        {detail.sides.map((side) => (
-          <Button key={side.competitorId} asChild variant="outline" size="sm">
-            <Link href={fencersPath}>
-              {side.name}
-              <ArrowForwardOutlined aria-hidden />
-            </Link>
-          </Button>
-        ))}
-      </div>
     </section>
   );
 }

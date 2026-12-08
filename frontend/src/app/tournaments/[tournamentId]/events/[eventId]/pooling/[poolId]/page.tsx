@@ -25,7 +25,6 @@ export default async function PoolPage({ params, searchParams }: PoolPageProps) 
       <LivePool
         initialPool={pool}
         poolingPath={`${eventPath}/pooling`}
-        fencersPath={`${eventPath}/fencers`}
         event={{ tournamentId, eventId }}
         eventName={event.name}
         initialBoutId={readStringParam(query, "bout")}

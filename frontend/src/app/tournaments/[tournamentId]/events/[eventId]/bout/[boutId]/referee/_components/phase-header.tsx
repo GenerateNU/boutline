@@ -44,7 +44,10 @@ export function PhaseHeader({ phase, scores, competitorIds, starting, advantageN
           {overtime}
           <Banner label="Result">
             <p className="w-full text-3xl font-semibold break-words">
-              <span className="uppercase">{nameOf(phase.winnerId)}</span> wins {winnerScore} - {loserScore}
+              <span className="uppercase">{nameOf(phase.winnerId)}</span>{" "}
+              <span className="whitespace-nowrap">
+                wins {winnerScore} - {loserScore}
+              </span>
             </p>
           </Banner>
         </>

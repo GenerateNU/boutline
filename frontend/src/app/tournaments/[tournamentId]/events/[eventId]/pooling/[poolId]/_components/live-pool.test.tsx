@@ -42,7 +42,6 @@ describe("LivePool", () => {
       <LivePool
         initialPool={seeded}
         poolingPath="/p"
-        fencersPath="/f"
         event={{ tournamentId: "t", eventId: "e" }}
         eventName="Epee"
       />,

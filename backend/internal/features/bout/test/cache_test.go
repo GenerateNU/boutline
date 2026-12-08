@@ -78,15 +78,13 @@ func TestCachedBoutRepository_Writes(t *testing.T) {
 			retained: []string{tableauKey},
 		},
 		{
-			name:   "transition drops the bout's containers",
+			name:   "start drops the bout's containers",
 			status: bout.BoutStatusUpcoming,
 			lookup: func(id uuid.UUID) *boutcachetest.FakeContainerLookup {
 				return &boutcachetest.FakeContainerLookup{Bouts: map[uuid.UUID]boutcache.Containers{id: inPool}}
 			},
 			write: func(repo bout.BoutRepository, id uuid.UUID) error {
-				return repo.TransitionBoutByID(t.Context(), id, bout.BoutTransition{
-					To: bout.BoutStatusActive, From: []bout.BoutStatus{bout.BoutStatusUpcoming},
-				})
+				return repo.StartBoutByID(t.Context(), id, time.Now())
 			},
 			dropped: []string{sheetKey, stageKey},
 		},
@@ -232,7 +230,7 @@ func TestCachedBoutRepository_FailedWriteDropsNothing(t *testing.T) {
 
 	require.ErrorIs(t, repo.UpdateBoutByID(t.Context(), stored.ID, bout.BoutUpdate{}), assert.AnError)
 	require.ErrorIs(t, repo.DeleteBoutByID(t.Context(), stored.ID), assert.AnError)
-	require.ErrorIs(t, repo.TransitionBoutByID(t.Context(), stored.ID, bout.BoutTransition{}), assert.AnError)
+	require.ErrorIs(t, repo.StartBoutByID(t.Context(), stored.ID, time.Now()), assert.AnError)
 
 	assert.True(t, fakeCache.Has(boutcache.PoolSheetKey(poolID)))
 }

@@ -88,7 +88,7 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
       <Section title="Pool stage">
         {poolStage ? (
           <>
-            <EventStatusBadge status={poolStage.status} className="self-start" />
+            <EventStatusBadge status={poolStage.status} />
             {canManage && poolStage.status === "active" && (
               <EndPoolStageButton poolStageId={poolStage.id} />
             )}

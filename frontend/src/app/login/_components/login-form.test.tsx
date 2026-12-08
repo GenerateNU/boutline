@@ -49,4 +49,16 @@ describe("LoginForm", () => {
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(sessionStorage.getItem("account:tournament-creation-draft")).toBeNull();
   });
+
+  it("autofills the next demo account on each tap", async () => {
+    render(<LoginForm redirectTo="/admin" signupHref="/signup" />);
+    const email = screen.getByLabelText("Email", { exact: false });
+
+    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+    await waitFor(() => expect(email).toHaveValue("alex.morgan@boutline.dev"));
+    expect(screen.getByLabelText("Password", { exact: false })).toHaveValue("password123");
+
+    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+    await waitFor(() => expect(email).toHaveValue("jordan.lee@boutline.dev"));
+  });
 });

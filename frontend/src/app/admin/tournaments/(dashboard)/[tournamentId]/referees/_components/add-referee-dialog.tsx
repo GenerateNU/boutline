@@ -9,6 +9,8 @@ import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { useToast } from "@/components/primitives/toast";
 import type { AuthUser } from "@/features/auth/types/auth";
+import { AutofillButton } from "@/features/demo/components/autofill-button";
+import { findDemoReferee } from "@/features/demo/services/find-demo-referee";
 import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
 import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
@@ -73,6 +75,20 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
     onOpenChange(next);
   }
 
+  async function handleAutofill() {
+    try {
+      const referee = await findDemoReferee();
+      if (!referee) {
+        setError("Demo referee account not found.");
+        return;
+      }
+      setError(null);
+      setPickedUser(toSuggestion(referee));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!pickedUser) {
@@ -131,6 +147,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
       }}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <AutofillButton className="self-end" onAutofill={handleAutofill} />
         {pickedUser && (
           <div className="flex flex-wrap gap-2">
             <Chip onDismiss={() => setPickedUser(null)} dismissLabel={`Remove ${pickedUser.name}`}>

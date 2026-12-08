@@ -105,7 +105,12 @@ function EventForm({ eventId }: EventFormProps) {
     <>
       {header}
       <form onSubmit={handleContinue} className="flex flex-col gap-6">
-        <EventFields event={event} attempted={attempted} onChange={handleChange} />
+        <EventFields
+          event={event}
+          attempted={attempted}
+          takenNames={draft.events.filter((draftEvent) => draftEvent.id !== eventId).map(({ name }) => name)}
+          onChange={handleChange}
+        />
 
         <div className="flex flex-col gap-3 lg:max-w-mobile">
           {discardError ? (

@@ -12,13 +12,12 @@ import { PoolHeader } from "./pool-header";
 interface LivePoolProps {
   initialPool: PoolBoard;
   poolingPath: string;
-  fencersPath: string;
   event: PinnedEvent;
   eventName: string;
   initialBoutId?: string;
 }
 
-export function LivePool({ initialPool, poolingPath, fencersPath, event, eventName, initialBoutId }: LivePoolProps) {
+export function LivePool({ initialPool, poolingPath, event, eventName, initialBoutId }: LivePoolProps) {
   const { value, updatedAt, failing } = useLiveQuery(
     initialPool.id,
     (signal) => fetchPoolSheet(initialPool.id, signal),
@@ -30,7 +29,7 @@ export function LivePool({ initialPool, poolingPath, fencersPath, event, eventNa
     <>
       <PoolHeader pool={pool} poolingPath={poolingPath} event={event} eventName={eventName} />
       <LastUpdated updatedAt={updatedAt} failing={failing} />
-      <PoolBouts pool={pool} fencersPath={fencersPath} initialBoutId={initialBoutId} />
+      <PoolBouts pool={pool} initialBoutId={initialBoutId} />
     </>
   );
 }

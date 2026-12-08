@@ -97,7 +97,8 @@ func TestMoveRefereeIsAtomicAndIdempotent(t *testing.T) {
 	moveRoute := "/api/v1/tournaments/" + fallOpen2026 + "/users/" + jordanLee + "/assignment"
 	picked := createPoolBout(t, app, poolID)
 	other := createPoolBout(t, app, poolID)
-	started := createPoolBout(t, app, poolID)
+	// Started in the seeded epee pool, whose stage is already active, so this pool stays unstarted.
+	started := createDoubleTouchBout(t, app)
 	sendAs(t, app, jordanLee, testkit.POST, started+"/start", nil, http.StatusOK)
 	t.Cleanup(func() { sendAs(t, app, jordanLee, testkit.POST, started+"/end", nil, http.StatusOK) })
 	place := func(boutRoute string) map[string]any {
@@ -118,7 +119,9 @@ func TestMoveRefereeIsAtomicAndIdempotent(t *testing.T) {
 		assert.Nil(t, refereeOf(other))
 	}
 
-	send(t, app, testkit.PUT, moveRoute, map[string]any{"from": place(picked), "to": place(started)}, http.StatusConflict)
+	send(t, app, testkit.PUT, moveRoute, map[string]any{"from": place(picked), "to": map[string]any{
+		"pool_id": doubleTouchEpeePool, "bout_id": started[len("/api/v1/bouts/"):],
+	}}, http.StatusConflict)
 	assert.Equal(t, jordanLee, refereeOf(picked), "a failed assign leaves them where they were")
 
 	send(t, app, testkit.PATCH, picked, map[string]any{"referee_id": samRivera}, http.StatusOK)
@@ -225,6 +228,10 @@ func createPool(t *testing.T, app *fiber.App, number int) string {
 
 	// bouts.pool_id is RESTRICT, so the pool's own bouts go first.
 	t.Cleanup(func() {
+		// Starting a bout started this pool and its shared stage, which would refuse the delete.
+		_, _, db := testkit.GetDBAndCacheTestApp(t)
+		require.NoError(t, db.Exec("UPDATE pools SET started_at = NULL, completed_at = NULL WHERE id = ?", id).Error)
+		require.NoError(t, db.Exec("UPDATE pool_stages SET status = 'upcoming', started_at = NULL WHERE id = ?", poolCreateStageID).Error)
 		headers := authHeaders(t, uuid.MustParse(alexMorgan))
 		for _, boutID := range poolCreateListIDs(t, app, headers, "/api/v1/bouts", "pool_id", id) {
 			send(t, app, testkit.DELETE, "/api/v1/bouts/"+boutID, nil, http.StatusNoContent)
@@ -233,6 +240,17 @@ func createPool(t *testing.T, app *fiber.App, number int) string {
 	})
 
 	return id
+}
+
+func createDoubleTouchBout(t *testing.T, app *fiber.App) string {
+	t.Helper()
+
+	body := poolBoutBody(doubleTouchEpeePool)
+	body["competitor_1_id"], body["competitor_2_id"] = mayaChen, liamOBrien
+	route := "/api/v1/bouts/" + createdID(t, send(t, app, testkit.POST, "/api/v1/bouts", body, http.StatusCreated))
+	t.Cleanup(func() { send(t, app, testkit.DELETE, route, nil, http.StatusNoContent) })
+
+	return route
 }
 
 func createPoolBout(t *testing.T, app *fiber.App, poolID string) string {

@@ -14,6 +14,7 @@ const RoutesEnabled = true
 
 func RegisterDemoRoutes(api huma.API, params *types.ServiceParams) {
 	RegisterDemoService(api, NewDemoService(NewDemoRepository(params.DB), time.Now))
+	RegisterDemoTournamentService(api, NewDemoTournamentService(NewDemoTournamentRepository(params.DB), time.Now))
 }
 
 func RegisterDemoService(api huma.API, service DemoService) {

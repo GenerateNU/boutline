@@ -159,21 +159,14 @@ func (f *FakeBoutRepository) ClaimBoutByID(_ context.Context, id, refereeID uuid
 	return nil
 }
 
-func (f *FakeBoutRepository) TransitionBoutByID(
-	_ context.Context,
-	id uuid.UUID,
-	transition bout.BoutTransition,
-) error {
-	stored, err := f.guard(id, transition.From)
+func (f *FakeBoutRepository) StartBoutByID(_ context.Context, id uuid.UUID, startedAt time.Time) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusUpcoming})
 	if err != nil {
 		return err
 	}
 
-	stored.Status = transition.To
-	if transition.StartedAt != nil {
-		stored.StartedAt = transition.StartedAt
-	}
-
+	stored.Status = bout.BoutStatusActive
+	stored.StartedAt = &startedAt
 	f.save(id, stored)
 
 	return nil

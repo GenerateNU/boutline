@@ -171,14 +171,15 @@ how to test it.
 Presenting the app needs a tournament at a chosen moment, not one fenced by hand.
 Demo tools are on by default and any signed-in user can create a scenario; two
 flags switch them off: `demo.RoutesEnabled` in `backend/internal/features/demo/routes.go`
-(the endpoint is only registered when true) and `DEMO_TOOLS_ENABLED` in
-`frontend/src/features/demo/demo-tools-enabled.ts` (hides the page, its nav item and
-the referee Autoplay control).
+(gates every demo route, which is only registered when true) and `DEMO_TOOLS_ENABLED` in
+`frontend/src/features/demo/demo-tools-enabled.ts` (hides the floating Demo button and
+the referee Autoplay control). Every demo route answers 403 to a signed-out caller.
 
 **`POST /api/v1/demo/scenarios`** takes `{scenario, referee_email?}` and returns 201 with
 `{tournament_id, event_id, code, name, referee_email, focus: {pool_id?, bout_id?}}`.
 `scenario` is one of the following; an unknown value is a 422. `referee_email` defaults to
-`jordan.lee@boutline.dev` and is trimmed and lower-cased. It must be the caller's own account or one of the five seeded sign-in accounts (§1.3), so no one is enrolled unasked; anything else is the same 400, which doesn't say whether the account exists.
+`jordan.lee@boutline.dev` and is trimmed and lower-cased. It must be the caller's own account or one of the five seeded sign-in accounts (§1.3), so no one is enrolled unasked; anything else is the same 400, which doesn't say whether the account exists. The call also records the
+tournament in `demo_tournaments` (below), in the same transaction.
 
 | Scenario | Frozen at | Focus |
 | --- | --- | --- |
@@ -203,13 +204,74 @@ the referee Autoplay control).
 - Pools, and bouts still to fence, have no referee: whoever starts one first claims it
   (§2.8), so any staff device can carry on from the focus bout.
 
-**The `/admin/demo` page** lists the scenarios as cards, each with a Create button that
-is disabled while any create is pending. A Fresh card prefills the tournament creation
-form for a presenter to walk through setup, and downloads a CSV of the 24 fencers to
-import. A created scenario shows a result card: its name, the join code to enter on the
-spectator devices, links to the tournament dashboard, event dashboard, focus pool and
-focus bout's referee screen, and which account to sign in with on the referee's phone.
-Results stack, newest first, so several can be prepared before presenting.
+**Demo tournaments.** The `demo_tournaments` table marks which tournaments are demos:
+`tournament_id` (primary key), `event_id` (unique), `referee_id`, `scenario`
+(checked against the five values above), `created_at`, `updated_at`. Deleting the
+tournament, the event or the referee's user deletes the row. Demos created before the
+table existed are not recognized and have no demo tools.
+
+- **`GET /api/v1/demo/tournaments`** takes `limit` (default 5, max 20; otherwise 422) and
+  `offset`, and returns 200 `{data, total, limit, offset}`: the demos the caller is staff
+  on (any role), newest first. Each is `{tournament_id, event_id, code, name,
+  referee_email, created_at}`.
+- **`GET /api/v1/demo/tournaments/{id}`** returns the summary plus `stage`,
+  `focus: {pool_id?, bout_id?}` and `can_reset` (true for the tournament's admins). A
+  malformed id is a 422; a tournament that isn't a demo, or that the caller isn't staff
+  on, is the same 404.
+- **`PUT /api/v1/demo/tournaments/{id}/scenario`** takes `{scenario}` and returns 200 with
+  the same body as create. Only the tournament's admins may reset: referee staff get a
+  403, and a non-demo or non-staff caller the same 404 as above; an unknown scenario is a
+  422.
+
+**Reset.** Resetting replaces the demo event's fencers, pools, tableau, bouts and touches
+with those of the chosen scenario, forward or backward. The tournament id, join code,
+event id, visibility, location, creator and staff stay, so every open link and device
+keeps working; the tournament is renamed `Demo · <label> · <CODE>` and its and the
+event's status and times follow the scenario. Other events an admin added are left
+alone. A bout open on a referee's phone disappears with the reset. Resets take a row
+lock on the demo, so concurrent ones queue and the last wins.
+
+**Story stages.** A demo's stage is derived from its data, not stored, so it stays right
+after fencing by hand or by Autoplay. First match wins:
+
+| Stage | When | Focus |
+| --- | --- | --- |
+| `finished` | The event has ended, or it has a tableau and every tableau bout has ended | none |
+| `final` | The next unfinished tableau bout is the final (round of 2) | that bout |
+| `tableau` | The event has a tableau and an earlier round still has an unfinished bout | that bout |
+| `setup` | No pool stage yet, or it hasn't started | none |
+| `pools` | A pool bout is unfinished | that pool and bout |
+| `pools_done` | Every pool bout has ended and there is no tableau | none |
+
+The next bout is the active one if any, else the first by position: pool slot then pool
+number, or the largest round first then slot.
+
+**The Demo button.** For signed-in users, every screen has a draggable floating Demo
+button that opens a sheet with three tabs. *This demo* shows
+only when the URL names a tournament that is a demo the user is staff on, or after
+picking one in *Your demos*: its name, stage, join code, the referee's sign-in account,
+shortcuts to the tournament, event, focus pool and bout screens and the spectator
+view, a short guide per device (admin laptop, referee phone, spectator devices) for
+the current stage, and, for admins, a jump to any stage (confirmed with a second tap).
+*New demo* lists the scenarios with a referee email field, plus a Fresh card that
+prefills the tournament creation form with the same fill as its Autofill (below), so the
+24 fencers are registered on Continue, and still offers a CSV of them to download.
+*Your demos* lists the user's recent demos. Creating a scenario sends the user straight
+to the page to act on, so several can be prepared before presenting: the tournament
+dashboard for `created`, the focus pool's admin page for the pool scenarios and the
+focus bout's referee screen for the tableau scenarios. A jump to a stage lands the same
+way, refreshing the page when it is already there.
+
+**Autofill.** With demo tools on, each form where a presenter types has one Autofill
+button that fills it with valid sample data: tournament creation, the event forms, Add
+Fencers, login, signup, the private tournament code (when signed in), Add Referee, Add Pool
+and the final score. Search and filter fields, edit and settings forms, the live clock
+editor and confirmations have none. It is hidden when `DEMO_TOOLS_ENABLED` is off. Login and
+signup show it even signed out; login's cycles through the seeded accounts (§1.3). Tournament
+creation's Autofill fills the tournament and two events, keeping what the draft already
+holds; after Continue saves them, the 24 demo fencers are registered in every event and 20
+of each event's 24 are checked in. If that fails, the form still opens the dashboard and a
+toast points to Add Fencers' Autofill.
 
 **Autoplay.** With demo tools on, the referee screen has a Play control that plays the
 bout out: it starts the bout (and the clock when timed), scores a touch about every
@@ -351,8 +413,9 @@ be both set and cleared in one request.
 
 `POST /events` (tournament must exist and not have ended; 409 once it has), `GET /events?tournament_id&status`,
 `GET /events/{id}`, `PATCH /events/{id}` and `DELETE /events/{id}` (both only while
-`upcoming`; delete cascades to pool stages, but see §8.2). Events have no
-transitions yet.
+`upcoming`; delete cascades to pool stages, but see §8.2). An event has no
+transition routes: it goes `active` when its pool stage starts and `ended` when its
+DE final ends (§10.2).
 
 `GET /competitors/{id}/events` (public, unpaginated) lists the events a competitor's
 fencer is entered in within its tournament: every event with a competitor row
@@ -415,21 +478,24 @@ each with a referee.
   200 with the event's existing one whatever its status; edit and delete only
   while `upcoming`; delete is a 409 once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
-    one pool.
+    one pool. Starting any of the stage's bouts does this automatically (§11.4).
+    Either way the stage's upcoming event goes `active` at the stage's `started_at`.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
     completed.
   - `POST /pool-stages/{id}/confirm`: admin only. Needs every pool to have a bout
     and every bout ended (409 otherwise); fills the pools' and stage's missing
-    `started_at` / `completed_at` from the bouts and ends the stage. An ended stage
+    `started_at` / `completed_at` from the bouts and ends the stage, starting its
+    event if it hadn't. An ended stage
     returns 200 unchanged, so a retry is safe.
 - Pool routes: CRUD (`POST` creates a batch of pools with their bouts, §11.2, and
   a duplicate `number` in the stage is a 409; `PATCH` changes the referee, number,
   strip and start time, and the pool's upcoming bouts follow (§11.1); delete is a
   409 when the pool has bouts), plus:
   - `POST /pools/{id}/start`: needs an assigned referee and an `active` stage;
-    writes `started_at`.
+    writes `started_at`. Starting the pool's first bout writes it too.
   - `POST /pools/{id}/end`: needs every bout in the pool ended; writes
-    `completed_at`.
+    `completed_at`. Ending the pool's last bout writes it too. The stage never
+    ends by itself.
 - Pool sheet routes (§11.3): `GET /pool-sheets` (by `event_id`, `ids` or both,
   paginated, filterable and sortable, §11.3) and `GET /pool-sheets/{id}`, read-only and public.
 - `poolstage.GenerateSeed` already implements pool seeding (§11.2), with tests, but
@@ -473,9 +539,9 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 | GET | `/competitors/{id}/bouts` | public; one fencer's pool and tableau bouts from their side: pool id and number, or round size, opponent, and their score then the opponent's (null until the bout starts). Pool bouts first by pool and slot, then tableau bouts from the first round to the final; unpaginated; 404 for an unknown competitor |
 | PATCH | `/bouts/{id}` | admin only; only while `upcoming`; `pool_id` can't change; `referee_id: ""` unassigns the referee |
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
-| POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
-| POST | `/bouts/{id}/end` | `active → ended` |
-| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. Registered by the scoring feature |
+| POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active`. A pool's first bout also starts the pool and, if upcoming, its stage (§11.4) |
+| POST | `/bouts/{id}/end` | `active → ended`. Ending a pool's last open bout writes the pool's `completed_at` (§11.4) |
+| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. For a pool bout it also does what start and end do to the pool and stage (§11.4). Registered by the scoring feature |
 | POST | `/bouts/{id}/overtime` | no body; the assigned referee (403 otherwise); returns the bout. Starts overtime, the priority minute, and draws at random which fencer has advantage, once. 409 unless the bout is `active` (`overtime can only start while the bout is active`), for a bout entered as a final score, for a score that isn't tied, and for a timed bout whose clock hasn't reached its limit (`overtime starts once the bout's time has run out`; a null `referee_mode` counts as untimed). Idempotent: a repeat returns the same advantage, whatever the bout's status now. The tie check and the write happen under the bout row lock, which waits for in-flight scoring writes. It resets `clock_elapsed_ms` to 0 and `clock_recorded_at` to null. Registered by the scoring feature |
 | PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 540 s for a DE bout with no time limit, 180 s for any other. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
@@ -1354,7 +1420,7 @@ it, from what, and why. This is the one exception to forward-only lifecycles
 
 ### 9.5 Parent-row locking
 
-**Status:** Partial. Issue: #181. The DE side is built (§12.3); the pool-stage side is not.
+**Status:** Partial. Issue: #181. The DE side is built (§12.3). The pool-stage side is built for pool start, pool end and stage start, under the stage row lock then the pool row lock; the stage still ends only by confirm or the manual end (§11.4).
 
 This is the shared mechanism for derived transitions (§B.2). Ending a bout locks
 its parent row (`SELECT … FOR UPDATE` on the pool stage or DE) and runs the
@@ -1394,7 +1460,7 @@ Fencing, adding staff, and checking fencers in on the day.
 
 ### 10.2 Event lifecycle
 
-**Status:** Partial. Issue: #195. `ended` is set when the DE final ends; `active` waits on #419.
+**Status:** Partial. Issue: #195. `ended` is set when the DE final ends; `active` when the pool stage starts.
 
 
 **Status:** Planned.
@@ -1405,7 +1471,8 @@ Fencing, adding staff, and checking fencers in on the day.
 - Event status follows its stages: `active` when the first stage starts, `ended`
   when the DE completes. An admin can cancel it while `upcoming`
   (`upcoming → cancelled`). `ended` is set when the DE final ends (§12.4); `active`
-  has no transition yet.
+  when its pool stage starts, by its first bout, `POST /pool-stages/{id}/start` or
+  a confirm (§11.4), in the same transaction and at the stage's `started_at`.
 - The events list gains a weapon/gender/age filter, and shows Past / Live /
   Upcoming from `status`.
 
@@ -1553,7 +1620,7 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   account signing back in keeps its draft. Discard Tournament on the tournament
   page asks to confirm, then empties it, events included.
 - **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
-  form no longer holds or sends them.
+  form no longer holds or sends them, except the demo Autofill (§1.7).
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds
   on the server but fails on the network can be duplicated by the retry.
 - **Planned:** adding staff and showing the competitor and staff counts on the
@@ -1577,7 +1644,7 @@ assigns referees, and generates the DE once pools end.
 
 ## 11. Pools
 
-**Status:** Partial. Seeding, the manual pool and stage transitions and the pool
+**Status:** Partial. Seeding, the pool and stage transitions and the pool
 sheet are built; generation is partial (Propose and Create APIs and the Generate
 Pools sheet are built; adjusting a proposal isn't), and stage results and the
 screens are planned.
@@ -1589,7 +1656,7 @@ ranking seeds the tableau.
 
 **Done when:**
 - An admin can generate, adjust and save pools for an event.
-- Referees fence them, and the pool stage ends by itself with a final ranking.
+- Referees fence them, and the pool stage ends when an admin confirms the results, with a final ranking.
 
 ### 11.1 Pool data
 
@@ -1766,17 +1833,21 @@ the pool sheet's winner and the DE placings.
 
 ### 11.4 Pool and stage lifecycle
 
-**Status:** Partial. The manual transitions are built (§2.6); the automatic ones
-depend on §9.5.
+**Status:** Completed. The pool and stage transitions follow the bouts (§9.5), and
+an admin can still force them by hand (§2.6).
 
 - **Built:** an admin starts and ends pools and the stage by hand. A stage needs at
   least one pool to start and every pool completed to end. A pool needs a referee
   and an active stage to start, and every bout ended to end. Confirming the stage
   (§2.6) ends it and fills the pools' timestamps.
-- **Planned:** these run automatically. A pool starts with its first bout and ends
-  with its last; the stage starts with its first pool and ends with its last. Each
-  runs under the stage row lock in the transaction that ends the bout. The manual
-  routes stay for an admin to force an edge case.
+- **Automatic:** a pool starts with its first bout and ends with its last, and
+  the stage, and with it the event, starts with its first bout. Each runs in the bout's own transaction,
+  under the stage row lock then the pool row lock, and adds no refusals. The stage
+  ends when an admin confirms it (`POST /pool-stages/{id}/confirm`), never by
+  itself. The manual routes stay for an admin to force an edge case. A pool counts
+  as started from its first bout, so the rules keyed on that (unassigning its
+  referee, re-seating, deleting it, the referee showing as occupied) apply from then.
+  A migration completed the pools that were fully fenced before this.
 
 Withdrawals are out of scope (chapter 17). Until then, a fencer who leaves
 mid-pool leaves their remaining bouts `upcoming`, and the stage cannot end.
@@ -2212,7 +2283,7 @@ ended bout without moving any status backwards.
 | Entity | States | Transitions | Where |
 | --- | --- | --- | --- |
 | Tournament | `pending → active → ended` | `POST /tournaments/{id}/start`, `/complete` | Completed (§2.2); rules in §10.1 |
-| Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Planned (§10.2) |
+| Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Partial: `active` and `ended` derived, cancel planned (§10.2) |
 | PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end`, `/confirm` (into `ended`) | Completed (§2.6); automatic in §11.4 |
 | Pool | no status; `started_at`, `completed_at` | `POST /pools/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
 | DirectElimination | `upcoming → active → ended` | `POST /direct-eliminations/{id}/start`, `/complete` | Completed (§2.7); completion in §12.4 |
@@ -2279,7 +2350,7 @@ Network code must survive retries and races:
   operations such as pool generation and DE advancement **must** run in one
   transaction.
 - Derived transitions are checks of the form "are all the siblings done?": a pool
-  stage ending when its last bout ends, a DE bout created when its feeders end, an
+  ending when its last bout ends, a DE bout created when its feeders end, an
   event ending with its DE.
   - A conditional update can't protect them, because each request only writes its
     own bout. Two bouts ending at once can each see the other still active and

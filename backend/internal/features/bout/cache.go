@@ -67,8 +67,8 @@ func (r *cachedBoutRepository) ClaimBoutByID(ctx context.Context, id, refereeID 
 	return nil
 }
 
-func (r *cachedBoutRepository) TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error {
-	if err := r.inner.TransitionBoutByID(ctx, id, transition); err != nil {
+func (r *cachedBoutRepository) StartBoutByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error {
+	if err := r.inner.StartBoutByID(ctx, id, startedAt); err != nil {
 		return err
 	}
 

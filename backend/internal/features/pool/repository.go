@@ -368,9 +368,9 @@ func (r *poolRepository) GetPoolBoutSummary(ctx context.Context, poolID uuid.UUI
 }
 
 // ReplacePoolBouts applies the update and swaps the pool's bouts in one transaction.
-// Re-seat checks the pool under the stage lock, but starting a pool or a bout doesn't
-// take that lock, so this refuses again if the pool has started, and deletes only
-// upcoming bouts, rolling back if any others remain.
+// Re-seat checks the pool under the stage lock; starting a bout takes it too (LockBoutPool),
+// but POST /pools/{id}/start doesn't, so this refuses again if the pool has started, and
+// deletes only upcoming bouts, rolling back if any others remain.
 func (r *poolRepository) ReplacePoolBouts(ctx context.Context, id uuid.UUID, update PoolUpdate, bouts []PoolBout) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		locked := fmt.Errorf("replace bouts of pool %s: %w", id, errPoolSeatingLocked)
@@ -470,9 +470,10 @@ func (r *poolRepository) CountOpenPoolBouts(ctx context.Context, id uuid.UUID) (
 	return open, nil
 }
 
-// DeletePoolByID deletes an unstarted pool with its bouts. Like ReplacePoolBouts it
-// deletes only upcoming bouts and rolls back if any others remain, since starting a
-// bout doesn't take the pool's lock.
+// DeletePoolByID deletes an unstarted pool with its bouts. Starting a pool bout now locks
+// and stamps the pool, so that check normally suffices; like ReplacePoolBouts it also
+// deletes only upcoming bouts and rolls back if any others remain, as a backstop for
+// pools whose bouts started before that.
 func (r *poolRepository) DeletePoolByID(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		started := fmt.Errorf("delete pool %s: %w", id,

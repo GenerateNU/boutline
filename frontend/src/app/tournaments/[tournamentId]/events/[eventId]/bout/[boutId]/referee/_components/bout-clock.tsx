@@ -48,7 +48,7 @@ export function BoutClock({ clock, canRun, canAdjust }: BoutClockProps) {
             onCancel={() => setEditing(false)}
           />
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {canAdjust ? (
               // Editing is done at a halt, so opening the editor stops the clock.
               <Button
@@ -59,13 +59,13 @@ export function BoutClock({ clock, canRun, canAdjust }: BoutClockProps) {
                   clock.stop();
                   setEditing(true);
                 }}
-                className="flex-1 touch-manipulation justify-start text-neutral-secondary [&_svg]:size-5"
+                className="flex-auto touch-manipulation justify-start text-neutral-secondary [&_svg]:size-5"
               >
                 {time}
                 <EditOutlined aria-hidden />
               </Button>
             ) : (
-              <div className="flex-1">{time}</div>
+              <div className="flex-auto">{time}</div>
             )}
             {expired ? (
               <p className="text-base font-semibold tracking-wide text-red-dark uppercase">Time</p>
