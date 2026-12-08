@@ -13,7 +13,7 @@ export function BoutEmptyPanel({ visible }: BoutEmptyPanelProps) {
       inert={!visible}
       aria-hidden={!visible || undefined}
       className={cn(
-        "hidden h-full flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-outline p-6 text-center transition-opacity ease-in-out lg:flex",
+        "hidden h-full flex-col items-center justify-center gap-1 rounded-[12px] border border-dashed border-outline bg-card p-6 text-center transition-opacity ease-in-out lg:flex",
         visible ? "opacity-100 delay-150 duration-200" : "absolute inset-0 opacity-0 duration-150",
       )}
     >
