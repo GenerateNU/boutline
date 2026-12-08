@@ -30,6 +30,6 @@ export function PinnedTabNav() {
   }));
 
   return (
-    <NavigationBar aria-label="Pinned items" surface="light" className="lg:*:flex-none lg:*:px-4" items={items} />
+    <NavigationBar aria-label="Pinned items" surface="light" items={items} />
   );
 }

@@ -42,7 +42,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   forms stay at phone length, and the light tab row's tabs shrink to their labels
   (`px-4`). Events and Referees lay their cards in a grid of cards at least 20rem
   wide (Events' cards fill their row so the View buttons line up; Referees' keep
-  their own height as they expand), Pools in three columns, a pool's bouts in a grid
+  their own height as they expand), Pools in three columns whose cards also fill their row, a pool's bouts in a grid
   of cards at least 22rem wide, and the Fencers check-in list and an event's
   Fencers move the club into its own column once the list is at least `@3xl` wide.
 - The tableau fills the screen under the tabs over its `Background` pattern at
@@ -87,7 +87,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   above the layout agrees.
 - **Admin dashboards** (tournament and event) use a light in-page tab row under their
   header instead of the obsidian row, and it stays in the page from `lg` too:
-  `text-sm` labels on a `border-outline` hairline (each as wide as its label from `lg`), with the active tab
+  `text-sm` labels on a `border-outline` hairline (from `lg` each tab is as wide as its label and the hairline stops at the last tab), with the active tab
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
   a newly chosen tab like the obsidian row's (`NavigationBar` with
   `surface="light"`). The event dashboard's row replaces the tournament's rather than
@@ -278,6 +278,13 @@ data changes when it lands. Controls that would act on unloaded data are disable
 - No `loading.tsx` sits beside a tabbed layout, where it would wrap every tab: a tab
   switch shows the nearest fallback the browser already has until the new tab's own
   arrives, so the tournament Overview's lives in `(tournament)/(sections)/(overview)`.
+- A page's Add and Edit Mode buttons render disabled in its skeleton
+  (`EditModeRowSkeleton`, which follows `?edit=1` like `EditModeLink`), and the real
+  ones ease out of those disabled colours over 200ms (`Button`'s `fromDisabled`, via
+  `starting:`), since they land in the same spot.
+- A text-line skeleton sized as a fraction of its row (`w-2/3`) also gets a fixed
+  `max-w-*` it never reaches on a phone, so on desktop a title or list row's line
+  doesn't stretch across the page.
 - A skeleton's first child is a screen-reader-only `role="status"` "Loading …"
   label; the blocks are `aria-hidden`. `Skeleton` shimmers with `motion-safe:` and
   stays flat when reduced motion is on.

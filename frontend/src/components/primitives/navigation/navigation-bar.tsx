@@ -31,7 +31,8 @@ function NavigationBar({ items, surface = "dark", className, ...props }: Navigat
       data-slot="navigation-bar"
       className={cn(
         "relative flex",
-        surface === "light" ? "border-b border-outline" : "rounded-xl bg-obsidian",
+        // From lg light tabs shrink to their labels, and the hairline stops at the last one.
+        surface === "light" ? "border-b border-outline lg:w-fit lg:*:flex-none lg:*:px-4" : "rounded-xl bg-obsidian",
         className,
       )}
       {...props}

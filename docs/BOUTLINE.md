@@ -692,7 +692,7 @@ redirected to login by the proxy (§3.3).
 The header shows the tournament's name, status (Completed, In Progress or
 Scheduled), date range (as on the Overview in §4.3) and location.
 
-Tabs: Fencers (the index page) · Referees · Events · Settings.
+Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirects to Events.
 
 - **Referees:** a searchable, infinitely scrolling roster of the tournament's referees, from
   `GET /tournaments/{id}/users?role=referee`, one card per referee showing their
