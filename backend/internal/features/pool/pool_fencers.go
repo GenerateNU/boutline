@@ -91,7 +91,7 @@ func reseatLockedPool(
 	if summary.Total > 0 {
 		pointsToWin, timeLimitSeconds = summary.PointsToWin, summary.TimeLimitSeconds
 	}
-	lineup := newPoolLineup(requests[0].pool, fencers, stage.TournamentID, pointsToWin, timeLimitSeconds)
+	lineup := NewPoolLineup(requests[0].pool, fencers, stage.TournamentID, pointsToWin, timeLimitSeconds)
 
 	return repo.ReplacePoolBouts(ctx, id, update, lineup.Bouts)
 }

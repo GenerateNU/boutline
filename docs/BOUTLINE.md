@@ -164,6 +164,58 @@ how to test it.
   services, auth actions, and the screens' components. No browser end-to-end tests
   yet.
 
+### 1.7 Demo scenarios
+
+**Status:** Completed. **Issue:** #484.
+
+Presenting the app needs a tournament at a chosen moment, not one fenced by hand.
+Demo tools are on by default and any signed-in user can create a scenario; two
+flags switch them off: `demo.RoutesEnabled` in `backend/internal/features/demo/routes.go`
+(the endpoint is only registered when true) and `DEMO_TOOLS_ENABLED` in
+`frontend/src/features/demo/demo-tools-enabled.ts` (hides the page, its nav item and
+the referee Autoplay control).
+
+**`POST /api/v1/demo/scenarios`** takes `{scenario, referee_email?}` and returns 201 with
+`{tournament_id, event_id, code, name, referee_email, focus: {pool_id?, bout_id?}}`.
+`scenario` is one of the following; an unknown value is a 422. `referee_email` defaults to
+`jordan.lee@boutline.dev` and is trimmed and lower-cased. It must be the caller's own account or one of the five seeded sign-in accounts (§1.3), so no one is enrolled unasked; anything else is the same 400, which doesn't say whether the account exists.
+
+| Scenario | Frozen at | Focus |
+| --- | --- | --- |
+| `created` | Pending tournament, 20 of 24 fencers checked in, no stages | none |
+| `pools_started` | Active, 4 pools of 6 (60 bouts), the first 3 bouts of every pool ended | pool 1, bout 4 |
+| `pools_one_left` | Every pool bout ended but the last one | pool 4, bout 15 |
+| `de_started` | Pool stage confirmed, 16 of 24 fencers drawn into a tableau, the first 2 round-of-16 bouts ended | round-of-16 bout 3 |
+| `de_final` | Every tableau bout ended but the final | the final |
+
+**Data rules.**
+
+- Every call writes fresh rows in one transaction (a taken join code retries with a new
+  one, then gives up with a 500), so scenarios never share state and several can be
+  made at once. Each is a private tournament named `Demo · <label> · <CODE>`; spectators
+  join it by code. Its single event is Men's Épée (épée, male, senior, open) with 24
+  fencers from six clubs, results favouring the stronger fencer from a fixed seed.
+- The caller is the tournament's admin. `referee_email`'s account is added as its
+  referee, or is just the admin when it is the caller.
+- Ended bouts were fenced untimed by that referee, one 1-point touch row per point, one
+  after another and ending a few minutes before the call. Pool bouts go to 5 and
+  tableau bouts to 15, both 180 s. Every scenario but `created` has an active tournament and an `active` event, started with its pool stage.
+- Pools, and bouts still to fence, have no referee: whoever starts one first claims it
+  (§2.8), so any staff device can carry on from the focus bout.
+
+**The `/admin/demo` page** lists the scenarios as cards, each with a Create button that
+is disabled while any create is pending. A Fresh card prefills the tournament creation
+form for a presenter to walk through setup, and downloads a CSV of the 24 fencers to
+import. A created scenario shows a result card: its name, the join code to enter on the
+spectator devices, links to the tournament dashboard, event dashboard, focus pool and
+focus bout's referee screen, and which account to sign in with on the referee's phone.
+Results stack, newest first, so several can be prepared before presenting.
+
+**Autoplay.** With demo tools on, the referee screen has a Play control that plays the
+bout out: it starts the bout (and the clock when timed), scores a touch about every
+1.2 s with the favourite scoring slightly more often, and ends the bout once decided.
+Stop, leaving the screen, or a new error halts it.
+
 ---
 
 ## 2. Data and API

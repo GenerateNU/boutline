@@ -328,7 +328,7 @@ var poolBoutPairs = map[int][][2]int{
 	5: {{1, 2}, {3, 4}, {5, 1}, {2, 3}, {5, 4}, {1, 3}, {2, 5}, {4, 1}, {3, 5}, {4, 2}},
 }
 
-// Seating and the bout order itself are covered by newPoolLineup's tests; this checks the
+// Seating and the bout order itself are covered by NewPoolLineup's tests; this checks the
 // service hands each pool to it and stores what comes back.
 func TestCreatePoolsStoresPoolsWithTheirBouts(t *testing.T) {
 	t.Parallel()
