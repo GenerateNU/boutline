@@ -56,7 +56,7 @@ function StatusBadge({ status, className, ...props }: StatusBadgeProps) {
     <div
       data-slot="status-badge"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full py-0.75 pr-2.5 pl-2 text-xs font-medium whitespace-nowrap",
+        "inline-flex w-fit items-center gap-1.5 rounded-full py-0.75 pr-2.5 pl-2 text-xs font-medium whitespace-nowrap",
         STATUSES[status].className,
         className,
       )}
