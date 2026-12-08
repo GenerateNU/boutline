@@ -528,9 +528,9 @@ different roles in different tournaments.
 
 ## 4. Browsing tournaments
 
-**Status:** Partial. The tournament screens, the event's Pools tab (§11.6) and its
-Tableau tab (§12.5) use the real API. The Results tab and the bout page run on
-placeholder data until chapter 13.
+**Status:** Partial. The tournament screens and the event's Pools (§11.6), Tableau
+(§12.5) and Results (§13.3) tabs use the real API. The bout page runs on
+placeholder data.
 
 **What it is:** the public face of Boutline. Anyone can find a tournament by name
 or date, open a private one by its code, and look through its events, fencers and
@@ -659,7 +659,7 @@ tournament. An event not in the tournament is a 404.
   fencer with no bouts left shows "No upcoming bouts".
 - **Pools** (Partial): see §11.6.
 - **Tableau** (Completed): see §12.5.
-- **Results** (Placeholder): static text. Replaced in §13.3.
+- **Results** (Completed): see §13.3.
 - **Bout page** (`…/bout/[boutId]`, Placeholder): the two scores, a touch log and a
   link to the referee screen, from fixture data. Only the referee link reaches the
   real API.
@@ -1813,10 +1813,12 @@ Admins export placings in askFRED / USA Fencing format.
 
 ### 13.3 Results tab and podiums
 
-**Status:** Planned.
+**Status:** Partial. The tab is built; podiums are planned.
 
-The Results tab (static today) shows the table, and the tournament overview links
-each ended event's podium. The tab appears only once the event's tableau has started
+The Results tab shows the event's final placings from `GET /events/{id}/results`
+(place, name, club, rating), the same list as the dashboard's Results tab (§4.6),
+or "Results appear once a stage ends." while there are none. The tournament
+overview links each ended event's podium. The tab appears only once the event's tableau has started
 (§4.4), since it shows tableau placements.
 
 ---
