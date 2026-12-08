@@ -47,28 +47,40 @@ func (r *demoRepository) CreateScenario(ctx context.Context, plan ScenarioPlan) 
 			return err
 		}
 
-		steps := []func() error{
-			func() error { return insert(tx, "event", &plan.Event) },
-			func() error { return insertRows(tx, "competitors", plan.Competitors) },
-			func() error { return insertIf(tx, "pool stage", plan.PoolStage) },
-			func() error { return insertRows(tx, "pools", plan.Pools) },
-			func() error { return insertIf(tx, "direct elimination", plan.DirectElimination) },
-			func() error { return insertRows(tx, "direct elimination entries", plan.Entries) },
-			func() error { return insertRows(tx, "bouts", plan.Bouts) },
-			func() error { return insertRows(tx, "scorings", plan.Scorings) },
+		if err := insert(tx, "event", &plan.Event); err != nil {
+			return err
 		}
-		for _, step := range steps {
-			if err := step(); err != nil {
-				return err
-			}
+		demoRow := DemoTournament{TournamentID: plan.Tournament.ID, EventID: plan.Event.ID, RefereeID: plan.RefereeID, Scenario: plan.Scenario}
+		if err := insert(tx, "demo tournament", &demoRow); err != nil {
+			return err
 		}
 
-		if plan.ConfirmPoolStage {
-			return confirmPoolStage(ctx, tx, plan.PoolStage.ID)
-		}
-
-		return nil
+		return insertPlanRows(ctx, tx, plan)
 	})
+}
+
+// insertPlanRows writes everything below the event, then confirms the pool stage if the plan asks.
+func insertPlanRows(ctx context.Context, tx *gorm.DB, plan ScenarioPlan) error {
+	steps := []func() error{
+		func() error { return insertRows(tx, "competitors", plan.Competitors) },
+		func() error { return insertIf(tx, "pool stage", plan.PoolStage) },
+		func() error { return insertRows(tx, "pools", plan.Pools) },
+		func() error { return insertIf(tx, "direct elimination", plan.DirectElimination) },
+		func() error { return insertRows(tx, "direct elimination entries", plan.Entries) },
+		func() error { return insertRows(tx, "bouts", plan.Bouts) },
+		func() error { return insertRows(tx, "scorings", plan.Scorings) },
+	}
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+
+	if plan.ConfirmPoolStage {
+		return confirmPoolStage(ctx, tx, plan.PoolStage.ID)
+	}
+
+	return nil
 }
 
 // confirmPoolStage stamps the pools from their ended bouts and ends the stage, as the confirm endpoint does.

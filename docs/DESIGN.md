@@ -271,6 +271,14 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   "(i)" below it (`IconSwap` between `InfoOutlined` and `Info`, labelled
   "Show data providers"). There is also a "Use my location" control with space for
   text explaining lack of location permissions or browser support.
+- **Floating tool button:** a 48px round `bg-obsidian` button with a white icon and
+  `shadow-md`, fixed at `z-35`, above the selection bar (`z-30`) and below overlays
+  (`z-40`/`z-50`). It follows the pointer while dragged and on release
+  snaps to the nearer side edge, 16px in, keeping its height as a share of the
+  viewport; a move under 6px is a tap, not a drag. It is a real button: Enter and
+  Space open it, arrow keys move it up and down or switch its side. The snap takes
+  200ms ease-in-out, only under `motion-safe`. Its position is remembered per device,
+  and a reset-position control sits in the sheet it opens.
 - **Toast:** a single obsidian row with white `text-sm`, a leading icon, an
   `accent-green` action, and no close button.
 - A component used by one route stays in that route's `_components/` until a second

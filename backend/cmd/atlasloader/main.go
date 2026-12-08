@@ -16,6 +16,7 @@ import (
 	"boutline/internal/features/athlete"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/competitor"
+	"boutline/internal/features/demo"
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/pool"
@@ -58,6 +59,7 @@ func run() error {
 		&directelimination.DirectElimination{},
 		&scoring.Scoring{},
 		&tableau.TableauEntry{},
+		&demo.DemoTournament{},
 	)
 	if err != nil {
 		return fmt.Errorf("load gorm schema: %w", err)
