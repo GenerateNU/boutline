@@ -131,6 +131,7 @@ function TableauView({ tableau, event }: TableauViewProps) {
             onFocusedRoundChange={setSelectedRoundId}
             highlight={highlight}
             query={query}
+            event={event}
           />
         ) : (
           <div className="pt-6 pb-6">

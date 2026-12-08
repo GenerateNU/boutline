@@ -3,6 +3,7 @@
 import { cn } from "cn";
 
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
+import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { TableauBout } from "../../_types/tableau";
 import { BoutLocation } from "./bout-location";
 import { BoutPinButton } from "./bout-pin-button";
@@ -11,17 +12,20 @@ import { pillTones } from "./bout-pill-tones";
 
 interface BracketMatchProps {
   bout: TableauBout;
+  event: PinnedEvent;
   dimmed: boolean; // true when it doesn't match a search
   matched?: boolean; // true when it matches a non-empty search
 }
 
 function BracketMatch({
   bout,
+  event,
   dimmed = false,
   matched = false,
 }: BracketMatchProps) {
   const { isPinned, togglePin } = usePinnedItems();
-  const pinned = isPinned("bout", bout.id);
+  const pin = { ...event, id: bout.id };
+  const pinned = isPinned("bout", pin);
   const live = bout.status === "active";
   const [topTone, bottomTone] = pillTones(bout);
   const muted = bout.status === "upcoming";
@@ -60,7 +64,7 @@ function BracketMatch({
       </div>
       <BoutPinButton
         pinned={pinned}
-        onClick={() => togglePin("bout", bout.id)}
+        onClick={() => togglePin("bout", pin)}
       />
     </div>
   );

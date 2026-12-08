@@ -28,6 +28,7 @@ function bracket(focusedRoundId: string, onFocusedRoundChange: () => void) {
       focusedRoundId={focusedRoundId}
       onFocusedRoundChange={onFocusedRoundChange}
       query=""
+      event={{ tournamentId: "t1", eventId: "e1" }}
     />
   );
 }

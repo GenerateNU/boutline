@@ -6,6 +6,7 @@ import {
   PINNED_MAX_IDS,
   PINNED_STORAGE_KEY,
   PinKind,
+  PinnedBout,
   PinnedClub,
   PinnedItemOf,
   PinnedItems,
@@ -13,18 +14,18 @@ import {
   PinnedTableau,
 } from "@/features/pinning/types/pinning";
 
-const INITIAL_PINNED: PinnedItems = { fencerIds: [], boutIds: [], clubs: [], pools: [], tableaus: [] };
+const INITIAL_PINNED: PinnedItems = { fencerIds: [], bouts: [], clubs: [], pools: [], tableaus: [] };
 const NO_ITEMS: never[] = [];
 
 // Stored arrays are returned by reference so unrelated fields keep their identity across writes.
-// Legacy `{ fencerIds, boutIds, poolIds }` keeps its fencers and bouts: old pool ids carry no tournament.
+// Legacy `{ fencerIds, boutIds, poolIds }` keeps its fencers: old bout and pool ids carry no tournament.
 function parsePinnedItems(value: unknown): PinnedItems {
-  const { fencerIds, boutIds, clubs, pools, tableaus } = (
+  const { fencerIds, bouts, clubs, pools, tableaus } = (
     typeof value === "object" && value !== null ? value : {}
   ) as Record<string, unknown>;
   return {
     fencerIds: Array.isArray(fencerIds) ? fencerIds : NO_ITEMS,
-    boutIds: Array.isArray(boutIds) ? boutIds : NO_ITEMS,
+    bouts: Array.isArray(bouts) ? bouts : NO_ITEMS,
     clubs: Array.isArray(clubs) ? clubs : NO_ITEMS,
     pools: Array.isArray(pools) ? pools : NO_ITEMS,
     tableaus: Array.isArray(tableaus) ? tableaus : NO_ITEMS,
@@ -33,7 +34,7 @@ function parsePinnedItems(value: unknown): PinnedItems {
 
 const FIELD_OF_KIND = {
   fencer: "fencerIds",
-  bout: "boutIds",
+  bout: "bouts",
   club: "clubs",
   pool: "pools",
   tableau: "tableaus",
@@ -42,13 +43,14 @@ const FIELD_OF_KIND = {
 function isSameItem(kind: PinKind, a: unknown, b: unknown): boolean {
   switch (kind) {
     case "fencer":
-    case "bout":
       return a === b;
     case "club":
       return (
         (a as PinnedClub).tournamentId === (b as PinnedClub).tournamentId &&
         (a as PinnedClub).name === (b as PinnedClub).name
       );
+    case "bout":
+      return (a as PinnedBout).id === (b as PinnedBout).id;
     case "pool":
       return (a as PinnedPool).id === (b as PinnedPool).id;
     case "tableau":

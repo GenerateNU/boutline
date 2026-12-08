@@ -1,5 +1,6 @@
 import { cn } from "cn";
 
+import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { TableauBout } from "../../_types/tableau";
 import { BracketMatch } from "./bracket-match";
 import { matchesQuery } from "./tableau-utils";
@@ -10,6 +11,7 @@ type Slot = TableauBout | undefined;
 interface BracketGroupProps {
   slots: Slot[];
   query: string;
+  event: PinnedEvent;
   // A pair is the two bouts whose winners meet in the next round. pullPair
   // moves them closer together than the gap to the next pair. Only the first
   // round uses it; later bouts stay centered between the two they come from.
@@ -19,6 +21,7 @@ interface BracketGroupProps {
 function BracketGroup({
   slots,
   query,
+  event,
   pullPair = false,
 }: BracketGroupProps) {
   const searching = query.trim() !== "";
@@ -40,6 +43,7 @@ function BracketGroup({
             {bout ? (
               <BracketMatch
                 bout={bout}
+                event={event}
                 dimmed={!matchesQuery(bout, query)}
                 matched={searching && matchesQuery(bout, query)}
               />

@@ -34,6 +34,7 @@ function renderRound(testRound: TableauRound) {
       isFirst={false}
       isLast={false}
       query=""
+      event={{ tournamentId: "t1", eventId: "e1" }}
       ref={null}
     />,
   );

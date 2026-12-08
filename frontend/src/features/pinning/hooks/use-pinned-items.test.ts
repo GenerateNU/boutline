@@ -5,6 +5,7 @@ import { PINNED_MAX_IDS, PINNED_STORAGE_KEY } from "@/features/pinning/types/pin
 const EVENT = { tournamentId: "t1", eventId: "e1" };
 const CLUB = { tournamentId: "t1", name: "Salle" };
 const POOL = { ...EVENT, id: "p1" };
+const BOUT = { ...EVENT, id: "b1" };
 
 function storedJson() {
   return JSON.parse(sessionStorage.getItem(PINNED_STORAGE_KEY) ?? "null");
@@ -57,29 +58,29 @@ describe("usePinnedItems", () => {
     {
       case: "legacy fencers, bouts and pools",
       stored: { fencerIds: ["a"], boutIds: ["b"], poolIds: ["p"] },
-      want: { fencerIds: ["a"], boutIds: ["b"] },
+      want: { fencerIds: ["a"] },
     },
     { case: "a non-array field", stored: { fencerIds: "a", clubs: [CLUB] }, want: { clubs: [CLUB] } },
     {
       case: "the current shape",
-      stored: { fencerIds: ["a"], clubs: [CLUB], pools: [POOL], tableaus: [EVENT] },
-      want: { fencerIds: ["a"], clubs: [CLUB], pools: [POOL], tableaus: [EVENT] },
+      stored: { fencerIds: ["a"], bouts: [BOUT], clubs: [CLUB], pools: [POOL], tableaus: [EVENT] },
+      want: { fencerIds: ["a"], bouts: [BOUT], clubs: [CLUB], pools: [POOL], tableaus: [EVENT] },
     },
   ])("reads $case from storage", ({ stored, want }) => {
     sessionStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(stored));
 
     const { result } = renderHook(() => usePinnedItems());
 
-    expect(result.current.pinned).toEqual({ fencerIds: [], boutIds: [], clubs: [], pools: [], tableaus: [], ...want });
+    expect(result.current.pinned).toEqual({ fencerIds: [], bouts: [], clubs: [], pools: [], tableaus: [], ...want });
   });
 
-  it("keeps legacy fencers and bouts and drops legacy pools when toggling", () => {
+  it("keeps legacy fencers and drops legacy bouts and pools when toggling", () => {
     sessionStorage.setItem(
       PINNED_STORAGE_KEY,
       JSON.stringify({ fencerIds: ["f1"], boutIds: ["b1"], poolIds: ["p1"] }),
     );
     const { result } = renderHook(() => usePinnedItems());
     act(() => result.current.togglePin("club", CLUB));
-    expect(storedJson()).toEqual({ fencerIds: ["f1"], boutIds: ["b1"], clubs: [CLUB], pools: [], tableaus: [] });
+    expect(storedJson()).toEqual({ fencerIds: ["f1"], bouts: [], clubs: [CLUB], pools: [], tableaus: [] });
   });
 });

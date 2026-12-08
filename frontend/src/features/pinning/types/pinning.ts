@@ -12,11 +12,15 @@ export interface PinnedPool extends PinnedEvent {
   id: string;
 }
 
+export interface PinnedBout extends PinnedEvent {
+  id: string;
+}
+
 export type PinnedTableau = PinnedEvent;
 
 export interface PinnedItems {
   fencerIds: string[];
-  boutIds: string[];
+  bouts: PinnedBout[];
   clubs: PinnedClub[];
   pools: PinnedPool[];
   tableaus: PinnedTableau[];
@@ -26,7 +30,7 @@ export type PinKind = "fencer" | "bout" | "club" | "pool" | "tableau";
 
 export interface PinnedItemOf {
   fencer: string;
-  bout: string;
+  bout: PinnedBout;
   club: PinnedClub;
   pool: PinnedPool;
   tableau: PinnedTableau;

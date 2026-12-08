@@ -33,7 +33,7 @@ describe("PoolPinButton", () => {
     expect(stored().pools).toEqual([]);
   });
 
-  it("keeps fencer and bout pins saved in the legacy shape", () => {
+  it("keeps fencer pins saved in the legacy shape", () => {
     window.sessionStorage.setItem(
       PINNED_STORAGE_KEY,
       JSON.stringify({ fencerIds: ["f1"], boutIds: ["b1"], poolIds: ["old"] }),
@@ -42,6 +42,6 @@ describe("PoolPinButton", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Pin Pool 1 \u00b7 Strip 3" }));
 
-    expect(stored()).toEqual({ fencerIds: ["f1"], boutIds: ["b1"], clubs: [], pools: [PINNED_POOL], tableaus: [] });
+    expect(stored()).toEqual({ fencerIds: ["f1"], bouts: [], clubs: [], pools: [PINNED_POOL], tableaus: [] });
   });
 });
