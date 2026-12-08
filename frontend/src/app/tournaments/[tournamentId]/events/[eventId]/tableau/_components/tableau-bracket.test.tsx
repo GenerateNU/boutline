@@ -126,6 +126,7 @@ describe("TableauBracket", () => {
           focusedRoundId={id}
           onFocusedRoundChange={jest.fn()}
           query=""
+          event={{ tournamentId: "t1", eventId: "e1" }}
         />
       );
       const { container, rerender } = render(drawn(from));
