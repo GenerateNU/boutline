@@ -17,6 +17,7 @@ export interface TableauBout {
   bottom: TableauFencer;
   topScore?: number;
   bottomScore?: number;
+  winnerId?: string;
 }
 
 export interface TableauRound {

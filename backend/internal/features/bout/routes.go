@@ -104,6 +104,24 @@ func RegisterBoutService(api huma.API, service BoutService) {
 	}, service.MoveReferee)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "setRefereeMode",
+		Method:      http.MethodPut,
+		Path:        boutBasePath + "/{id}/referee-mode",
+		Summary:     "Choose how a bout is refereed",
+		Description: "Records the referee's one-time choice: timed (the clock runs on the referee screen), untimed (time is kept elsewhere) or result (the final score is entered). Only the assigned referee, before the bout ends. Repeating the same choice succeeds; a different one once chosen is a 409.",
+		Tags:        []string{"Bouts"},
+	}, service.SetRefereeMode)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "saveBoutClock",
+		Method:      http.MethodPut,
+		Path:        boutBasePath + "/{id}/clock",
+		Summary:     "Save a bout's clock",
+		Description: "Records how much of the time limit the referee's clock has run (the limit is 60 s once overtime has started), which may be less than before when the referee winds it back. Only the assigned referee, only while the bout is active. The latest recorded_at wins: a save recorded before the stored one is ignored and returns the bout unchanged.",
+		Tags:        []string{"Bouts"},
+	}, service.SaveBoutClock)
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "deleteBoutByID",
 		Method:        http.MethodDelete,
 		Path:          boutBasePath + "/{id}",

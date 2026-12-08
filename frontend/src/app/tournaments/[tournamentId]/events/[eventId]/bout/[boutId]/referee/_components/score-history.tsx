@@ -1,6 +1,7 @@
 import { cn } from "cn";
 
-import { Section } from "@/components/primitives/section";
+import { Text } from "@/components/primitives/text";
+import { HISTORY_KIND_LABELS } from "@/lib/scoring-history";
 import { formatTime } from "@/utils/format-time";
 
 import { HistoryRow } from "../_types/history-row";
@@ -12,29 +13,31 @@ interface ScoreHistoryProps {
 
 export function ScoreHistory({ rows, nameOf }: ScoreHistoryProps) {
   return (
-    <Section title="Score history">
+    <section className="flex flex-col gap-3 rounded-[12px] border border-outline bg-card p-4 shadow-sm">
+      <Text as="h2" variant="subtitle" className="uppercase">
+        Score history
+      </Text>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No touches yet.</p>
+        <Text variant="muted">Nothing recorded yet.</Text>
       ) : (
-        <ol aria-label="Score history" className="flex flex-col divide-y divide-border text-sm">
-          {rows.map(({ key, scorerId, recordedAt, scores, revoked }) => (
+        <ol aria-label="Score history" className="flex flex-col divide-y divide-outline text-sm text-obsidian">
+          {rows.map(({ key, kind, fencerId, recordedAt, scores, revoked }) => (
             <li key={key} className="flex items-center justify-between gap-4 py-2">
-              <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {formatTime(recordedAt)}
-              </p>
-              <p className={cn("min-w-0 flex-1 truncate", revoked && "text-muted-foreground")}>
-                Touch {nameOf(scorerId)}
+              <p className="shrink-0 text-xs text-neutral-secondary tabular-nums">{formatTime(recordedAt)}</p>
+              <p className={cn("min-w-0 flex-1 truncate", revoked && "text-neutral-secondary line-through")}>
+                {HISTORY_KIND_LABELS[kind]}
+                {fencerId !== null && <span className="font-medium uppercase"> {nameOf(fencerId)}</span>}
               </p>
               {scores !== null && (
-                <p className={cn("shrink-0 font-medium tabular-nums", revoked && "text-muted-foreground")}>
+                <p className={cn("shrink-0 font-semibold tabular-nums", revoked && "text-neutral-secondary")}>
                   {scores[0]} - {scores[1]}
                 </p>
               )}
-              {revoked && <p className="shrink-0 text-xs text-muted-foreground">Revoked</p>}
+              {revoked && <p className="shrink-0 text-xs text-neutral-secondary">Revoked</p>}
             </li>
           ))}
         </ol>
       )}
-    </Section>
+    </section>
   );
 }

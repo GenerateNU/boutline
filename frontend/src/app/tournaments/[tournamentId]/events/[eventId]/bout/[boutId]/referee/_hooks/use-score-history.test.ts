@@ -6,7 +6,9 @@ import { useScoreHistory } from "./use-score-history";
 
 const entry = (id: number): ScoringHistoryEntry => ({
   id,
+  kind: "touch",
   competitor_id: "c1",
+  carded_competitor_id: null,
   points: 1,
   created_at: "2026-10-14T12:00:00Z",
   revoked_at: null,

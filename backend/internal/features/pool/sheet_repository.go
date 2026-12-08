@@ -33,7 +33,7 @@ ORDER BY m.pool_id, position`
 
 // SUM(bigint) is numeric in Postgres, hence the casts back to bigint.
 const poolSheetBoutsQuery = `
-SELECT b.id, b.pool_id, b.slot, b.status, b.competitor_1_id, b.competitor_2_id, b.location, b.start_time,
+SELECT b.id, b.pool_id, b.slot, b.status, b.competitor_1_id, b.competitor_2_id, b.advantage_competitor_id, b.location, b.start_time,
        b.referee_id, u.first_name AS referee_first_name, u.last_name AS referee_last_name,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_1_id), 0)::bigint AS competitor_1_score,
        COALESCE(SUM(s.points) FILTER (WHERE s.competitor_id = b.competitor_2_id), 0)::bigint AS competitor_2_score

@@ -42,6 +42,8 @@ type BoutService interface {
 	ClaimBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	StartBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	EndBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
+	SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error)
+	SetRefereeMode(ctx context.Context, input *BoutRefereeModeInput) (*BoutOutput, error)
 	DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error)
 	ListCompetitorBouts(ctx context.Context, input *CompetitorBoutsInput) (*CompetitorBoutsOutput, error)
 	MoveReferee(ctx context.Context, input *RefereeMoveInput) (*struct{}, error)
@@ -128,7 +130,7 @@ func (s *boutService) CreateBout(ctx context.Context, input *BoutCreateInput) (*
 		return nil, errs.HumaError(fmt.Errorf("create bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 func validateBoutFields(competitor1ID, competitor2ID uuid.UUID, pointsToWin int, timeLimitSeconds *int, groupNumber int) error {
@@ -193,7 +195,7 @@ func (s *boutService) GetBoutByID(ctx context.Context, input *BoutIDInput) (*Bou
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*BoutListOutput, error) {
@@ -240,7 +242,7 @@ func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*Bou
 
 	data := make([]BoutResponse, 0, len(bouts))
 	for _, listed := range bouts {
-		data = append(data, newBoutResponse(listed))
+		data = append(data, NewBoutResponse(listed))
 	}
 
 	return &BoutListOutput{Body: BoutListBody{
@@ -469,6 +471,48 @@ func (s *boutService) EndBout(ctx context.Context, input *BoutIDInput) (*BoutOut
 	return s.afterUpdate(ctx, id, err, "only an active bout can be ended")
 }
 
+func (s *boutService) SetRefereeMode(ctx context.Context, input *BoutRefereeModeInput) (*BoutOutput, error) {
+	id, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if bout.Status == BoutStatusEnded {
+		return nil, errs.HumaError(errs.Public(
+			"an ended bout's referee mode can't be chosen", errs.ErrConflict))
+	}
+
+	err = s.repo.SetRefereeModeByID(ctx, id, input.Body.RefereeMode)
+
+	return s.afterUpdate(ctx, id, err, "how to referee this bout has already been chosen")
+}
+
+func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error) {
+	id, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if input.Body.ElapsedMs > bout.ClockLimitMs() {
+		return nil, errs.HumaError(errs.Public("elapsed_ms must not exceed the bout's time limit", errs.ErrInvalidInput))
+	}
+
+	err = s.repo.SaveBoutClockByID(ctx, id, BoutClock{
+		ElapsedMs:  input.Body.ElapsedMs,
+		RecordedAt: input.Body.RecordedAt.UTC(),
+	})
+
+	return s.afterUpdate(ctx, id, err, "only an active bout's clock can be saved")
+}
+
 func (s *boutService) DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
@@ -515,7 +559,7 @@ func (s *boutService) afterUpdate(
 		return nil, errs.HumaError(fmt.Errorf("get updated bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 // MoveReferee assigns a tournament's referee to a pool or bout, first clearing what

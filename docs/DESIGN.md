@@ -123,6 +123,7 @@ Tokens live in `src/app/globals.css`.
 | `charcoal` (#1e1e1e) | the `Text` `heading` variant |
 | `green` (#32944b) | the V tile on the pool bout card |
 | `amber` (#f5a623) | the Eliminated dot on pool results, beside `accent-green` for Advanced |
+| `yellow` (#f5c400) and `red` (#d90036) | only fencing cards: the referee screen's card buttons and card swatches. A yellow that counts as red is one swatch split diagonally, yellow top-left and red bottom-right |
 
 No Tailwind palette colors. Status pills (tournament, pool and event status) go
 through the `StatusBadge` primitive, which maps a status to one of the status pairs.
@@ -186,6 +187,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
   slides its moved items to their new spots over 250ms (`useReorderAnimation`)
   instead of jumping. Filtering, paging and resizing don't slide.
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
+- A one-time choice's confirm sleeve (see Components) slides in from the control's
+  right edge, right to left, over 200ms. Moving the arming to another option slides
+  the old sleeve back out to the right, left to right, as the new one slides in. It's
+  a `translate` transition, so both directions come from one rule; under reduced
+  motion the sleeve appears and disappears without moving.
 - `Background` patterns fade in from their top-left corner once the image has
   loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
   On a main page the section starts under the page's tabs and runs edge to edge to
@@ -231,6 +237,17 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - **Sheet:** the `rounded-t-3xl` bottom-anchored container with a `text-xl` title and
   close (X) header. From `lg` it opens as a centred `rounded-3xl` modal instead,
   popping in like `Modal`. The filter sheet and the create forms build on it.
+- **One-time choice:** a choice among options that can't be undone (how to referee a
+  bout) confirms on the same control with `ConfirmSleeve`. The first tap arms it: a
+  navy `blue` sleeve covers the whole control with a white title ("Tap again to
+  confirm") and a muted line saying what it commits to ("This can't be changed."),
+  and the second tap, on the sleeve, commits. The control clips the sleeve, so it
+  never changes size. Tapping another option moves the arming to it; tapping
+  elsewhere, or a change to what it would commit, disarms it.
+- **Referee confirmations:** a one-way step mid-bout (ending the bout, starting
+  overtime) asks in a `Modal` instead, so it can't be missed under time pressure:
+  a question title ("End bout?"), what it commits to in the description, and an
+  outline Keep fencing beside the filled action.
 - **Filter sheet:** a `Sheet`, so a bottom sheet on phones and a modal from `lg`. Its search sections are a label
   above a `FilterSearchField`, whose suggestions show in a `Dropdown` of
   `DropdownOption` rows while typing, floating over the sections below rather than

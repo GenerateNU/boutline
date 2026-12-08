@@ -59,7 +59,7 @@ type PoolSheetBout struct {
 	Competitor2ID    string            `json:"competitor_2_id" format:"uuid"`
 	Competitor1Score int               `json:"competitor_1_score" doc:"Sum of non-revoked touches"`
 	Competitor2Score int               `json:"competitor_2_score" doc:"Sum of non-revoked touches"`
-	WinnerID         *string           `json:"winner_id" format:"uuid" doc:"Null until the bout ends, and for a tied score"`
+	WinnerID         *string           `json:"winner_id" format:"uuid" doc:"Null until the bout ends, and for a tied score with no advantage"`
 	Location         *string           `json:"location"`
 	StartTime        *time.Time        `json:"start_time"`
 	Referee          *PoolSheetReferee `json:"referee" doc:"Null when no referee is assigned"`

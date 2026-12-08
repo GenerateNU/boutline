@@ -178,6 +178,36 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	return nil
 }
 
+func (f *FakeBoutRepository) SetRefereeModeByID(_ context.Context, id uuid.UUID, mode bout.RefereeMode) error {
+	stored, err := f.guard(id, bout.BoutRefereeModeStatuses())
+	if err != nil {
+		return err
+	}
+	if stored.RefereeMode != nil && *stored.RefereeMode != mode {
+		return fmt.Errorf("set referee mode %s: %w", id, errs.ErrConflict)
+	}
+
+	stored.RefereeMode = &mode
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeBoutRepository) SaveBoutClockByID(_ context.Context, id uuid.UUID, clock bout.BoutClock) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
+	}
+	if stored.ClockRecordedAt != nil && !stored.ClockRecordedAt.Before(clock.RecordedAt) {
+		return nil
+	}
+
+	stored.ClockElapsedMs, stored.ClockRecordedAt = clock.ElapsedMs, &clock.RecordedAt
+	f.save(id, stored)
+
+	return nil
+}
+
 func (f *FakeBoutRepository) DeleteBoutByID(_ context.Context, id uuid.UUID) error {
 	if _, err := f.guard(id, bout.BoutDeletableStatuses()); err != nil {
 		return err

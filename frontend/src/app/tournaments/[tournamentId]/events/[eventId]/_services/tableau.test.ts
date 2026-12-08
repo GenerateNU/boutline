@@ -41,7 +41,7 @@ describe("getTableau", () => {
         {
           size: 4,
           bouts: [
-            { id: "b-1", slot: 1, status: "ended", location: "Strip 3", top: MAYA, bottom: KENJI, top_score: 15, bottom_score: 9 },
+            { id: "b-1", slot: 1, status: "ended", location: "Strip 3", top: MAYA, bottom: KENJI, top_score: 15, bottom_score: 9, winner_id: "f-1" },
           ],
         },
         { size: 2, bouts: [] },
@@ -77,12 +77,31 @@ describe("getTableau", () => {
               },
               topScore: 15,
               bottomScore: 9,
+              winnerId: "f-1",
             },
           ],
         },
         { id: "2", size: 2, name: "Finals", boutName: "Final", bouts: [] },
       ],
     });
+  });
+
+  it("maps a tied bout's winner and leaves a null winner undefined", async () => {
+    respondWith({
+      rounds: [
+        {
+          size: 2,
+          bouts: [
+            { id: "b-1", slot: 1, status: "ended", top: MAYA, bottom: KENJI, top_score: 5, bottom_score: 5, winner_id: "f-4" },
+            { id: "b-2", slot: 2, status: "active", top: MAYA, bottom: KENJI, top_score: 1, bottom_score: 0, winner_id: null },
+          ],
+        },
+      ],
+    });
+
+    const { rounds } = await getTableau("e-1");
+
+    expect(rounds[0].bouts.map((b) => b.winnerId)).toEqual(["f-4", undefined]);
   });
 
   it("turns null scores and a null location into undefined", async () => {
