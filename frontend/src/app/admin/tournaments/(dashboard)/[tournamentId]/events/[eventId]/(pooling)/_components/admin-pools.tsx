@@ -1,5 +1,6 @@
 import { Section } from "@/components/primitives/section";
 import { Text } from "@/components/primitives/text";
+import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import { MAX_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
 import { getEventPools } from "@/features/pool/services/get-event-pools";
@@ -12,6 +13,7 @@ import { DirectEliminationSection } from "../../_components/direct-elimination-s
 import { EditModeLink } from "../../../../_components/edit-mode-link";
 import { AddPoolSheet } from "./add-pool-sheet";
 import { AdminPoolList } from "./admin-pool-list";
+import { GeneratePoolsSheet } from "./generate-pools-sheet";
 
 interface AdminPoolsProps {
   tournamentId: string;
@@ -20,11 +22,13 @@ interface AdminPoolsProps {
 }
 
 export async function AdminPools({ tournamentId, eventId, editRequested }: AdminPoolsProps) {
-  const [poolStage, role, pools, tournament] = await Promise.all([
+  const [poolStage, role, pools, tournament, competitors] = await Promise.all([
     getEventPoolStage(eventId),
     getTournamentRole(tournamentId),
     getEventPools(eventId),
     getTournament(tournamentId),
+    // Only the counts are read.
+    getCompetitors(tournamentId, 1, 0, { eventId }),
   ]);
   // The layout lets referees in to look; the backend refuses them anyway, so this only hides buttons they can't use.
   const canManage = role === "admin";
@@ -44,15 +48,26 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
         {canManage && (
           <div className="flex items-center gap-3">
             {!editing && (
-              <AddPoolSheet
-                tournamentId={tournamentId}
-                eventId={eventId}
-                poolStageId={poolStage?.id ?? null}
-                maxFencers={maxFencers}
-                nextNumber={nextNumber}
-                excludedIds={pools.flatMap((pool) => pool.fencers.map((fencer) => fencer.competitor_id))}
-                disabled={addBlockedReason !== null}
-              />
+              <>
+                <AddPoolSheet
+                  tournamentId={tournamentId}
+                  eventId={eventId}
+                  poolStageId={poolStage?.id ?? null}
+                  maxFencers={maxFencers}
+                  nextNumber={nextNumber}
+                  excludedIds={pools.flatMap((pool) => pool.fencers.map((fencer) => fencer.competitor_id))}
+                  disabled={addBlockedReason !== null}
+                />
+                {pools.length === 0 && (
+                  <GeneratePoolsSheet
+                    eventId={eventId}
+                    poolStageId={poolStage?.id ?? null}
+                    checkedInCount={competitors.checkedIn}
+                    fencerCount={competitors.total}
+                    disabled={addBlockedReason !== null}
+                  />
+                )}
+              </>
             )}
             {pools.length > 0 && (
               <EditModeLink editing={editing} path={eventPath} />

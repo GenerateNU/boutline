@@ -45,7 +45,7 @@ func newProposalFixture(count, maxPerPool int, clubs map[int]string) *proposalFi
 }
 
 func (f *proposalFixture) enter(n int, eventID uuid.UUID, rating competitor.Rating, club string) {
-	f.repo.Competitors[competitorID(n)] = poolstage.PoolStageCompetitor{
+	entered := poolstage.PoolStageCompetitor{
 		ID:        competitorID(n),
 		EventID:   eventID,
 		FirstName: fmt.Sprintf("Fencer%d", n),
@@ -55,6 +55,10 @@ func (f *proposalFixture) enter(n int, eventID uuid.UUID, rating competitor.Rati
 
 		CheckedInAt: &checkedInAt,
 	}
+	if rating != "U" {
+		entered.RatingYear = ptr(int16(26))
+	}
+	f.repo.Competitors[competitorID(n)] = entered
 }
 
 func (f *proposalFixture) checkOut(n int) {
@@ -117,6 +121,7 @@ func TestProposePoolsSplitsTheField(t *testing.T) {
 					assert.Equal(t, stored.FirstName, fencer.FirstName)
 					assert.Equal(t, stored.LastName, fencer.LastName)
 					assert.Equal(t, string(stored.Rating), fencer.Rating)
+					assert.Equal(t, stored.RatingYear, fencer.RatingYear)
 					assert.Equal(t, stored.Team, fencer.Team)
 				}
 			}

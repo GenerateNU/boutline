@@ -351,12 +351,13 @@ chapter 11.
 A pool stage is an event's round-robin round. A pool is one group of fencers in it,
 each with a referee.
 
-- `pool_stages`: `event_id`, `max_competitor_per_pool` (≥ 4), `status`,
-  `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
+- `pool_stages`: `event_id` (unique, so one per event), `max_competitor_per_pool`
+  (≥ 4), `status`, `start_time`. `pools`: `pool_stage_id`, `referee_id`, `number`, `strip`,
   `start_time` (scheduled), `started_at`, `completed_at` (§11.1). `bouts.pool_id`
   links a pool's bouts to it.
-- Pool stage routes: CRUD (edit and delete only while `upcoming`; delete is a 409
-  once a pool has bouts), plus:
+- Pool stage routes: CRUD (`POST` is idempotent per event: 201 with the new one,
+  200 with the event's existing one whatever its status; edit and delete only
+  while `upcoming`; delete is a 409 once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
     one pool.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
@@ -734,12 +735,20 @@ Tabs: Fencers (the index page) · Referees · Events · Settings.
     Edit controls; referees see the tabs read-only.
   - **Pools** (the index page): the event's pools as cards (number, strip,
     status, fencers), each opening its pool page. Admins always see Add Pools and
-    Edit Mode, and can:
+    Edit Mode, plus Generate Pools while the event has no pools, and can:
     - Add a pool, while the tournament is active and the event has no pool stage
       or it is upcoming (otherwise Add Pools is disabled with the reason): number,
       strip and 4–10 fencers picked from the event's checked-in fencers not already
       in another pool. Adding the first pool of an event with no pool stage creates
       the stage (max 10 fencers per pool).
+    - Generate pools, under the same conditions as Add Pools and only while the
+      event has no pools: Generate Pools opens a sheet that creates the pool stage
+      if there is none, proposes pools from the event's checked-in fencers (§11.2)
+      and lists each pool's fencers in seed order with rating and club. It shows
+      how many of the event's fencers are checked in, and with fewer than 4 it asks
+      for check-ins instead of proposing. Create N
+      pools saves them all in one request. Still to do: adjusting the proposal in
+      the sheet before it's created.
     - Edit a pool's number, strip and fencers. Changing the fencers re-seats the
       pool and regenerates its bouts, and is allowed only before the pool starts.
       Status is shown, not edited; it changes by starting and ending.
@@ -1403,7 +1412,9 @@ generates the DE once pools end.
 ## 11. Pools
 
 **Status:** Partial. Seeding, the manual pool and stage transitions and the pool
-sheet are built; generation, stage results and the screens are planned.
+sheet are built; generation is partial (Propose and Create APIs and the Generate
+Pools sheet are built; adjusting a proposal isn't), and stage results and the
+screens are planned.
 
 **What it is:** the first round of an event. Fencers are split into pools of about
 six or seven, equally strong and with clubmates apart, and everyone in a pool
@@ -1443,10 +1454,14 @@ Generation is three steps, all admin only and only while the pool stage is
 Creating pools creates bouts, which requires an `active` tournament (§2.8), so
 pools are generated after the tournament starts.
 
+The event dashboard's Generate Pools (§4.6) runs Propose on the event's checked-in
+fencers and sends the proposal to Create unchanged. Still to do: adjusting the
+proposal in that sheet before it's created.
+
 1. **Propose** (Partial): `POST /pool-stages/{id}/proposed-pools` takes
    an optional `{competitor_ids}` and returns
    `{pools: [{number, fencers: [{competitor_id, first_name, last_name, rating,
-   team}]}]}` without saving anything, each pool's fencers in seed order. The
+   rating_year, team}]}]}` without saving anything, each pool's fencers in seed order. The
    stage must exist (404), be `upcoming` and have no pools yet (409); existing
    pools are changed by re-seating. Omitted, `competitor_ids` defaults to the
    event's checked-in fencers; a supplied list is 4 to 1,000 (422 otherwise), and
