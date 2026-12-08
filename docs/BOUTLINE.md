@@ -363,7 +363,7 @@ each with a referee.
   200 with the event's existing one whatever its status; edit and delete only
   while `upcoming`; delete is a 409 once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
-    one pool.
+    one pool. Starting any of the stage's bouts does this automatically (§11.4).
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
     completed.
   - `POST /pool-stages/{id}/confirm`: admin only. Needs every pool to have a bout
@@ -375,9 +375,10 @@ each with a referee.
   strip and start time, and the pool's upcoming bouts follow (§11.1); delete is a
   409 when the pool has bouts), plus:
   - `POST /pools/{id}/start`: needs an assigned referee and an `active` stage;
-    writes `started_at`.
+    writes `started_at`. Starting the pool's first bout writes it too.
   - `POST /pools/{id}/end`: needs every bout in the pool ended; writes
-    `completed_at`.
+    `completed_at`. Ending the pool's last bout writes it too. The stage never
+    ends by itself.
 - Pool sheet routes (§11.3): `GET /pool-sheets` (by `event_id`, `ids` or both,
   paginated, filterable and sortable, §11.3) and `GET /pool-sheets/{id}`, read-only and public.
 - `poolstage.GenerateSeed` already implements pool seeding (§11.2), with tests, but
@@ -421,9 +422,9 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 | GET | `/competitors/{id}/bouts` | public; one fencer's pool and tableau bouts from their side: pool id and number, or round size, opponent, and their score then the opponent's (null until the bout starts). Pool bouts first by pool and slot, then tableau bouts from the first round to the final; unpaginated; 404 for an unknown competitor |
 | PATCH | `/bouts/{id}` | admin only; only while `upcoming`; `pool_id` can't change; `referee_id: ""` unassigns the referee |
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
-| POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active` |
-| POST | `/bouts/{id}/end` | `active → ended` |
-| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. Registered by the scoring feature |
+| POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active`. A pool's first bout also starts the pool and, if upcoming, its stage (§11.4) |
+| POST | `/bouts/{id}/end` | `active → ended`. Ending a pool's last open bout writes the pool's `completed_at` (§11.4) |
+| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. For a pool bout it also does what start and end do to the pool and stage (§11.4). Registered by the scoring feature |
 | POST | `/bouts/{id}/overtime` | no body; the assigned referee (403 otherwise); returns the bout. Starts overtime, the priority minute, and draws at random which fencer has advantage, once. 409 unless the bout is `active` (`overtime can only start while the bout is active`), for a bout entered as a final score, for a score that isn't tied, and for a timed bout whose clock hasn't reached its limit (`overtime starts once the bout's time has run out`; a null `referee_mode` counts as untimed). Idempotent: a repeat returns the same advantage, whatever the bout's status now. The tie check and the write happen under the bout row lock, which waits for in-flight scoring writes. It resets `clock_elapsed_ms` to 0 and `clock_recorded_at` to null. Registered by the scoring feature |
 | PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 180 s when the bout has no time limit. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
@@ -1292,7 +1293,7 @@ it, from what, and why. This is the one exception to forward-only lifecycles
 
 ### 9.5 Parent-row locking
 
-**Status:** Partial. Issue: #181. The DE side is built (§12.3); the pool-stage side is not.
+**Status:** Partial. Issue: #181. The DE side is built (§12.3). The pool-stage side is built for pool start, pool end and stage start, under the stage row lock then the pool row lock; the stage still ends only by confirm or the manual end (§11.4).
 
 This is the shared mechanism for derived transitions (§B.2). Ending a bout locks
 its parent row (`SELECT … FOR UPDATE` on the pool stage or DE) and runs the
@@ -1515,7 +1516,7 @@ assigns referees, and generates the DE once pools end.
 
 ## 11. Pools
 
-**Status:** Partial. Seeding, the manual pool and stage transitions and the pool
+**Status:** Partial. Seeding, the pool and stage transitions and the pool
 sheet are built; generation is partial (Propose and Create APIs and the Generate
 Pools sheet are built; adjusting a proposal isn't), and stage results and the
 screens are planned.
@@ -1527,7 +1528,7 @@ ranking seeds the tableau.
 
 **Done when:**
 - An admin can generate, adjust and save pools for an event.
-- Referees fence them, and the pool stage ends by itself with a final ranking.
+- Referees fence them, and the pool stage ends when an admin confirms the results, with a final ranking.
 
 ### 11.1 Pool data
 
@@ -1704,17 +1705,20 @@ the pool sheet's winner and the DE placings.
 
 ### 11.4 Pool and stage lifecycle
 
-**Status:** Partial. The manual transitions are built (§2.6); the automatic ones
-depend on §9.5.
+**Status:** Completed. The pool and stage transitions follow the bouts (§9.5), and
+an admin can still force them by hand (§2.6).
 
 - **Built:** an admin starts and ends pools and the stage by hand. A stage needs at
   least one pool to start and every pool completed to end. A pool needs a referee
   and an active stage to start, and every bout ended to end. Confirming the stage
   (§2.6) ends it and fills the pools' timestamps.
-- **Planned:** these run automatically. A pool starts with its first bout and ends
-  with its last; the stage starts with its first pool and ends with its last. Each
-  runs under the stage row lock in the transaction that ends the bout. The manual
-  routes stay for an admin to force an edge case.
+- **Automatic:** a pool starts with its first bout and ends with its last, and
+  the stage starts with its first bout. Each runs in the bout's own transaction,
+  under the stage row lock then the pool row lock, and adds no refusals. The stage
+  ends when an admin confirms it (`POST /pool-stages/{id}/confirm`), never by
+  itself. The manual routes stay for an admin to force an edge case. A pool counts
+  as started from its first bout, so the rules keyed on that (unassigning its
+  referee, re-seating, deleting it, the referee showing as occupied) apply from then.
 
 Withdrawals are out of scope (chapter 17). Until then, a fencer who leaves
 mid-pool leaves their remaining bouts `upcoming`, and the stage cannot end.
@@ -2173,7 +2177,7 @@ Network code must survive retries and races:
   operations such as pool generation and DE advancement **must** run in one
   transaction.
 - Derived transitions are checks of the form "are all the siblings done?": a pool
-  stage ending when its last bout ends, a DE bout created when its feeders end, an
+  ending when its last bout ends, a DE bout created when its feeders end, an
   event ending with its DE.
   - A conditional update can't protect them, because each request only writes its
     own bout. Two bouts ending at once can each see the other still active and

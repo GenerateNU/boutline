@@ -24,7 +24,7 @@ type BoutRepository interface {
 	ListBouts(ctx context.Context, filter BoutListFilter) ([]Bout, int64, error)
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
-	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
+	StartBoutByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error
 	EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time, advance directelimination.AdvanceFunc) error
 	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
 	SetRefereeModeByID(ctx context.Context, id uuid.UUID, mode RefereeMode) error
@@ -100,21 +100,6 @@ func (e BoutUpdate) columns() map[string]any {
 	}
 	if e.Competitor2ID != nil {
 		columns["competitor_2_id"] = *e.Competitor2ID
-	}
-
-	return columns
-}
-
-type BoutTransition struct {
-	To        BoutStatus
-	StartedAt *time.Time
-	From      []BoutStatus
-}
-
-func (t BoutTransition) columns() map[string]any {
-	columns := map[string]any{"status": t.To}
-	if t.StartedAt != nil {
-		columns["started_at"] = *t.StartedAt
 	}
 
 	return columns
@@ -264,8 +249,22 @@ func (r *boutRepository) UpdateBoutByID(ctx context.Context, id uuid.UUID, updat
 	return r.updateByID(ctx, id, update.columns(), BoutEditableStatuses())
 }
 
-func (r *boutRepository) TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error {
-	return r.updateByID(ctx, id, transition.columns(), transition.From)
+func (r *boutRepository) StartBoutByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		poolID, err := pool.LockBoutPool(tx, id)
+		if err != nil {
+			return err
+		}
+		// Before the bout update: bout-then-pool order would deadlock with pool deletion.
+		if poolID != nil {
+			if err := pool.StartPoolFromBoutTx(tx, *poolID, startedAt); err != nil {
+				return err
+			}
+		}
+
+		columns := map[string]any{"status": BoutStatusActive, "started_at": startedAt}
+		return (&boutRepository{db: tx}).updateByID(ctx, id, columns, []BoutStatus{BoutStatusUpcoming})
+	})
 }
 
 func (r *boutRepository) EndBoutByID(
@@ -275,6 +274,11 @@ func (r *boutRepository) EndBoutByID(
 	advance directelimination.AdvanceFunc,
 ) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		poolID, err := pool.LockBoutPool(tx, id)
+		if err != nil {
+			return err
+		}
+
 		tableau := directelimination.NewAdvanceRepository(tx)
 		placement, err := tableau.LockBoutTableau(ctx, id)
 		if err != nil {
@@ -286,7 +290,14 @@ func (r *boutRepository) EndBoutByID(
 			return err
 		}
 
-		return advance(ctx, tableau, placement, completedAt)
+		if err := advance(ctx, tableau, placement, completedAt); err != nil {
+			return err
+		}
+		if poolID != nil {
+			return pool.CompletePoolFromBoutsTx(tx, *poolID, completedAt)
+		}
+
+		return nil
 	})
 }
 
