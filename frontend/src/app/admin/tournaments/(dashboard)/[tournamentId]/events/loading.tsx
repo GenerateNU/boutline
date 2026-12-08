@@ -12,6 +12,7 @@ import { Text } from "@/components/primitives/text";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
+import { EditModeRowSkeleton } from "../_components/edit-mode-row-skeleton";
 import { EventDashboardTabNav } from "./[eventId]/_components/event-dashboard-tab-nav";
 
 const EVENT_CARDS = Array.from({ length: 3 }, (_, index) => index);
@@ -35,6 +36,7 @@ export default function EventsLoading() {
           />
           <EventFilterSheet eventDays={[]} />
         </div>
+        <EditModeRowSkeleton className="self-start" />
         <ul aria-hidden className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
           {EVENT_CARDS.map((index) => (
             <li key={index}>
@@ -70,7 +72,7 @@ export default function EventsLoading() {
             <Text variant="caption">Event Management Dashboard</Text>
             <Skeleton className="h-6 w-24 rounded-full" />
           </div>
-          <Skeleton className="h-7 w-3/4" />
+          <Skeleton className="h-7 w-3/4 max-w-80" />
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <div className="flex items-center gap-1 text-neutral-secondary">
               <ScheduleOutlined className="size-4 shrink-0" aria-hidden />

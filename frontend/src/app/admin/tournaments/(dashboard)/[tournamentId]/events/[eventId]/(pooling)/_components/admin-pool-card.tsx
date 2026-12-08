@@ -24,7 +24,7 @@ function AdminPoolCard({ pool, editing, poolsPath, onEdit, onDelete }: AdminPool
     <Card className="h-full font-manrope">
       {/* Fills the grid row so each row's buttons line up. */}
       <div className="flex flex-1 flex-col gap-3">
-        <CardHeader className="flex items-start justify-between gap-2">
+        <CardHeader className="flex flex-none items-start justify-between gap-2">
           <CardTitle className="font-satoshi text-xl leading-6 font-medium text-charcoal">
             {poolStripTitle(pool)}
           </CardTitle>

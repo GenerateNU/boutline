@@ -278,6 +278,13 @@ data changes when it lands. Controls that would act on unloaded data are disable
 - No `loading.tsx` sits beside a tabbed layout, where it would wrap every tab: a tab
   switch shows the nearest fallback the browser already has until the new tab's own
   arrives, so the tournament Overview's lives in `(tournament)/(sections)/(overview)`.
+- A page's Add and Edit Mode buttons render disabled in its skeleton
+  (`EditModeRowSkeleton`, which follows `?edit=1` like `EditModeLink`), and the real
+  ones ease out of those disabled colours over 200ms (`Button`'s `fromDisabled`, via
+  `starting:`), since they land in the same spot.
+- A text-line skeleton sized as a fraction of its row (`w-2/3`) also gets a fixed
+  `max-w-*` it never reaches on a phone, so on desktop a title or list row's line
+  doesn't stretch across the page.
 - A skeleton's first child is a screen-reader-only `role="status"` "Loading …"
   label; the blocks are `aria-hidden`. `Skeleton` shimmers with `motion-safe:` and
   stays flat when reduced motion is on.

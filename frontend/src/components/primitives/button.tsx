@@ -23,7 +23,23 @@ const buttonVariants = cva(
         lg: "h-12 px-5 text-base",
         icon: "size-10 rounded-full",
       },
+      // Takes over from a loading screen's disabled copy, easing out of its disabled colours.
+      fromDisabled: {
+        true: "duration-200 ease-in-out",
+      },
     },
+    compoundVariants: [
+      {
+        variant: "filled",
+        fromDisabled: true,
+        className: "starting:bg-disabled starting:text-disabled-foreground",
+      },
+      {
+        variant: "outline",
+        fromDisabled: true,
+        className: "starting:border-disabled-border starting:bg-disabled-subtle starting:text-disabled-foreground",
+      },
+    ],
     defaultVariants: {
       variant: "filled",
       size: "default",
@@ -37,13 +53,13 @@ interface ButtonProps
   asChild?: boolean;
 }
 
-function Button({ className, variant, size, asChild, ...props }: ButtonProps) {
+function Button({ className, variant, size, fromDisabled, asChild, ...props }: ButtonProps) {
   const Comp = asChild ? Slot.Root : "button";
 
   return (
     <Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, fromDisabled, className }))}
       {...props}
     />
   );
