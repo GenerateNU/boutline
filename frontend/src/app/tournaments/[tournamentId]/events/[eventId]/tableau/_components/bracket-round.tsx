@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 
+import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { TableauBout, TableauRound } from "../../_types/tableau";
 import { BracketGroup, type Slot } from "./bracket-group";
 
@@ -18,6 +19,7 @@ interface BracketRoundProps {
   // Changes on each round button pick, replaying the column's highlight.
   highlightKey?: number;
   query: string;
+  event: PinnedEvent;
   ref: Ref<HTMLDivElement>;
 }
 
@@ -29,6 +31,7 @@ function BracketRound({
   isLast,
   highlightKey,
   query,
+  event,
   ref,
 }: BracketRoundProps) {
   // A bout goes in the slot matching its number; a slot is empty for a bye or until its bout exists.
@@ -62,6 +65,7 @@ function BracketRound({
           slots={group}
           pullPair={isFirst}
           query={query}
+          event={event}
         />
       ))}
     </div>

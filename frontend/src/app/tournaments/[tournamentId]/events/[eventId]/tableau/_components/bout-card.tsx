@@ -9,9 +9,11 @@ interface BoutCardProps {
   bout: TableauBout;
   title: string;
   nextLabel?: string;
+  // Sits at the end of the title row, e.g. on the pinned page.
+  pin?: React.ReactNode;
 }
 
-function BoutCard({ bout, title, nextLabel }: BoutCardProps) {
+function BoutCard({ bout, title, nextLabel, pin }: BoutCardProps) {
   const live = bout.status === "active";
   const [topTone, bottomTone] = pillTones(bout);
   const muted = bout.status === "upcoming";
@@ -24,9 +26,10 @@ function BoutCard({ bout, title, nextLabel }: BoutCardProps) {
       )}
     >
       {live && <span className="sr-only">Live</span>}
-      <p className="flex h-8 items-center justify-center border-b border-outline text-[11px] text-neutral-secondary">
-        {title}
-      </p>
+      <div className="relative flex h-8 items-center justify-center border-b border-outline">
+        <p className="text-[11px] text-neutral-secondary">{title}</p>
+        {pin && <div className="absolute -right-1.5">{pin}</div>}
+      </div>
       <div className="flex h-13 border-b border-outline">
         <BracketFencerRow
           fencer={bout.top}

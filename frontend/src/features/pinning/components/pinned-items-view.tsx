@@ -4,6 +4,9 @@ import { Fragment, useMemo, useState } from "react";
 
 import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
 import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
+import { BoutCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/bout-card";
+import { boutTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/tableau-utils";
+import { PinButton } from "@/components/primitives/pin-button";
 import { ListCard } from "@/components/primitives/list-card";
 import { TimeGroupList } from "@/components/primitives/time-group";
 import { Text } from "@/components/primitives/text";
@@ -12,6 +15,7 @@ import { FencerCard } from "@/features/competitor/components/fencer-card";
 import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
 import { ConfirmUnpinModal, PendingUnpin } from "@/features/pinning/components/confirm-unpin-modal";
 import { PinnedItemsSkeleton } from "@/features/pinning/components/pinned-items-skeleton";
+import { PinnedBoutEntry, usePinnedBouts } from "@/features/pinning/hooks/use-pinned-bouts";
 import { usePinnedFencers } from "@/features/pinning/hooks/use-pinned-fencers";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import { type PinnedPoolEntry, usePinnedPools } from "@/features/pinning/hooks/use-pinned-pools";
@@ -23,7 +27,7 @@ const compare = (a: string, b: string) => a.localeCompare(b, undefined, { sensit
 
 // Pins from every tournament share one store, so the page keeps only this tournament's.
 function pinnedInTournament(
-  { clubs, pools, tableaus }: PinnedItems,
+  { bouts, clubs, pools, tableaus }: PinnedItems,
   eventNames: Record<string, string>,
   tournamentId?: string,
 ) {
@@ -36,6 +40,7 @@ function pinnedInTournament(
     tableaus: inScope(tableaus).sort((a, b) =>
       compare(eventNames[a.eventId] ?? "", eventNames[b.eventId] ?? ""),
     ),
+    bouts: inScope(bouts),
   };
 }
 
@@ -44,6 +49,16 @@ function sortPools(pools: PinnedPoolEntry[], eventNames: Record<string, string>)
   return [...pools].sort(
     (a, b) =>
       compare(eventNames[a.pin.eventId] ?? "", eventNames[b.pin.eventId] ?? "") || a.pool.number - b.pool.number,
+  );
+}
+
+// Bouts sort by event, then from the first round to the final, then by bout number.
+function sortBouts(bouts: PinnedBoutEntry[], eventNames: Record<string, string>) {
+  return [...bouts].sort(
+    (a, b) =>
+      compare(eventNames[a.pin.eventId] ?? "", eventNames[b.pin.eventId] ?? "") ||
+      b.round.size - a.round.size ||
+      a.bout.number - b.bout.number,
   );
 }
 
@@ -76,6 +91,36 @@ function PinnedSection({ title, empty, isEmpty, error, listClassName, children }
   );
 }
 
+interface PinnedBoutItemProps {
+  entry: PinnedBoutEntry;
+  eventName?: string;
+  onUnpin: (name: string) => void;
+}
+
+function PinnedBoutItem({ entry: { bout, round }, eventName, onUnpin }: PinnedBoutItemProps) {
+  const name = `${bout.top.firstName} ${bout.top.lastName} vs ${bout.bottom.firstName} ${bout.bottom.lastName}`;
+
+  return (
+    <li className="flex flex-col gap-2">
+      <Text variant="caption">{eventName}</Text>
+      <BoutCard
+        bout={bout}
+        title={boutTitle(round, bout.number)}
+        pin={
+          <PinButton
+            variant="plain"
+            size="xs"
+            active
+            aria-label={`Unpin ${name}`}
+            className="[&_svg]:size-5"
+            onClick={() => onUnpin(name)}
+          />
+        }
+      />
+    </li>
+  );
+}
+
 interface PinnedItemsViewProps {
   tournamentId?: string;
   // Event id to name, for the tournament's events.
@@ -98,9 +143,11 @@ function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsV
   );
   const { fencers, error: fencersError } = usePinnedFencers(tournamentId);
   const { pools, error: poolsError } = usePinnedPools(scoped.pools);
+  const { bouts, error: boutsError } = usePinnedBouts(scoped.bouts);
 
   // Wait until each request has either loaded or failed, so no section flashes its empty message.
-  if ((!fencers && !fencersError) || (!pools && !poolsError)) {
+  const loading = (!fencers && !fencersError) || (!pools && !poolsError) || (!bouts && !boutsError);
+  if (loading) {
     return <PinnedItemsSkeleton tab={tab} />;
   }
 
@@ -190,11 +237,31 @@ function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsV
     </PinnedSection>
   );
 
+  const boutSection = (
+    <PinnedSection
+      title="Bouts"
+      empty="No pinned bouts yet"
+      isEmpty={!bouts?.length}
+      error={boutsError}
+      listClassName="gap-6 lg:grid-cols-3 lg:gap-6"
+    >
+      {sortBouts(bouts ?? [], eventNames).map((entry) => (
+        <PinnedBoutItem
+          key={entry.bout.id}
+          entry={entry}
+          eventName={eventNames[entry.pin.eventId]}
+          onUnpin={(name) => setPendingUnpin({ name, unpin: () => togglePin("bout", entry.pin) })}
+        />
+      ))}
+    </PinnedSection>
+  );
+
   const sections: Record<PinnedSectionKind, React.ReactNode> = {
     fencers: fencerSection,
     clubs: clubSection,
     pools: poolSection,
     tableaus: tableauSection,
+    bouts: boutSection,
   };
 
   return (

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { TableauRound } from "../../_types/tableau";
 import { BracketRound } from "./bracket-round";
 import { latestMatchingRoundId } from "./latest-matching-round";
@@ -20,6 +21,7 @@ interface TableauBracketProps {
   onFocusedRoundChange: (roundId: string) => void;
   highlight?: RoundHighlight;
   query: string;
+  event: PinnedEvent;
 }
 
 // The entire tableau bracket: every bracket-round side by side in a horizontal row.
@@ -30,6 +32,7 @@ function TableauBracket({
   onFocusedRoundChange,
   highlight,
   query,
+  event,
 }: TableauBracketProps) {
   // The scroll container, used to read and set the horizontal scroll position.
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -204,6 +207,7 @@ function TableauBracket({
               highlight?.roundId === round.id ? highlight.count : undefined
             }
             query={query}
+            event={event}
           />
         ))}
         {/* Room past the final so it can scroll to the middle of the screen: half the screen

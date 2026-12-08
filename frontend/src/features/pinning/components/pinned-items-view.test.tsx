@@ -35,10 +35,39 @@ const ANN_EVENTS = [
 
 const EVENT_NAMES = { e1: "Mens Foil", e2: "Womens Epee" };
 
-const NO_PINS: PinnedItems = { fencerIds: [], boutIds: [], clubs: [], pools: [], tableaus: [] };
+function tableauFencer(id: string, firstName: string, lastName: string, seed: number) {
+  return { id, first_name: firstName, last_name: lastName, club: null, seed };
+}
+
+function tableauBout(id: string, slot: number) {
+  return {
+    id,
+    slot,
+    status: "upcoming",
+    location: null,
+    top: tableauFencer("maya", "Maya", "Chen", 1),
+    bottom: tableauFencer("kenji", "Kenji", "Tanaka", 4),
+    top_score: null,
+    bottom_score: null,
+    winner_id: null,
+  };
+}
+
+// Mens Foil's tableau, as GET /events/e1/tableau returns it.
+const MENS_FOIL_TABLEAU = {
+  rounds: [
+    { size: 4, bouts: [tableauBout("semi-1", 1), tableauBout("semi-2", 2)] },
+    { size: 2, bouts: [tableauBout("final", 1)] },
+  ],
+};
+
+const NO_PINS: PinnedItems = { fencerIds: [], bouts: [], clubs: [], pools: [], tableaus: [] };
 const ALL_PINS: PinnedItems = {
   fencerIds: [],
-  boutIds: [],
+  bouts: [
+    { tournamentId: "t1", eventId: "e1", id: "semi-2" },
+    { tournamentId: "t2", eventId: "e2", id: "other" },
+  ],
   clubs: [
     { tournamentId: "t1", name: "Alpha FC" },
     { tournamentId: "t2", name: "Beta FC" },
@@ -82,6 +111,9 @@ function mockApi(failing?: RegExp) {
       const pools = [POOL_ONE, POOL_TWO];
       return list(searchParams.has("ids") ? pools.filter(({ id }) => ids.includes(id)) : pools);
     }
+    if (pathname.endsWith("/events/e1/tableau")) {
+      return respond(MENS_FOIL_TABLEAU);
+    }
     return respond({ rounds: [] });
   }) as jest.Mock;
 }
@@ -117,10 +149,12 @@ describe("PinnedItemsView", () => {
       "Clubs",
       "Pools",
       "Tableaus",
+      "Bouts",
     ]);
     expect(screen.getByText("No pinned clubs yet")).toBeInTheDocument();
     expect(screen.getByText("No pinned pools yet")).toBeInTheDocument();
     expect(screen.getByText("No pinned tableaus yet")).toBeInTheDocument();
+    expect(screen.getByText("No pinned bouts yet")).toBeInTheDocument();
   });
 
   it("opens a pinned fencer's events in the Fencers tab's dialog", async () => {
@@ -209,6 +243,26 @@ describe("PinnedItemsView", () => {
     expect(titlesIn("Tableaus")).toEqual(["Mens Foil", "Womens Epee"]);
   });
 
+  it("renders the tournament's pinned bouts under their event, from the first round to the final", async () => {
+    seed({
+      bouts: [
+        { tournamentId: "t1", eventId: "e1", id: "final" },
+        { tournamentId: "t1", eventId: "e1", id: "semi-2" },
+        // Gone from the tableau, so it's left out.
+        { tournamentId: "t1", eventId: "e1", id: "redrawn" },
+        { tournamentId: "t2", eventId: "e2", id: "other" },
+      ],
+    });
+    render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} tab="bouts" />);
+
+    await screen.findAllByRole("button", { name: "Unpin Maya Chen vs Kenji Tanaka" });
+    const items = within(screen.getByRole("heading", { name: "Bouts" }).closest("section")!).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Mens FoilSemi-final 2.*Maya Chen.*Kenji Tanaka/),
+      expect.stringMatching(/^Mens FoilFinal.*Maya Chen.*Kenji Tanaka/),
+    ]);
+  });
+
   it("renders every tournament's clubs, pools and tableaus without a tournament", async () => {
     seed(ALL_PINS);
     render(<PinnedItemsView eventNames={EVENT_NAMES} />);
@@ -220,6 +274,7 @@ describe("PinnedItemsView", () => {
 
   it.each([
     { kind: "pool", field: "pools", button: "Unpin Pool 1 · Strip 1", empty: "No pinned pools yet" },
+    { kind: "bout", field: "bouts", button: "Unpin Maya Chen vs Kenji Tanaka", empty: "No pinned bouts yet" },
   ] as const)("unpins the $kind once the unpin is confirmed", async ({ field, button, empty }) => {
     seed({ [field]: ALL_PINS[field] });
     render(<PinnedItemsView tournamentId="t1" eventNames={EVENT_NAMES} />);
@@ -250,6 +305,7 @@ describe("PinnedItemsView", () => {
     { tab: "clubs", shows: "No pinned clubs yet", hides: "No pinned pools yet" },
     { tab: "pools", shows: "No pinned pools yet", hides: "No pinned tableaus yet" },
     { tab: "tableaus", shows: "No pinned tableaus yet", hides: "No pinned clubs yet" },
+    { tab: "bouts", shows: "No pinned bouts yet", hides: "No pinned tableaus yet" },
   ] as const)("shows only its section on the $tab tab", async ({ tab, shows, hides }) => {
     render(<PinnedItemsView eventNames={EVENT_NAMES} tab={tab} />);
 
@@ -263,6 +319,12 @@ describe("PinnedItemsView", () => {
       failing: /\/competitors$/,
       section: "Fencers",
       stillShown: { role: "heading", name: "Pool 1 · Strip 1" },
+    },
+    {
+      case: "pinned bouts",
+      failing: /\/tableau$/,
+      section: "Bouts",
+      stillShown: { role: "button", name: "Unpin Ann Smith" },
     },
   ])("keeps the other sections when $case fail to load", async ({ failing, section, stillShown }) => {
     mockApi(failing);

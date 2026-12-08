@@ -36,6 +36,7 @@ function renderMatch(
   render(
     <BracketMatch
       bout={testBout}
+      event={{ tournamentId: "t1", eventId: "e1" }}
       dimmed={props.dimmed ?? false}
       matched={props.matched}
     />,
@@ -48,9 +49,9 @@ function card() {
     ?.parentElement;
 }
 
-function storedBoutIds() {
+function storedBouts() {
   return JSON.parse(window.sessionStorage.getItem(PINNED_STORAGE_KEY) ?? "{}")
-    .boutIds;
+    .bouts;
 }
 
 describe("BracketMatch", () => {
@@ -73,7 +74,7 @@ describe("BracketMatch", () => {
     expect(card()).toHaveTextContent(want);
   });
 
-  it("pins and unpins the bout", () => {
+  it("pins and unpins the bout with its event", () => {
     renderMatch(bout("ended", 15, 11));
 
     fireEvent.click(screen.getByRole("button", { name: "Pin bout" }));
@@ -81,7 +82,9 @@ describe("BracketMatch", () => {
     expect(
       screen.getByRole("button", { name: "Unpin bout" }),
     ).toHaveAttribute("aria-pressed", "true");
-    expect(storedBoutIds()).toEqual(["b-1"]);
+    expect(storedBouts()).toEqual([
+      { tournamentId: "t1", eventId: "e1", id: "b-1" },
+    ]);
 
     fireEvent.click(screen.getByRole("button", { name: "Unpin bout" }));
 
@@ -89,7 +92,7 @@ describe("BracketMatch", () => {
       "aria-pressed",
       "false",
     );
-    expect(storedBoutIds()).toEqual([]);
+    expect(storedBouts()).toEqual([]);
   });
 
   it("doesn't link anywhere", () => {

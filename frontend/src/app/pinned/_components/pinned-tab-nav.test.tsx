@@ -11,7 +11,7 @@ describe("PinnedTabNav", () => {
   it.each([
     { name: "no tab", query: QUERY, current: "All" },
     { name: "a known tab", query: `${QUERY}&tab=pools`, current: "Pools" },
-    { name: "an unknown tab", query: `${QUERY}&tab=bouts`, current: "All" },
+    { name: "an unknown tab", query: `${QUERY}&tab=referees`, current: "All" },
   ])("marks the current tab with $name", ({ query, current }) => {
     jest.mocked(usePathname).mockReturnValue("/pinned");
     jest.mocked(useSearchParams).mockReturnValue(new URLSearchParams(query) as never);
@@ -23,6 +23,7 @@ describe("PinnedTabNav", () => {
       "Clubs",
       "Pools",
       "Tableaus",
+      "Bouts",
     ]);
     expect(screen.getByRole("link", { current: "page" })).toHaveTextContent(current);
   });
