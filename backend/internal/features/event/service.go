@@ -58,7 +58,8 @@ func (s *eventService) CreateEvent(ctx context.Context, input *EventCreateInput)
 		return nil, errs.HumaError(errs.Public("name must not be blank", errs.ErrInvalidInput))
 	}
 
-	if _, err := s.tournaments.GetTournamentByID(ctx, tournamentID); err != nil {
+	tourney, err := s.tournaments.GetTournamentByID(ctx, tournamentID)
+	if err != nil {
 		if errors.Is(err, errs.ErrNotFound) {
 			return nil, errs.HumaError(errs.Public(
 				"tournament_id must reference an existing tournament", errs.ErrInvalidInput))
@@ -67,6 +68,9 @@ func (s *eventService) CreateEvent(ctx context.Context, input *EventCreateInput)
 	}
 	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create event: %w", err))
+	}
+	if tourney.Status == tournament.TournamentStatusEnded {
+		return nil, errs.HumaError(errs.Public("an ended tournament can't get new events", errs.ErrConflict))
 	}
 
 	event := &Event{

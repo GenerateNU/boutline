@@ -49,6 +49,14 @@ describe("AddEventForm", () => {
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
+  it("turns every control off while the page loads", () => {
+    render(<AddEventForm tournamentId="t1" disabled />);
+
+    expect(screen.getByRole("textbox", { name: "Event name" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Foil" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add Event" })).toBeDisabled();
+  });
+
   it("creates the event and goes back to Events", async () => {
     startFilled();
     mockCreateEvent.mockResolvedValue({ id: "e1" });

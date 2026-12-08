@@ -293,7 +293,7 @@ attributes; the responses return them. `PATCH /events/{id}` also takes `clear`, 
 list of `type`, `age_category` and `rating_limit` to set back to empty; a field can't
 be both set and cleared in one request.
 
-`POST /events` (tournament must exist), `GET /events?tournament_id&status`,
+`POST /events` (tournament must exist and not have ended; 409 once it has), `GET /events?tournament_id&status`,
 `GET /events/{id}`, `PATCH /events/{id}` and `DELETE /events/{id}` (both only while
 `upcoming`; delete cascades to pool stages, but see §8.2). Events have no
 transitions yet.

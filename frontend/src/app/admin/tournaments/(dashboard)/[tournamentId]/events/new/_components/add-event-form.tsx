@@ -12,9 +12,11 @@ import { errorMessage } from "@/utils/error-message";
 
 interface AddEventFormProps {
   tournamentId: string;
+  // The loading screen draws the form with every control off until the page checks finish.
+  disabled?: boolean;
 }
 
-export function AddEventForm({ tournamentId }: AddEventFormProps) {
+export function AddEventForm({ tournamentId, disabled }: AddEventFormProps) {
   const router = useRouter();
   const [event, setEvent] = useState(() => newEventDraft());
   const [attempted, setAttempted] = useState(false);
@@ -41,22 +43,24 @@ export function AddEventForm({ tournamentId }: AddEventFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-      <EventFields
-        event={event}
-        attempted={attempted}
-        onChange={(patch) => setEvent((current) => ({ ...current, ...patch }))}
-      />
-      <div className="flex flex-col gap-3 lg:max-w-mobile">
-        {error && (
-          <p role="alert" className="text-xs text-red-dark">
-            {error}
-          </p>
-        )}
-        <Button type="submit" className="w-full" disabled={pending}>
-          Add Event
-        </Button>
-      </div>
+    <form onSubmit={handleSubmit}>
+      <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-6">
+        <EventFields
+          event={event}
+          attempted={attempted}
+          onChange={(patch) => setEvent((current) => ({ ...current, ...patch }))}
+        />
+        <div className="flex flex-col gap-3 lg:max-w-mobile">
+          {error && (
+            <p role="alert" className="text-xs text-red-dark">
+              {error}
+            </p>
+          )}
+          <Button type="submit" className="w-full" disabled={pending}>
+            Add Event
+          </Button>
+        </div>
+      </fieldset>
     </form>
   );
 }
