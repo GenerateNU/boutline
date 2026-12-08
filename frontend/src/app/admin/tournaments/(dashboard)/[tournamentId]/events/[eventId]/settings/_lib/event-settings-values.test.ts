@@ -21,7 +21,7 @@ describe("updateFrom", () => {
       clear: ["type", "age_category"],
     },
   ])("$name", ({ patch, clear }) => {
-    const update = updateFrom({ ...valuesFrom(EVENT), ...patch }, EVENT);
+    const update = updateFrom({ ...valuesFrom({ event: EVENT, poolStage: null }), ...patch }, EVENT);
 
     expect(update.clear).toEqual(clear);
     expect(update.rating_limit).toBe("div_1a");
@@ -31,6 +31,6 @@ describe("updateFrom", () => {
   it("doesn't clear a setting that was never set", () => {
     const event = { ...EVENT, type: null };
 
-    expect(updateFrom(valuesFrom(event), event).clear).toBeUndefined();
+    expect(updateFrom(valuesFrom({ event, poolStage: null }), event).clear).toBeUndefined();
   });
 });

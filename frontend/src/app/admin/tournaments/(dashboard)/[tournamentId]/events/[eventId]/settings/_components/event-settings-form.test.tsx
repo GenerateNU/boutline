@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Toaster } from "@/components/primitives/toast";
 import type { TournamentEvent } from "@/features/event/types/event";
 import { apiRequest } from "@/services/api-request";
+import type { PoolStage } from "@/types/pool-stage";
 
 import { EventSettingsForm } from "./event-settings-form";
 
@@ -32,10 +33,22 @@ const EVENT: TournamentEvent = {
   updated_at: "2026-10-01T00:00:00.000Z",
 };
 
-function renderForm(event: Partial<TournamentEvent> = {}) {
+const POOL_STAGE: PoolStage = {
+  id: "s1",
+  event_id: "e1",
+  max_competitor_per_pool: 10,
+  status: "upcoming",
+  start_time: null,
+  started_at: null,
+  completed_at: null,
+  created_at: "2026-10-01T00:00:00.000Z",
+  updated_at: "2026-10-01T00:00:00.000Z",
+};
+
+function renderForm(event: Partial<TournamentEvent> = {}, poolStage: PoolStage | null = null) {
   render(
     <Toaster>
-      <EventSettingsForm event={{ ...EVENT, ...event }} />
+      <EventSettingsForm event={{ ...EVENT, ...event }} poolStage={poolStage} />
     </Toaster>,
   );
 }
@@ -110,16 +123,29 @@ describe("EventSettingsForm", () => {
   it("shows a refreshed event when not editing", () => {
     const { rerender } = render(
       <Toaster>
-        <EventSettingsForm event={EVENT} />
+        <EventSettingsForm event={EVENT} poolStage={null} />
       </Toaster>,
     );
     rerender(
       <Toaster>
-        <EventSettingsForm event={{ ...EVENT, weapon: "epee" }} />
+        <EventSettingsForm event={{ ...EVENT, weapon: "epee" }} poolStage={null} />
       </Toaster>,
     );
 
     expect(pressed("Epee")).toBe("true");
+  });
+
+  it.each([
+    { name: "an upcoming pool stage's size can be changed", status: "upcoming", disabled: false },
+    { name: "a started pool stage's size can't be changed", status: "active", disabled: true },
+  ] as const)("$name", ({ status, disabled }) => {
+    renderForm({}, { ...POOL_STAGE, max_competitor_per_pool: 8, status });
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const field = screen.getByRole("combobox", { name: "Max Fencers per Pool" });
+
+    expect(field).toHaveTextContent("8");
+    expect(field).toHaveProperty("disabled", disabled);
   });
 
   it("won't save a date without a time", () => {

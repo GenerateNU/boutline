@@ -12,8 +12,10 @@ import {
 } from "@/features/event/lib/event-filters";
 import type { TournamentEvent } from "@/features/event/types/event";
 import { splitUtcStartTime } from "@/lib/start-time-fields";
+import type { PoolStage } from "@/types/pool-stage";
 
 import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
+import { poolSizeOf } from "../_lib/event-settings-values";
 import { FORMAT_LABELS } from "../_lib/event-format-labels";
 
 const NOT_SET = "Not set";
@@ -24,7 +26,7 @@ function labelOf<T extends string>(labels: Record<T, string>, value: T | null) {
 
 // The referee's view of the Settings tab: the form's values as plain rows, since a
 // disabled form reads as broken rather than as view-only.
-export function EventSettingsDetails({ event }: { event: TournamentEvent }) {
+export function EventSettingsDetails({ event, poolStage }: { event: TournamentEvent; poolStage: PoolStage | null }) {
   const { date, time } = splitUtcStartTime(event.start_time);
   const rows = [
     [EVENT_SETTINGS_LABELS.type, labelOf(TYPE_LABELS, event.type)],
@@ -35,6 +37,7 @@ export function EventSettingsDetails({ event }: { event: TournamentEvent }) {
     [EVENT_SETTINGS_LABELS.ageCategory, labelOf(AGE_LABELS, event.age_category)],
     [EVENT_SETTINGS_LABELS.format, FORMAT_LABELS[event.format]],
     [EVENT_SETTINGS_LABELS.ratingLimit, labelOf(RATING_LIMIT_LABELS, event.rating_limit)],
+    [EVENT_SETTINGS_LABELS.maxPerPool, String(poolSizeOf(poolStage))],
   ];
 
   return (

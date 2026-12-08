@@ -8,4 +8,5 @@ export const EVENT_SETTINGS_LABELS = {
   ageCategory: "Age Category",
   format: "Event Format",
   ratingLimit: "Rating Level",
+  maxPerPool: "Max Fencers per Pool",
 };

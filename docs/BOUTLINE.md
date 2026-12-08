@@ -824,7 +824,11 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
     format and rating level. An admin can edit them while the event is `upcoming`
     (`PATCH /events/{id}`, §2.4), and setting type or age category back to None
     clears it. Format is read-only, and a started event's settings are read-only.
-    Referees see the same values as a read-only summary.
+    The same form sets the max fencers per pool (4 to 10, default 10), which Generate
+    Pools seeds to (§11.2). It saves to the event's pool stage
+    (`PATCH /pool-stages/{id}`), or creates the stage at that size
+    (`POST /pool-stages`) if the event has none yet, and locks once the pool stage
+    starts. Referees see the same values as a read-only summary.
 
 ---
 
