@@ -41,7 +41,7 @@ func newFixture(entryCount int, bouts ...tableau.BoutRow) fixture {
 func (f fixture) service() tableau.TableauService {
 	events := &FakeEventLookup{Events: map[uuid.UUID]event.Event{f.eventID: {ID: f.eventID, TournamentID: tournamentID}}}
 
-	return tableau.NewTableauService(f.repo, events)
+	return tableau.NewTableauService(f.repo, events, tableau.NewTableauLoader(f.repo))
 }
 
 func ptr[T any](v T) *T { return &v }

@@ -3,6 +3,7 @@ package tournament
 import (
 	"net/http"
 
+	"boutline/internal/features/boutcache"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
@@ -16,9 +17,16 @@ const (
 )
 
 func RegisterTournamentRoutes(api huma.API, params *types.ServiceParams) {
+	membershipRepo := tournamentuser.NewTournamentUserRepository(params.DB)
+	// nil in the shared test app, which builds routes without a real Redis connection.
+	if params.Redis != nil {
+		membershipRepo = tournamentuser.NewCachedTournamentUserRepository(
+			membershipRepo, boutcache.NewRedisInvalidator(params.DB, params.Redis))
+	}
+
 	RegisterTournamentService(api, NewTournamentService(
 		NewTournamentRepository(params.DB),
-		tournamentuser.NewTournamentUserRepository(params.DB),
+		membershipRepo,
 		params.Config.SecureCookies(),
 	))
 }

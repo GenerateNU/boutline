@@ -3,6 +3,7 @@ package bout
 import (
 	"net/http"
 
+	"boutline/internal/features/boutcache"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
@@ -14,8 +15,14 @@ import (
 const boutBasePath = "/api/v1/bouts"
 
 func RegisterBoutRoutes(api huma.API, params *types.ServiceParams) {
+	repo := NewBoutRepository(params.DB)
+	// nil in the shared test app, which builds routes without a real Redis connection.
+	if params.Redis != nil {
+		repo = NewCachedBoutRepository(repo, boutcache.NewRedisInvalidator(params.DB, params.Redis))
+	}
+
 	RegisterBoutService(api, NewBoutService(
-		NewBoutRepository(params.DB),
+		repo,
 		tournament.NewTournamentRepository(params.DB),
 		pool.NewPoolRepository(params.DB),
 		tournamentuser.NewTournamentUserRepository(params.DB),

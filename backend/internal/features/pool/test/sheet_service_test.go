@@ -352,7 +352,7 @@ func TestListPoolSheets(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := pool.NewPoolSheetService(tt.repo).ListPoolSheets(t.Context(), tt.input)
+			out, err := newSheetService(tt.repo).ListPoolSheets(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -424,7 +424,7 @@ func TestListPoolSheetsOptions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := pool.NewPoolSheetService(seededSheetRepository()).ListPoolSheets(t.Context(), tt.input)
+			out, err := newSheetService(seededSheetRepository()).ListPoolSheets(t.Context(), tt.input)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, out.Body.Options)
 		})
@@ -434,7 +434,7 @@ func TestListPoolSheetsOptions(t *testing.T) {
 func TestListPoolSheetsContent(t *testing.T) {
 	t.Parallel()
 
-	out, err := pool.NewPoolSheetService(seededSheetRepository()).
+	out, err := newSheetService(seededSheetRepository()).
 		ListPoolSheets(t.Context(), &pool.PoolSheetListInput{EventID: sheetEventID.String()})
 	require.NoError(t, err)
 	require.Len(t, out.Body.Data, 3)
@@ -550,7 +550,7 @@ func TestGetPoolSheetByID(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := pool.NewPoolSheetService(tt.repo).
+			out, err := newSheetService(tt.repo).
 				GetPoolSheetByID(t.Context(), &pool.PoolSheetIDInput{ID: tt.id})
 
 			if tt.wantCode != 0 {
@@ -568,4 +568,8 @@ func TestGetPoolSheetByID(t *testing.T) {
 			assert.Len(t, out.Body.Bouts, tt.wantBouts)
 		})
 	}
+}
+
+func newSheetService(repo pool.PoolSheetRepository) pool.PoolSheetService {
+	return pool.NewPoolSheetService(repo, pool.NewPoolSheetLoader(repo))
 }

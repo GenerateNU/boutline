@@ -3,6 +3,7 @@ package pool
 import (
 	"net/http"
 
+	"boutline/internal/cache"
 	"boutline/internal/types"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -11,7 +12,14 @@ import (
 const poolSheetBasePath = "/api/v1/pool-sheets"
 
 func RegisterPoolSheetRoutes(api huma.API, params *types.ServiceParams) {
-	RegisterPoolSheetService(api, NewPoolSheetService(NewPoolSheetRepository(params.DB)))
+	repo := NewPoolSheetRepository(params.DB)
+	sheets := NewPoolSheetLoader(repo)
+	// nil in the shared test app, which builds routes without a real Redis connection.
+	if params.Redis != nil {
+		sheets = NewCachedPoolSheetLoader(sheets, cache.NewRedisCache(params.Redis))
+	}
+
+	RegisterPoolSheetService(api, NewPoolSheetService(repo, sheets))
 }
 
 func RegisterPoolSheetService(api huma.API, service PoolSheetService) {

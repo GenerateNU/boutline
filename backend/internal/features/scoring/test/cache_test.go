@@ -1,10 +1,14 @@
 package test
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"boutline/internal/cache"
+	"boutline/internal/features/bout"
+	"boutline/internal/features/boutcache"
+	boutcachetest "boutline/internal/features/boutcache/test"
 	"boutline/internal/features/scoring"
 
 	"github.com/google/uuid"
@@ -23,7 +27,7 @@ func TestCachedScoringRepository_ListScoringHistory(t *testing.T) {
 
 		inner := NewFakeScoringRepository(seeded)
 		fakeCache := cache.NewFakeCache()
-		repo := scoring.NewCachedScoringRepository(inner, fakeCache)
+		repo := scoring.NewCachedScoringRepository(inner, fakeCache, boutcache.NewInvalidator(&boutcachetest.FakeContainerLookup{}, fakeCache))
 
 		first, err := repo.ListScoringHistory(t.Context(), boutID)
 		require.NoError(t, err)
@@ -46,7 +50,7 @@ func TestCachedScoringRepository_ListScoringHistory(t *testing.T) {
 		inner := NewFakeScoringRepository(seeded)
 		fakeCache := cache.NewFakeCache()
 		fakeCache.Err = assert.AnError
-		repo := scoring.NewCachedScoringRepository(inner, fakeCache)
+		repo := scoring.NewCachedScoringRepository(inner, fakeCache, boutcache.NewInvalidator(&boutcachetest.FakeContainerLookup{}, fakeCache))
 
 		got, err := repo.ListScoringHistory(t.Context(), boutID)
 		require.NoError(t, err)
@@ -58,7 +62,7 @@ func TestCachedScoringRepository_ListScoringHistory(t *testing.T) {
 
 		inner := NewFakeScoringRepository(seeded)
 		fakeCache := cache.NewFakeCache()
-		repo := scoring.NewCachedScoringRepository(inner, fakeCache)
+		repo := scoring.NewCachedScoringRepository(inner, fakeCache, boutcache.NewInvalidator(&boutcachetest.FakeContainerLookup{}, fakeCache))
 		cacheKey := "scoring:bout:" + boutID.String() + ":history"
 
 		// Simulates a concurrent write landing after this read has already
@@ -86,43 +90,79 @@ func TestCachedScoringRepository_InvalidatesOnWrite(t *testing.T) {
 	t.Parallel()
 
 	boutID := uuid.New()
+	poolID, stageID, deID := uuid.New(), uuid.New(), uuid.New()
 	seeded := scoring.Scoring{ID: 1, BoutID: boutID, Points: 1, CreatedAt: time.Now()}
+	historyKey := "scoring:bout:" + boutID.String() + ":history"
+	viewKeys := []string{
+		boutcache.PoolSheetKey(poolID),
+		boutcache.PoolStageBoutsKey(stageID),
+		boutcache.TableauKey(deID),
+	}
 
-	cases := map[string]func(t *testing.T, repo scoring.ScoringRepository, inner *FakeScoringRepository){
-		"create": func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
+	cases := []struct {
+		name        string
+		keepHistory bool
+		write       func(t *testing.T, repo scoring.ScoringRepository, inner *FakeScoringRepository)
+	}{
+		{"create", false, func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
 			t.Helper()
 			require.NoError(t, repo.CreateScoring(t.Context(), &scoring.Scoring{BoutID: boutID, Points: 1}))
-		},
-		"double touch": func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
+		}},
+		{"double touch", false, func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
 			t.Helper()
 			require.NoError(t, repo.CreateDoubleTouch(t.Context(), []scoring.Scoring{{BoutID: boutID}, {BoutID: boutID}}))
-		},
-		"update": func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
+		}},
+		{"update", false, func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
 			t.Helper()
 			require.NoError(t, repo.UpdateScoring(t.Context(), &scoring.Scoring{ID: 1, BoutID: boutID, Points: 2}))
-		},
-		"revoke": func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
+		}},
+		{"revoke", false, func(t *testing.T, repo scoring.ScoringRepository, _ *FakeScoringRepository) {
 			t.Helper()
 			now := time.Now()
 			require.NoError(t, repo.RevokeScoring(t.Context(), &scoring.Scoring{ID: 1, BoutID: boutID, RevokedAt: &now}))
-		},
+		}},
+		{"record result", false, func(t *testing.T, repo scoring.ScoringRepository, inner *FakeScoringRepository) {
+			t.Helper()
+			now := time.Now()
+			inner.Scores[1] = scoring.Scoring{ID: 1, BoutID: boutID, RevokedAt: &now}
+			require.NoError(t, repo.RecordBoutResult(t.Context(), boutID, nil, now, nil))
+		}},
+		{"start overtime", true, func(t *testing.T, repo scoring.ScoringRepository, inner *FakeScoringRepository) {
+			t.Helper()
+			inner.Bouts = NewFakeBoutLookup(bout.Bout{ID: boutID, Status: bout.BoutStatusActive})
+			inner.Scores[1] = scoring.Scoring{ID: 1, BoutID: boutID, RevokedAt: &seeded.CreatedAt}
+			require.NoError(t, repo.StartOvertime(t.Context(), boutID, uuid.New(), time.Now()))
+		}},
 	}
 
-	for name, write := range cases {
-		t.Run(name, func(t *testing.T) {
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			inner := NewFakeScoringRepository(seeded)
 			fakeCache := cache.NewFakeCache()
-			repo := scoring.NewCachedScoringRepository(inner, fakeCache)
+			lookup := &boutcachetest.FakeContainerLookup{Bouts: map[uuid.UUID]boutcache.Containers{
+				boutID: {PoolIDs: []uuid.UUID{poolID}, PoolStageIDs: []uuid.UUID{stageID}, DirectEliminationIDs: []uuid.UUID{deID}},
+			}}
+			repo := scoring.NewCachedScoringRepository(inner, fakeCache, boutcache.NewInvalidator(lookup, fakeCache))
 
 			_, err := repo.ListScoringHistory(t.Context(), boutID)
 			require.NoError(t, err)
-			require.True(t, fakeCache.Has("scoring:bout:"+boutID.String()+":history"))
+			require.True(t, fakeCache.Has(historyKey))
 
-			write(t, repo, inner)
+			for _, key := range viewKeys {
+				_, err := cache.Fetch(t.Context(), fakeCache, key, boutcache.TTL,
+					func(context.Context) (string, error) { return "cached", nil })
+				require.NoError(t, err)
+				require.True(t, fakeCache.Has(key))
+			}
 
-			assert.False(t, fakeCache.Has("scoring:bout:"+boutID.String()+":history"))
+			tc.write(t, repo, inner)
+
+			assert.Equal(t, tc.keepHistory, fakeCache.Has(historyKey), "history key")
+			for _, key := range viewKeys {
+				assert.False(t, fakeCache.Has(key), key)
+			}
 		})
 	}
 }
