@@ -13,8 +13,6 @@ const AMARA = { name: "Amara Okafor", club: "Cambridge FC" };
 const ETHAN = { name: "Ethan Kowalski", club: "" };
 const SOFIA = { name: "Sofia Rossi", club: "Boston Fencing Club" };
 const KENJI = { name: "Kenji Tanaka", club: "Northeastern Fencing" };
-const LEILA = { name: "Leila Haddad", club: "Cambridge FC" };
-const MARCUS = { name: "Marcus Johnson", club: "" };
 
 function buildAudit(scorers: Side[]): AuditEntry[] {
   let leftScore = 0;
@@ -120,8 +118,6 @@ export const BOUTS: BoutSummary[] = [
   bout("e0000000-0000-4000-8000-000000000010", "pool", "Pool 2", NOAH, ETHAN),
   bout("e0000000-0000-4000-8000-000000000011", "pool", "Pool 2", HANA, ETHAN),
   bout("e0000000-0000-4000-8000-000000000012", "pool", "Pool 2", NOAH, AMARA),
-  bout("e0000000-0000-4000-8000-000000000013", "pool", "Winter Classic · Pool 1", SOFIA, KENJI),
-  bout("e0000000-0000-4000-8000-000000000014", "pool", "Winter Classic · Pool 1", LEILA, MARCUS),
   bout(
     "e0000000-0000-4000-8000-000000000015",
     "tableau",

@@ -18,11 +18,11 @@ import (
 const (
 	poolCreateStageID   = "f0000000-0000-4000-8000-000000000002"
 	poolCreateRefereeID = "a0000000-0000-4000-8000-000000000002"
-	// A Mixed Épée competitor, so not entered in the stage's event.
+	// A Senior Mixed Épée competitor, so not entered in the stage's event.
 	poolCreateOtherEventCompetitorID = "d0000000-0000-4000-8000-000000000001"
 )
 
-// Women's Foil's seeded competitors are d0000000-0000-4000-8000-0000000000NN for
+// Junior Women's Foil's seeded competitors are d0000000-0000-4000-8000-0000000000NN for
 // NN 33..44; n counts them from 1.
 func poolCreateCompetitorID(n int) string {
 	return fmt.Sprintf("d0000000-0000-4000-8000-%012d", 32+n)

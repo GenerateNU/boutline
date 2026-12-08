@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Proposes pools for the seeded upcoming Women's Foil stage from real competitors, so the
+// Proposes pools for the seeded upcoming Junior Women's Foil stage from real competitors, so the
 // competitor query and the event check run against Postgres. Nothing is saved.
 func TestProposePoolsAgainstRealDatabase(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
@@ -99,7 +99,7 @@ func TestProposePoolsAgainstRealDatabase(t *testing.T) {
 		name  string
 		other string
 	}{
-		// Maya is entered in Mixed Épée, the same tournament's other event.
+		// Maya is entered in Senior Mixed Épée, one of the same tournament's other events.
 		{name: "a competitor from another event of the tournament", other: "d0000000-0000-4000-8000-000000000001"},
 		// Sofia Rossi is entered in another tournament.
 		{name: "a competitor from another tournament", other: "d0000000-0000-4000-8000-000000000009"},

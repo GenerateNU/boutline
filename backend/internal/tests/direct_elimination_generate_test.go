@@ -14,13 +14,13 @@ import (
 )
 
 const (
-	// Mixed Épée's upcoming direct elimination, whose pool stage is still active.
+	// Senior Mixed Épée's upcoming direct elimination, whose pool stage is still active.
 	generateUpcomingDEID = "f0000000-0000-4000-8000-000000000002"
-	// Open Épée's ended direct elimination, in a tournament Alex also administers.
+	// Open Mixed Épée's ended direct elimination, in a tournament Alex also administers.
 	generateEndedDEID = "f0000000-0000-4000-8000-000000000001"
 )
 
-// Every case is rejected before the draw writes, so the seeded Mixed Épée
+// Every case is rejected before the draw writes, so the seeded Senior Mixed Épée
 // tableau state that other database tests rely on is left alone.
 func TestGenerateTableauRejectionsAgainstRealDatabase(t *testing.T) {
 	app := testkit.GetDBTestApp(t)

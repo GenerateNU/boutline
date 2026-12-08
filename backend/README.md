@@ -99,14 +99,16 @@ gates on. CI additionally builds the Docker image and re-diffs the models agains
 make dev-seed    # or `make db-seed` from the repo root, or visit /api/v1/seed on the backend or the frontend
 ```
 
-loads `seeds/seed.sql` into the dev database: five users, three tournaments
-(one each pending, active, and ended) with their memberships and events, a
-fourth bare pending tournament (Spring Regional) and a fifth active one (Harbor
-Cup, its two pools drawn and every bout still upcoming) that Jordan Lee administers,
-twelve competitors, two pool stages (one active with two pools of four fencers, one upcoming),
-and bouts in every status. Every seeded account's password
-is `password123`. Every row has a fixed id and conflicts are skipped, so
-rerunning it changes nothing; `make dev-reset` first for a clean set. Run it
+loads `seeds/seed.sql` into the dev database: a season of 32 tournaments, from
+drafts to finished results. Fall Open is mid-day, with a sabre event in its
+tableau, an épée event mid-pools and a foil event still to start; Harbor
+Cup has just started, its two pools drawn and every bout still upcoming, so a
+referee can score from the first touch; Summer Invitational has ended with its
+results; the rest are upcoming. Each step
+follows from the last, so a drawn tableau always has finished pools behind it. Every seeded account's
+password is `password123`. Every row has a fixed id and conflicts are skipped,
+so rerunning it changes nothing; `make dev-reset` first for a clean set, and
+after any change to the seed. Run it
 after `make dev-up`, since it needs the current schema. A new table or a new
 `NOT NULL` column needs rows or a value added here: CI seeds a freshly
 migrated database twice and fails if any table is left empty or the second

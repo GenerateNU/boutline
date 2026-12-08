@@ -62,8 +62,8 @@ func TestPoolSheetsAgainstRealDatabase(t *testing.T) {
 	var body pool.PoolSheetListBody
 	require.NoError(t, json.Unmarshal(raw, &body))
 
-	require.EqualValues(t, 2, body.Total)
-	require.Len(t, body.Data, 2)
+	require.EqualValues(t, 6, body.Total)
+	require.Len(t, body.Data, 6)
 
 	pool1 := body.Data[0]
 	assert.Equal(t, pool1ID, pool1.ID)
@@ -118,7 +118,7 @@ func TestPoolSheetsAgainstRealDatabase(t *testing.T) {
 		for _, pool := range []struct {
 			sheet   pool.PoolSheetResponse
 			firstID int
-		}{{body.Data[0], 1}, {body.Data[1], 7}} {
+		}{{body.Data[0], 1}, {body.Data[1], 7}, {body.Data[2], 22}, {body.Data[3], 28}, {body.Data[4], 34}, {body.Data[5], 40}} {
 			require.Len(t, pool.sheet.Bouts, 6)
 			for i, bout := range pool.sheet.Bouts {
 				assert.Equal(t, fmt.Sprintf("e0000000-0000-4000-8000-%012d", pool.firstID+i), bout.ID)
@@ -199,21 +199,21 @@ func TestPoolSheetsAgainstRealDatabase(t *testing.T) {
 		query       map[string]string
 		wantNumbers []int
 	}{
-		{name: "default sort is stage then pool number", query: map[string]string{}, wantNumbers: []int{1, 2}},
+		{name: "default sort is stage then pool number", query: map[string]string{}, wantNumbers: []int{1, 2, 3, 4, 5, 6}},
 		{name: "q matches a fencer name", query: map[string]string{"q": "Sato"}, wantNumbers: []int{2}},
 		{name: "q matches a pool title", query: map[string]string{"q": "pool 1"}, wantNumbers: []int{1}},
 		{name: "q matches a strip in the title", query: map[string]string{"q": "Strip 2"}, wantNumbers: []int{2}},
-		{name: "q matches a club", query: map[string]string{"q": "Cambridge"}, wantNumbers: []int{1, 2}},
+		{name: "q matches a club", query: map[string]string{"q": "Allez"}, wantNumbers: []int{3, 4, 5, 6}},
 		{name: "fencer is a case-insensitive substring of the full name", query: map[string]string{"fencer": "aya che"}, wantNumbers: []int{1}},
-		{name: "club filter", query: map[string]string{"club": "northeast"}, wantNumbers: []int{1, 2}},
-		{name: "club filter with no match", query: map[string]string{"club": "Allez"}, wantNumbers: []int{}},
+		{name: "club filter", query: map[string]string{"club": "allez"}, wantNumbers: []int{3, 4, 5, 6}},
+		{name: "club filter with no match", query: map[string]string{"club": "Tokyo"}, wantNumbers: []int{}},
 		{name: "fencer and club must hold for the same pool", query: map[string]string{"fencer": "Hana", "club": "Boston"}, wantNumbers: []int{2}},
-		{name: "status active", query: map[string]string{"status": "active"}, wantNumbers: []int{1, 2}},
-		{name: "status ended", query: map[string]string{"status": "ended"}, wantNumbers: []int{}},
+		{name: "status active", query: map[string]string{"status": "active"}, wantNumbers: []int{1, 2, 5, 6}},
+		{name: "status ended", query: map[string]string{"status": "ended"}, wantNumbers: []int{3, 4}},
 		{name: "status upcoming", query: map[string]string{"status": "upcoming"}, wantNumbers: []int{}},
 		{name: "number", query: map[string]string{"number": "2"}, wantNumbers: []int{2}},
-		{name: "start_time sort breaks ties by number", query: map[string]string{"sort": "start_time"}, wantNumbers: []int{1, 2}},
-		{name: "strip sort", query: map[string]string{"sort": "strip"}, wantNumbers: []int{1, 2}},
+		{name: "start_time sort breaks ties by number", query: map[string]string{"sort": "start_time"}, wantNumbers: []int{1, 2, 3, 4, 5, 6}},
+		{name: "strip sort", query: map[string]string{"sort": "strip"}, wantNumbers: []int{1, 2, 3, 4, 5, 6}},
 		{name: "q intersects ids", query: map[string]string{"q": "Sato", "ids": pool1ID}, wantNumbers: []int{}},
 	}
 
@@ -230,10 +230,10 @@ func TestPoolSheetsAgainstRealDatabase(t *testing.T) {
 		body, _ := listNumbers(t, map[string]string{"q": "Sato", "limit": "1"})
 
 		assert.EqualValues(t, 1, body.Total)
-		assert.Equal(t, []int{1, 2}, body.Options.PoolNumbers)
-		assert.Equal(t, []string{"Boston Fencing Club", "Cambridge FC", "Northeastern Fencing"}, body.Options.Clubs)
-		assert.Len(t, body.Options.Fencers, 8)
-		assert.Equal(t, "Amara Okafor", body.Options.Fencers[0])
+		assert.Equal(t, []int{1, 2, 3, 4, 5, 6}, body.Options.PoolNumbers)
+		assert.Equal(t, []string{"Allez Fencing", "Boston Fencing Club", "Cambridge FC", "Northeastern Fencing"}, body.Options.Clubs)
+		assert.Len(t, body.Options.Fencers, 24)
+		assert.Equal(t, "Aisha Rahman", body.Options.Fencers[0])
 	})
 
 	t.Run("options are empty past the first page", func(t *testing.T) {

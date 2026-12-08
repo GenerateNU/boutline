@@ -177,7 +177,7 @@ func TestListCompetitorTeamsByTournament(t *testing.T) {
 	}
 }
 
-// Allez Fencing has 9 seeded competitors, one of whom (Grace) lists it as both
+// Allez Fencing has 8 seeded competitors, one of whom (Grace) lists it as both
 // her primary and secondary club; she must not be counted twice.
 func TestListClubsCountsEachCompetitorOnce(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
@@ -193,12 +193,11 @@ func TestListClubsCountsEachCompetitorOnce(t *testing.T) {
 		AssertStatus(http.StatusOK).
 		GetBody()
 
-	assert.Equal(t, int64(9), competitorCount(t, body, "Allez Fencing"))
+	assert.Equal(t, int64(8), competitorCount(t, body, "Allez Fencing"))
 }
 
-// seeds/seed.sql holds exactly 3 real tournaments plus 22 bare "Pagination
-// Fixture" rows (25 total), so the default page size of 20 always leaves a
-// second page to exercise here.
+// seeds/seed.sql holds 31 tournaments, so the default page size of 20 always
+// leaves a second page to exercise here.
 func TestTournamentListPagination(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
 
@@ -215,7 +214,7 @@ func TestTournamentListPagination(t *testing.T) {
 
 	total, ok := firstPage["total"].(float64)
 	require.True(t, ok, "total field is not a number")
-	require.GreaterOrEqual(t, total, float64(25), "expected at least the 25 seeded tournaments")
+	require.GreaterOrEqual(t, total, float64(31), "expected at least the 31 seeded tournaments")
 
 	firstRows, ok := firstPage["data"].([]any)
 	require.True(t, ok, "data field is not an array")
