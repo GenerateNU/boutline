@@ -23,12 +23,11 @@ func RegisterScoringRoutes(api huma.API, params *types.ServiceParams) {
 		repo = NewCachedScoringRepository(repo, cache.NewRedisCache(params.Redis))
 	}
 
-	bouts := bout.NewBoutRepository(params.DB)
-	memberships := tournamentuser.NewTournamentUserRepository(params.DB)
-
-	RegisterScoringService(api, NewScoringService(repo, bouts, memberships))
-
-	RegisterOvertimeService(api, NewOvertimeService(NewOvertimeRepository(params.DB), bouts, memberships))
+	RegisterScoringService(api, NewScoringService(
+		repo,
+		bout.NewBoutRepository(params.DB),
+		tournamentuser.NewTournamentUserRepository(params.DB),
+	))
 }
 
 func RegisterScoringService(api huma.API, service ScoringService) {
@@ -106,9 +105,7 @@ func RegisterScoringService(api huma.API, service ScoringService) {
 		Tags:          []string{"Scoring"},
 		DefaultStatus: http.StatusCreated,
 	}, service.RecordBoutResult)
-}
 
-func RegisterOvertimeService(api huma.API, service OvertimeService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "startOvertime",
 		Method:      http.MethodPost,

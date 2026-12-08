@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *scoringService) CreateDoubleTouch(ctx context.Context, input *DoubleTouchInput) (*DoubleTouchOutput, error) {
+func (s *scoringService) CreateDoubleTouch(ctx context.Context, input *DoubleTouchInput) (*ScoringListOutput, error) {
 	createdBy, err := utils.ParseUUID(input.Body.CreatedBy, "created_by")
 	if err != nil {
 		return nil, errs.HumaError(err)
@@ -48,8 +48,11 @@ func (s *scoringService) CreateDoubleTouch(ctx context.Context, input *DoubleTou
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create double touch: %w", err))
 	}
-	if err := doubleTouchRefusal(live[match.Competitor1ID], live[match.Competitor2ID], match.PointsToWin); err != nil {
-		return nil, errs.HumaError(err)
+	matchPoint := match.PointsToWin - 1
+	if live[match.Competitor1ID] == matchPoint && live[match.Competitor2ID] == matchPoint {
+		return nil, errs.HumaError(errs.Public(
+			fmt.Sprintf("a double touch at %d-%d is annulled: both fencers can't win", matchPoint, matchPoint),
+			errs.ErrConflict))
 	}
 
 	// One shared timestamp keeps the pair adjacent in the newest-first history.
@@ -72,20 +75,5 @@ func (s *scoringService) CreateDoubleTouch(ctx context.Context, input *DoubleTou
 		return nil, errs.HumaError(fmt.Errorf("create double touch: %w", err))
 	}
 
-	data := make([]ScoringResponse, 0, len(pair))
-	for _, row := range pair {
-		data = append(data, newScoringResponse(row))
-	}
-
-	return &DoubleTouchOutput{Body: ScoringListBody{Data: data, Total: int64(len(data)), Limit: len(data)}}, nil
-}
-
-func doubleTouchRefusal(score1, score2, pointsToWin int) error {
-	if score1 == pointsToWin-1 && score2 == pointsToWin-1 {
-		return errs.Public(
-			fmt.Sprintf("a double touch at %d-%d is annulled: both fencers can't win", score1, score2),
-			errs.ErrConflict)
-	}
-
-	return nil
+	return &ScoringListOutput{Body: createdScoringsBody(pair)}, nil
 }

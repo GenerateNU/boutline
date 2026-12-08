@@ -28,8 +28,9 @@ type ScoringService interface {
 	ListScoring(ctx context.Context, input *ScoringListInput) (*ScoringListOutput, error)
 	UpdateScoringByID(ctx context.Context, input *ScoringUpdateInput) (*ScoringOutput, error)
 	GetScoringHistory(ctx context.Context, input *ScoringHistoryInput) (*ScoringHistoryOutput, error)
-	RecordBoutResult(ctx context.Context, input *BoutResultInput) (*BoutResultOutput, error)
-	CreateDoubleTouch(ctx context.Context, input *DoubleTouchInput) (*DoubleTouchOutput, error)
+	RecordBoutResult(ctx context.Context, input *BoutResultInput) (*ScoringListOutput, error)
+	CreateDoubleTouch(ctx context.Context, input *DoubleTouchInput) (*ScoringListOutput, error)
+	StartOvertime(ctx context.Context, input *bout.BoutIDInput) (*bout.BoutOutput, error)
 }
 
 // BoutLookup is the slice of bout.BoutRepository the scoring service needs.
@@ -53,21 +54,12 @@ func NewScoringService(
 
 // requireAssignedReferee loads the bout and checks the caller is its assigned referee.
 func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid.UUID) (*bout.Bout, error) {
-	return loadAssignedBout(ctx, s.bouts, s.memberships, boutID)
-}
-
-func loadAssignedBout(
-	ctx context.Context,
-	bouts BoutLookup,
-	memberships tournamentuser.MembershipLookup,
-	boutID uuid.UUID,
-) (*bout.Bout, error) {
-	match, err := bouts.GetBoutByID(ctx, boutID)
+	match, err := s.bouts.GetBoutByID(ctx, boutID)
 	if err != nil {
 		return nil, fmt.Errorf("get bout: %w", err)
 	}
 
-	if err := tournamentuser.RequireAssignedReferee(ctx, memberships, match.TournamentID, match.RefereeID); err != nil {
+	if err := tournamentuser.RequireAssignedReferee(ctx, s.memberships, match.TournamentID, match.RefereeID); err != nil {
 		return nil, err
 	}
 
@@ -335,12 +327,11 @@ func (s *scoringService) GetScoringHistory(
 	return &ScoringHistoryOutput{Body: ScoringHistoryBody{Data: newHistoryEntries(match, scores)}}, nil
 }
 
-// newHistoryEntries replays the scores, which arrive newest first, from the oldest.
-// A double touch's two rows become one entry, built where its first row is met. Overtime's start
-// is slotted in by time.
+// newHistoryEntries replays the scores, which arrive newest first, from the oldest. A
+// double touch is one entry, shown through competitor 1's row. Overtime's start is
+// slotted in by time.
 func newHistoryEntries(match *bout.Bout, scores []Scoring) []ScoringHistoryEntry {
 	competitor1, competitor2 := 0, 0
-	emittedPairs := map[uuid.UUID]bool{}
 
 	entries := make([]ScoringHistoryEntry, 0, len(scores)+1)
 	overtimeShown := match.OvertimeStartedAt == nil
@@ -360,11 +351,8 @@ func newHistoryEntries(match *bout.Bout, scores []Scoring) []ScoringHistoryEntry
 		if !overtimeShown && scoring.CreatedAt.After(*match.OvertimeStartedAt) {
 			addOvertime()
 		}
-		if scoring.PairID != nil {
-			if emittedPairs[*scoring.PairID] {
-				continue
-			}
-			emittedPairs[*scoring.PairID] = true
+		if scoring.Kind == ScoringKindDouble && scoring.CompetitorID != match.Competitor1ID {
+			continue
 		}
 
 		scored1, scored2 := competitor1, competitor2
@@ -384,7 +372,7 @@ func newHistoryEntries(match *bout.Bout, scores []Scoring) []ScoringHistoryEntry
 			competitor1, competitor2 = scored1, scored2
 		}
 
-		entries = append(entries, newHistoryEntry(match, scoring, scored1, scored2))
+		entries = append(entries, newHistoryEntry(scoring, scored1, scored2))
 	}
 	if !overtimeShown {
 		addOvertime()
@@ -394,8 +382,8 @@ func newHistoryEntries(match *bout.Bout, scores []Scoring) []ScoringHistoryEntry
 	return entries
 }
 
-func newHistoryEntry(match *bout.Bout, scoring Scoring, scored1, scored2 int) ScoringHistoryEntry {
-	entry := ScoringHistoryEntry{
+func newHistoryEntry(scoring Scoring, scored1, scored2 int) ScoringHistoryEntry {
+	return ScoringHistoryEntry{
 		ID:                 scoring.ID,
 		Kind:               scoring.Kind,
 		CompetitorID:       scoring.CompetitorID.String(),
@@ -406,10 +394,4 @@ func newHistoryEntry(match *bout.Bout, scoring Scoring, scored1, scored2 int) Sc
 		Competitor1Score:   scored1,
 		Competitor2Score:   scored2,
 	}
-	if scoring.Kind == ScoringKindDouble {
-		// Competitor 1's row inserted first, so the oldest-first replay meets it first.
-		entry.CompetitorID = match.Competitor1ID.String()
-	}
-
-	return entry
 }

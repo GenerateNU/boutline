@@ -14,7 +14,7 @@ import (
 
 // RecordBoutResult records a bout that was fenced off the app: it ends the bout and
 // stores each side's final score as one scoring row.
-func (s *scoringService) RecordBoutResult(ctx context.Context, input *BoutResultInput) (*BoutResultOutput, error) {
+func (s *scoringService) RecordBoutResult(ctx context.Context, input *BoutResultInput) (*ScoringListOutput, error) {
 	boutID, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
@@ -49,20 +49,12 @@ func (s *scoringService) RecordBoutResult(ctx context.Context, input *BoutResult
 		return nil, errs.HumaError(fmt.Errorf("record bout result: %w", err))
 	}
 
-	data := make([]ScoringResponse, 0, len(scores))
-	for _, created := range scores {
-		data = append(data, newScoringResponse(created))
-	}
-
-	return &BoutResultOutput{Body: ScoringListBody{Data: data, Total: int64(len(data)), Limit: len(data)}}, nil
+	return &ScoringListOutput{Body: createdScoringsBody(scores)}, nil
 }
 
 // A bout ends with a winner: nobody past the target, and no tie, since a tie at time
 // goes to priority and the deciding touch is part of the score.
 func validateFinalScore(body BoutResultBody, pointsToWin int) error {
-	if body.Competitor1Score < 0 || body.Competitor2Score < 0 {
-		return errs.Public("scores must not be negative", errs.ErrInvalidInput)
-	}
 	if body.Competitor1Score > pointsToWin || body.Competitor2Score > pointsToWin {
 		return errs.Public(fmt.Sprintf("a score can't be more than the bout's %d", pointsToWin), errs.ErrInvalidInput)
 	}

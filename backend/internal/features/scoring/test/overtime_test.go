@@ -128,6 +128,7 @@ func newOvertimeAPI(t *testing.T, shape func(*bout.Bout), score1, score2 int) (h
 	bouts.Bouts[TestBoutID] = match
 
 	repo := NewFakeScoringRepository()
+	repo.Bouts = bouts
 	for competitor, points := range map[uuid.UUID]int{TestFencer1ID: score1, TestFencer2ID: score2} {
 		if points > 0 {
 			require.NoError(t, repo.CreateScoring(t.Context(), &scoring.Scoring{
@@ -137,8 +138,7 @@ func newOvertimeAPI(t *testing.T, shape func(*bout.Bout), score1, score2 int) (h
 	}
 
 	_, api := humatest.New(t)
-	scoring.RegisterOvertimeService(api, scoring.NewOvertimeService(
-		&FakeOvertimeRepository{Bouts: bouts, Scores: repo}, bouts, NewTestMemberships()))
+	scoring.RegisterScoringService(api, scoring.NewScoringService(repo, bouts, NewTestMemberships()))
 
 	return api, repo
 }

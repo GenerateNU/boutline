@@ -9,37 +9,22 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
-	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 )
 
-type OvertimeService interface {
-	StartOvertime(ctx context.Context, input *OvertimeInput) (*OvertimeOutput, error)
-}
-
-type overtimeService struct {
-	repo        OvertimeRepository
-	bouts       BoutLookup
-	memberships tournamentuser.MembershipLookup
-}
-
-func NewOvertimeService(repo OvertimeRepository, bouts BoutLookup, memberships tournamentuser.MembershipLookup) OvertimeService {
-	return &overtimeService{repo: repo, bouts: bouts, memberships: memberships}
-}
-
-func (s *overtimeService) StartOvertime(ctx context.Context, input *OvertimeInput) (*OvertimeOutput, error) {
+func (s *scoringService) StartOvertime(ctx context.Context, input *bout.BoutIDInput) (*bout.BoutOutput, error) {
 	boutID, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
-	match, err := loadAssignedBout(ctx, s.bouts, s.memberships, boutID)
+	match, err := s.requireAssignedReferee(ctx, boutID)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("start overtime: %w", err))
 	}
 	// A repeated request returns the advantage already drawn.
 	if match.OvertimeStartedAt != nil {
-		return &OvertimeOutput{Body: bout.NewBoutResponse(*match)}, nil
+		return &bout.BoutOutput{Body: bout.NewBoutResponse(*match)}, nil
 	}
 	if err := overtimeRefusal(match); err != nil {
 		return nil, errs.HumaError(err)
@@ -61,7 +46,7 @@ func (s *overtimeService) StartOvertime(ctx context.Context, input *OvertimeInpu
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 
-	return &OvertimeOutput{Body: bout.NewBoutResponse(*match)}, nil
+	return &bout.BoutOutput{Body: bout.NewBoutResponse(*match)}, nil
 }
 
 func overtimeRefusal(match *bout.Bout) error {

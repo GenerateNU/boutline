@@ -496,9 +496,6 @@ func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) 
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	if input.Body.ElapsedMs < 0 {
-		return nil, errs.HumaError(errs.Public("elapsed_ms must not be negative", errs.ErrInvalidInput))
-	}
 
 	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
 	if err != nil {

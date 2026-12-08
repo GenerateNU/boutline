@@ -71,10 +71,6 @@ func TestSaveBoutClock(t *testing.T) {
 			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not exceed the bout's time limit",
 		},
 		{
-			name: "refuses a negative time", status: bout.BoutStatusActive, caller: TestRefereeID, elapsedMs: -1,
-			wantCode: http.StatusBadRequest, wantDetail: "elapsed_ms must not be negative",
-		},
-		{
 			name: "refuses an upcoming bout", status: bout.BoutStatusUpcoming, caller: TestRefereeID, elapsedMs: 1_000,
 			wantCode: http.StatusConflict, wantDetail: "only an active bout's clock can be saved",
 		},

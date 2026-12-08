@@ -105,6 +105,16 @@ type ScoringListOutput struct {
 	Body ScoringListBody
 }
 
+// createdScoringsBody lists the rows one request created, as a single full page.
+func createdScoringsBody(rows []Scoring) ScoringListBody {
+	data := make([]ScoringResponse, 0, len(rows))
+	for _, row := range rows {
+		data = append(data, newScoringResponse(row))
+	}
+
+	return ScoringListBody{Data: data, Total: int64(len(data)), Limit: len(data)}
+}
+
 type ScoringHistoryInput struct {
 	BoutID string `path:"bout_id" format:"uuid" doc:"Match ID"`
 }
@@ -139,10 +149,6 @@ type BoutResultInput struct {
 	Body BoutResultBody
 }
 
-type BoutResultOutput struct {
-	Body ScoringListBody
-}
-
 type DoubleTouchBody struct {
 	CreatedBy string `json:"created_by" format:"uuid" doc:"User recording the double touch"`
 	BoutID    string `json:"bout_id" format:"uuid" doc:"Épée bout the double touch belongs to"`
@@ -150,8 +156,4 @@ type DoubleTouchBody struct {
 
 type DoubleTouchInput struct {
 	Body DoubleTouchBody
-}
-
-type DoubleTouchOutput struct {
-	Body ScoringListBody
 }
