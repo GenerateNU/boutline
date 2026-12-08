@@ -4,7 +4,7 @@ import Image from "next/image";
 import { cn } from "cn";
 import { useState } from "react";
 
-type BackgroundVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type BackgroundVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 const backgrounds: Record<
   BackgroundVersion,
@@ -18,6 +18,8 @@ const backgrounds: Record<
   6: { size: [451.441, 1036.84], frame: "w-99 h-214.25", pattern: "left-33.75 top-102.75 rotate-[148.33deg]" },
   7: { size: [1341.62, 673.092], frame: "w-100.5 h-218.5", pattern: "left-53.25 top-79 -rotate-[107.16deg]" },
   8: { size: [1053.12, 522.801], frame: "w-100.5 h-218.5", pattern: "left-62 top-122.75 -rotate-[107.16deg]" },
+  // bg-7 at full opacity.
+  9: { size: [1341.62, 673.092], frame: "w-100.5 h-218.5", pattern: "left-53.25 top-79 -rotate-[107.16deg]" },
 };
 
 interface BackgroundProps {

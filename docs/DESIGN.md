@@ -197,8 +197,10 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - `Background` patterns fade in from their top-left corner once the image has
   loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
   On a main page the section starts under the page's tabs and runs edge to edge to
-  the bottom, so the heading and tabs sit on plain background. Admin pages show
-  their pattern at 25% opacity.
+  the bottom, so the heading and tabs sit on plain background. A pattern under text
+  shows at 50% opacity, or 25% on admin pages and the login and signup screens, so
+  small labels stay readable. The landing page's feature section is the exception,
+  at full strength behind its large heading.
 
 ## Components
 

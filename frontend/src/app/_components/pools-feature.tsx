@@ -7,7 +7,7 @@ import { SAMPLE_POOL } from "../_services/sample-pool";
 export function PoolsFeature() {
   return (
     <section className="relative isolate overflow-hidden text-obsidian">
-      <Background version={7} />
+      <Background version={9} />
       <div className="mx-auto flex w-full max-w-mobile flex-col gap-10 px-4 py-10">
         <div className="flex flex-col gap-4">
           <h2 className="text-4xl leading-10 font-semibold">
