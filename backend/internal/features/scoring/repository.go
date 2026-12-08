@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/tournamentuser"
 
@@ -26,7 +27,13 @@ type ScoringRepository interface {
 	RevokeScoring(ctx context.Context, scoring *Scoring) error
 	ListScoringHistory(ctx context.Context, boutID uuid.UUID) ([]Scoring, error)
 	HasLiveCard(ctx context.Context, boutID, competitorID uuid.UUID) (bool, error)
-	RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error
+	RecordBoutResult(
+		ctx context.Context,
+		boutID uuid.UUID,
+		scores []Scoring,
+		endedAt time.Time,
+		advance directelimination.AdvanceFunc,
+	) error
 	SumLiveScores(ctx context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error)
 	GetBoutWeapon(ctx context.Context, boutID uuid.UUID) (*event.EventWeapon, error)
 	// StartOvertime writes nothing once overtime has started, and fails with
@@ -290,11 +297,23 @@ func (r *scoringRepository) HasLiveCard(ctx context.Context, boutID, competitorI
 	return found, nil
 }
 
-// RecordBoutResult ends a bout with no live scores and stores its final scores, in
-// one transaction. The WHERE is the race guard: a touch or an end that lands first
+// RecordBoutResult ends a bout with no live scores, stores its final scores and runs
+// advance, in one transaction. The WHERE is the race guard: a touch or an end that lands first
 // makes it match no row, and nothing is written.
-func (r *scoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error {
+func (r *scoringRepository) RecordBoutResult(
+	ctx context.Context,
+	boutID uuid.UUID,
+	scores []Scoring,
+	endedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		tableau := directelimination.NewAdvanceRepository(tx)
+		placement, err := tableau.LockBoutTableau(ctx, boutID)
+		if err != nil {
+			return err
+		}
+
 		result := tx.Model(&bout.Bout{}).
 			Where("id = ? AND status IN ?", boutID, []bout.BoutStatus{bout.BoutStatusUpcoming, bout.BoutStatusActive}).
 			Where("overtime_started_at IS NULL").
@@ -311,14 +330,13 @@ func (r *scoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UU
 			return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
 		}
 
-		if len(scores) == 0 {
-			return nil
-		}
-		if err := tx.Create(&scores).Error; err != nil {
-			return fmt.Errorf("create result scorings for match %s: %w", boutID, err)
+		if len(scores) > 0 {
+			if err := tx.Create(&scores).Error; err != nil {
+				return fmt.Errorf("create result scorings for match %s: %w", boutID, err)
+			}
 		}
 
-		return nil
+		return advance(ctx, tableau, placement, endedAt)
 	})
 }
 

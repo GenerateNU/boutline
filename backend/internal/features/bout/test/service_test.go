@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
+	directeliminationtest "boutline/internal/features/directelimination/test"
 	"boutline/internal/features/tournament"
 	"boutline/internal/session"
 
@@ -827,6 +829,66 @@ func TestEndBout(t *testing.T) {
 		assert.Equal(t, "only an active bout can be ended", detail)
 	})
 
+	t.Run("advances a tableau bout through its direct elimination", func(t *testing.T) {
+		t.Parallel()
+
+		tests := []struct {
+			name       string
+			status     directelimination.DirectEliminationStatus
+			score      [2]int
+			wantDetail string
+			wantSeated int
+		}{
+			{name: "a decided semifinal seats the final", status: directelimination.DirectEliminationStatusActive,
+				score: [2]int{15, 9}, wantSeated: 1},
+			{name: "a tied bout can't end", status: directelimination.DirectEliminationStatusActive,
+				score: [2]int{9, 9}, wantDetail: "a tableau bout can't end tied; start overtime first"},
+			{name: "a bout of an ended direct elimination can't end", status: directelimination.DirectEliminationStatusEnded,
+				score: [2]int{15, 9}, wantDetail: "the direct elimination has already ended"},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				t.Parallel()
+
+				stored := seededBout(bout.BoutStatusActive, uuid.New())
+				sibling := uuid.New()
+				repo := NewFakeBoutRepository(stored)
+				repo.Tableau = &directeliminationtest.FakeAdvanceRepository{
+					Placement: &directelimination.TableauPlacement{
+						Tableau:   directelimination.LockedTableau{ID: uuid.New(), Status: tt.status},
+						RoundSize: 4,
+						Slot:      1,
+					},
+					Feeders: []directelimination.FeederBout{
+						{Slot: 1, Status: "ended", Competitor1ID: stored.Competitor1ID, Competitor2ID: stored.Competitor2ID,
+							Competitor1Score: tt.score[0], Competitor2Score: tt.score[1]},
+						{Slot: 2, Status: "ended", Competitor1ID: sibling, Competitor2ID: uuid.New(), Competitor1Score: 15},
+					},
+					Seeds: []uuid.UUID{uuid.New(), uuid.New(), uuid.New(), uuid.New()},
+				}
+
+				_, err := bout.NewBoutService(repo, NewFakeTournamentLookup(), NewFakePoolLookup(nil), staffOf(stored.TournamentID)).
+					EndBout(session.WithUserID(t.Context(), TestRefereeID), &bout.BoutIDInput{ID: stored.ID.String()})
+
+				assert.Len(t, repo.Tableau.Seated, tt.wantSeated)
+				if tt.wantDetail != "" {
+					code, detail := apiError(t, err)
+					assert.Equal(t, http.StatusConflict, code)
+					assert.Equal(t, tt.wantDetail, detail)
+					assert.Equal(t, bout.BoutStatusActive, repo.Bouts[stored.ID].Status)
+
+					return
+				}
+
+				require.NoError(t, err)
+				assert.Equal(t, bout.BoutStatusEnded, repo.Bouts[stored.ID].Status)
+				assert.Equal(t, []uuid.UUID{stored.Competitor1ID, sibling},
+					[]uuid.UUID{repo.Tableau.Seated[0].Competitor1ID, repo.Tableau.Seated[0].Competitor2ID})
+			})
+		}
+	})
+
 	t.Run("reports an unknown id as not found", func(t *testing.T) {
 		t.Parallel()
 
@@ -923,6 +985,7 @@ func TestDeleteBoutByID(t *testing.T) {
 	tests := []struct {
 		name       string
 		status     bout.BoutStatus
+		tableau    bool
 		unknownID  bool
 		noCaller   bool
 		caller     uuid.UUID // zero means the tournament admin
@@ -931,6 +994,20 @@ func TestDeleteBoutByID(t *testing.T) {
 	}{
 		{name: "deletes an upcoming bout", status: bout.BoutStatusUpcoming},
 		{name: "deletes an ended bout", status: bout.BoutStatusEnded},
+		{
+			name:       "refuses to delete an upcoming tableau bout",
+			status:     bout.BoutStatusUpcoming,
+			tableau:    true,
+			wantCode:   http.StatusConflict,
+			wantDetail: "a tableau bout can't be deleted",
+		},
+		{
+			name:       "refuses to delete an ended tableau bout",
+			status:     bout.BoutStatusEnded,
+			tableau:    true,
+			wantCode:   http.StatusConflict,
+			wantDetail: "a tableau bout can't be deleted",
+		},
 		{
 			name:       "refuses to delete an active bout",
 			status:     bout.BoutStatusActive,
@@ -971,6 +1048,9 @@ func TestDeleteBoutByID(t *testing.T) {
 			t.Parallel()
 
 			stored := seededBout(tt.status, uuid.New())
+			if tt.tableau {
+				stored.DirectEliminationID = ptr(uuid.New())
+			}
 			repo := NewFakeBoutRepository(stored)
 			id := stored.ID
 			if tt.unknownID {

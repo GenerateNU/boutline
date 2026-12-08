@@ -26,6 +26,7 @@ type DirectEliminationRepository interface {
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
 	UpdateDirectEliminationByID(ctx context.Context, id uuid.UUID, edit DirectEliminationEdit) error
 	TransitionDirectEliminationByID(ctx context.Context, id uuid.UUID, transition DirectEliminationTransition) error
+	WithLockedTableau(ctx context.Context, id uuid.UUID, fn func(repo AdvanceRepository, tableau LockedTableau) error) error
 	DeleteDirectEliminationByID(ctx context.Context, id uuid.UUID) error
 }
 
@@ -44,19 +45,15 @@ func (e DirectEliminationEdit) columns() map[string]any {
 }
 
 type DirectEliminationTransition struct {
-	To          DirectEliminationStatus
-	StartedAt   *time.Time
-	CompletedAt *time.Time
-	From        []DirectEliminationStatus
+	To        DirectEliminationStatus
+	StartedAt *time.Time
+	From      []DirectEliminationStatus
 }
 
 func (t DirectEliminationTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
 	if t.StartedAt != nil {
 		columns["started_at"] = *t.StartedAt
-	}
-	if t.CompletedAt != nil {
-		columns["completed_at"] = *t.CompletedAt
 	}
 
 	return columns
@@ -217,6 +214,22 @@ func (r *directEliminationRepository) TransitionDirectEliminationByID(
 	transition DirectEliminationTransition,
 ) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+func (r *directEliminationRepository) WithLockedTableau(
+	ctx context.Context,
+	id uuid.UUID,
+	fn func(repo AdvanceRepository, tableau LockedTableau) error,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		advance := &advanceRepository{db: tx}
+		tableau, err := advance.lockTableau(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		return fn(advance, tableau)
+	})
 }
 
 // updateByID applies columns only while the row is in one of allowedStatuses,

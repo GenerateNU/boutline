@@ -2,8 +2,8 @@ package directelimination
 
 type DirectEliminationGenerateBody struct {
 	AdvancePercent   int `json:"advance_percent,omitempty" default:"100" minimum:"1" maximum:"100" doc:"Share of the pool ranking that advances; fencers tied at the cut line all advance"`
-	PointsToWin      int `json:"points_to_win,omitempty" default:"15" minimum:"1" doc:"Touches to win each first-round bout"`
-	TimeLimitSeconds int `json:"time_limit_seconds,omitempty" default:"180" minimum:"1" doc:"Time limit of each first-round bout"`
+	PointsToWin      int `json:"points_to_win,omitempty" default:"15" minimum:"1" doc:"Touches to win each first-round bout; later rounds copy it"`
+	TimeLimitSeconds int `json:"time_limit_seconds,omitempty" default:"180" minimum:"1" doc:"Time limit of each first-round bout; later rounds copy it"`
 }
 
 type DirectEliminationGenerateInput struct {
@@ -28,7 +28,7 @@ type DirectEliminationDrawResponse struct {
 	DirectEliminationID string                       `json:"direct_elimination_id" format:"uuid"`
 	BracketSize         int                          `json:"bracket_size"`
 	Entries             []DirectEliminationDrawEntry `json:"entries" doc:"Ordered by seed"`
-	Bouts               []DirectEliminationDrawBout  `json:"bouts" doc:"First round, ordered by slot"`
+	Bouts               []DirectEliminationDrawBout  `json:"bouts" doc:"First round ordered by slot, then second-round bouts between two bye fencers"`
 }
 
 type DirectEliminationDrawOutput struct {

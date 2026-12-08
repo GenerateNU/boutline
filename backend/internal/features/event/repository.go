@@ -205,6 +205,19 @@ func (r *eventRepository) UpdateEventByID(ctx context.Context, id uuid.UUID, upd
 	return nil
 }
 
+// EndEventTx ends an upcoming or active event inside the caller's transaction; an
+// event that already ended matches no row, which is not an error.
+func EndEventTx(tx *gorm.DB, id uuid.UUID, completedAt time.Time) error {
+	err := tx.Model(&Event{}).
+		Where("id = ? AND status IN ?", id, []EventStatus{EventStatusUpcoming, EventStatusActive}).
+		Updates(map[string]any{"status": EventStatusEnded, "completed_at": completedAt}).Error
+	if err != nil {
+		return fmt.Errorf("end event %s: %w", id, err)
+	}
+
+	return nil
+}
+
 func (r *eventRepository) DeleteEventByID(ctx context.Context, id uuid.UUID) error {
 	result := r.db.WithContext(ctx).
 		Where("id = ? AND status IN ?", id, EventDeletableStatuses()).

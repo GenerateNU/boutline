@@ -8,6 +8,8 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
+	directeliminationtest "boutline/internal/features/directelimination/test"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	tournamentusertest "boutline/internal/features/tournamentuser/test"
@@ -22,6 +24,8 @@ type FakeBoutRepository struct {
 	// Keyed by competitor; a competitor missing from the map doesn't exist.
 	CompetitorBouts map[uuid.UUID][]bout.CompetitorBoutRow
 	Err             error // when set, every method fails with it
+	// The tableau EndBoutByID advances; nil for a bout outside one.
+	Tableau *directeliminationtest.FakeAdvanceRepository
 	// The referee of each pool a move touched.
 	PoolReferees map[uuid.UUID]uuid.UUID
 }
@@ -169,10 +173,34 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 	if transition.StartedAt != nil {
 		stored.StartedAt = transition.StartedAt
 	}
-	if transition.CompletedAt != nil {
-		stored.CompletedAt = transition.CompletedAt
+
+	f.save(id, stored)
+
+	return nil
+}
+
+// EndBoutByID saves the end only when advance succeeds, as the transaction would.
+func (f *FakeBoutRepository) EndBoutByID(
+	ctx context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
 	}
 
+	tableau := f.Tableau
+	if tableau == nil {
+		tableau = &directeliminationtest.FakeAdvanceRepository{}
+	}
+	if err := advance(ctx, tableau, tableau.Placement, completedAt); err != nil {
+		return err
+	}
+
+	stored.Status = bout.BoutStatusEnded
+	stored.CompletedAt = &completedAt
 	f.save(id, stored)
 
 	return nil

@@ -618,24 +618,37 @@ func TestCompleteDirectElimination(t *testing.T) {
 		name         string
 		caller       uuid.UUID
 		seedStatus   directelimination.DirectEliminationStatus
+		finalEnded   bool
 		useUnknownID bool
 		wantCode     int
 		wantDetail   string
 	}{
-		{name: "moves an active round to ended", caller: TestAdminID, seedStatus: directelimination.DirectEliminationStatusActive},
 		{
-			name:       "refuses a round that has not started",
+			name:       "ends an active round whose final has ended",
+			caller:     TestAdminID,
+			seedStatus: directelimination.DirectEliminationStatusActive,
+			finalEnded: true,
+		},
+		{
+			name:       "ends an upcoming round whose final has ended",
 			caller:     TestAdminID,
 			seedStatus: directelimination.DirectEliminationStatusUpcoming,
+			finalEnded: true,
+		},
+		{
+			name:       "refuses a round whose final has not ended",
+			caller:     TestAdminID,
+			seedStatus: directelimination.DirectEliminationStatusActive,
 			wantCode:   http.StatusConflict,
-			wantDetail: "only an active direct elimination round can be completed",
+			wantDetail: "the final hasn't ended",
 		},
 		{
 			name:       "refuses a round that has already ended",
 			caller:     TestAdminID,
 			seedStatus: directelimination.DirectEliminationStatusEnded,
+			finalEnded: true,
 			wantCode:   http.StatusConflict,
-			wantDetail: "only an active direct elimination round can be completed",
+			wantDetail: "the direct elimination has already ended",
 		},
 		{
 			name:         "reports an unknown id as not found",
@@ -668,10 +681,11 @@ func TestCompleteDirectElimination(t *testing.T) {
 			t.Parallel()
 
 			stored := seededDirectElimination(TestEventID, tt.seedStatus)
-			if tt.seedStatus != directelimination.DirectEliminationStatusUpcoming {
+			if tt.seedStatus == directelimination.DirectEliminationStatusActive {
 				stored.StartedAt = &startedAt
 			}
 			repo := NewFakeDirectEliminationRepository(stored)
+			repo.FinalEnded = map[uuid.UUID]bool{stored.ID: tt.finalEnded}
 
 			id := stored.ID.String()
 			if tt.useUnknownID {
@@ -700,9 +714,9 @@ func TestCompleteDirectElimination(t *testing.T) {
 			assert.WithinDuration(t, time.Now(), *out.Body.CompletedAt, 5*time.Second)
 			assert.NotNil(t, repo.DirectEliminations[stored.ID].CompletedAt)
 
-			// Completing must not rewrite when the round started.
-			require.NotNil(t, out.Body.StartedAt)
-			assert.Equal(t, startedAt, *out.Body.StartedAt)
+			if stored.StartedAt != nil {
+				assert.Equal(t, startedAt, *out.Body.StartedAt)
+			}
 		})
 	}
 }

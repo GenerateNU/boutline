@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
 	"boutline/internal/features/tournamentuser"
@@ -24,6 +25,7 @@ type BoutRepository interface {
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
+	EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time, advance directelimination.AdvanceFunc) error
 	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
 	SetRefereeModeByID(ctx context.Context, id uuid.UUID, mode RefereeMode) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
@@ -104,19 +106,15 @@ func (e BoutUpdate) columns() map[string]any {
 }
 
 type BoutTransition struct {
-	To          BoutStatus
-	StartedAt   *time.Time
-	CompletedAt *time.Time
-	From        []BoutStatus
+	To        BoutStatus
+	StartedAt *time.Time
+	From      []BoutStatus
 }
 
 func (t BoutTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
 	if t.StartedAt != nil {
 		columns["started_at"] = *t.StartedAt
-	}
-	if t.CompletedAt != nil {
-		columns["completed_at"] = *t.CompletedAt
 	}
 
 	return columns
@@ -268,6 +266,28 @@ func (r *boutRepository) UpdateBoutByID(ctx context.Context, id uuid.UUID, updat
 
 func (r *boutRepository) TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+func (r *boutRepository) EndBoutByID(
+	ctx context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		tableau := directelimination.NewAdvanceRepository(tx)
+		placement, err := tableau.LockBoutTableau(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		columns := map[string]any{"status": BoutStatusEnded, "completed_at": completedAt}
+		if err := (&boutRepository{db: tx}).updateByID(ctx, id, columns, []BoutStatus{BoutStatusActive}); err != nil {
+			return err
+		}
+
+		return advance(ctx, tableau, placement, completedAt)
+	})
 }
 
 func (r *boutRepository) updateByID(

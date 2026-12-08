@@ -423,7 +423,7 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 | POST | `/bouts/{id}/overtime` | no body; the assigned referee (403 otherwise); returns the bout. Starts overtime, the priority minute, and draws at random which fencer has advantage, once. 409 unless the bout is `active` (`overtime can only start while the bout is active`), for a bout entered as a final score, for a score that isn't tied, and for a timed bout whose clock hasn't reached its limit (`overtime starts once the bout's time has run out`; a null `referee_mode` counts as untimed). Idempotent: a repeat returns the same advantage, whatever the bout's status now. The tie check and the write happen under the bout row lock, which waits for in-flight scoring writes. It resets `clock_elapsed_ms` to 0 and `clock_recorded_at` to null. Registered by the scoring feature |
 | PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 180 s when the bout has no time limit. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
-| DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
+| DELETE | `/bouts/{id}` | only while `upcoming` or `ended`; never a tableau bout (409 `a tableau bout can't be deleted`); narrowed further in §8.3 |
 
 ### 2.9 Scoring
 
@@ -1110,7 +1110,8 @@ the tournament and bout `end` state.
 
 ### 8.3 Bout deletion
 
-**Status:** Planned. Issue: #183.
+**Status:** Partial. Issue: #183. Tableau bouts are refused; pool and free-standing
+bouts are not narrowed yet.
 
 - A bout that belongs to a pool or a tableau is never deletable. Its parent creates
   and removes it, and deleting an ended one would rewrite pool results or strand
@@ -1275,7 +1276,7 @@ it, from what, and why. This is the one exception to forward-only lifecycles
 
 ### 9.5 Parent-row locking
 
-**Status:** Planned. Issue: #181.
+**Status:** Partial. Issue: #181. The DE side is built (§12.3); the pool-stage side is not.
 
 This is the shared mechanism for derived transitions (§B.2). Ending a bout locks
 its parent row (`SELECT … FOR UPDATE` on the pool stage or DE) and runs the
@@ -1312,6 +1313,9 @@ Fencing, adding staff, and checking fencers in on the day.
 
 ### 10.2 Event lifecycle
 
+**Status:** Partial. Issue: #195. `ended` is set when the DE final ends; `active` waits on #419.
+
+
 **Status:** Planned.
 
 - An event is created together with its stages. A `pool_then_direct_elimination`
@@ -1319,8 +1323,8 @@ Fencing, adding staff, and checking fencers in on the day.
   `direct_elimination` event gets only the DE.
 - Event status follows its stages: `active` when the first stage starts, `ended`
   when the DE completes. An admin can cancel it while `upcoming`
-  (`upcoming → cancelled`). Today events have no transitions, so `active` and
-  `ended` are unreachable.
+  (`upcoming → cancelled`). `ended` is set when the DE final ends (§12.4); `active`
+  has no transition yet.
 - The events list gains a weapon/gender/age filter, and shows Past / Live /
   Upcoming from `status`.
 
@@ -1740,7 +1744,7 @@ API, and the pool results read the stage results (§11.3).
 
 ## 12. Direct elimination
 
-**Status:** Partial.
+**Status:** Partial. Draw, advancement and completion are built; the start guard (§12.3) is not.
 
 **What it is:** the knockout round. The pool ranking seeds a bracket, with byes for
 the top seeds when the field isn't a power of two. Each bout's winner moves on
@@ -1753,7 +1757,7 @@ until one fencer is left. Spectators watch the bracket fill in live.
 
 ### 12.1 Bracket data
 
-**Status:** Planned.
+**Status:** Built.
 
 **Entries.** `direct_elimination_entries(direct_elimination_id, competitor_id, seed)`
 is the tableau's seed list: one row for each fencer who made the cut, written by
@@ -1809,14 +1813,17 @@ once the event's pool stage has ended:
 - The bracket size is the next power of two ≥ n. Seeds are placed in standard
   bracket order (1 v 64, 32 v 33, …), and the top seeds receive byes for the empty
   positions.
-- The draw creates only first-round bouts, one per position with two fencers; a bye
-  has no bout. A DE bout is only ever created with both fencers known, so
-  `competitor_1_id` and `competitor_2_id` stay required.
+- The draw creates the first-round bouts, one per position with two fencers; a bye
+  has no bout. It also creates any second-round bout between two bye fencers, since
+  no first-round bout feeds it (e.g. 5 fencers in a bracket of 8 seat 2 v 3). A DE
+  bout is only ever created with both fencers known, so `competitor_1_id` and
+  `competitor_2_id` stay required.
 - DE bouts use the event's DE touches and periods (§8.5), with a 1-minute break.
 
 ### 12.3 Advancement
 
-**Status:** Planned. Issue: #181. Depends on §9.5.
+**Status:** Partial. Issues: #181, #203. Advancement is built and runs from both
+`POST /bouts/{id}/end` and `POST /bouts/{id}/result`; the start guard is not.
 
 - A next-round bout is created as soon as both of its feeders are known: the
   winners of the bouts at slots 2k−1 and 2k, or a bye fencer and one winner in the
@@ -1825,15 +1832,21 @@ once the event's pool stage has ended:
 - Advancement runs in the transaction that ends the bout, under the DE row lock.
   That way a crash cannot end a bout without advancing its winner, and two
   neighbouring bouts ending at once cannot both miss the other's result. The insert
-  uses `ON CONFLICT DO NOTHING` on the unique slot index.
-- A DE bout can only start while its DE is `active`.
+  uses `ON CONFLICT DO NOTHING` on the unique slot index. The new bout copies its
+  feeder's touches and time, with no referee.
+- A DE bout that would end tied with no advantage is refused (409): start overtime
+  first.
+- A DE bout can't end once its DE has ended (409, "the direct elimination has already
+  ended"), so nothing is seated into a finished tableau.
+- A DE bout can only start while its DE is `active`. Not built yet.
 
 ### 12.4 Completion and placings
 
-**Status:** Planned.
+**Status:** Completed. Issue: #203.
 
-- The final ending completes the DE and the event. `POST /{id}/complete` is refused
-  (409) while the final has not ended.
+- The final ending completes the DE and the event. The DE can end from `upcoming` or
+  `active`, since nothing starts it yet. `POST /{id}/complete` is refused (409)
+  while the final has not ended, and once the DE has ended.
 - Final placings: 1, 2, 3 and 3 (no bronze bout, so both losing semifinalists
   place third), then by round of elimination, ties within a round broken by
   tableau seed.

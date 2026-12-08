@@ -271,13 +271,14 @@ func (s *directEliminationService) CompleteDirectElimination(
 
 	completedAt := time.Now().UTC()
 
-	err = s.repo.TransitionDirectEliminationByID(ctx, id, DirectEliminationTransition{
-		To:          DirectEliminationStatusEnded,
-		CompletedAt: &completedAt,
-		From:        []DirectEliminationStatus{DirectEliminationStatusActive},
+	err = s.repo.WithLockedTableau(ctx, id, func(repo AdvanceRepository, tableau LockedTableau) error {
+		return completeAfterFinal(ctx, repo, tableau, completedAt)
 	})
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("complete direct elimination: %w", err))
+	}
 
-	return s.afterUpdate(ctx, id, err, "only an active direct elimination round can be completed")
+	return s.output(ctx, id)
 }
 
 func (s *directEliminationService) afterUpdate(
@@ -295,6 +296,10 @@ func (s *directEliminationService) afterUpdate(
 		return nil, errs.HumaError(fmt.Errorf("update direct elimination: %w", err))
 	}
 
+	return s.output(ctx, id)
+}
+
+func (s *directEliminationService) output(ctx context.Context, id uuid.UUID) (*DirectEliminationOutput, error) {
 	de, err := s.repo.GetDirectEliminationByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get updated direct elimination: %w", err))

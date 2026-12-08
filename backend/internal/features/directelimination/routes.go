@@ -80,7 +80,7 @@ func RegisterDirectEliminationService(api huma.API, service DirectEliminationSer
 		Method:      http.MethodPost,
 		Path:        directEliminationBasePath + "/{id}/complete",
 		Summary:     "Complete a direct elimination round",
-		Description: "Moves an active round to end and records completed_at. The round becomes immutable.",
+		Description: "Ends an upcoming or active round and its event once the final has ended (409 before that), recording completed_at. Ending the final does this by itself.",
 		Tags:        []string{"Direct Eliminations"},
 	}, service.CompleteDirectElimination)
 }

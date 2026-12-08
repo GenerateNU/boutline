@@ -76,7 +76,8 @@ func NewTestService(repo *FakeDirectEliminationRepository) directelimination.Dir
 type FakeDirectEliminationRepository struct {
 	DirectEliminations map[uuid.UUID]directelimination.DirectElimination
 	Events             *FakeEventLookup
-	Err                error // when set, every method fails with it
+	FinalEnded         map[uuid.UUID]bool // direct elimination id -> its final has ended
+	Err                error              // when set, every method fails with it
 }
 
 func NewFakeDirectEliminationRepository(
@@ -225,11 +226,34 @@ func (f *FakeDirectEliminationRepository) TransitionDirectEliminationByID(
 	if transition.StartedAt != nil {
 		stored.StartedAt = transition.StartedAt
 	}
-	if transition.CompletedAt != nil {
-		stored.CompletedAt = transition.CompletedAt
-	}
 
 	f.save(id, stored)
+
+	return nil
+}
+
+// WithLockedTableau commits what fn completed only when fn succeeds, as the transaction would.
+func (f *FakeDirectEliminationRepository) WithLockedTableau(
+	_ context.Context,
+	id uuid.UUID,
+	fn func(repo directelimination.AdvanceRepository, tableau directelimination.LockedTableau) error,
+) error {
+	stored, err := f.guard(id, nil)
+	if err != nil {
+		return err
+	}
+
+	advance := &FakeAdvanceRepository{FinalEnded: f.FinalEnded[id]}
+	tableau := directelimination.LockedTableau{ID: id, EventID: stored.EventID, Status: stored.Status}
+	if err := fn(advance, tableau); err != nil {
+		return err
+	}
+
+	if advance.CompletedAt != nil {
+		stored.Status = directelimination.DirectEliminationStatusEnded
+		stored.CompletedAt = advance.CompletedAt
+		f.save(id, stored)
+	}
 
 	return nil
 }

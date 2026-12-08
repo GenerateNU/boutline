@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/session"
 	"boutline/internal/utils"
 )
@@ -42,8 +43,8 @@ func (s *scoringService) RecordBoutResult(ctx context.Context, input *BoutResult
 			CompetitorID: match.Competitor2ID, BoutID: boutID, CreatedBy: caller})
 	}
 
-	if err := s.repo.RecordBoutResult(ctx, boutID, scores, time.Now().UTC()); err != nil {
-		if errors.Is(err, errs.ErrConflict) {
+	if err := s.repo.RecordBoutResult(ctx, boutID, scores, time.Now().UTC(), directelimination.AdvanceWinner); err != nil {
+		if errors.Is(err, errs.ErrConflict) && !directelimination.IsAdvanceRefused(err) {
 			err = errs.Public("the bout already has touches or has ended; finish it on the referee screen", err)
 		}
 		return nil, errs.HumaError(fmt.Errorf("record bout result: %w", err))
