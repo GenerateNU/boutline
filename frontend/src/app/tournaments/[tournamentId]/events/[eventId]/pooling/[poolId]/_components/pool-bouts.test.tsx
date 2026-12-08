@@ -7,7 +7,6 @@ import { PoolBouts } from "./pool-bouts";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
 
-const fencersPath = "/tournaments/t/events/e/fencers";
 const pool = buildPool({
   number: 1,
   strip: "Strip 3",
@@ -24,7 +23,7 @@ const pool = buildPool({
 });
 
 function renderBouts() {
-  render(<PoolBouts pool={pool} fencersPath={fencersPath} />);
+  render(<PoolBouts pool={pool} />);
 }
 
 function tap(name: string) {
@@ -54,7 +53,7 @@ describe("PoolBouts", () => {
     { name: "an unknown bout", boutId: "missing", want: null },
   ])("opens on $name linked with ?bout=", ({ boutId, want }) => {
     render(
-      <PoolBouts pool={pool} fencersPath={fencersPath} initialBoutId={boutId} />,
+      <PoolBouts pool={pool} initialBoutId={boutId} />,
     );
 
     const region = card();
@@ -95,11 +94,13 @@ describe("PoolBouts", () => {
     expect(screen.getByRole("button", { name: "Wang, Yan vs Lee, Caitlin" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("links each fencer to the fencers page", () => {
+  it("shows each fencer's name without linking it", () => {
     renderBouts();
     tap("Wang, Yan vs Lee, Caitlin");
 
-    expect(within(card()!).getByRole("link", { name: "Yan Wang" })).toHaveAttribute("href", fencersPath);
+    expect(within(card()!).getByText("Yan Wang")).toBeInTheDocument();
+    expect(within(card()!).getByText("Caitlin Lee")).toBeInTheDocument();
+    expect(within(card()!).queryByRole("link")).not.toBeInTheDocument();
   });
 
   it.each(["Wang, Yan vs Lee, Caitlin", "Lee, Caitlin vs Min, Claire"])(

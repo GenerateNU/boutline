@@ -10,7 +10,6 @@ import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import KeyOutlined from "@mui/icons-material/KeyOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import ScoreboardOutlined from "@mui/icons-material/ScoreboardOutlined";
-import ScienceOutlined from "@mui/icons-material/ScienceOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
 import SpaceDashboardOutlined from "@mui/icons-material/SpaceDashboardOutlined";
@@ -19,7 +18,6 @@ import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/primitives/button";
 import { Navbar } from "@/components/primitives/navigation/navbar";
-import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
 import { LogoutDialog } from "@/features/auth/components/logout-dialog";
 import { PrivateTournamentDialog } from "@/features/tournament/components/private-tournament-dialog";
 
@@ -59,9 +57,6 @@ function GlobalNav({ signedIn }: GlobalNavProps) {
         },
         searchLink,
         { href: "/settings", label: "Admin Settings", icon: ScoreboardOutlined, selected: false },
-        ...(DEMO_TOOLS_ENABLED
-          ? [{ href: "/admin/demo", label: "Demo Scenarios", icon: ScienceOutlined, selected: pathname === "/admin/demo" }]
-          : []),
       ]
     : [
         { href: "/login", label: "Admin Login", icon: AccountCircleOutlined, selected: pathname === "/login" },
@@ -175,6 +170,7 @@ function GlobalNav({ signedIn }: GlobalNavProps) {
         open={codeOpen}
         onOpenChange={setCodeOpen}
         returnFocusTo={menuButton}
+        signedIn={signedIn}
       />
     </>
   );

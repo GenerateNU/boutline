@@ -20,14 +20,19 @@ const (
 
 // buildSetup returns the tournament, its event and its competitors, created at createdAt.
 func buildSetup(in PlanInput, createdAt time.Time, active bool) ScenarioPlan {
-	tournamentID := uuid.New()
-	memberships := []tournamentuser.TournamentUser{
-		{UserID: in.AdminID, TournamentID: tournamentID, Role: tournamentuser.TournamentUserRoleAdmin, CreatedAt: createdAt, UpdatedAt: createdAt},
-	}
-	if in.RefereeID != in.AdminID {
-		memberships = append(memberships, tournamentuser.TournamentUser{
-			UserID: in.RefereeID, TournamentID: tournamentID, Role: tournamentuser.TournamentUserRoleReferee, CreatedAt: createdAt, UpdatedAt: createdAt,
-		})
+	tournamentID, eventID := uuid.New(), uuid.New()
+	var memberships []tournamentuser.TournamentUser
+	if in.Existing != nil {
+		tournamentID, eventID = in.Existing.TournamentID, in.Existing.EventID
+	} else {
+		memberships = []tournamentuser.TournamentUser{
+			{UserID: in.AdminID, TournamentID: tournamentID, Role: tournamentuser.TournamentUserRoleAdmin, CreatedAt: createdAt, UpdatedAt: createdAt},
+		}
+		if in.RefereeID != in.AdminID {
+			memberships = append(memberships, tournamentuser.TournamentUser{
+				UserID: in.RefereeID, TournamentID: tournamentID, Role: tournamentuser.TournamentUserRoleReferee, CreatedAt: createdAt, UpdatedAt: createdAt,
+			})
+		}
 	}
 
 	startTime := in.Now.Add(time.Hour)
@@ -55,7 +60,7 @@ func buildSetup(in PlanInput, createdAt time.Time, active bool) ScenarioPlan {
 	}
 
 	e := event.Event{
-		ID:           uuid.New(),
+		ID:           eventID,
 		TournamentID: tournamentID,
 		Format:       event.EventFormatPoolThenDirectElimination,
 		Name:         eventName,
@@ -70,7 +75,7 @@ func buildSetup(in PlanInput, createdAt time.Time, active bool) ScenarioPlan {
 		UpdatedAt:    createdAt,
 	}
 
-	return ScenarioPlan{Tournament: t, Event: e, Competitors: buildCompetitors(e, createdAt, in.Scenario)}
+	return ScenarioPlan{Scenario: in.Scenario, RefereeID: in.RefereeID, Tournament: t, Event: e, Competitors: buildCompetitors(e, createdAt, in.Scenario)}
 }
 
 func buildCompetitors(e event.Event, createdAt time.Time, scenario Scenario) []competitor.Competitor {

@@ -31,7 +31,6 @@ export default async function PoolPage({ params, searchParams }: PoolPageProps) 
       />
       <PoolBouts
         pool={pool}
-        fencersPath={`${eventPath}/fencers`}
         initialBoutId={readStringParam(query, "bout")}
       />
     </div>

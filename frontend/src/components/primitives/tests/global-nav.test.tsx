@@ -63,7 +63,6 @@ describe("GlobalNav", () => {
         "Search Tournaments",
         "Find Private Tournament",
         "Admin Settings",
-        "Demo Scenarios",
         "Logout",
       ],
     },

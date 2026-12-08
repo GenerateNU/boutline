@@ -171,14 +171,15 @@ how to test it.
 Presenting the app needs a tournament at a chosen moment, not one fenced by hand.
 Demo tools are on by default and any signed-in user can create a scenario; two
 flags switch them off: `demo.RoutesEnabled` in `backend/internal/features/demo/routes.go`
-(the endpoint is only registered when true) and `DEMO_TOOLS_ENABLED` in
-`frontend/src/features/demo/demo-tools-enabled.ts` (hides the page, its nav item and
-the referee Autoplay control).
+(gates every demo route, which is only registered when true) and `DEMO_TOOLS_ENABLED` in
+`frontend/src/features/demo/demo-tools-enabled.ts` (hides the floating Demo button and
+the referee Autoplay control). Every demo route answers 403 to a signed-out caller.
 
 **`POST /api/v1/demo/scenarios`** takes `{scenario, referee_email?}` and returns 201 with
 `{tournament_id, event_id, code, name, referee_email, focus: {pool_id?, bout_id?}}`.
 `scenario` is one of the following; an unknown value is a 422. `referee_email` defaults to
-`jordan.lee@boutline.dev` and is trimmed and lower-cased. It must be the caller's own account or one of the five seeded sign-in accounts (§1.3), so no one is enrolled unasked; anything else is the same 400, which doesn't say whether the account exists.
+`jordan.lee@boutline.dev` and is trimmed and lower-cased. It must be the caller's own account or one of the five seeded sign-in accounts (§1.3), so no one is enrolled unasked; anything else is the same 400, which doesn't say whether the account exists. The call also records the
+tournament in `demo_tournaments` (below), in the same transaction.
 
 | Scenario | Frozen at | Focus |
 | --- | --- | --- |
@@ -203,13 +204,74 @@ the referee Autoplay control).
 - Pools, and bouts still to fence, have no referee: whoever starts one first claims it
   (§2.8), so any staff device can carry on from the focus bout.
 
-**The `/admin/demo` page** lists the scenarios as cards, each with a Create button that
-is disabled while any create is pending. A Fresh card prefills the tournament creation
-form for a presenter to walk through setup, and downloads a CSV of the 24 fencers to
-import. A created scenario shows a result card: its name, the join code to enter on the
-spectator devices, links to the tournament dashboard, event dashboard, focus pool and
-focus bout's referee screen, and which account to sign in with on the referee's phone.
-Results stack, newest first, so several can be prepared before presenting.
+**Demo tournaments.** The `demo_tournaments` table marks which tournaments are demos:
+`tournament_id` (primary key), `event_id` (unique), `referee_id`, `scenario`
+(checked against the five values above), `created_at`, `updated_at`. Deleting the
+tournament, the event or the referee's user deletes the row. Demos created before the
+table existed are not recognized and have no demo tools.
+
+- **`GET /api/v1/demo/tournaments`** takes `limit` (default 5, max 20; otherwise 422) and
+  `offset`, and returns 200 `{data, total, limit, offset}`: the demos the caller is staff
+  on (any role), newest first. Each is `{tournament_id, event_id, code, name,
+  referee_email, created_at}`.
+- **`GET /api/v1/demo/tournaments/{id}`** returns the summary plus `stage`,
+  `focus: {pool_id?, bout_id?}` and `can_reset` (true for the tournament's admins). A
+  malformed id is a 422; a tournament that isn't a demo, or that the caller isn't staff
+  on, is the same 404.
+- **`PUT /api/v1/demo/tournaments/{id}/scenario`** takes `{scenario}` and returns 200 with
+  the same body as create. Only the tournament's admins may reset: referee staff get a
+  403, and a non-demo or non-staff caller the same 404 as above; an unknown scenario is a
+  422.
+
+**Reset.** Resetting replaces the demo event's fencers, pools, tableau, bouts and touches
+with those of the chosen scenario, forward or backward. The tournament id, join code,
+event id, visibility, location, creator and staff stay, so every open link and device
+keeps working; the tournament is renamed `Demo · <label> · <CODE>` and its and the
+event's status and times follow the scenario. Other events an admin added are left
+alone. A bout open on a referee's phone disappears with the reset. Resets take a row
+lock on the demo, so concurrent ones queue and the last wins.
+
+**Story stages.** A demo's stage is derived from its data, not stored, so it stays right
+after fencing by hand or by Autoplay. First match wins:
+
+| Stage | When | Focus |
+| --- | --- | --- |
+| `finished` | The event has ended, or it has a tableau and every tableau bout has ended | none |
+| `final` | The next unfinished tableau bout is the final (round of 2) | that bout |
+| `tableau` | The event has a tableau and an earlier round still has an unfinished bout | that bout |
+| `setup` | No pool stage yet, or it hasn't started | none |
+| `pools` | A pool bout is unfinished | that pool and bout |
+| `pools_done` | Every pool bout has ended and there is no tableau | none |
+
+The next bout is the active one if any, else the first by position: pool slot then pool
+number, or the largest round first then slot.
+
+**The Demo button.** For signed-in users, every screen has a draggable floating Demo
+button that opens a sheet with three tabs. *This demo* shows
+only when the URL names a tournament that is a demo the user is staff on, or after
+picking one in *Your demos*: its name, stage, join code, the referee's sign-in account,
+shortcuts to the tournament, event, focus pool and bout screens and the spectator
+view, a short guide per device (admin laptop, referee phone, spectator devices) for
+the current stage, and, for admins, a jump to any stage (confirmed with a second tap).
+*New demo* lists the scenarios with a referee email field, plus a Fresh card that
+prefills the tournament creation form with the same fill as its Autofill (below), so the
+24 fencers are registered on Continue, and still offers a CSV of them to download.
+*Your demos* lists the user's recent demos. Creating a scenario sends the user straight
+to the page to act on, so several can be prepared before presenting: the tournament
+dashboard for `created`, the focus pool's admin page for the pool scenarios and the
+focus bout's referee screen for the tableau scenarios. A jump to a stage lands the same
+way, refreshing the page when it is already there.
+
+**Autofill.** With demo tools on, each form where a presenter types has one Autofill
+button that fills it with valid sample data: tournament creation, the event forms, Add
+Fencers, login, signup, the private tournament code (when signed in), Add Referee, Add Pool
+and the final score. Search and filter fields, edit and settings forms, the live clock
+editor and confirmations have none. It is hidden when `DEMO_TOOLS_ENABLED` is off. Login and
+signup show it even signed out; login's cycles through the seeded accounts (§1.3). Tournament
+creation's Autofill fills the tournament and two events, keeping what the draft already
+holds; after Continue saves them, the 24 demo fencers are registered in every event and 20
+of each event's 24 are checked in. If that fails, the form still opens the dashboard and a
+toast points to Add Fencers' Autofill.
 
 **Autoplay.** With demo tools on, the referee screen has a Play control that plays the
 bout out: it starts the bout (and the clock when timed), scores a touch about every
@@ -1556,7 +1618,7 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   account signing back in keeps its draft. Discard Tournament on the tournament
   page asks to confirm, then empties it, events included.
 - **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
-  form no longer holds or sends them.
+  form no longer holds or sends them, except the demo Autofill (§1.7).
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds
   on the server but fails on the network can be duplicated by the retry.
 - **Planned:** adding staff and showing the competitor and staff counts on the
@@ -1783,6 +1845,7 @@ an admin can still force them by hand (§2.6).
   itself. The manual routes stay for an admin to force an edge case. A pool counts
   as started from its first bout, so the rules keyed on that (unassigning its
   referee, re-seating, deleting it, the referee showing as occupied) apply from then.
+  A migration completed the pools that were fully fenced before this.
 
 Withdrawals are out of scope (chapter 17). Until then, a fencer who leaves
 mid-pool leaves their remaining bouts `upcoming`, and the stage cannot end.

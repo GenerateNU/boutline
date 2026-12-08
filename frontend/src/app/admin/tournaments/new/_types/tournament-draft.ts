@@ -37,5 +37,7 @@ export interface TournamentDraft {
   visibility: TournamentVisibility;
   // Events can only be saved once the tournament is.
   saved: boolean;
+  // Register the demo fencers in every event once the tournament is created.
+  demoFencers: boolean;
   events: EventDraft[];
 }

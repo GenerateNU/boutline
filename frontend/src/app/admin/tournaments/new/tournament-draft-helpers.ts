@@ -93,5 +93,6 @@ export const EMPTY_TOURNAMENT_DRAFT: TournamentDraft = {
   authority: "",
   visibility: "private",
   saved: false,
+  demoFencers: false,
   events: [],
 };

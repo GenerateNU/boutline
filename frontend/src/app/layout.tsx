@@ -6,6 +6,8 @@ import "./globals.css";
 
 import { GlobalNav } from "@/components/primitives/global-nav";
 import { Toaster } from "@/components/primitives/toast";
+import { DemoLauncher } from "@/features/demo/components/demo-launcher";
+import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
 import { getSessionToken } from "@/features/auth/services/session";
 
 const geistSans = Geist({
@@ -52,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Toaster>
             <GlobalNav signedIn={signedIn} />
             {children}
+            {signedIn && DEMO_TOOLS_ENABLED && <DemoLauncher />}
           </Toaster>
         </AppRouterCacheProvider>
       </body>

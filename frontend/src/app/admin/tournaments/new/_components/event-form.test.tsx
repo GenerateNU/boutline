@@ -47,6 +47,17 @@ describe("EventForm", () => {
     expect(storedEvents()[0]).toMatchObject({ name: "Cadet Epee", weapon: "epee", genderMix: "male" });
   });
 
+  it("Autofill fills a demo event name the draft doesn't already have", async () => {
+    const other = { ...newEventDraft(), ...FILLED_EVENT, name: "Men's Épée" };
+    const event = newEventDraft();
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...EMPTY_TOURNAMENT_DRAFT, events: [other, event] }));
+    render(<EventForm eventId={event.id} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+
+    await waitFor(() => expect(storedEvents()[1].name).toBe("Men's Foil"));
+  });
+
   it.each([
     { case: "an unfinished event stays and marks why", event: { name: "Y14 Foil" }, goesBack: false },
     { case: "a finished event goes back to the tournament", event: FILLED_EVENT, goesBack: true },

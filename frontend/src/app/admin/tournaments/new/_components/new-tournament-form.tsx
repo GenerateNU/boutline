@@ -11,6 +11,12 @@ import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { SelectionBar } from "@/components/primitives/selection-bar";
 import { Text } from "@/components/primitives/text";
+import { useToast } from "@/components/primitives/toast";
+import { AutofillButton } from "@/features/demo/components/autofill-button";
+import { withDemoDraft } from "@/features/demo/lib/demo-tournament-draft";
+import { demoRegistrationMessage } from "@/features/demo/lib/demo-registration-message";
+import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
+import { errorMessage } from "@/utils/error-message";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
 import { TournamentField, useTournamentDraft } from "../_hooks/use-tournament-draft";
@@ -31,8 +37,10 @@ function eventPagePath(localId: string) {
 
 function NewTournamentForm() {
   const router = useRouter();
+  const { toast } = useToast();
   const {
     draft,
+    updateDraft,
     setField,
     setLocation,
     setTournamentId,
@@ -55,6 +63,7 @@ function NewTournamentForm() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [locationResetKey, setLocationResetKey] = useState(0);
+  const [registering, setRegistering] = useState(false);
   const { tournamentSaving, savingEvents, removingEvents, errors, removeEventCard, saveUnsaved } = useDraftSaving({
     draft,
     setTournamentId,
@@ -62,7 +71,7 @@ function NewTournamentForm() {
     updateEventWith,
     removeEvent,
   });
-  const isSaving = tournamentSaving || savingEvents.size > 0 || removingEvents.size > 0;
+  const isSaving = tournamentSaving || savingEvents.size > 0 || removingEvents.size > 0 || registering;
   // A just-added event stays out of the list until something is filled in, so it can't
   // flash as "Event 1" while its page opens; removeBlankEvents drops it if it never is.
   const listedEvents = draft.events.filter((draftEvent) => !isBlankEvent(draftEvent));
@@ -98,6 +107,14 @@ function NewTournamentForm() {
     if (draft.saved) {
       setTournamentSaved(false);
     }
+  }
+
+  // Remounting TournamentFields makes the location input show the filled-in place.
+  function handleAutofill() {
+    updateDraft((current) => withDemoDraft(current));
+    setLocationResetKey((key) => key + 1);
+    setAttempted(false);
+    setSubmitError(null);
   }
 
   function handleAddEvent() {
@@ -179,10 +196,20 @@ function NewTournamentForm() {
       return;
     }
     setSubmitError(null);
+    // Read before the awaits, so a stale closure can't change it.
+    const addDemoFencers = draft.demoFencers;
     const tournamentId = await saveUnsaved();
     if (!tournamentId) {
       setSaveFailed(true);
       return;
+    }
+    if (addDemoFencers) {
+      setRegistering(true);
+      try {
+        toast({ description: demoRegistrationMessage(await registerDemoFencers(tournamentId)) });
+      } catch (error) {
+        toast({ description: `Couldn't add the demo fencers: ${errorMessage(error)}. Use Autofill in Add Fencers.` });
+      }
     }
     created.current = true;
     router.push(`/admin/tournaments/${tournamentId}`);
@@ -208,6 +235,7 @@ function NewTournamentForm() {
   return (
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", editing && selected.size > 0 && "pb-36")}>
       <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-6">
+        <AutofillButton onAutofill={handleAutofill} className="self-end" />
         <TournamentFields
           key={locationResetKey}
           draft={draft}

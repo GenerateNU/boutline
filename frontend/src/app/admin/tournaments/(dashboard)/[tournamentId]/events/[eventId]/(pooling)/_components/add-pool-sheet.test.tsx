@@ -16,6 +16,8 @@ jest.mock("../../../../../../../../../features/competitor/services/listEventComp
   listEventCompetitors: jest.fn(),
 }));
 
+jest.mock("../../../../../../../../../features/demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
+
 const NAMES = ["Ann", "Bob", "Cy", "Di", "Ed"];
 const COMPETITORS: Competitor[] = NAMES.map((firstName, index) => ({
   id: `c${index}`,
@@ -73,6 +75,36 @@ describe("AddPoolSheet", () => {
     await addFencers(count);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Add Pool" })).toHaveProperty("disabled", !enabled));
+  });
+
+  it("Autofill fills the strip and six checked-in fencers, skipping excluded and absent ones", async () => {
+    const roster = ["Ann", "Bob", "Cy", "Di", "Ed", "Flo", "Gus", "Hal", "Ivy"].map((firstName, index) => ({
+      ...COMPETITORS[0],
+      id: `r${index}`,
+      firstName,
+      checkedInAt: firstName === "Cy" ? null : "2026-01-01",
+    }));
+    jest.mocked(listEventCompetitors).mockResolvedValue(roster);
+    render(
+      <Toaster>
+        <AddPoolSheet
+          tournamentId="t1"
+          eventId="e1"
+          poolStageId="s1"
+          maxFencers={8}
+          nextNumber={3}
+          excludedIds={["r1"]}
+        />
+      </Toaster>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add Pools" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Autofill" }));
+
+    expect(await screen.findByRole("button", { name: "Remove Hal Smith" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Strip" })).toHaveProperty("value", "3");
+    const names = screen.getAllByRole("button", { name: /^Remove / }).map((chip) => chip.getAttribute("aria-label"));
+    expect(names).toEqual(["Ann", "Di", "Ed", "Flo", "Gus", "Hal"].map((name) => `Remove ${name} Smith`));
   });
 
   it("posts the pool, toasts and refreshes", async () => {

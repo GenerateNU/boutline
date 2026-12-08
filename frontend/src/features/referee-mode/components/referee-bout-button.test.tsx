@@ -10,6 +10,7 @@ import { RefereeBoutButton } from "./referee-bout-button";
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush, refresh: mockRefresh }) }));
+jest.mock("../../demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
 
 const POOL = buildPool({
   number: 1,
@@ -162,6 +163,18 @@ describe("RefereeBoutButton", () => {
     });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it("Autofill fills the final score 5 to 3", async () => {
+    installBackend("result");
+    await openDialog();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+    });
+
+    expect(screen.getByRole("textbox", { name: "Yan Wang" })).toHaveProperty("value", "5");
+    expect(screen.getByRole("textbox", { name: "Caitlin Lee" })).toHaveProperty("value", "3");
   });
 
   it("shows the server's refusal of a final score and stays open", async () => {

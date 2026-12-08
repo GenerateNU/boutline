@@ -206,6 +206,17 @@ erDiagram
     competitors }o--o| events : fk_competitors_event
     competitors }o--o| tournaments : fk_competitors_tournament
     competitors }o--o| users : fk_competitors_user
+    demo_tournaments {
+      uuid tournament_id PK,FK
+      uuid event_id FK
+      uuid referee_id FK
+      text scenario
+      timestamptz created_at
+      timestamptz updated_at
+    }
+    demo_tournaments |o--o| events : fk_demo_tournaments_event
+    demo_tournaments }o--o| users : fk_demo_tournaments_referee
+    demo_tournaments |o--o| tournaments : fk_demo_tournaments_tournament
     direct_elimination_entries {
       uuid direct_elimination_id PK,FK
       uuid competitor_id PK,FK

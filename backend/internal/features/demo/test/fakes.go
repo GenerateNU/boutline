@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/demo"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/session"
 
 	"github.com/google/uuid"
@@ -74,4 +75,62 @@ func (f *FakeDemoRepository) CreateScenario(_ context.Context, plan demo.Scenari
 	f.Created = append(f.Created, plan)
 
 	return nil
+}
+
+var _ demo.DemoTournamentRepository = (*FakeDemoTournamentRepository)(nil)
+
+// FakeDemoTournamentRepository holds the demos as the signed-in caller sees them.
+type FakeDemoTournamentRepository struct {
+	mu       sync.Mutex
+	Rows     []demo.DemoTournamentRow
+	Snapshot demo.StorySnapshot
+	Resets   []demo.ScenarioPlan
+}
+
+func NewFakeDemoTournamentRepository(rows ...demo.DemoTournamentRow) *FakeDemoTournamentRepository {
+	return &FakeDemoTournamentRepository{Rows: rows}
+}
+
+func (f *FakeDemoTournamentRepository) ListDemoTournaments(_ context.Context, _ uuid.UUID, limit, offset int) ([]demo.DemoTournamentRow, int64, error) {
+	total := len(f.Rows)
+	start := min(offset, total)
+	end := min(start+limit, total)
+
+	return f.Rows[start:end], int64(total), nil
+}
+
+func (f *FakeDemoTournamentRepository) GetDemoTournament(_ context.Context, tournamentID, _ uuid.UUID) (demo.DemoTournamentRow, error) {
+	for _, row := range f.Rows {
+		if row.TournamentID == tournamentID {
+			return row, nil
+		}
+	}
+
+	return demo.DemoTournamentRow{}, fmt.Errorf("select demo tournament: %w", errs.ErrNotFound)
+}
+
+func (f *FakeDemoTournamentRepository) GetStorySnapshot(context.Context, demo.DemoTournamentRow) (demo.StorySnapshot, error) {
+	return f.Snapshot, nil
+}
+
+func (f *FakeDemoTournamentRepository) ResetScenario(_ context.Context, plan demo.ScenarioPlan) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.Resets = append(f.Resets, plan)
+
+	return nil
+}
+
+func DemoRow(role tournamentuser.TournamentUserRole) demo.DemoTournamentRow {
+	return demo.DemoTournamentRow{
+		TournamentID: uuid.New(),
+		EventID:      uuid.New(),
+		Code:         "ABC123",
+		Name:         "Demo · Not started · ABC123",
+		RefereeID:    TestRefereeID,
+		RefereeEmail: TestRefereeEmail,
+		Role:         role,
+		CreatedAt:    TestNow,
+	}
 }

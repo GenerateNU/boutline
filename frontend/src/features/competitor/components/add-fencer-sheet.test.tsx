@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { format, startOfMonth } from "date-fns";
 
 import type { EventOption } from "@/features/competitor/lib/fencer-draft";
@@ -177,6 +177,17 @@ describe("AddFencerSheet", () => {
     expect(screen.getByRole("dialog", { name: "Review Fencers" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("dialog", { name: "Add Fencers" })).toBeInTheDocument();
+  });
+
+  it("autofills 24 demo fencers into the review", async () => {
+    apiRequestMock.mockResolvedValue({ data: [], total: 0 });
+    await openSheet();
+
+    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
+
+    expect(await screen.findByRole("button", { name: "Add 24 fencers" })).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Review Fencers" });
+    expect(within(dialog).getAllByRole("group")).toHaveLength(24);
   });
 
   it("marks a non-CSV upload as an invalid file", async () => {
