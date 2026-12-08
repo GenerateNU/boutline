@@ -299,8 +299,9 @@ be both set and cleared in one request.
 
 `POST /events` (tournament must exist and not have ended; 409 once it has), `GET /events?tournament_id&status`,
 `GET /events/{id}`, `PATCH /events/{id}` and `DELETE /events/{id}` (both only while
-`upcoming`; delete cascades to pool stages, but see §8.2). Events have no
-transitions yet.
+`upcoming`; delete cascades to pool stages, but see §8.2). An event has no
+transition routes: it goes `active` when its pool stage starts and `ended` when its
+DE final ends (§10.2).
 
 `GET /competitors/{id}/events` (public, unpaginated) lists the events a competitor's
 fencer is entered in within its tournament: every event with a competitor row
@@ -364,11 +365,13 @@ each with a referee.
   while `upcoming`; delete is a 409 once a pool has bouts), plus:
   - `POST /pool-stages/{id}/start`: `upcoming → active`, and only with at least
     one pool. Starting any of the stage's bouts does this automatically (§11.4).
+    Either way the stage's upcoming event goes `active` at the stage's `started_at`.
   - `POST /pool-stages/{id}/end`: `active → ended`, and only when every pool has
     completed.
   - `POST /pool-stages/{id}/confirm`: admin only. Needs every pool to have a bout
     and every bout ended (409 otherwise); fills the pools' and stage's missing
-    `started_at` / `completed_at` from the bouts and ends the stage. An ended stage
+    `started_at` / `completed_at` from the bouts and ends the stage, starting its
+    event if it hadn't. An ended stage
     returns 200 unchanged, so a retry is safe.
 - Pool routes: CRUD (`POST` creates a batch of pools with their bouts, §11.2, and
   a duplicate `number` in the stage is a 409; `PATCH` changes the referee, number,
@@ -1333,7 +1336,7 @@ Fencing, adding staff, and checking fencers in on the day.
 
 ### 10.2 Event lifecycle
 
-**Status:** Partial. Issue: #195. `ended` is set when the DE final ends; `active` waits on #419.
+**Status:** Partial. Issue: #195. `ended` is set when the DE final ends; `active` when the pool stage starts.
 
 
 **Status:** Planned.
@@ -1344,7 +1347,8 @@ Fencing, adding staff, and checking fencers in on the day.
 - Event status follows its stages: `active` when the first stage starts, `ended`
   when the DE completes. An admin can cancel it while `upcoming`
   (`upcoming → cancelled`). `ended` is set when the DE final ends (§12.4); `active`
-  has no transition yet.
+  when its pool stage starts, by its first bout, `POST /pool-stages/{id}/start` or
+  a confirm (§11.4), in the same transaction and at the stage's `started_at`.
 - The events list gains a weapon/gender/age filter, and shows Past / Live /
   Upcoming from `status`.
 
@@ -1713,7 +1717,7 @@ an admin can still force them by hand (§2.6).
   and an active stage to start, and every bout ended to end. Confirming the stage
   (§2.6) ends it and fills the pools' timestamps.
 - **Automatic:** a pool starts with its first bout and ends with its last, and
-  the stage starts with its first bout. Each runs in the bout's own transaction,
+  the stage, and with it the event, starts with its first bout. Each runs in the bout's own transaction,
   under the stage row lock then the pool row lock, and adds no refusals. The stage
   ends when an admin confirms it (`POST /pool-stages/{id}/confirm`), never by
   itself. The manual routes stay for an admin to force an edge case. A pool counts
@@ -2110,7 +2114,7 @@ ended bout without moving any status backwards.
 | Entity | States | Transitions | Where |
 | --- | --- | --- | --- |
 | Tournament | `pending → active → ended` | `POST /tournaments/{id}/start`, `/complete` | Completed (§2.2); rules in §10.1 |
-| Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Planned (§10.2) |
+| Event | `upcoming → active → ended`, or `upcoming → cancelled` | derived from its stages; cancel by an admin | Partial: `active` and `ended` derived, cancel planned (§10.2) |
 | PoolStage | `upcoming → active → ended` | `POST /pool-stages/{id}/start`, `/end`, `/confirm` (into `ended`) | Completed (§2.6); automatic in §11.4 |
 | Pool | no status; `started_at`, `completed_at` | `POST /pools/{id}/start`, `/end` | Completed (§2.6); automatic in §11.4 |
 | DirectElimination | `upcoming → active → ended` | `POST /direct-eliminations/{id}/start`, `/complete` | Completed (§2.7); completion in §12.4 |

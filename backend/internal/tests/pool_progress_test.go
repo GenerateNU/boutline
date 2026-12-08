@@ -15,6 +15,7 @@ import (
 )
 
 type progressFixture struct {
+	eventID uuid.UUID
 	stageID uuid.UUID
 	poolA   uuid.UUID
 	poolB   uuid.UUID
@@ -23,12 +24,12 @@ type progressFixture struct {
 }
 
 // insertProgressFixture builds one stage with pool A (boutsInA bouts) and pool B (one bout), all
-// refereed by Alex. An active stage comes with pool A already started.
+// refereed by Alex. An active stage comes with its event and pool A already started.
 func insertProgressFixture(t *testing.T, db *gorm.DB, stageStatus, boutStatus string, boutsInA int) progressFixture {
 	t.Helper()
 
-	tournamentID, eventID := uuid.New(), uuid.New()
-	fixture := progressFixture{stageID: uuid.New(), poolA: uuid.New(), poolB: uuid.New(), boutB: uuid.New()}
+	tournamentID := uuid.New()
+	fixture := progressFixture{eventID: uuid.New(), stageID: uuid.New(), poolA: uuid.New(), poolB: uuid.New(), boutB: uuid.New()}
 	competitorIDs := []uuid.UUID{uuid.New(), uuid.New(), uuid.New()}
 
 	t.Cleanup(func() {
@@ -52,17 +53,18 @@ func insertProgressFixture(t *testing.T, db *gorm.DB, stageStatus, boutStatus st
 		tournamentID, tournamentID.String()[:8], alexMorgan)
 	exec(`INSERT INTO tournament_users (user_id, tournament_id, role, created_at, updated_at)
 		VALUES (?, ?, 'admin', now(), now())`, alexMorgan, tournamentID)
-	exec(`INSERT INTO events (id, tournament_id, name, status, created_at, updated_at)
-		VALUES (?, ?, 'Progress Fixture Épée', 'active', now(), now())`, eventID, tournamentID)
+	active := stageStatus == "active"
+	exec(`INSERT INTO events (id, tournament_id, name, status, started_at, created_at, updated_at)
+		VALUES (?, ?, 'Progress Fixture Épée', CASE WHEN ? THEN 'active' ELSE 'upcoming' END, CASE WHEN ? THEN now() END, now(), now())`,
+		fixture.eventID, tournamentID, active, active)
 	for i, id := range competitorIDs {
 		exec(`INSERT INTO competitors (id, event_id, tournament_id, first_name, last_name, gender, birthdate, division, created_at, updated_at)
 			VALUES (?, ?, ?, 'Fencer', ?, 'O', '2000-01-01', 'Massachusetts', now(), now())`,
-			id, eventID, tournamentID, fmt.Sprintf("Progress %d", i+1))
+			id, fixture.eventID, tournamentID, fmt.Sprintf("Progress %d", i+1))
 	}
 
-	active := stageStatus == "active"
 	exec(`INSERT INTO pool_stages (id, event_id, max_competitor_per_pool, status, started_at, created_at, updated_at)
-		VALUES (?, ?, 4, ?, CASE WHEN ? THEN now() END, now(), now())`, fixture.stageID, eventID, stageStatus, active)
+		VALUES (?, ?, 4, ?, CASE WHEN ? THEN now() END, now(), now())`, fixture.stageID, fixture.eventID, stageStatus, active)
 	exec(`INSERT INTO pools (id, pool_stage_id, number, started_at, created_at, updated_at)
 		VALUES (?, ?, 1, CASE WHEN ? THEN now() END, now(), now())`, fixture.poolA, fixture.stageID, active)
 	exec(`INSERT INTO pools (id, pool_stage_id, number, created_at, updated_at)
@@ -79,7 +81,7 @@ func insertProgressFixture(t *testing.T, db *gorm.DB, stageStatus, boutStatus st
 		fixture.boutsA = append(fixture.boutsA, id)
 		insertBout(id, fixture.poolA, i+1, competitorIDs[pairs[i][0]], competitorIDs[pairs[i][1]], boutStatus)
 	}
-	insertBout(fixture.boutB, fixture.poolB, 1, competitorIDs[0], competitorIDs[1], "upcoming")
+	insertBout(fixture.boutB, fixture.poolB, 1, competitorIDs[0], competitorIDs[1], boutStatus)
 
 	return fixture
 }
@@ -117,7 +119,10 @@ func TestPoolStatusFollowsItsBoutsAgainstRealDatabase(t *testing.T) {
 			send(t, app, testkit.POST, tt.route, tt.body, tt.wantStatus)
 
 			stage := send(t, app, testkit.GET, stageRoute, nil, http.StatusOK)
+			event := send(t, app, testkit.GET, "/api/v1/events/"+fixture.eventID.String(), nil, http.StatusOK)
 			a, b := sheet(fixture.poolA), sheet(fixture.poolB)
+			assert.Equal(t, "active", event["status"], "event status")
+			assert.NotNil(t, event["started_at"], "event started_at")
 			assert.Equal(t, tt.wantStage, stage["status"], "stage status")
 			assert.Equal(t, tt.wantA, a["status"], "pool A status")
 			assert.Equal(t, tt.wantB, b["status"], "pool B status")
@@ -136,6 +141,32 @@ func TestPoolStatusFollowsItsBoutsAgainstRealDatabase(t *testing.T) {
 				assert.Equal(t, stageStartedAt, stage["started_at"], "stage started_at moved")
 				assert.Equal(t, poolATimes, [2]any{a["started_at"], a["completed_at"]}, "pool A times moved")
 			}
+		})
+	}
+}
+
+func TestStartingAPoolStageStartsItsEventAgainstRealDatabase(t *testing.T) {
+	app, _, db := testkit.GetDBAndCacheTestApp(t)
+
+	tests := []struct {
+		name       string
+		boutStatus string
+		action     string
+		wantStage  string
+	}{
+		{"starting the stage by hand", "upcoming", "start", "active"},
+		{"confirming a stage that never started", "ended", "confirm", "ended"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fixture := insertProgressFixture(t, db, "upcoming", tt.boutStatus, 2)
+
+			stage := send(t, app, testkit.POST, "/api/v1/pool-stages/"+fixture.stageID.String()+"/"+tt.action, nil, http.StatusOK)
+			event := send(t, app, testkit.GET, "/api/v1/events/"+fixture.eventID.String(), nil, http.StatusOK)
+			assert.Equal(t, tt.wantStage, stage["status"])
+			assert.Equal(t, "active", event["status"])
+			assert.Equal(t, stage["started_at"], event["started_at"])
 		})
 	}
 }

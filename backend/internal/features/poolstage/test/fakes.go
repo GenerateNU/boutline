@@ -197,6 +197,19 @@ func (f *FakePoolStageRepository) UpdatePoolStageByID(
 	return nil
 }
 
+func (f *FakePoolStageRepository) StartPoolStageByID(_ context.Context, id uuid.UUID, startedAt time.Time) error {
+	stored, err := f.guard(id, []poolstage.PoolStageStatus{poolstage.PoolStageStatusUpcoming})
+	if err != nil {
+		return err
+	}
+
+	stored.Status = poolstage.PoolStageStatusActive
+	stored.StartedAt = &startedAt
+	f.save(id, stored)
+
+	return nil
+}
+
 func (f *FakePoolStageRepository) TransitionPoolStageByID(
 	_ context.Context,
 	id uuid.UUID,
@@ -208,9 +221,6 @@ func (f *FakePoolStageRepository) TransitionPoolStageByID(
 	}
 
 	stored.Status = transition.To
-	if transition.StartedAt != nil {
-		stored.StartedAt = transition.StartedAt
-	}
 	if transition.CompletedAt != nil {
 		stored.CompletedAt = transition.CompletedAt
 	}

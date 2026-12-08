@@ -39,18 +39,27 @@ func LockBoutPool(tx *gorm.DB, boutID uuid.UUID) (*uuid.UUID, error) {
 	return &poolID, nil
 }
 
-// StartPoolFromBoutTx stamps the pool and activates its upcoming stage; either
-// already being done matches no row, which is not an error.
+// StartPoolFromBoutTx stamps the pool and activates its upcoming stage and event; any of
+// them already being done matches no row, which is not an error.
 func StartPoolFromBoutTx(tx *gorm.DB, poolID uuid.UUID, startedAt time.Time) error {
-	err := tx.Model(&poolstage.PoolStage{}).
-		Where("id = (SELECT pool_stage_id FROM pools WHERE id = ?)", poolID).
-		Where("status = ?", poolstage.PoolStageStatusUpcoming).
+	var pool struct{ PoolStageID uuid.UUID }
+	err := tx.Table("pools").Select("pool_stage_id").Where("id = ?", poolID).Take(&pool).Error
+	if err != nil {
+		return fmt.Errorf("select stage of pool %s: %w", poolID, err)
+	}
+	stageID := pool.PoolStageID
+
+	err = tx.Model(&poolstage.PoolStage{}).
+		Where("id = ? AND status = ?", stageID, poolstage.PoolStageStatusUpcoming).
 		Updates(map[string]any{
 			"status":     poolstage.PoolStageStatusActive,
 			"started_at": gorm.Expr("COALESCE(started_at, ?)", startedAt),
 		}).Error
 	if err != nil {
-		return fmt.Errorf("activate pool stage of pool %s: %w", poolID, err)
+		return fmt.Errorf("activate pool stage %s: %w", stageID, err)
+	}
+	if err := poolstage.StartEventOfPoolStageTx(tx, stageID); err != nil {
+		return err
 	}
 
 	err = tx.Model(&Pool{}).
