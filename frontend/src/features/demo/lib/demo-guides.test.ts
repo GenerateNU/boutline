@@ -21,7 +21,7 @@ describe("demoGuide", () => {
   });
 
   it.each([
-    { stage: "setup", admin: "check in the last 4" },
+    { stage: "setup", admin: "start the tournament, then generate pools" },
     { stage: "pools", admin: "pool grid" },
     { stage: "pools_done", admin: "confirm the pool stage" },
     { stage: "finished", admin: "Jump back" },

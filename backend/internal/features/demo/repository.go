@@ -3,6 +3,7 @@ package demo
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"boutline/internal/errs"
 	"boutline/internal/features/pool"
@@ -76,16 +77,30 @@ func insertPlanRows(ctx context.Context, tx *gorm.DB, plan ScenarioPlan) error {
 			return err
 		}
 	}
-	// Fully fenced pools complete, as live play completes them.
-	progress := pool.NewProgressRepository(tx)
-	for _, p := range plan.Pools {
-		if err := progress.CompletePool(ctx, p.ID); err != nil {
-			return err
-		}
+	if err := completeFencedPools(tx, plan); err != nil {
+		return err
 	}
 
 	if plan.ConfirmPoolStage {
 		return confirmPoolStage(ctx, tx, plan.PoolStage.ID)
+	}
+
+	return nil
+}
+
+// completeFencedPools completes each pool whose bouts have all ended at its last bout's
+// end, as live play does; a pool with an open bout is left as it is.
+func completeFencedPools(tx *gorm.DB, plan ScenarioPlan) error {
+	lastEnd := map[uuid.UUID]time.Time{}
+	for _, b := range plan.Bouts {
+		if b.PoolID != nil && b.CompletedAt != nil && b.CompletedAt.After(lastEnd[*b.PoolID]) {
+			lastEnd[*b.PoolID] = *b.CompletedAt
+		}
+	}
+	for poolID, end := range lastEnd {
+		if err := pool.CompletePoolFromBoutsTx(tx, poolID, end); err != nil {
+			return err
+		}
 	}
 
 	return nil

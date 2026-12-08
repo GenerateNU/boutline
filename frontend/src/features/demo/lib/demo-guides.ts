@@ -23,7 +23,7 @@ export const DEMO_STAGE_LABELS: Record<DemoStoryStage, string> = {
 };
 
 const ADMIN_TEXT: Record<DemoStoryStage, string> = {
-  setup: "Fencers tab: check in the last 4, then generate pools on the event.",
+  setup: "Fencers tab: check in the last 4, start the tournament, then generate pools on the event.",
   pools: "Watch the pool grid fill in.",
   pools_done: "Event dashboard: confirm the pool stage, then draw the tableau.",
   tableau: "The tableau fills in; Results once the final ends.",

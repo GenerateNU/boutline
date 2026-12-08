@@ -10,7 +10,7 @@ export const DEMO_SCENARIOS: DemoScenarioDefinition[] = [
   {
     id: "created",
     title: "Not started",
-    description: "Tournament created with 20 of 24 fencers checked in. Run check-in and seed the pools live.",
+    description: "Tournament created with 20 of 24 fencers checked in. Run check-in, start the tournament, then seed the pools live.",
   },
   {
     id: "pools_started",

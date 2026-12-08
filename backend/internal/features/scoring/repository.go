@@ -309,6 +309,16 @@ func (r *scoringRepository) RecordBoutResult(
 	advance directelimination.AdvanceFunc,
 ) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		poolID, err := pool.LockBoutPool(tx, boutID)
+		if err != nil {
+			return err
+		}
+		if poolID != nil {
+			if err := pool.StartPoolFromBoutTx(tx, *poolID, endedAt); err != nil {
+				return err
+			}
+		}
+
 		tableau := directelimination.NewAdvanceRepository(tx)
 		placement, err := tableau.LockBoutTableau(ctx, boutID)
 		if err != nil {
@@ -330,9 +340,6 @@ func (r *scoringRepository) RecordBoutResult(
 		if result.RowsAffected == 0 {
 			return fmt.Errorf("end bout %s: %w", boutID, errs.ErrConflict)
 		}
-		if err := pool.NewProgressRepository(tx).CompletePoolOfBout(ctx, boutID); err != nil {
-			return err
-		}
 
 		if len(scores) > 0 {
 			if err := tx.Create(&scores).Error; err != nil {
@@ -340,7 +347,14 @@ func (r *scoringRepository) RecordBoutResult(
 			}
 		}
 
-		return advance(ctx, tableau, placement, endedAt)
+		if err := advance(ctx, tableau, placement, endedAt); err != nil {
+			return err
+		}
+		if poolID != nil {
+			return pool.CompletePoolFromBoutsTx(tx, *poolID, endedAt)
+		}
+
+		return nil
 	})
 }
 

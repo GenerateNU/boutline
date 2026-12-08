@@ -239,12 +239,7 @@ func (s *poolStageService) StartPoolStage(
 			"a pool stage needs at least one pool before it can start", errs.ErrConflict))
 	}
 
-	now := time.Now().UTC()
-	err = s.repo.TransitionPoolStageByID(ctx, id, PoolStageTransition{
-		To:        PoolStageStatusActive,
-		StartedAt: &now,
-		From:      []PoolStageStatus{PoolStageStatusUpcoming},
-	})
+	err = s.repo.StartPoolStageByID(ctx, id, time.Now().UTC())
 
 	return s.updateResponse(ctx, id, err, msgOnlyUpcomingCanStart)
 }
