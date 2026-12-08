@@ -5,6 +5,8 @@ import (
 	"cmp"
 	"slices"
 
+	"boutline/internal/utils"
+
 	"github.com/google/uuid"
 )
 
@@ -107,5 +109,5 @@ func poolSheetWinnerID(bout PoolSheetBoutRow) *uuid.UUID {
 		return nil
 	}
 
-	return WinnerID(bout.Competitor1ID, bout.Competitor2ID, bout.Competitor1Score, bout.Competitor2Score, bout.AdvantageCompetitorID)
+	return utils.WinnerID(bout.Competitor1ID, bout.Competitor2ID, bout.Competitor1Score, bout.Competitor2Score, bout.AdvantageCompetitorID)
 }

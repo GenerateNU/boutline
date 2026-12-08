@@ -1,4 +1,4 @@
-package pool
+package utils
 
 import "github.com/google/uuid"
 
