@@ -16,7 +16,7 @@ const (
 	seedRefereeEmail = "jordan.lee@boutline.dev"
 	seedOutsiderMail = "casey.nguyen@boutline.dev"
 
-	// Mixed Épée's active pool stage, whose pools are still open.
+	// Senior Mixed Épée's active pool stage, whose pools are still open.
 	endStageID = "f0000000-0000-4000-8000-000000000001"
 )
 
@@ -51,7 +51,7 @@ func seedAuthHeaders(token string) map[string]string {
 	return map[string]string{"Authorization": "Bearer " + token}
 }
 
-// Every case is rejected before the service writes, so the seeded Mixed Épée
+// Every case is rejected before the service writes, so the seeded Senior Mixed Épée
 // state that other database tests rely on is left alone.
 func TestEndPoolStageRejectionsAgainstRealDatabase(t *testing.T) {
 	app := testkit.GetDBTestApp(t)

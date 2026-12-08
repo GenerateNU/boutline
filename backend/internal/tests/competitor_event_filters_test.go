@@ -32,24 +32,24 @@ func TestCompetitorEventFiltersAgainstRealDatabase(t *testing.T) {
 		wantTotal    int64
 	}{
 		{
-			// Mixed Épée (epee/senior): 24 seeded competitors.
-			name:         "weapon epee returns only Mixed Epee competitors",
+			// Senior Mixed Épée (epee/senior): 24 seeded competitors.
+			name:         "weapon epee returns only Senior Mixed Epee competitors",
 			tournamentID: fallOpen2026,
 			query:        map[string]string{"weapon": "epee"},
 			wantStatus:   http.StatusOK,
 			wantTotal:    24,
 		},
 		{
-			// Women's Foil (foil/junior): 12 seeded competitors, a distinct
+			// Junior Women's Foil (foil/junior): 12 seeded competitors, a distinct
 			// non-empty set from weapon=epee above.
-			name:         "weapon foil returns only Womens Foil competitors",
+			name:         "weapon foil returns only Junior Womens Foil competitors",
 			tournamentID: fallOpen2026,
 			query:        map[string]string{"weapon": "foil"},
 			wantStatus:   http.StatusOK,
 			wantTotal:    12,
 		},
 		{
-			// senior is Mixed Epee's only age category in this tournament, so
+			// senior is Senior Mixed Épée's only age category in this tournament, so
 			// this narrows identically to weapon=epee.
 			name:         "ageCategory senior narrows the same way as weapon epee",
 			tournamentID: fallOpen2026,
@@ -58,7 +58,7 @@ func TestCompetitorEventFiltersAgainstRealDatabase(t *testing.T) {
 			wantTotal:    24,
 		},
 		{
-			// epee is only Mixed Epee (senior) and junior is only Women's Foil
+			// epee is only Senior Mixed Épée (senior) and junior is only Junior Women's Foil
 			// (foil) in this tournament, so no event satisfies both -- this
 			// is the case that would catch an OR/AND mistake in the subquery.
 			name:         "contradictory weapon and ageCategory return zero rows",
@@ -68,7 +68,7 @@ func TestCompetitorEventFiltersAgainstRealDatabase(t *testing.T) {
 			wantTotal:    0,
 		},
 		{
-			// Open Sabre (sabre/open) in Winter Classic: 4 seeded competitors.
+			// Open Mixed Sabre (sabre/open) in Winter Classic: 4 seeded competitors.
 			name:         "weapon sabre scoped to a different tournament",
 			tournamentID: winterClassic2026,
 			query:        map[string]string{"weapon": "sabre"},
@@ -76,7 +76,7 @@ func TestCompetitorEventFiltersAgainstRealDatabase(t *testing.T) {
 			wantTotal:    4,
 		},
 		{
-			// Of Mixed Epee's 24 competitors, 12 are gender F. This is the
+			// Of Senior Mixed Épée's 24 competitors, 12 are gender F. This is the
 			// case that would catch a gender ambiguity between competitors
 			// and events if the subquery were a join instead.
 			name:         "weapon epee composes with an existing gender filter",

@@ -23,8 +23,8 @@ func TestListTournamentUsersAgainstRealDatabase(t *testing.T) {
 		{
 			name:          "role referee lists only the referees",
 			query:         map[string]string{"role": "referee"},
-			wantTotal:     2,
-			wantLastNames: []string{"Lee", "Rivera"},
+			wantTotal:     8,
+			wantLastNames: []string{"Lee", "Rivera", "Brooks", "Rossi", "Okafor", "Fischer", "Mensah", "Haddad"},
 		},
 		{
 			name:          "a misspelled name still matches",
@@ -34,8 +34,8 @@ func TestListTournamentUsersAgainstRealDatabase(t *testing.T) {
 		{
 			name:          "no filters lists admins and referees",
 			query:         map[string]string{},
-			wantTotal:     4,
-			wantLastNames: []string{"Morgan", "Kim", "Lee", "Rivera"},
+			wantTotal:     10,
+			wantLastNames: []string{"Morgan", "Kim", "Lee", "Rivera", "Brooks", "Rossi", "Okafor", "Fischer", "Mensah", "Haddad"},
 		},
 	}
 
@@ -74,8 +74,8 @@ func TestListTournamentUsersAgainstRealDatabase(t *testing.T) {
 	}
 }
 
-// The seed has Jordan Lee running Fall Open's Pools 1 and 2, both started, with an
-// active bout. Other tests add pools for Sam Rivera, so only Lee's row is stable.
+// The seed has Jordan Lee running Senior Mixed Épée's Pool 1 with an active bout.
+// Other tests add pools for Sam Rivera, so only Lee's row is stable.
 func TestListTournamentUsersShowsWhatARefereeIsRunning(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
 	const (

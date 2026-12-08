@@ -14,7 +14,7 @@ import (
 // Matching a fencer's entries is real SQL (name, birthdate and gender across the
 // tournament's competitor rows), so only a real database can check it.
 
-// Women's Foil shares the Fall Open with Mixed Épée in seeds/seed.sql.
+// Junior Women's Foil shares the Fall Open with Senior Mixed Épée in seeds/seed.sql.
 const womensFoilEventID = "c0000000-0000-4000-8000-000000000002"
 
 func createNamedCompetitor(t *testing.T, app *fiber.App, eventID, firstName, lastName, birthdate string) string {

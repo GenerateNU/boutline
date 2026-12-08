@@ -112,10 +112,13 @@ manage it, and the Next dev server runs on the host.
 - `make schema-diagram` regenerates the ER diagram in the root README from the
   migrations. CI fails if it is stale, so the diagram is never edited by hand.
 - `backend/seeds/seed.sql` is idempotent (fixed UUIDs, `ON CONFLICT DO NOTHING`).
-  It holds 5 users (password `password123`), 25 tournaments (3 real, 22 for
-  pagination), memberships, 4 events, 32 competitors, pool stages, pools,
-  17 bouts and DE rounds. Spring Regional adds infinite-scroll fixtures: 24
-  referees and a 24-fencer event from 24 clubs, each past one page of 20.
+  It holds 29 users (password `password123`), 31 tournaments, their staff, 7
+  events, 146 competitors, pool stages, pools, 202 bouts, two drawn tableaus
+  and their touches. The data is coherent: a tableau is drawn only once its pool
+  stage has ended, every fencer in a started stage is in a pool, ended bouts
+  have a winner at the target, and fencers fit their event's age and gender.
+  Fall Open is mid-day with an event at each stage; Spring Regional's referees,
+  clubs, fencers, pools and pool results each run past one page.
 
 ### 1.4 Continuous integration
 
