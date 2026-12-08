@@ -199,7 +199,7 @@ the referee Autoplay control).
   referee, or is just the admin when it is the caller.
 - Ended bouts were fenced untimed by that referee, one 1-point touch row per point, one
   after another and ending a few minutes before the call. Pool bouts go to 5 and
-  tableau bouts to 15, both 180 s. Events stay `upcoming`.
+  tableau bouts to 15, both 180 s. Every scenario but `created` has an active tournament and an `active` event, started with its pool stage.
 - Pools, and bouts still to fence, have no referee: whoever starts one first claims it
   (§2.8), so any staff device can carry on from the focus bout.
 

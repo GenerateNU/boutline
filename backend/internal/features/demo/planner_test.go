@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"boutline/internal/features/bout"
+	"boutline/internal/features/event"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
@@ -48,6 +49,7 @@ func TestPlanScenarioShape(t *testing.T) {
 	tests := []struct {
 		scenario       Scenario
 		status         tournament.TournamentStatus
+		eventStatus    event.EventStatus
 		checkedIn      int
 		pools          int
 		bouts          int
@@ -58,11 +60,11 @@ func TestPlanScenarioShape(t *testing.T) {
 		wantFocusRound int
 		wantFocusSlot  int
 	}{
-		{ScenarioCreated, tournament.TournamentStatusPending, 20, 0, 0, 0, false, false, "Demo · Not started · ABC234", 0, 0},
-		{ScenarioPoolsStarted, tournament.TournamentStatusActive, 24, 4, 60, 12, false, true, "Demo · Pools underway · ABC234", 0, 4},
-		{ScenarioPoolsOneLeft, tournament.TournamentStatusActive, 24, 4, 60, 59, false, true, "Demo · Last pool bout · ABC234", 0, 15},
-		{ScenarioDEStarted, tournament.TournamentStatusActive, 24, 4, 69, 62, true, false, "Demo · Tableau drawn · ABC234", 16, 3},
-		{ScenarioDEFinal, tournament.TournamentStatusActive, 24, 4, 75, 74, true, false, "Demo · Final to fence · ABC234", 2, 1},
+		{ScenarioCreated, tournament.TournamentStatusPending, event.EventStatusUpcoming, 20, 0, 0, 0, false, false, "Demo · Not started · ABC234", 0, 0},
+		{ScenarioPoolsStarted, tournament.TournamentStatusActive, event.EventStatusActive, 24, 4, 60, 12, false, true, "Demo · Pools underway · ABC234", 0, 4},
+		{ScenarioPoolsOneLeft, tournament.TournamentStatusActive, event.EventStatusActive, 24, 4, 60, 59, false, true, "Demo · Last pool bout · ABC234", 0, 15},
+		{ScenarioDEStarted, tournament.TournamentStatusActive, event.EventStatusActive, 24, 4, 69, 62, true, false, "Demo · Tableau drawn · ABC234", 16, 3},
+		{ScenarioDEFinal, tournament.TournamentStatusActive, event.EventStatusActive, 24, 4, 75, 74, true, false, "Demo · Final to fence · ABC234", 2, 1},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.scenario), func(t *testing.T) {
@@ -70,6 +72,12 @@ func TestPlanScenarioShape(t *testing.T) {
 
 			if plan.Tournament.Name != tt.wantName || plan.Tournament.Status != tt.status {
 				t.Errorf("tournament = %q (%s), want %q (%s)", plan.Tournament.Name, plan.Tournament.Status, tt.wantName, tt.status)
+			}
+			if plan.Event.Status != tt.eventStatus || (plan.Event.StartedAt != nil) != (tt.eventStatus == event.EventStatusActive) {
+				t.Errorf("event = %s started %v, want %s", plan.Event.Status, plan.Event.StartedAt, tt.eventStatus)
+			}
+			if plan.Tournament.StartedAt != nil && plan.Event.StartedAt != nil && plan.Event.StartedAt.Before(*plan.Tournament.StartedAt) {
+				t.Errorf("event started %v before its tournament %v", plan.Event.StartedAt, plan.Tournament.StartedAt)
 			}
 			if plan.Tournament.Visibility != tournament.TournamentVisibilityPrivate {
 				t.Errorf("visibility = %s, want private", plan.Tournament.Visibility)

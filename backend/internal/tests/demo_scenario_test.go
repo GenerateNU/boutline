@@ -157,3 +157,28 @@ func TestDemoScenarioRefusals(t *testing.T) {
 		map[string]any{"scenario": "created", "referee_email": "nobody@boutline.dev"}, http.StatusBadRequest)
 	assert.Equal(t, "the referee must be your own account or a seeded demo account", body["detail"])
 }
+
+func TestDemoScenarioStatuses(t *testing.T) {
+	app, _, db := testkit.GetDBAndCacheTestApp(t)
+
+	tests := []struct {
+		scenario, tournamentStatus, eventStatus string
+	}{
+		{"created", "pending", "upcoming"},
+		{"pools_started", "active", "active"},
+		{"pools_one_left", "active", "active"},
+		{"de_started", "active", "active"},
+		{"de_final", "active", "active"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.scenario, func(t *testing.T) {
+			created := createDemo(t, app, db, tt.scenario)
+
+			tournament := send(t, app, testkit.GET, "/api/v1/tournaments/"+created["tournament_id"].(string), nil, http.StatusOK)
+			event := send(t, app, testkit.GET, "/api/v1/events/"+created["event_id"].(string), nil, http.StatusOK)
+			assert.Equal(t, tt.tournamentStatus, tournament["status"])
+			assert.Equal(t, tt.eventStatus, event["status"])
+			assert.Equal(t, tt.eventStatus == "active", event["started_at"] != nil)
+		})
+	}
+}

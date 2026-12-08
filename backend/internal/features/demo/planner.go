@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/event"
 	"boutline/internal/features/poolstage"
 
 	"github.com/google/uuid"
@@ -43,6 +44,8 @@ func PlanScenario(in PlanInput) (ScenarioPlan, error) {
 		UpdatedAt:            stageCreatedAt,
 	}
 	plan.PoolStage = &stage
+	plan.Event.Status = event.EventStatusActive
+	plan.Event.StartedAt = &stageStartedAt
 
 	rng := rand.New(rand.NewPCG(demoSeed, demoSeed)) //nolint:gosec // a fixed demo draw, not a secret
 	var err error
