@@ -11,7 +11,6 @@ export interface BoutFilters {
 
 const STATUSES = Object.keys(poolStatusLabels) as PoolStatus[];
 
-// Whatever's in the URL, so back/reload restores the applied search and status filter.
 export function parseBoutFilters(searchParams: URLSearchParams): BoutFilters {
   const query = toQuery(searchParams);
   const status = readStringParam(query, "status");

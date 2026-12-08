@@ -40,9 +40,6 @@ function BackButton({
     if (event.defaultPrevented) {
       return;
     }
-    // `href` is the fallback for arriving without in-app history (e.g. a
-    // shared link); otherwise going back through history keeps whatever
-    // filters/search params the previous page had.
     if (hasNavigatedThisSession()) {
       event.preventDefault();
       router.back();

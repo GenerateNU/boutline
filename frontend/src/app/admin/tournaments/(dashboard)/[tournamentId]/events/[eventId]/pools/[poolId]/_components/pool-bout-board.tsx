@@ -48,7 +48,6 @@ export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBaseP
   const [auditId, setAuditId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const settledSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
-  // Clearing applies at once, so it doesn't briefly show the old search's URL.
   const debouncedSearch = search.trim() === "" ? "" : settledSearch;
 
   useSyncUrlParams(boutFiltersToUrlParams(debouncedSearch, statuses));

@@ -12,14 +12,12 @@ type PoolingSearch = [string, Dispatch<SetStateAction<string>>];
 
 const PoolingSearchContext = createContext<PoolingSearch | null>(null);
 
-// Whatever's in the URL's ?q=, so back/reload restores it; a loading screen's draft (if any)
-// wins over that, since it's what the user is mid-typing right now.
 function useInitialPoolingSearch() {
   return readStringParam(toQuery(useSearchParams()), "q");
 }
 
 // Wraps the Pools tab page, so Pools and Pool Results share one search for as long as the page is
-// open. A ?view switch keeps the page mounted; leaving the tab or opening a pool clears it, but
+// open. A ?view switch keeps the page mounted; leaving the tab or opening a pool clears it
 // the search itself lives in the URL, so going back restores it.
 export function PoolingSearchProvider({ eventId, children }: { eventId: string; children: React.ReactNode }) {
   const initial = useInitialPoolingSearch();

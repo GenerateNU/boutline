@@ -12,8 +12,7 @@ import { useInitialPoolFilters } from "./use-initial-pool-filters";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Search debounced; filters apply at once. Both also land in the URL, so going back to this
-// page (or reloading it) restores whatever was applied.
+// Search debounced; filters apply at once.
 export function usePoolFilters(eventId: string) {
   const keys = poolDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearch(eventId);

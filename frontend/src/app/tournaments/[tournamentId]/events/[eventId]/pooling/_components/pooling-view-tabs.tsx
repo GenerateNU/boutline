@@ -12,7 +12,6 @@ export function PoolingViewTabs() {
   const searchParams = useSearchParams();
   const view = poolingView(searchParams.get("view"));
 
-  // Keeps whatever's already in the URL (search, filters), only toggling the view itself.
   function hrefFor(target: "pools" | "results") {
     const params = new URLSearchParams(searchParams);
     if (target === "pools") {

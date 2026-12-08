@@ -7,10 +7,7 @@ function paramsEqual(a: Record<string, string | undefined>, b: Record<string, st
   return [...keys].every((key) => a[key] === b[key]);
 }
 
-// Keeps the given params committed to the URL as they change, so leaving by browser history
-// (back, or a reload) restores them. Runs every render rather than depending on `params` itself
-// (a new object each time) or on setFilters (an unstable identity), bailing out via its own
-// equality check instead.
+// Keeps the given params committed to the URL as they change
 export function useSyncUrlParams(params: Record<string, string | undefined>) {
   const { setFilters } = useTournamentFilters();
   const setFiltersRef = useRef(setFilters);

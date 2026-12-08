@@ -8,7 +8,6 @@ import { poolStatusLabels } from "./pool-status-labels";
 const STATUSES = Object.keys(poolStatusLabels) as PoolStatus[];
 const SORT_KEYS: PoolSortKey[] = ["number", "start_time", "strip"];
 
-// So navigating away and back (or reloading) restores what was applied, not just what's typed.
 export function parsePoolFilters(searchParams: URLSearchParams): PoolFilters {
   const query = toQuery(searchParams);
   const status = readStringParam(query, "status");

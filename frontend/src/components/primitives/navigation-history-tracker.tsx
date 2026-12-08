@@ -21,9 +21,6 @@ function Tracker() {
   return null;
 }
 
-// useSearchParams opts its subtree into client-only rendering unless
-// wrapped in Suspense; scoped here so it doesn't affect every page under
-// the root layout.
 function NavigationHistoryTracker() {
   return (
     <Suspense fallback={null}>
