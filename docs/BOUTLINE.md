@@ -821,11 +821,10 @@ saved) shows the clock only if its clock has run.
   back before the bout ends.
 - **Double touch.** In an épée bout (the weapon comes from the event in the screen's URL) a full-width "Double touch" button sits between the score panels and Undo while scoring. It goes through the queue like other actions and stops the clock. At a tie one touch from `points_to_win` it is disabled with "Annulled at 4 - 4: both fencers can't win." under it. One Undo takes back both points, score history shows one "Double touch" row, and the admin audit log labels it "Double touch".
 - **Ending.** Reaching `points_to_win` closes scoring but doesn't end the bout:
-  the referee taps End bout. Ending can't be undone, so it confirms on the same
-  button like the referee-mode choice: the first tap arms it with "Tap again to end
-  the bout" and who wins ("{winner} wins A - B."), and the second stops the clock and
-  calls `POST /bouts/{id}/end`. Tapping elsewhere, or a touch that changes the
-  result, disarms it. A failed end shows the error and leaves End bout to try again.
+  the referee taps End bout. Ending can't be undone, so a popup asks "End bout?"
+  with who wins ("{winner} wins A - B. Ending can't be undone."). End bout there
+  stops the clock and calls `POST /bouts/{id}/end`; Keep fencing closes it. A failed
+  end shows the error and leaves End bout to try again.
 - **Ending at time.** Short of `points_to_win`, End bout is there too: without the
   clock it's available any time, since the referee keeps time elsewhere; with the
   clock, only once it reads 0:00. It's never available while tied (a tie goes to

@@ -225,14 +225,17 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - **Sheet:** the `rounded-t-3xl` bottom-anchored container with a `text-xl` title and
   close (X) header. From `lg` it opens as a centred `rounded-3xl` modal instead,
   popping in like `Modal`. The filter sheet and the create forms build on it.
-- **One-time choice:** an action that can't be undone (how to referee a bout, ending
-  a bout) confirms on the same control with `ConfirmSleeve`. The first tap arms it: a
+- **One-time choice:** a choice among options that can't be undone (how to referee a
+  bout) confirms on the same control with `ConfirmSleeve`. The first tap arms it: a
   navy `blue` sleeve covers the whole control with a white title ("Tap again to
-  confirm", "Tap again to end the bout") and a muted line saying what it commits to
-  ("This can't be changed.", the result), and the second tap, on the sleeve, commits.
-  The control clips the sleeve, so it never changes size. Tapping another option
-  moves the arming to it; tapping elsewhere, or a change to what it would commit,
-  disarms it.
+  confirm") and a muted line saying what it commits to ("This can't be changed."),
+  and the second tap, on the sleeve, commits. The control clips the sleeve, so it
+  never changes size. Tapping another option moves the arming to it; tapping
+  elsewhere, or a change to what it would commit, disarms it.
+- **Referee confirmations:** a one-way step mid-bout (ending the bout, starting
+  overtime) asks in a `Modal` instead, so it can't be missed under time pressure:
+  a question title ("End bout?"), what it commits to in the description, and an
+  outline Keep fencing beside the filled action.
 - **Filter sheet:** a `Sheet`, so a bottom sheet on phones and a modal from `lg`. Its search sections are a label
   above a `FilterSearchField`, whose suggestions show in a `Dropdown` of
   `DropdownOption` rows while typing, floating over the sections below rather than

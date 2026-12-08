@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "cn";
+import EditOutlined from "@mui/icons-material/EditOutlined";
 import PauseOutlined from "@mui/icons-material/PauseOutlined";
 import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 
@@ -58,9 +59,10 @@ export function BoutClock({ clock, canRun, canAdjust }: BoutClockProps) {
                   clock.stop();
                   setEditing(true);
                 }}
-                className="flex-1 touch-manipulation justify-start"
+                className="flex-1 touch-manipulation justify-start text-neutral-secondary [&_svg]:size-5"
               >
                 {time}
+                <EditOutlined aria-hidden />
               </Button>
             ) : (
               <div className="flex-1">{time}</div>
