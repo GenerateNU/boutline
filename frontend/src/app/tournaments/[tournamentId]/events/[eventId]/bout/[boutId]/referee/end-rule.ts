@@ -11,10 +11,9 @@ interface EndRuleInput {
 
 const TIME_LEFT_MESSAGE = "You can end the bout once time runs out.";
 
-// Why the referee can't end the bout yet, or null when they can. A bout short of the
-// winning score ends at time: when the referee keeps time elsewhere they decide when
-// that is, and a tie goes to overtime rather than ending. In overtime the advantage
-// fencer wins a bout ended tied, so only the clock can hold it back.
+// Why the referee can't end the bout yet, or null when they can. When time is kept
+// elsewhere the referee decides when it's up, and a tie in overtime goes to the
+// advantage fencer.
 export function endBlocker({ phase, scores, timed, timeUp, inOvertime }: EndRuleInput): string | null {
   if (phase.kind === "decided") {
     return null;

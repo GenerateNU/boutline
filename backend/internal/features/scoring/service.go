@@ -122,7 +122,7 @@ func (s *scoringService) CreateScoring(
 }
 
 // hasPriorCard reports whether a yellow card's fencer already has a live card, which
-// turns the yellow into a red. Other kinds don't depend on earlier cards.
+// turns the yellow into a red.
 func (s *scoringService) hasPriorCard(ctx context.Context, body ScoringCreateBody) (bool, error) {
 	if body.Kind != ScoringKindYellow {
 		return false, nil

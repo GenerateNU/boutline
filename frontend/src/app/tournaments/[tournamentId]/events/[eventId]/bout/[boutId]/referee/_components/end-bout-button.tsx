@@ -5,7 +5,6 @@ import { Button } from "@/components/primitives/button";
 import { ConfirmSleeve } from "@/components/primitives/confirm-sleeve";
 
 interface EndBoutButtonProps {
-  // Why ending isn't allowed yet; null when it is.
   blocker: string | null;
   // Who wins if the bout ends now, shown on the confirm sleeve.
   result: string;

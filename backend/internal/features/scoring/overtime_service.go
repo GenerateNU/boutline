@@ -55,8 +55,8 @@ func (s *overtimeService) StartOvertime(ctx context.Context, input *OvertimeInpu
 	return &OvertimeOutput{Body: bout.NewBoutResponse(*match)}, nil
 }
 
-// decideOvertime holds the rules for starting overtime. Starting again is a no-op, so
-// repeating the request returns the advantage already drawn.
+// Starting overtime again is a no-op, so repeating the request returns the advantage
+// already drawn.
 func decideOvertime(newRNG func() *rand.Rand, now time.Time) func(OvertimeState) (*OvertimeStart, error) {
 	return func(state OvertimeState) (*OvertimeStart, error) {
 		match := state.Bout

@@ -35,8 +35,7 @@ interface ScoringActionsOptions {
   refreshHistory: () => Promise<void>;
 }
 
-// Sends the referee's actions (start, touch, double touch, card, overtime, undo, end) to the server one at a time,
-// and recovers when one fails. A tap while an action is saving is ignored.
+// Sends the referee's actions to the server one at a time, and recovers when one fails. A tap while an action is saving is ignored.
 export function useScoringActions({
   boutId,
   matchup,

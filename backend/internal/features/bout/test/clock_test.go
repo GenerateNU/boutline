@@ -23,7 +23,7 @@ func TestSaveBoutClock(t *testing.T) {
 		limit      *int
 		overtime   bool
 		stored     int64
-		storedAt   *time.Time // when the stored time was recorded; nil means never saved
+		storedAt   *time.Time // nil means never saved
 		caller     uuid.UUID
 		elapsedMs  int64
 		wantCode   int // 0 means saved

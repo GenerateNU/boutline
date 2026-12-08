@@ -80,8 +80,6 @@ func (s *scoringService) CreateDoubleTouch(ctx context.Context, input *DoubleTou
 	return &DoubleTouchOutput{Body: ScoringListBody{Data: data, Total: int64(len(data)), Limit: len(data)}}, nil
 }
 
-// doubleTouchRefusal annulls a double touch between fencers tied one touch from the
-// target, since it would bring both to it and a bout has one winner.
 func doubleTouchRefusal(score1, score2, pointsToWin int) error {
 	if score1 == pointsToWin-1 && score2 == pointsToWin-1 {
 		return errs.Public(

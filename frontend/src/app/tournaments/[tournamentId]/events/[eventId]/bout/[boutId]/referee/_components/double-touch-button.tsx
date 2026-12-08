@@ -3,7 +3,6 @@ import CompareArrowsOutlined from "@mui/icons-material/CompareArrowsOutlined";
 import { Button } from "@/components/primitives/button";
 
 interface DoubleTouchButtonProps {
-  // Why a double touch isn't allowed right now; null when it is.
   blocker: string | null;
   onDoubleTouch: () => void;
 }

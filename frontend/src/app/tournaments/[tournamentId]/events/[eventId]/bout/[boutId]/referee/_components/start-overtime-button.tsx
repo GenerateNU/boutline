@@ -5,7 +5,6 @@ import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 
 interface StartOvertimeButtonProps {
-  // Why overtime can't start yet; null when it can.
   blocker: string | null;
   // The tied score the bout goes to overtime at.
   score: number;
