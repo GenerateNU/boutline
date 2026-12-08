@@ -121,7 +121,7 @@ describe("TournamentStatusAction", () => {
     confirm("Complete Tournament", "Complete");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(REQUEST_TIMEOUT_MESSAGE);
-    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled());
   });
 
   it("refreshes when closed after a timeout, since the request may have gone through", async () => {
