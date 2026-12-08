@@ -23,7 +23,7 @@ type BoutRepository interface {
 	UpdateBoutByID(ctx context.Context, id uuid.UUID, update BoutUpdate) error
 	ClaimBoutByID(ctx context.Context, id, refereeID uuid.UUID) error
 	TransitionBoutByID(ctx context.Context, id uuid.UUID, transition BoutTransition) error
-	EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error
+	EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time, advance directelimination.AdvanceFunc) error
 	SaveBoutClockByID(ctx context.Context, id uuid.UUID, clock BoutClock) error
 	SetRefereeModeByID(ctx context.Context, id uuid.UUID, mode RefereeMode) error
 	DeleteBoutByID(ctx context.Context, id uuid.UUID) error
@@ -249,13 +249,25 @@ func (r *boutRepository) TransitionBoutByID(ctx context.Context, id uuid.UUID, t
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
 }
 
-// EndBoutByID ends an active bout; a tableau bout also advances its winner in the same transaction.
-func (r *boutRepository) EndBoutByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error {
+func (r *boutRepository) EndBoutByID(
+	ctx context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return directelimination.EndBoutTx(tx, id, completedAt, func(tx *gorm.DB) error {
-			columns := map[string]any{"status": BoutStatusEnded, "completed_at": completedAt}
-			return (&boutRepository{db: tx}).updateByID(ctx, id, columns, []BoutStatus{BoutStatusActive})
-		})
+		tableau := directelimination.NewAdvanceRepository(tx)
+		placement, err := tableau.LockBoutTableau(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		columns := map[string]any{"status": BoutStatusEnded, "completed_at": completedAt}
+		if err := (&boutRepository{db: tx}).updateByID(ctx, id, columns, []BoutStatus{BoutStatusActive}); err != nil {
+			return err
+		}
+
+		return advance(ctx, tableau, placement, completedAt)
 	})
 }
 

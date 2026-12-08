@@ -389,7 +389,7 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 | POST | `/bouts/{id}/overtime` | no body; the assigned referee (403 otherwise); returns the bout. Starts overtime, the priority minute, and draws at random which fencer has advantage, once. 409 unless the bout is `active` (`overtime can only start while the bout is active`), for a bout entered as a final score, for a score that isn't tied, and for a timed bout whose clock hasn't reached its limit (`overtime starts once the bout's time has run out`; a null `referee_mode` counts as untimed). Idempotent: a repeat returns the same advantage, whatever the bout's status now. The tie check and the write happen under the bout row lock, which waits for in-flight scoring writes. It resets `clock_elapsed_ms` to 0 and `clock_recorded_at` to null. Registered by the scoring feature |
 | PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 180 s when the bout has no time limit. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
-| DELETE | `/bouts/{id}` | only while `upcoming` or `ended` (narrowed in §8.3) |
+| DELETE | `/bouts/{id}` | only while `upcoming` or `ended`; never a tableau bout (409 `a tableau bout can't be deleted`); narrowed further in §8.3 |
 
 ### 2.9 Scoring
 
@@ -1030,7 +1030,8 @@ the tournament and bout `end` state.
 
 ### 8.3 Bout deletion
 
-**Status:** Planned. Issue: #183.
+**Status:** Partial. Issue: #183. Tableau bouts are refused; pool and free-standing
+bouts are not narrowed yet.
 
 - A bout that belongs to a pool or a tableau is never deletable. Its parent creates
   and removes it, and deleting an ended one would rewrite pool results or strand
@@ -1739,6 +1740,8 @@ once the event's pool stage has ended:
   feeder's touches and time, with no referee.
 - A DE bout that would end tied with no advantage is refused (409): start overtime
   first.
+- A DE bout can't end once its DE has ended (409, "the direct elimination has already
+  ended"), so nothing is seated into a finished tableau.
 - A DE bout can only start while its DE is `active`. Not built yet.
 
 ### 12.4 Completion and placings

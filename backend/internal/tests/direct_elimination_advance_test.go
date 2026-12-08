@@ -93,6 +93,7 @@ func insertTouches(t *testing.T, db *gorm.DB, boutID, competitorID uuid.UUID, po
 }
 
 type storedBout struct {
+	ID            uuid.UUID
 	Status        string
 	Competitor1ID uuid.UUID `gorm:"column:competitor_1_id"`
 	Competitor2ID uuid.UUID `gorm:"column:competitor_2_id"`
@@ -105,7 +106,7 @@ func boutsAt(t *testing.T, db *gorm.DB, deID uuid.UUID, roundSize, slot int) []s
 	t.Helper()
 
 	var found []storedBout
-	require.NoError(t, db.Raw(`SELECT status, competitor_1_id, competitor_2_id, referee_id, points_to_win, time_limit_seconds
+	require.NoError(t, db.Raw(`SELECT id, status, competitor_1_id, competitor_2_id, referee_id, points_to_win, time_limit_seconds
 		FROM bouts WHERE direct_elimination_id = ? AND round_size = ? AND slot = ?`, deID, roundSize, slot).Scan(&found).Error)
 
 	return found
@@ -196,6 +197,16 @@ func TestEndBoutAdvancesAndRefusesATieAgainstRealDatabase(t *testing.T) {
 		require.Len(t, final, 1)
 		assert.Equal(t, fixture.seeds[0], final[0].Competitor1ID)
 		assert.Equal(t, fixture.seeds[1], final[0].Competitor2ID)
+
+		// Neither the ended feeder nor the bout it seated can be deleted out of the bracket.
+		for _, boutID := range []uuid.UUID{fixture.bouts[2], final[0].ID} {
+			testkit.New(t).
+				Request(testkit.Request{App: app, Route: "/api/v1/bouts/" + boutID.String(), Method: testkit.DELETE, Headers: headers}).
+				AssertStatus(http.StatusConflict).
+				AssertField("detail", "a tableau bout can't be deleted")
+		}
+		assert.Len(t, boutsAt(t, db, fixture.deID, 4, 2), 1)
+		assert.Len(t, boutsAt(t, db, fixture.deID, 2, 1), 1)
 	})
 
 	t.Run("a tied bout with no advantage can't end", func(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/scoring"
 	"boutline/internal/features/tournamentuser"
@@ -331,6 +332,7 @@ func (f *FakeScoringRepository) RecordBoutResult(
 	boutID uuid.UUID,
 	scores []scoring.Scoring,
 	_ time.Time,
+	_ directelimination.AdvanceFunc,
 ) error {
 	if f.Err != nil {
 		return f.Err

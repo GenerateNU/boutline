@@ -21,7 +21,7 @@ type DirectEliminationRepository interface {
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
 	UpdateDirectEliminationByID(ctx context.Context, id uuid.UUID, edit DirectEliminationEdit) error
 	TransitionDirectEliminationByID(ctx context.Context, id uuid.UUID, transition DirectEliminationTransition) error
-	CompleteDirectEliminationByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error
+	WithLockedTableau(ctx context.Context, id uuid.UUID, fn func(repo AdvanceRepository, tableau LockedTableau) error) error
 	DeleteDirectEliminationByID(ctx context.Context, id uuid.UUID) error
 }
 
@@ -189,33 +189,19 @@ func (r *directEliminationRepository) TransitionDirectEliminationByID(
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
 }
 
-// CompleteDirectEliminationByID ends the round and its event once the final has ended.
-func (r *directEliminationRepository) CompleteDirectEliminationByID(
+func (r *directEliminationRepository) WithLockedTableau(
 	ctx context.Context,
 	id uuid.UUID,
-	completedAt time.Time,
+	fn func(repo AdvanceRepository, tableau LockedTableau) error,
 ) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		eventID, status, err := lockDirectEliminationTx(tx, id)
+		advance := &advanceRepository{db: tx}
+		tableau, err := advance.lockTableau(ctx, id)
 		if err != nil {
 			return err
 		}
-		if status == DirectEliminationStatusEnded {
-			return fmt.Errorf("complete direct elimination %s: %w", id, errs.ErrConflict)
-		}
 
-		var finalEnded bool
-		err = tx.Raw(`SELECT EXISTS (SELECT 1 FROM bouts
-			WHERE direct_elimination_id = ? AND round_size = 2 AND status = ?)`, id, drawBoutStatusEnded).
-			Scan(&finalEnded).Error
-		if err != nil {
-			return fmt.Errorf("check final of direct elimination %s: %w", id, err)
-		}
-		if !finalEnded {
-			return fmt.Errorf("complete direct elimination %s: %w", id, ErrFinalNotEnded)
-		}
-
-		return completeDirectEliminationTx(tx, id, eventID, completedAt)
+		return fn(advance, tableau)
 	})
 }
 

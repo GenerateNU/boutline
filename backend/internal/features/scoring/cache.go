@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"boutline/internal/cache"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 
 	"github.com/google/uuid"
@@ -100,8 +101,14 @@ func (r *cachedScoringRepository) HasLiveCard(ctx context.Context, boutID, compe
 	return r.inner.HasLiveCard(ctx, boutID, competitorID)
 }
 
-func (r *cachedScoringRepository) RecordBoutResult(ctx context.Context, boutID uuid.UUID, scores []Scoring, endedAt time.Time) error {
-	if err := r.inner.RecordBoutResult(ctx, boutID, scores, endedAt); err != nil {
+func (r *cachedScoringRepository) RecordBoutResult(
+	ctx context.Context,
+	boutID uuid.UUID,
+	scores []Scoring,
+	endedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
+	if err := r.inner.RecordBoutResult(ctx, boutID, scores, endedAt, advance); err != nil {
 		return err
 	}
 

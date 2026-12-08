@@ -463,10 +463,9 @@ func (s *boutService) EndBout(ctx context.Context, input *BoutIDInput) (*BoutOut
 	}
 
 	completedAt := time.Now().UTC()
-	err = s.repo.EndBoutByID(ctx, id, completedAt)
-	if errors.Is(err, directelimination.ErrTableauBoutTied) {
-		return nil, errs.HumaError(fmt.Errorf("end bout: %w",
-			errs.Public("a tableau bout can't end tied; start overtime first", errs.ErrConflict)))
+	err = s.repo.EndBoutByID(ctx, id, completedAt, directelimination.AdvanceWinner)
+	if directelimination.IsAdvanceRefused(err) {
+		return nil, errs.HumaError(fmt.Errorf("end bout: %w", err))
 	}
 
 	return s.afterUpdate(ctx, id, err, "only an active bout can be ended")
@@ -523,8 +522,13 @@ func (s *boutService) DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*
 		return nil, errs.HumaError(err)
 	}
 
-	if _, err := s.loadAuthorized(ctx, id, s.requireAdmin); err != nil {
+	stored, err := s.loadAuthorized(ctx, id, s.requireAdmin)
+	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+	// Its winner may already be seated in the next round, or have ended the DE and event.
+	if stored.DirectEliminationID != nil {
+		return nil, errs.HumaError(errs.Public("a tableau bout can't be deleted", errs.ErrConflict))
 	}
 
 	if err := s.repo.DeleteBoutByID(ctx, id); err != nil {

@@ -225,22 +225,28 @@ func (f *FakeDirectEliminationRepository) TransitionDirectEliminationByID(
 	return nil
 }
 
-func (f *FakeDirectEliminationRepository) CompleteDirectEliminationByID(
+// WithLockedTableau commits what fn completed only when fn succeeds, as the transaction would.
+func (f *FakeDirectEliminationRepository) WithLockedTableau(
 	_ context.Context,
 	id uuid.UUID,
-	completedAt time.Time,
+	fn func(repo directelimination.AdvanceRepository, tableau directelimination.LockedTableau) error,
 ) error {
-	stored, err := f.guard(id, directelimination.DirectEliminationEditableStatuses())
+	stored, err := f.guard(id, nil)
 	if err != nil {
 		return err
 	}
-	if !f.FinalEnded[id] {
-		return fmt.Errorf("complete direct elimination %s: %w", id, directelimination.ErrFinalNotEnded)
+
+	advance := &FakeAdvanceRepository{FinalEnded: f.FinalEnded[id]}
+	tableau := directelimination.LockedTableau{ID: id, EventID: stored.EventID, Status: stored.Status}
+	if err := fn(advance, tableau); err != nil {
+		return err
 	}
 
-	stored.Status = directelimination.DirectEliminationStatusEnded
-	stored.CompletedAt = &completedAt
-	f.save(id, stored)
+	if advance.CompletedAt != nil {
+		stored.Status = directelimination.DirectEliminationStatusEnded
+		stored.CompletedAt = advance.CompletedAt
+		f.save(id, stored)
+	}
 
 	return nil
 }
