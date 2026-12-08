@@ -2,10 +2,11 @@
 
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 
-import { Button } from "@/components/primitives/button";
 import { ListCardSkeleton } from "@/components/primitives/list-card-skeleton";
 import { AdminFencerFilterSheet } from "@/features/competitor/components/admin-fencer-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
+
+import { EditModeRowSkeleton } from "../../../_components/edit-mode-row-skeleton";
 
 const FENCER_ROWS = Array.from({ length: 6 }, (_, index) => index);
 
@@ -29,14 +30,7 @@ export default function AdminEventFencersLoading() {
         />
         <AdminFencerFilterSheet tournamentId={tournamentId} />
       </div>
-      <div className="flex gap-2">
-        <Button size="sm" disabled>
-          Add Fencers
-        </Button>
-        <Button size="sm" variant="outline" disabled>
-          Edit Mode
-        </Button>
-      </div>
+      <EditModeRowSkeleton addLabels={["Add Fencers"]} />
       <ul aria-hidden className="@container flex flex-col gap-3">
         {FENCER_ROWS.map((index) => (
           <li key={index}>

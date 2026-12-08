@@ -42,7 +42,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   forms stay at phone length, and the light tab row's tabs shrink to their labels
   (`px-4`). Events and Referees lay their cards in a grid of cards at least 20rem
   wide (Events' cards fill their row so the View buttons line up; Referees' keep
-  their own height as they expand), Pools in three columns, a pool's bouts in a grid
+  their own height as they expand), Pools in three columns whose cards also fill their row, a pool's bouts in a grid
   of cards at least 22rem wide, and the Fencers check-in list and an event's
   Fencers move the club into its own column once the list is at least `@3xl` wide.
 - The tableau fills the screen under the tabs over its `Background` pattern at
@@ -51,6 +51,11 @@ still look like the earlier outlined set. Components use tokens, never raw color
   the bracket still snaps its columns to the margin (`scroll-px`). Picking a round
   scrolls the page only when that round's first bout is out of view, then
   highlights its column once; a search that jumps to a round highlights it too.
+- The other tournament and event tabs, and View Pins, each sit over a `Background`
+  pattern at 50% opacity that fills the screen under the tabs. Below `lg` the page
+  spans the screen through its padding rather than the mobile column, so the
+  pattern isn't cropped to the column while the content stays in it. Cards on a
+  pattern take a solid `card` fill and the `Card` border and shadow.
 - A list split by start time (a day's tournaments, a day's events) uses `TimeGroup`:
   a `title` time heading over its cards, one column on phones and, from `lg`, a
   grid of cards at least 20rem wide that fills the row and wraps. `TimeGroupList` is
@@ -87,7 +92,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   above the layout agrees.
 - **Admin dashboards** (tournament and event) use a light in-page tab row under their
   header instead of the obsidian row, and it stays in the page from `lg` too:
-  `text-sm` labels on a `border-outline` hairline (each as wide as its label from `lg`), with the active tab
+  `text-sm` labels on a `border-outline` hairline (from `lg` each tab is as wide as its label and the hairline stops at the last tab), with the active tab
   `font-semibold text-obsidian` over a 2px `accent-green` underline, which slides to
   a newly chosen tab like the obsidian row's (`NavigationBar` with
   `surface="light"`). The event dashboard's row replaces the tournament's rather than
@@ -183,6 +188,9 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - Collapsibles animate height and opacity (`animate-collapsible-down`/`-up`).
 - `Background` patterns fade in from their top-left corner once the image has
   loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
+  On a main page the section starts under the page's tabs and runs edge to edge to
+  the bottom, so the heading and tabs sit on plain background. Admin pages show
+  their pattern at 25% opacity.
 
 ## Components
 
@@ -278,6 +286,13 @@ data changes when it lands. Controls that would act on unloaded data are disable
 - No `loading.tsx` sits beside a tabbed layout, where it would wrap every tab: a tab
   switch shows the nearest fallback the browser already has until the new tab's own
   arrives, so the tournament Overview's lives in `(tournament)/(sections)/(overview)`.
+- A page's Add and Edit Mode buttons render disabled in its skeleton
+  (`EditModeRowSkeleton`, which follows `?edit=1` like `EditModeLink`), and the real
+  ones ease out of those disabled colours over 200ms (`Button`'s `fromDisabled`, via
+  `starting:`), since they land in the same spot.
+- A text-line skeleton sized as a fraction of its row (`w-2/3`) also gets a fixed
+  `max-w-*` it never reaches on a phone, so on desktop a title or list row's line
+  doesn't stretch across the page.
 - A skeleton's first child is a screen-reader-only `role="status"` "Loading …"
   label; the blocks are `aria-hidden`. `Skeleton` shimmers with `motion-safe:` and
   stays flat when reduced motion is on.
