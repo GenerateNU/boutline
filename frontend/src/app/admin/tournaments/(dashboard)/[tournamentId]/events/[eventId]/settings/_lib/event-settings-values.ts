@@ -8,6 +8,13 @@ import type {
   EventWeapon,
   TournamentEvent,
 } from "@/features/event/types/event";
+import { MAX_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
+import type { PoolStage } from "@/types/pool-stage";
+
+export interface EventSettingsSource {
+  event: TournamentEvent;
+  poolStage: PoolStage | null;
+}
 
 export interface EventSettingsValues {
   type: EventType | "";
@@ -17,9 +24,15 @@ export interface EventSettingsValues {
   gender: EventGender | "";
   ageCategory: EventAgeCategory | "";
   ratingLimit: EventRatingLimit | "";
+  maxPerPool: number;
 }
 
-export function valuesFrom(event: TournamentEvent): EventSettingsValues {
+// Proposals cap pools at MAX_FENCERS_PER_POOL whatever the stage allows, so a larger stored value reads as that cap.
+export function poolSizeOf(poolStage: PoolStage | null) {
+  return Math.min(poolStage?.max_competitor_per_pool ?? MAX_FENCERS_PER_POOL, MAX_FENCERS_PER_POOL);
+}
+
+export function valuesFrom({ event, poolStage }: EventSettingsSource): EventSettingsValues {
   return {
     type: event.type ?? "",
     ...splitUtcStartTime(event.start_time),
@@ -27,6 +40,7 @@ export function valuesFrom(event: TournamentEvent): EventSettingsValues {
     gender: event.gender ?? "",
     ageCategory: event.age_category ?? "",
     ratingLimit: event.rating_limit ?? "",
+    maxPerPool: poolSizeOf(poolStage),
   };
 }
 

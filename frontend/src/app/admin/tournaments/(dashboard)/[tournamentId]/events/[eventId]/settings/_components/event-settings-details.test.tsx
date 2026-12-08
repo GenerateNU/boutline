@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
 import type { TournamentEvent } from "@/features/event/types/event";
+import type { PoolStage } from "@/types/pool-stage";
 
 import { EventSettingsDetails } from "./event-settings-details";
 
@@ -23,13 +24,25 @@ const EVENT: TournamentEvent = {
   updated_at: "2026-10-01T00:00:00.000Z",
 };
 
+const POOL_STAGE: PoolStage = {
+  id: "s1",
+  event_id: "e1",
+  max_competitor_per_pool: 7,
+  status: "upcoming",
+  start_time: null,
+  started_at: null,
+  completed_at: null,
+  created_at: "2026-10-01T00:00:00.000Z",
+  updated_at: "2026-10-01T00:00:00.000Z",
+};
+
 function valueOf(label: string) {
   return screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
 }
 
 describe("EventSettingsDetails", () => {
   it("shows each setting's value", () => {
-    render(<EventSettingsDetails event={EVENT} />);
+    render(<EventSettingsDetails event={EVENT} poolStage={null} />);
 
     expect(
       ["Type of Event", "Date", "Time", "Weapon", "Gender Mix", "Age Category", "Event Format", "Rating Level"].map(
@@ -52,13 +65,23 @@ describe("EventSettingsDetails", () => {
     { name: "a cleared age category", event: { age_category: null }, labels: ["Age Category"] },
     { name: "no start time", event: { start_time: null }, labels: ["Date", "Time"] },
   ] as const)("shows Not set for $name", ({ event, labels }) => {
-    render(<EventSettingsDetails event={{ ...EVENT, ...event }} />);
+    render(<EventSettingsDetails event={{ ...EVENT, ...event }} poolStage={null} />);
 
     expect(labels.map(valueOf)).toEqual(labels.map(() => "Not set"));
   });
 
+  it.each([
+    { name: "the default when the event has no pool stage", poolStage: null, value: "10" },
+    { name: "the pool stage's size", poolStage: POOL_STAGE, value: "7" },
+    { name: "a size over the cap as the cap", poolStage: { ...POOL_STAGE, max_competitor_per_pool: 12 }, value: "10" },
+  ])("shows $name as the max fencers per pool", ({ poolStage, value }) => {
+    render(<EventSettingsDetails event={EVENT} poolStage={poolStage} />);
+
+    expect(valueOf("Max Fencers per Pool")).toBe(value);
+  });
+
   it("is view-only, with no controls", () => {
-    render(<EventSettingsDetails event={EVENT} />);
+    render(<EventSettingsDetails event={EVENT} poolStage={null} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
