@@ -9,6 +9,11 @@ import { PoolStageResult, PoolStageResultList, PoolStageResultOptions } from "..
 import { PoolStageResults } from "./pool-stage-results";
 
 jest.mock("../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: jest.fn() }),
+  usePathname: () => "/tournaments/t/events/e1/pooling",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const apiRequestMock = jest.mocked(apiRequest);
 

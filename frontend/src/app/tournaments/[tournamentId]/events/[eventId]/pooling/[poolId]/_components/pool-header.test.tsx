@@ -4,6 +4,10 @@ import { buildPool } from "@/features/pool/fixtures/build-pool";
 
 import { PoolHeader } from "./pool-header";
 
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ back: jest.fn() }),
+}));
+
 const POOL = buildPool({ number: 1, strip: "Strip 3", fencers: [] });
 
 describe("PoolHeader", () => {

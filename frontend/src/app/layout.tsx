@@ -5,6 +5,7 @@ import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import "./globals.css";
 
 import { GlobalNav } from "@/components/primitives/global-nav";
+import { NavigationHistoryTracker } from "@/components/primitives/navigation-history-tracker";
 import { Toaster } from "@/components/primitives/toast";
 import { getSessionToken } from "@/features/auth/services/session";
 
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <AppRouterCacheProvider options={{ enableCssLayer: true }}>
+          <NavigationHistoryTracker />
           <Toaster>
             <GlobalNav signedIn={signedIn} />
             {children}

@@ -1750,8 +1750,9 @@ API, and the pool results read the stage results (§11.3).
   searched by fencer or club name and filtered by status and pool number, all on
   the server (§11.3), and loads every matching fencer in one request (#438); the
   legend and filter choices come from the response `options`. It shares its search
-  with the pool list while the Pools tab is open, so switching views keeps what was
-  typed and leaving the tab clears it; each view's filters are its own.
+  and pool filter with the pool list; the rest of each view's filters are its own.
+  Search and filters live in the URL, so leaving the tab and returning (including
+  via the back button) restores them.
 - **Pool page:** one pool from `GET /pool-sheets/{id}` (not found for an unknown or
   malformed id): its status, fencer count, V/D grid and standings. Tapping a bout in
   the grid shows that bout: its fencers, scores, winner, status and strip; a

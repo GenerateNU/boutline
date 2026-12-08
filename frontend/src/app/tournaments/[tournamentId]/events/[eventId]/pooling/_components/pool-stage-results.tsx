@@ -3,14 +3,17 @@
 import { useState } from "react";
 
 import { ListError } from "@/components/primitives/list-error";
+import { useSyncUrlParams } from "@/features/tournament/hooks/use-sync-url-params";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { loadingDraft } from "@/lib/hooks/use-loading-draft";
 import { toSearchParams } from "@/services/query-params";
 
 import { useFirstPage } from "../_hooks/use-first-page";
+import { useInitialPoolStageResultFilters } from "../_hooks/use-initial-pool-stage-result-filters";
 import { useShownPage } from "../_hooks/use-shown-page";
 import { listPoolStageResults } from "../_services/list-pool-stage-results";
-import { NO_POOL_STAGE_RESULT_FILTERS, poolStageResultParams } from "../_services/pool-stage-result-query";
+import { poolStageResultFiltersToUrlParams } from "../_services/pool-stage-result-filters-params";
+import { poolStageResultParams } from "../_services/pool-stage-result-query";
 import { PoolStageResultList } from "../_types/pool-stage-result";
 import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
@@ -32,8 +35,12 @@ interface PoolStageResultsProps {
 export function PoolStageResults({ initial, eventId, actions }: PoolStageResultsProps) {
   const keys = poolStageResultDraftKeys(eventId);
   const [search, setSearch] = usePoolingSearch(eventId);
-  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, NO_POOL_STAGE_RESULT_FILTERS));
+  const initialFilters = useInitialPoolStageResultFilters();
+  const [filters, setFilters] = useState(() => loadingDraft(keys.filters, initialFilters));
   const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
+
+  useSyncUrlParams({ ...poolStageResultFiltersToUrlParams(filters), q: debouncedSearch || undefined });
+
   const params = poolStageResultParams(debouncedSearch, filters);
   const queryKey = toSearchParams(params).toString();
   const { page, error, retry } = useFirstPage(queryKey, { key: NO_PARAMS_KEY, page: initial }, () =>

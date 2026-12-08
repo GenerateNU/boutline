@@ -9,6 +9,8 @@ import { PoolsSkeleton } from "./pools-skeleton";
 
 jest.mock("next/navigation", () => ({
   useParams: () => ({ tournamentId: "t", eventId: "e" }),
+  useRouter: () => ({ replace: jest.fn() }),
+  usePathname: () => "/tournaments/t/events/e/pooling",
   useSearchParams: () => new URLSearchParams(),
 }));
 jest.mock("../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));

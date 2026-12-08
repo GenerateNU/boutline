@@ -9,7 +9,11 @@ import { PoolBoutBoard } from "./pool-bout-board";
 const refresh = jest.fn();
 const push = jest.fn();
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh, push, replace: jest.fn() }),
+  usePathname: () => "/admin/tournaments/t1/events/e1/pools/p1",
+  useSearchParams: () => new URLSearchParams(),
+}));
 jest.mock("../../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
 const apiRequestMock = jest.mocked(apiRequest);
