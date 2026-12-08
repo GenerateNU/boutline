@@ -60,11 +60,14 @@ function TableauBracket({
     // round buttons, then 24px of room.
     const clearance = 142;
     const gutter = parseFloat(getComputedStyle(scroller).scrollPaddingLeft) || 0;
+    // The first round goes back to the start, past desktop's empty column.
     const left =
-      scroller.scrollLeft +
-      column.getBoundingClientRect().left -
-      scroller.getBoundingClientRect().left -
-      gutter;
+      column === columnRefs.current[firstRoundId]
+        ? 0
+        : scroller.scrollLeft +
+          column.getBoundingClientRect().left -
+          scroller.getBoundingClientRect().left -
+          gutter;
     // The last rounds can't reach the left edge (nothing left to scroll), so clamp.
     const maxLeft = scroller.scrollWidth - scroller.clientWidth;
     const targetLeft = Math.min(Math.max(left, 0), maxLeft);
@@ -102,8 +105,8 @@ function TableauBracket({
       return;
     }
     const column = columnRefs.current[focusedRoundId];
-    // The round's first (top) bout: a link, or a TBA placeholder.
-    const firstBout = column?.querySelector<HTMLElement>("a, [role='group']");
+    // The round's first (top) bout, or a TBA placeholder.
+    const firstBout = column?.querySelector<HTMLElement>("[data-bout], [role='group']");
     if (column && firstBout) {
       scrollToBout(column, firstBout);
     }
@@ -186,6 +189,8 @@ function TableauBracket({
       className="-mx-4 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pt-6 pb-6 lg:-mx-10 lg:scroll-px-10 lg:px-10"
     >
       <div className="flex w-max gap-11.5">
+        {/* Desktop's empty column before the first round. */}
+        <div aria-hidden className="hidden w-63.5 shrink-0 snap-start lg:block" />
         {rounds.map((round, roundIndex) => (
           <BracketRound
             key={round.id}

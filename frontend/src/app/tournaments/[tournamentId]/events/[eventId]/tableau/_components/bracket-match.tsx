@@ -28,6 +28,7 @@ function BracketMatch({
 
   return (
     <div
+      data-bout
       className={cn(
         "relative w-full rounded-lg shadow-md",
         pinned ? "bg-blue-lightest" : "bg-card",
