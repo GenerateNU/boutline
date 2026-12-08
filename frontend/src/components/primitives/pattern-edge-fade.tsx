@@ -1,6 +1,5 @@
-// Fades the tab's pattern in from the page's white, so it doesn't start on a hard edge
-// under the tabs. Between the pattern (-z-10) and the content.
-export function PatternEdgeFade() {
+// Fades a tab's pattern in from white under its tabs, between the pattern (-z-10) and the content.
+function PatternEdgeFade() {
   return (
     <div
       aria-hidden
@@ -8,3 +7,5 @@ export function PatternEdgeFade() {
     />
   );
 }
+
+export { PatternEdgeFade };

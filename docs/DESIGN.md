@@ -100,8 +100,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   stacking under it. Both levels space alike: the header sits 1rem under the navbar with
   1.5rem under it, and the tab's body starts 2.5rem under the row. Both headers use
   `Text` `caption` for the label and meta and `title` for the name. The header
-  stays white, and the tab's pattern fades in from white over its first 5rem
-  (`PatternEdgeFade`), so it never starts on a hard edge. The pinned page
+  stays white, and the tab's pattern starts right under the row. The pinned page
   uses the same row under its title, with its tabs shrinking to their labels (`px-4`)
   from `lg` rather than splitting the wide page.
 - The hi-fi navigation set is `logo`, `navbar`, `navigation-bar` and
@@ -198,8 +197,11 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - `Background` patterns fade in from their top-left corner once the image has
   loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
   On a main page the section starts under the page's tabs and runs edge to edge to
-  the bottom, so the heading and tabs sit on plain background. Admin pages show
-  their pattern at 25% opacity.
+  the bottom, so the heading and tabs sit on plain background. Every page with tabs
+  over a pattern fades it in from white over its first 5rem (`PatternEdgeFade`), so
+  it never starts on a hard edge; the gap under the tabs belongs to the pattern's
+  section, so the fade shows above the first cards. Admin pages show their pattern
+  at 25% opacity.
 
 ## Components
 

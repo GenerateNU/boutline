@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 
+import { PatternEdgeFade } from "@/components/primitives/pattern-edge-fade";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
 import { getEvent } from "@/features/event/services/getEvent";
 
-import { PatternEdgeFade } from "../../_components/pattern-edge-fade";
 import { EventDashboardHeader } from "./_components/event-dashboard-header";
 import { EventDashboardTabNav } from "./_components/event-dashboard-tab-nav";
 

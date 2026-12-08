@@ -3,6 +3,7 @@
 import { cn } from "cn";
 
 import { Background, type BackgroundVersion } from "@/components/primitives/background";
+import { PatternEdgeFade } from "@/components/primitives/pattern-edge-fade";
 
 import { TableauBackground } from "../[eventId]/tableau/_components/tableau-background";
 import { useEventTab } from "../_hooks/use-event-tab";
@@ -36,6 +37,7 @@ function EventTabBody({ children }: EventTabBodyProps) {
     >
       {tableau && <TableauBackground />}
       {background && <Background version={background} className="opacity-50" />}
+      {(tableau || background) && <PatternEdgeFade />}
       {children}
     </div>
   );

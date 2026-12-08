@@ -1,5 +1,6 @@
 import { BackButton } from "@/components/primitives/back-button";
 import { Background } from "@/components/primitives/background";
+import { PatternEdgeFade } from "@/components/primitives/pattern-edge-fade";
 import { Text } from "@/components/primitives/text";
 import { getEvents } from "@/features/event/services/getEvents";
 import { PinnedItemsView } from "@/features/pinning/components/pinned-items-view";
@@ -19,19 +20,24 @@ export default async function PinnedPage({ searchParams }: PageProps<"/pinned">)
   const backHref = safeRedirectPath(readStringParam(query, "from"), tournamentHref);
 
   return (
-    // Spans the screen through its padding below laptops, so the pattern isn't clipped to the column.
-    <main className="relative isolate flex w-full flex-1 flex-col gap-4 px-[max(--spacing(4),calc((100%-var(--container-mobile))/2+--spacing(4)))] pt-4 pb-20 font-manrope lg:px-10">
-      <Background version={5} className="opacity-50" />
-      <BackButton href={backHref} className="self-start" />
-      <Text as="h1" variant="title">
-        View Pins
-      </Text>
-      <PinnedTabNav />
-      <PinnedItemsView
-        tournamentId={tournamentId || undefined}
-        eventNames={eventNames}
-        tab={pinnedTab(readStringParam(query, "tab"))}
-      />
+    <main className="flex w-full flex-1 flex-col pt-4 font-manrope">
+      <div className="mx-auto flex w-full max-w-mobile flex-col gap-4 px-4 lg:max-w-none lg:px-10">
+        <BackButton href={backHref} className="self-start" />
+        <Text as="h1" variant="title">
+          View Pins
+        </Text>
+        <PinnedTabNav />
+      </div>
+      {/* The pattern starts under the tabs and spans the screen through its padding below laptops, so it isn't clipped to the column. */}
+      <div className="relative isolate flex flex-1 flex-col px-[max(--spacing(4),calc((100%-var(--container-mobile))/2+--spacing(4)))] pt-4 pb-20 lg:px-10">
+        <Background version={5} className="opacity-50" />
+        <PatternEdgeFade />
+        <PinnedItemsView
+          tournamentId={tournamentId || undefined}
+          eventNames={eventNames}
+          tab={pinnedTab(readStringParam(query, "tab"))}
+        />
+      </div>
     </main>
   );
 }
