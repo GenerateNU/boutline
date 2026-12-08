@@ -67,7 +67,7 @@ function GlobalNav({ signedIn }: GlobalNavProps) {
     <>
       <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <Navbar
-          homeHref={signedIn ? "/admin/tournaments" : "/tournaments"}
+          homeHref={pathname.startsWith("/admin") ? "/admin/tournaments" : "/tournaments"}
           menuRef={menuButton}
           wrapMenuButton={(button) => <Dialog.Trigger asChild>{button}</Dialog.Trigger>}
         >
