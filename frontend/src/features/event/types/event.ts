@@ -56,6 +56,7 @@ export interface TournamentEvent {
   completed_at: string | null;
   created_at: string;
   updated_at: string;
+  pool_count: number;
 }
 
 export interface EventListResult {

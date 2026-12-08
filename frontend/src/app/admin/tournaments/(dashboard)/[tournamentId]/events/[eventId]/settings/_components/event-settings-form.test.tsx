@@ -31,6 +31,7 @@ const EVENT: TournamentEvent = {
   completed_at: null,
   created_at: "2026-10-01T00:00:00.000Z",
   updated_at: "2026-10-01T00:00:00.000Z",
+  pool_count: 0,
 };
 
 const POOL_STAGE: PoolStage = {

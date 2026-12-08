@@ -103,9 +103,9 @@ func (s *boutService) CreateBout(ctx context.Context, input *BoutCreateInput) (*
 		}
 		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
 	}
-	if tourney.Status != tournament.TournamentStatusActive {
+	if tourney.Status == tournament.TournamentStatusEnded {
 		return nil, errs.HumaError(errs.Public(
-			"bouts can only be created in an active tournament", errs.ErrConflict))
+			"bouts can't be created once the tournament has ended", errs.ErrConflict))
 	}
 	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create bout: %w", err))

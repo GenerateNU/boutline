@@ -9,6 +9,7 @@ import (
 	"boutline/internal/cache"
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
+	"boutline/internal/features/tournament"
 
 	"github.com/google/uuid"
 )
@@ -127,6 +128,10 @@ func (r *cachedScoringRepository) SumLiveScores(ctx context.Context, boutID uuid
 
 func (r *cachedScoringRepository) GetBoutWeapon(ctx context.Context, boutID uuid.UUID) (*event.EventWeapon, error) {
 	return r.inner.GetBoutWeapon(ctx, boutID)
+}
+
+func (r *cachedScoringRepository) GetBoutTournamentStatus(ctx context.Context, boutID uuid.UUID) (tournament.TournamentStatus, error) {
+	return r.inner.GetBoutTournamentStatus(ctx, boutID)
 }
 
 // The history's overtime entry comes from the bout, not the cached rows, so starting

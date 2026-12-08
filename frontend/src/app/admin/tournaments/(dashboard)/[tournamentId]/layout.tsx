@@ -41,6 +41,7 @@ export default async function TournamentDashboardLayout({
           dates={formatEventDateRange(events, tournament.start_time)}
           isAdmin={role === "admin"}
           hasEvents={events.length > 0}
+          eventsWithoutPools={events.filter((event) => event.pool_count === 0).length}
           unfinishedBouts={unfinishedBouts}
         />
       </TabPageOnly>

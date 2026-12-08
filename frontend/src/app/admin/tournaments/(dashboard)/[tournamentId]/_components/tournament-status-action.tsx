@@ -19,7 +19,7 @@ const ACTIONS = {
     label: "Start Tournament",
     confirmLabel: "Start",
     confirmVariant: "filled",
-    description: "It goes live, and pools and bouts can be generated. This can't be undone.",
+    description: "It goes live, and referees can start their bouts. This can't be undone.",
   },
   complete: {
     label: "Complete Tournament",

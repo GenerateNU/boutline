@@ -12,6 +12,7 @@ import (
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/scoring"
+	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
@@ -93,6 +94,8 @@ type FakeScoringRepository struct {
 	Err    error // when set, every method fails with it
 	// Weapons holds each bout's event weapon; a bout without an entry has none.
 	Weapons map[uuid.UUID]event.EventWeapon
+	// TournamentStatuses holds each bout's tournament status; a bout without an entry is active.
+	TournamentStatuses map[uuid.UUID]tournament.TournamentStatus
 	// Bouts is where StartOvertime writes, the lookup the service reloads the bout from.
 	Bouts  *FakeBoutLookup
 	nextID int64
@@ -114,7 +117,7 @@ func NewFakeScoringRepository(seed ...scoring.Scoring) *FakeScoringRepository {
 		}
 	}
 
-	return &FakeScoringRepository{Scores: scores, Weapons: map[uuid.UUID]event.EventWeapon{}, nextID: maxID + 1}
+	return &FakeScoringRepository{Scores: scores, Weapons: map[uuid.UUID]event.EventWeapon{}, TournamentStatuses: map[uuid.UUID]tournament.TournamentStatus{}, nextID: maxID + 1}
 }
 
 func (f *FakeScoringRepository) CreateScoring(_ context.Context, toCreate *scoring.Scoring) error {
@@ -287,6 +290,19 @@ func (f *FakeScoringRepository) GetBoutWeapon(_ context.Context, boutID uuid.UUI
 	}
 
 	return &weapon, nil
+}
+
+func (f *FakeScoringRepository) GetBoutTournamentStatus(_ context.Context, boutID uuid.UUID) (tournament.TournamentStatus, error) {
+	if f.Err != nil {
+		return "", f.Err
+	}
+
+	status, ok := f.TournamentStatuses[boutID]
+	if !ok {
+		return tournament.TournamentStatusActive, nil
+	}
+
+	return status, nil
 }
 
 func (f *FakeScoringRepository) ListScoringHistory(_ context.Context, boutID uuid.UUID) ([]scoring.Scoring, error) {

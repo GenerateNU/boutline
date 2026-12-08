@@ -34,6 +34,7 @@ type TournamentRepository interface {
 	ListTournamentCountries(ctx context.Context, filter TournamentCountryFilter) ([]TournamentCountryCount, int64, error)
 	UpdateTournamentByID(ctx context.Context, id uuid.UUID, update TournamentUpdate) error
 	TransitionTournamentByID(ctx context.Context, id uuid.UUID, transition TournamentTransition) error
+	WithLockedTournament(ctx context.Context, id uuid.UUID, fn func(repo TournamentRepository, locked LockedTournament) error) error
 }
 
 type LocationUpdate struct {
@@ -245,6 +246,57 @@ func (r *tournamentRepository) TransitionTournamentByID(
 	transition TournamentTransition,
 ) error {
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
+}
+
+// WithLockedTournament runs fn in one transaction that holds the tournament row
+// locked and counts its events and pools after that lock, so a concurrent pool
+// or event delete can't slip between fn's checks and its write. fn gets a
+// repository bound to the transaction.
+func (r *tournamentRepository) WithLockedTournament(
+	ctx context.Context,
+	id uuid.UUID,
+	fn func(repo TournamentRepository, locked LockedTournament) error,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var locked LockedTournament
+
+		// Locks the tournament row, which pool creates and event inserts also wait on.
+		result := tx.Raw(`SELECT status FROM tournaments WHERE id = ? FOR UPDATE`, id).Scan(&locked)
+		if result.Error != nil {
+			return fmt.Errorf("lock tournament %s: %w", id, result.Error)
+		}
+		if result.RowsAffected == 0 {
+			return fmt.Errorf("lock tournament %s: %w", id, errs.ErrNotFound)
+		}
+
+		// Share-locks the pools so in-flight deletes finish and new ones wait for commit.
+		if err := tx.Exec(`
+			SELECT 1 FROM pools p
+			JOIN pool_stages ps ON ps.id = p.pool_stage_id
+			JOIN events e ON e.id = ps.event_id
+			WHERE e.tournament_id = ? FOR KEY SHARE OF p`, id).Error; err != nil {
+			return fmt.Errorf("lock pools of tournament %s: %w", id, err)
+		}
+
+		// Scan zeroes its target first, so the counts get their own struct.
+		var counts struct {
+			EventCount         int64
+			EventsWithoutPools int64
+		}
+		// Counts the events, and those with no pool in any stage.
+		if err := tx.Raw(`
+			SELECT count(*) AS event_count,
+				count(*) FILTER (WHERE NOT EXISTS (
+					SELECT 1 FROM pool_stages ps JOIN pools p ON p.pool_stage_id = ps.id WHERE ps.event_id = e.id
+				)) AS events_without_pools
+			FROM events e WHERE e.tournament_id = ?`, id).Scan(&counts).Error; err != nil {
+			return fmt.Errorf("count events of tournament %s: %w", id, err)
+		}
+		locked.EventCount = counts.EventCount
+		locked.EventsWithoutPools = counts.EventsWithoutPools
+
+		return fn(&tournamentRepository{db: tx}, locked)
+	})
 }
 
 func (r *tournamentRepository) updateByID(

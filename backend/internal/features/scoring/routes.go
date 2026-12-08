@@ -101,7 +101,7 @@ func RegisterScoringService(api huma.API, service ScoringService) {
 		Method:        http.MethodPost,
 		Path:          "/api/v1/bouts/{id}/result",
 		Summary:       "Record a bout's final score",
-		Description:   "For a bout fenced off the app. Ends an upcoming or active bout that has no live scores and stores each side's final score as one scoring. Only the bout's assigned referee. Scores run from 0 to points_to_win and can't tie. A pool bout also starts its pool and pool stage if needed, and completes its pool when it was the last open bout.",
+		Description:   "For a bout fenced off the app. Ends an upcoming or active bout that has no live scores and stores each side's final score as one scoring. Only the bout's assigned referee. Scores run from 0 to points_to_win and can't tie. A pool bout also starts its pool and pool stage if needed, and completes its pool when it was the last open bout. The tournament must be active.",
 		Tags:          []string{"Scoring"},
 		DefaultStatus: http.StatusCreated,
 	}, service.RecordBoutResult)

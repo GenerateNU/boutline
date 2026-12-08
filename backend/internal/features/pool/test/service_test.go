@@ -190,15 +190,24 @@ func TestCreatePools(t *testing.T) {
 			wantDetail: "pools can only be created in an upcoming pool stage",
 		},
 		{
-			name: "rejects a tournament that is not active",
+			name: "rejects a tournament that has ended",
+			setup: func(f *createFixture) {
+				locked := f.repo.Stages[f.stage.ID]
+				locked.TournamentStatus = tournament.TournamentStatusEnded
+				f.repo.Stages[f.stage.ID] = locked
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			wantCode:   http.StatusConflict,
+			wantDetail: "pools can't be created once the tournament has ended",
+		},
+		{
+			name: "creates pools in a tournament that has not started",
 			setup: func(f *createFixture) {
 				locked := f.repo.Stages[f.stage.ID]
 				locked.TournamentStatus = tournament.TournamentStatusPending
 				f.repo.Stages[f.stage.ID] = locked
 			},
-			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
-			wantCode:   http.StatusConflict,
-			wantDetail: "pools can only be created in an active tournament",
+			items: func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
 		},
 		{
 			name: "rejects a pool above the stage's max_competitor_per_pool",

@@ -197,7 +197,7 @@ func TestReseatPool(t *testing.T) {
 			wantDetail: "pools can only be re-seated in an upcoming pool stage",
 		},
 		{
-			name: "refuses a tournament that is not active",
+			name: "refuses a tournament that has ended",
 			prepare: func(f *reseatFixture) {
 				locked := f.repo.Stages[f.stage.ID]
 				locked.TournamentStatus = tournament.TournamentStatusEnded
@@ -205,7 +205,18 @@ func TestReseatPool(t *testing.T) {
 			},
 			body:       pool.PoolUpdateBody{Fencers: fencerIDs(1, 2, 3, 10)},
 			wantCode:   http.StatusConflict,
-			wantDetail: "pools can only be re-seated in an active tournament",
+			wantDetail: "pools can't be re-seated once the tournament has ended",
+		},
+		{
+			name: "re-seats a pool in a tournament that has not started",
+			prepare: func(f *reseatFixture) {
+				locked := f.repo.Stages[f.stage.ID]
+				locked.TournamentStatus = tournament.TournamentStatusPending
+				f.repo.Stages[f.stage.ID] = locked
+			},
+			body:        pool.PoolUpdateBody{Fencers: fencerIDs(4, 1, 2, 10)},
+			wantFencers: []int{4, 1, 2, 10},
+			wantStrip:   "Strip 1",
 		},
 		{
 			name:        "reports an unknown pool as not found",

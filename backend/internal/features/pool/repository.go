@@ -181,7 +181,7 @@ func (r *poolRepository) GetPoolTournamentID(ctx context.Context, id uuid.UUID) 
 // repository bound to that transaction and must do all its reads through it:
 // a read on another connection while the transaction holds one can starve the
 // connection pool. The tournament row is share-locked too, so the tournament
-// can't end between fn's active check and its insert.
+// can't end between fn's status check and its insert.
 func (r *poolRepository) WithLockedPoolStage(
 	ctx context.Context,
 	poolStageID uuid.UUID,

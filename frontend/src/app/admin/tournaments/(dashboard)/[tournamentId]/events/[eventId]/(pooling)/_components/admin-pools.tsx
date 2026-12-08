@@ -37,10 +37,10 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
   const maxFencers = Math.min(poolStage?.max_competitor_per_pool ?? MAX_FENCERS_PER_POOL, MAX_FENCERS_PER_POOL);
   const nextNumber = pools.reduce((max, pool) => Math.max(max, pool.number), 0) + 1;
   const eventPath = `/admin/tournaments/${tournamentId}/events/${eventId}`;
-  // The backend only accepts new pools in an active tournament whose pool stage hasn't started.
-  const inactiveReason = tournament?.status !== "active" ? "Pools can be added once the tournament is active." : null;
+  // Backend takes new pools until the tournament ends and before the stage starts.
+  const endedReason = tournament?.status === "ended" ? "Pools can't be added once the tournament has ended." : null;
   const stageStartedReason = stageOpen ? null : "Pools can only be added before the pool stage starts.";
-  const addBlockedReason = inactiveReason ?? stageStartedReason;
+  const addBlockedReason = endedReason ?? stageStartedReason;
 
   return (
     <div className="flex flex-col gap-10">

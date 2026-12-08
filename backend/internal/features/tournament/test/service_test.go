@@ -834,14 +834,33 @@ func TestStartTournament(t *testing.T) {
 	tests := []struct {
 		name       string
 		seedStatus tournament.TournamentStatus
+		events     FakeEventCounts
 		caller     Caller
 		wantCode   int
 		wantDetail string
 	}{
-		{name: "moves a pending tournament to active", seedStatus: tournament.TournamentStatusPending},
+		{
+			name:       "moves a pending tournament with a pool in every event to active",
+			seedStatus: tournament.TournamentStatusPending,
+			events:     FakeEventCounts{Total: 2},
+		},
+		{
+			name:       "refuses a tournament with no events",
+			seedStatus: tournament.TournamentStatusPending,
+			wantCode:   http.StatusConflict,
+			wantDetail: "a tournament needs at least one event before it can start",
+		},
+		{
+			name:       "refuses a tournament with an event that has no pool",
+			seedStatus: tournament.TournamentStatusPending,
+			events:     FakeEventCounts{Total: 2, WithoutPools: 1},
+			wantCode:   http.StatusConflict,
+			wantDetail: "every event needs at least one pool before the tournament can start",
+		},
 		{
 			name:       "refuses a caller who is not signed in",
 			seedStatus: tournament.TournamentStatusPending,
+			events:     FakeEventCounts{Total: 1},
 			caller:     CallerAnonymous,
 			wantCode:   http.StatusForbidden,
 			wantDetail: forbiddenDetail,
@@ -849,6 +868,7 @@ func TestStartTournament(t *testing.T) {
 		{
 			name:       "refuses a user who is not a member",
 			seedStatus: tournament.TournamentStatusPending,
+			events:     FakeEventCounts{Total: 1},
 			caller:     CallerStranger,
 			wantCode:   http.StatusForbidden,
 			wantDetail: forbiddenDetail,
@@ -856,6 +876,7 @@ func TestStartTournament(t *testing.T) {
 		{
 			name:       "refuses a referee",
 			seedStatus: tournament.TournamentStatusPending,
+			events:     FakeEventCounts{Total: 1},
 			caller:     CallerReferee,
 			wantCode:   http.StatusForbidden,
 			wantDetail: forbiddenDetail,
@@ -872,6 +893,13 @@ func TestStartTournament(t *testing.T) {
 			wantCode:   http.StatusConflict,
 			wantDetail: "only a pending tournament can be started",
 		},
+		{
+			name:       "reports the status before missing pools",
+			seedStatus: tournament.TournamentStatusActive,
+			events:     FakeEventCounts{Total: 2, WithoutPools: 2},
+			wantCode:   http.StatusConflict,
+			wantDetail: "only a pending tournament can be started",
+		},
 	}
 
 	for _, tt := range tests {
@@ -880,6 +908,7 @@ func TestStartTournament(t *testing.T) {
 
 			stored := seeded("bracket", tt.seedStatus)
 			repo := NewFakeTournamentRepository(stored)
+			repo.EventCounts = map[uuid.UUID]FakeEventCounts{stored.ID: tt.events}
 
 			out, err := tournament.NewTournamentService(repo, NewFakeTournamentUserRepository(Staff(stored.ID)...), false).
 				StartTournament(tt.caller.Context(t.Context()), &tournament.TournamentIDInput{ID: stored.ID.String()})

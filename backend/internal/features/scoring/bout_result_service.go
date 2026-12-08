@@ -9,6 +9,7 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/directelimination"
+	"boutline/internal/features/tournament"
 	"boutline/internal/session"
 	"boutline/internal/utils"
 )
@@ -27,6 +28,13 @@ func (s *scoringService) RecordBoutResult(ctx context.Context, input *BoutResult
 	}
 	if match.Status == bout.BoutStatusEnded {
 		return nil, errs.HumaError(errs.Public("the bout has already ended", errs.ErrConflict))
+	}
+	status, err := s.repo.GetBoutTournamentStatus(ctx, boutID)
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("record bout result: %w", err))
+	}
+	if status != tournament.TournamentStatusActive {
+		return nil, errs.HumaError(errs.Public("results can only be recorded in an active tournament", errs.ErrConflict))
 	}
 	if err := validateFinalScore(input.Body, match.PointsToWin); err != nil {
 		return nil, errs.HumaError(err)

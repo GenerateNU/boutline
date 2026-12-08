@@ -6,6 +6,7 @@ import (
 
 	"boutline/internal/features/bout"
 	"boutline/internal/features/scoring"
+	"boutline/internal/features/tournament"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -18,7 +19,8 @@ func TestRecordBoutResult(t *testing.T) {
 	tests := []struct {
 		name       string
 		status     bout.BoutStatus
-		seeded     bool // a live touch is already recorded
+		tournament tournament.TournamentStatus // empty means active
+		seeded     bool                        // a live touch is already recorded
 		caller     uuid.UUID
 		score      [2]int
 		wantCode   int // 0 means recorded
@@ -50,6 +52,21 @@ func TestRecordBoutResult(t *testing.T) {
 			wantCode: http.StatusConflict, wantDetail: "the bout has already ended",
 		},
 		{
+			name: "refuses a pending tournament", status: bout.BoutStatusUpcoming, tournament: tournament.TournamentStatusPending,
+			caller: TestRefereeID, score: [2]int{5, 3},
+			wantCode: http.StatusConflict, wantDetail: "results can only be recorded in an active tournament",
+		},
+		{
+			name: "refuses an ended tournament", status: bout.BoutStatusUpcoming, tournament: tournament.TournamentStatusEnded,
+			caller: TestRefereeID, score: [2]int{5, 3},
+			wantCode: http.StatusConflict, wantDetail: "results can only be recorded in an active tournament",
+		},
+		{
+			name: "records in an active tournament", status: bout.BoutStatusUpcoming, tournament: tournament.TournamentStatusActive,
+			caller: TestRefereeID, score: [2]int{5, 3},
+			wantRows: map[uuid.UUID]int{TestFencer1ID: 5, TestFencer2ID: 3},
+		},
+		{
 			name: "refuses a bout that already has touches", status: bout.BoutStatusActive, seeded: true, caller: TestRefereeID,
 			score:    [2]int{5, 3},
 			wantCode: http.StatusConflict, wantDetail: "the bout already has touches or has ended; finish it on the referee screen",
@@ -73,6 +90,9 @@ func TestRecordBoutResult(t *testing.T) {
 				seed = append(seed, seeded(1, TestBoutID))
 			}
 			repo := NewFakeScoringRepository(seed...)
+			if tt.tournament != "" {
+				repo.TournamentStatuses[TestBoutID] = tt.tournament
+			}
 			service := scoring.NewScoringService(repo, bouts, NewTestMemberships())
 
 			out, err := service.RecordBoutResult(callerCtx(t, tt.caller), &scoring.BoutResultInput{

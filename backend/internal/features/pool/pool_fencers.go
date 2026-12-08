@@ -65,8 +65,8 @@ func reseatLockedPool(
 	update PoolUpdate,
 	fencers []uuid.UUID,
 ) error {
-	if stage.TournamentStatus != tournament.TournamentStatusActive {
-		return errs.Public("pools can only be re-seated in an active tournament", errs.ErrConflict)
+	if stage.TournamentStatus == tournament.TournamentStatusEnded {
+		return errs.Public("pools can't be re-seated once the tournament has ended", errs.ErrConflict)
 	}
 	if stage.Status != poolstage.PoolStageStatusUpcoming {
 		return errs.Public("pools can only be re-seated in an upcoming pool stage", errs.ErrConflict)

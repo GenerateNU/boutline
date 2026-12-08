@@ -19,6 +19,7 @@ type EventRepository interface {
 	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
 	ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error)
 	ListCompetitorEvents(ctx context.Context, competitorID uuid.UUID) ([]Event, error)
+	CountPoolsByEvent(ctx context.Context, eventIDs []uuid.UUID) (map[uuid.UUID]int64, error)
 	UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error
 	DeleteEventByID(ctx context.Context, id uuid.UUID) error
 }
@@ -184,6 +185,32 @@ func (r *eventRepository) ListCompetitorEvents(ctx context.Context, competitorID
 	}
 
 	return events, nil
+}
+
+// Pools per event, for the given events that have any.
+func (r *eventRepository) CountPoolsByEvent(ctx context.Context, eventIDs []uuid.UUID) (map[uuid.UUID]int64, error) {
+	counts := make(map[uuid.UUID]int64, len(eventIDs))
+	if len(eventIDs) == 0 {
+		return counts, nil
+	}
+
+	var rows []struct {
+		EventID uuid.UUID
+		Count   int64
+	}
+	err := r.db.WithContext(ctx).Raw(
+		`SELECT ps.event_id, count(*) AS count FROM pool_stages ps
+		JOIN pools p ON p.pool_stage_id = ps.id
+		WHERE ps.event_id IN ? GROUP BY ps.event_id`, eventIDs).Scan(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("count pools by event: %w", err)
+	}
+
+	for _, row := range rows {
+		counts[row.EventID] = row.Count
+	}
+
+	return counts, nil
 }
 
 func (r *eventRepository) UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error {

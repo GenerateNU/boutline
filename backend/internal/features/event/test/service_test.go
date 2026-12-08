@@ -200,6 +200,7 @@ func TestCreateEvent(t *testing.T) {
 			assert.Equal(t, event.EventStatusUpcoming, out.Body.Status)
 			assert.Equal(t, event.EventFormatPoolThenDirectElimination, out.Body.Format)
 			assert.Equal(t, tt.wantName, out.Body.Name)
+			assert.Zero(t, out.Body.PoolCount)
 			assert.Len(t, repo.Events, 1)
 		})
 	}
@@ -209,11 +210,33 @@ func TestGetEventByID(t *testing.T) {
 	t.Parallel()
 
 	stored := seededEvent(event.EventStatusUpcoming, TestTournamentID)
+	repo := NewFakeEventRepository(stored)
+	repo.PoolCounts = map[uuid.UUID]int64{stored.ID: 3}
 
-	out, err := event.NewEventService(NewFakeEventRepository(stored), NewFakeTournamentLookup(), NewTestMemberships()).
+	out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).
 		GetEventByID(t.Context(), &event.EventIDInput{ID: stored.ID.String()})
 	require.NoError(t, err)
 	assert.Equal(t, stored.ID.String(), out.Body.ID)
+	assert.Equal(t, int64(3), out.Body.PoolCount)
+}
+
+func TestListEventsPoolCount(t *testing.T) {
+	t.Parallel()
+
+	withPools := seededEvent(event.EventStatusUpcoming, TestTournamentID)
+	withoutPools := seededEvent(event.EventStatusUpcoming, TestTournamentID)
+	repo := NewFakeEventRepository(withPools, withoutPools)
+	repo.PoolCounts = map[uuid.UUID]int64{withPools.ID: 2}
+
+	out, err := event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships()).
+		ListEvents(t.Context(), &event.EventListInput{})
+	require.NoError(t, err)
+
+	got := map[string]int64{}
+	for _, listed := range out.Body.Data {
+		got[listed.ID] = listed.PoolCount
+	}
+	assert.Equal(t, map[string]int64{withPools.ID.String(): 2, withoutPools.ID.String(): 0}, got)
 }
 
 func TestListEvents(t *testing.T) {

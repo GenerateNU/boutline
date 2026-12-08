@@ -45,6 +45,7 @@ function event(id: string, name: string, status: TournamentEvent["status"], star
     completed_at: null,
     created_at: startTime,
     updated_at: startTime,
+    pool_count: 0,
   };
 }
 

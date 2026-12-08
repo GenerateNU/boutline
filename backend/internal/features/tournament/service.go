@@ -500,10 +500,22 @@ func (s *tournamentService) StartTournament(
 
 	startedAt := time.Now().UTC()
 
-	err = s.repo.TransitionTournamentByID(ctx, id, TournamentTransition{
-		To:        TournamentStatusActive,
-		StartedAt: &startedAt,
-		From:      []TournamentStatus{TournamentStatusPending},
+	err = s.repo.WithLockedTournament(ctx, id, func(repo TournamentRepository, locked LockedTournament) error {
+		if locked.Status != TournamentStatusPending {
+			return errs.Public("only a pending tournament can be started", errs.ErrConflict)
+		}
+		if locked.EventCount == 0 {
+			return errs.Public("a tournament needs at least one event before it can start", errs.ErrConflict)
+		}
+		if locked.EventsWithoutPools > 0 {
+			return errs.Public("every event needs at least one pool before the tournament can start", errs.ErrConflict)
+		}
+
+		return repo.TransitionTournamentByID(ctx, id, TournamentTransition{
+			To:        TournamentStatusActive,
+			StartedAt: &startedAt,
+			From:      []TournamentStatus{TournamentStatusPending},
+		})
 	})
 
 	return s.afterUpdate(ctx, id, err, "only a pending tournament can be started")
@@ -540,7 +552,8 @@ func (s *tournamentService) afterUpdate(
 	conflictMessage string,
 ) (*TournamentOutput, error) {
 	if err != nil {
-		if errors.Is(err, errs.ErrConflict) {
+		// A conflict that already carries its own public message must not be overwritten.
+		if errors.Is(err, errs.ErrConflict) && errs.ClientMessage(err) == errs.ErrConflict.Error() {
 			return nil, errs.HumaError(fmt.Errorf("update tournament: %w",
 				errs.Public(conflictMessage, err)))
 		}

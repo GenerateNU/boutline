@@ -90,7 +90,7 @@ func (s *eventService) CreateEvent(ctx context.Context, input *EventCreateInput)
 		return nil, errs.HumaError(fmt.Errorf("create event: %w", err))
 	}
 
-	return &EventOutput{Body: newEventResponse(*event)}, nil
+	return &EventOutput{Body: newEventResponse(*event, 0)}, nil
 }
 
 func (s *eventService) GetEventByID(ctx context.Context, input *EventIDInput) (*EventOutput, error) {
@@ -104,7 +104,12 @@ func (s *eventService) GetEventByID(ctx context.Context, input *EventIDInput) (*
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
 	}
 
-	return &EventOutput{Body: newEventResponse(*event)}, nil
+	counts, err := s.repo.CountPoolsByEvent(ctx, []uuid.UUID{event.ID})
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("count event pools: %w", err))
+	}
+
+	return &EventOutput{Body: newEventResponse(*event, counts[event.ID])}, nil
 }
 
 func (s *eventService) ListEvents(ctx context.Context, input *EventListInput) (*EventListOutput, error) {
@@ -139,9 +144,9 @@ func (s *eventService) ListEvents(ctx context.Context, input *EventListInput) (*
 		return nil, errs.HumaError(fmt.Errorf("list events: %w", err))
 	}
 
-	data := make([]EventResponse, 0, len(events))
-	for _, listed := range events {
-		data = append(data, newEventResponse(listed))
+	data, err := s.eventResponses(ctx, events)
+	if err != nil {
+		return nil, errs.HumaError(err)
 	}
 
 	return &EventListOutput{Body: EventListBody{
@@ -166,9 +171,9 @@ func (s *eventService) ListCompetitorEvents(
 		return nil, errs.HumaError(fmt.Errorf("list competitor events: %w", err))
 	}
 
-	data := make([]EventResponse, 0, len(events))
-	for _, listed := range events {
-		data = append(data, newEventResponse(listed))
+	data, err := s.eventResponses(ctx, events)
+	if err != nil {
+		return nil, errs.HumaError(err)
 	}
 
 	return &CompetitorEventsOutput{Body: CompetitorEventsBody{Data: data}}, nil
@@ -212,7 +217,32 @@ func (s *eventService) UpdateEventByID(ctx context.Context, input *EventUpdateIn
 		return nil, errs.HumaError(fmt.Errorf("get updated event: %w", err))
 	}
 
-	return &EventOutput{Body: newEventResponse(*event)}, nil
+	counts, err := s.repo.CountPoolsByEvent(ctx, []uuid.UUID{event.ID})
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("count event pools: %w", err))
+	}
+
+	return &EventOutput{Body: newEventResponse(*event, counts[event.ID])}, nil
+}
+
+// eventResponses builds responses for the events with one pool-count query.
+func (s *eventService) eventResponses(ctx context.Context, events []Event) ([]EventResponse, error) {
+	ids := make([]uuid.UUID, 0, len(events))
+	for _, listed := range events {
+		ids = append(ids, listed.ID)
+	}
+
+	counts, err := s.repo.CountPoolsByEvent(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("count event pools: %w", err)
+	}
+
+	data := make([]EventResponse, 0, len(events))
+	for _, listed := range events {
+		data = append(data, newEventResponse(listed, counts[listed.ID]))
+	}
+
+	return data, nil
 }
 
 func isEmptyEventUpdate(body EventUpdateBody) bool {

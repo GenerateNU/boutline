@@ -38,7 +38,9 @@ type FakeEventRepository struct {
 	Events map[uuid.UUID]event.Event
 	// Entries maps a competitor to the events its fencer is entered in.
 	Entries map[uuid.UUID][]uuid.UUID
-	Err     error // when set, every method fails with it
+	// PoolCounts maps an event to its number of pools; absent means none.
+	PoolCounts map[uuid.UUID]int64
+	Err        error // when set, every method fails with it
 }
 
 func NewFakeEventRepository(seed ...event.Event) *FakeEventRepository {
@@ -128,6 +130,21 @@ func (f *FakeEventRepository) ListCompetitorEvents(_ context.Context, competitor
 	}
 
 	return events, nil
+}
+
+func (f *FakeEventRepository) CountPoolsByEvent(_ context.Context, eventIDs []uuid.UUID) (map[uuid.UUID]int64, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	counts := make(map[uuid.UUID]int64, len(eventIDs))
+	for _, id := range eventIDs {
+		if count, ok := f.PoolCounts[id]; ok {
+			counts[id] = count
+		}
+	}
+
+	return counts, nil
 }
 
 func (f *FakeEventRepository) UpdateEventByID(_ context.Context, id uuid.UUID, update event.EventUpdate) error {

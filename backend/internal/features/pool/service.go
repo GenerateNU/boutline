@@ -98,8 +98,8 @@ func (s *poolService) CreatePools(ctx context.Context, input *PoolCreateInput) (
 	// same fencer and a create can't land after the stage starts (design §11.2).
 	var lineups []PoolLineup
 	err = s.repo.WithLockedPoolStage(ctx, stageID, func(repo PoolRepository, stage LockedPoolStage) error {
-		if stage.TournamentStatus != tournament.TournamentStatusActive {
-			return errs.Public("pools can only be created in an active tournament", errs.ErrConflict)
+		if stage.TournamentStatus == tournament.TournamentStatusEnded {
+			return errs.Public("pools can't be created once the tournament has ended", errs.ErrConflict)
 		}
 		if stage.Status != poolstage.PoolStageStatusUpcoming {
 			return errs.Public("pools can only be created in an upcoming pool stage", errs.ErrConflict)

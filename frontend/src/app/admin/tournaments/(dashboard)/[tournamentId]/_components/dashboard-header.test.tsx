@@ -56,7 +56,7 @@ describe("DashboardHeader", () => {
       absent: ["Oakland", "October 12"],
     },
   ])("renders $name", ({ tournament, dates, badge, present, absent }) => {
-    render(<DashboardHeader tournament={tournament} dates={dates} isAdmin={false} hasEvents />);
+    render(<DashboardHeader tournament={tournament} dates={dates} isAdmin={false} hasEvents eventsWithoutPools={0} />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Northeastern Open");
     expect(screen.getByText("Tournament Management Dashboard")).toBeInTheDocument();
@@ -74,15 +74,17 @@ describe("DashboardHeader", () => {
   });
 
   it.each([
-    { status: "pending", isAdmin: true, hasEvents: true, button: "Start Tournament", enabled: true },
-    { status: "pending", isAdmin: true, hasEvents: false, button: "Start Tournament", enabled: false },
-    { status: "active", isAdmin: true, hasEvents: true, button: "Complete Tournament", enabled: true },
-    { status: "ended", isAdmin: true, hasEvents: true, button: null, enabled: false },
-    { status: "pending", isAdmin: false, hasEvents: true, button: null, enabled: false },
-    { status: "active", isAdmin: false, hasEvents: true, button: null, enabled: false },
+    { status: "pending", isAdmin: true, hasEvents: true, eventsWithoutPools: 0, button: "Start Tournament", enabled: true, reason: null },
+    { status: "pending", isAdmin: true, hasEvents: false, eventsWithoutPools: 0, button: "Start Tournament", enabled: false, reason: "Add an event before starting." },
+    { status: "pending", isAdmin: true, hasEvents: true, eventsWithoutPools: 1, button: "Start Tournament", enabled: false, reason: "Add pools to every event before starting. 1 event has none." },
+    { status: "pending", isAdmin: true, hasEvents: true, eventsWithoutPools: 2, button: "Start Tournament", enabled: false, reason: "Add pools to every event before starting. 2 events have none." },
+    { status: "active", isAdmin: true, hasEvents: true, eventsWithoutPools: 2, button: "Complete Tournament", enabled: true, reason: null },
+    { status: "ended", isAdmin: true, hasEvents: true, eventsWithoutPools: 0, button: null, enabled: false, reason: null },
+    { status: "pending", isAdmin: false, hasEvents: true, eventsWithoutPools: 0, button: null, enabled: false, reason: null },
+    { status: "active", isAdmin: false, hasEvents: true, eventsWithoutPools: 0, button: null, enabled: false, reason: null },
   ])(
-    "shows $button for $status when admin is $isAdmin and hasEvents is $hasEvents",
-    ({ status, isAdmin, hasEvents, button, enabled }) => {
+    "shows $button for $status when admin is $isAdmin, hasEvents is $hasEvents and $eventsWithoutPools events lack pools",
+    ({ status, isAdmin, hasEvents, eventsWithoutPools, button, enabled, reason }) => {
       render(
         <Toaster>
           <DashboardHeader
@@ -90,6 +92,7 @@ describe("DashboardHeader", () => {
             dates={null}
             isAdmin={isAdmin}
             hasEvents={hasEvents}
+            eventsWithoutPools={eventsWithoutPools}
           />
         </Toaster>,
       );
@@ -98,6 +101,9 @@ describe("DashboardHeader", () => {
       expect(buttons.map((b) => b.textContent)).toEqual(button ? [button] : []);
       if (button) {
         expect(buttons[0]).toHaveProperty("disabled", !enabled);
+      }
+      if (reason) {
+        expect(screen.getByText(reason)).toBeInTheDocument();
       }
     },
   );
@@ -108,7 +114,7 @@ describe("DashboardHeader", () => {
   ])("shows the join code for a $visibility tournament: $shown", ({ visibility, shown }) => {
     render(
       <Toaster>
-        <DashboardHeader tournament={{ ...TOURNAMENT, visibility }} dates={null} isAdmin={false} hasEvents />
+        <DashboardHeader tournament={{ ...TOURNAMENT, visibility }} dates={null} isAdmin={false} hasEvents eventsWithoutPools={0} />
       </Toaster>,
     );
 

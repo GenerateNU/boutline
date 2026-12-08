@@ -90,7 +90,7 @@ func RegisterTournamentService(api huma.API, service TournamentService) {
 		Method:      http.MethodPost,
 		Path:        tournamentBasePath + "/{id}/start",
 		Summary:     "Start a tournament",
-		Description: "Moves a pending tournament to active.",
+		Description: "Moves a pending tournament to active. It needs at least one event, and every event needs a pool.",
 		Tags:        []string{"Tournaments"},
 	}, service.StartTournament)
 

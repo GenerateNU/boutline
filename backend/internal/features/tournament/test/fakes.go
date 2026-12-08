@@ -60,7 +60,12 @@ type FakeTournamentRepository struct {
 	Tournaments map[uuid.UUID]tournament.Tournament
 	Clubs       map[uuid.UUID][]string        // clubs of each tournament's competitors, for the club filter
 	Members     *FakeTournamentUserRepository // when set, a create writes its memberships here, as the real one does
+	EventCounts map[uuid.UUID]FakeEventCounts // per tournament; a missing entry means no events
 	Err         error                         // when set, every method fails with it
+}
+
+type FakeEventCounts struct {
+	Total, WithoutPools int64
 }
 
 func NewFakeTournamentRepository(seed ...tournament.Tournament) *FakeTournamentRepository {
@@ -339,6 +344,29 @@ func (f *FakeTournamentRepository) TransitionTournamentByID(
 	f.save(id, stored)
 
 	return nil
+}
+
+func (f *FakeTournamentRepository) WithLockedTournament(
+	_ context.Context,
+	id uuid.UUID,
+	fn func(repo tournament.TournamentRepository, locked tournament.LockedTournament) error,
+) error {
+	if f.Err != nil {
+		return f.Err
+	}
+
+	stored, ok := f.Tournaments[id]
+	if !ok {
+		return fmt.Errorf("lock tournament %s: %w", id, errs.ErrNotFound)
+	}
+
+	counts := f.EventCounts[id]
+
+	return fn(f, tournament.LockedTournament{
+		Status:             stored.Status,
+		EventCount:         counts.Total,
+		EventsWithoutPools: counts.WithoutPools,
+	})
 }
 
 func (f *FakeTournamentRepository) guard(

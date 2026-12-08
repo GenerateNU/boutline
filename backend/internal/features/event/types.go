@@ -17,11 +17,12 @@ type EventResponse struct {
 	StartTime    *time.Time        `json:"start_time" doc:"Scheduled start, if one was set"`
 	StartedAt    *time.Time        `json:"started_at" doc:"When the event actually went active"`
 	CompletedAt  *time.Time        `json:"completed_at"`
+	PoolCount    int64             `json:"pool_count" doc:"Pools in the event's pool stage"`
 	CreatedAt    time.Time         `json:"created_at"`
 	UpdatedAt    time.Time         `json:"updated_at"`
 }
 
-func newEventResponse(event Event) EventResponse {
+func newEventResponse(event Event, poolCount int64) EventResponse {
 	return EventResponse{
 		ID:           event.ID.String(),
 		TournamentID: event.TournamentID.String(),
@@ -37,6 +38,7 @@ func newEventResponse(event Event) EventResponse {
 		StartTime:    event.StartTime,
 		StartedAt:    event.StartedAt,
 		CompletedAt:  event.CompletedAt,
+		PoolCount:    poolCount,
 		CreatedAt:    event.CreatedAt,
 		UpdatedAt:    event.UpdatedAt,
 	}

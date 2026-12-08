@@ -47,6 +47,13 @@ func (a TournamentSanctioningAuthority) IsValid() bool {
 		a == TournamentSanctioningAuthorityNJSIAA
 }
 
+// LockedTournament is what start reads while it holds the tournament row locked.
+type LockedTournament struct {
+	Status             TournamentStatus
+	EventCount         int64
+	EventsWithoutPools int64
+}
+
 // Deletion is left out on purpose, and it is under consideration. If we
 // choose to implement it, deleted_at is a cheap migration.
 type Tournament struct {

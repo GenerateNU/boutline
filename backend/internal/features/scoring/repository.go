@@ -11,6 +11,7 @@ import (
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/pool"
+	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
@@ -37,6 +38,7 @@ type ScoringRepository interface {
 	) error
 	SumLiveScores(ctx context.Context, boutID uuid.UUID) (map[uuid.UUID]int, error)
 	GetBoutWeapon(ctx context.Context, boutID uuid.UUID) (*event.EventWeapon, error)
+	GetBoutTournamentStatus(ctx context.Context, boutID uuid.UUID) (tournament.TournamentStatus, error)
 	// StartOvertime writes nothing once overtime has started, and fails with
 	// errs.ErrConflict unless the bout is active and tied.
 	StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error
@@ -446,4 +448,23 @@ func (r *scoringRepository) GetBoutWeapon(ctx context.Context, boutID uuid.UUID)
 	}
 
 	return rows[0].Weapon, nil
+}
+
+func (r *scoringRepository) GetBoutTournamentStatus(ctx context.Context, boutID uuid.UUID) (tournament.TournamentStatus, error) {
+	var rows []struct{ Status tournament.TournamentStatus }
+	// The status of the tournament the bout belongs to.
+	err := r.db.WithContext(ctx).Raw(
+		`SELECT t.status FROM bouts b
+		 JOIN tournaments t ON t.id = b.tournament_id
+		 WHERE b.id = ?`,
+		boutID,
+	).Scan(&rows).Error
+	if err != nil {
+		return "", fmt.Errorf("select tournament status for match %s: %w", boutID, err)
+	}
+	if len(rows) == 0 {
+		return "", fmt.Errorf("select tournament status for match %s: %w", boutID, errs.ErrNotFound)
+	}
+
+	return rows[0].Status, nil
 }

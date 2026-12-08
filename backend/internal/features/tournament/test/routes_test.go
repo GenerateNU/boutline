@@ -373,7 +373,11 @@ func TestLifecycleEndpoints(t *testing.T) {
 	t.Parallel()
 
 	stored := seeded("bracket", tournament.TournamentStatusPending)
-	api := newTestAPI(t, stored)
+	members := NewFakeTournamentUserRepository(Staff(stored.ID)...)
+	repo := NewFakeTournamentRepository(stored)
+	repo.EventCounts = map[uuid.UUID]FakeEventCounts{stored.ID: {Total: 1}}
+	_, api := humatest.New(t)
+	tournament.RegisterTournamentService(api, tournament.NewTournamentService(repo, members, false))
 	base := "/api/v1/tournaments/" + stored.ID.String()
 	admin := CallerAdmin.Context(t.Context())
 

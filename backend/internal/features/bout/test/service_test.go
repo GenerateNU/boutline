@@ -203,19 +203,16 @@ func TestCreateBout(t *testing.T) {
 			wantNoBouts: true,
 		},
 		{
-			name:        "refuses a pending tournament",
-			lookup:      NewFakeTournamentLookup(pendingTournament),
-			input:       createInput(pendingTournament.ID.String(), ptr(referee), competitor1, competitor2, 11),
-			wantCode:    http.StatusConflict,
-			wantDetail:  "bouts can only be created in an active tournament",
-			wantNoBouts: true,
+			name:   "creates a bout in a pending tournament",
+			lookup: NewFakeTournamentLookup(pendingTournament),
+			input:  createInput(pendingTournament.ID.String(), ptr(referee), competitor1, competitor2, 11),
 		},
 		{
 			name:        "refuses an ended tournament",
 			lookup:      NewFakeTournamentLookup(endedTournament),
 			input:       createInput(endedTournament.ID.String(), ptr(referee), competitor1, competitor2, 11),
 			wantCode:    http.StatusConflict,
-			wantDetail:  "bouts can only be created in an active tournament",
+			wantDetail:  "bouts can't be created once the tournament has ended",
 			wantNoBouts: true,
 		},
 		{

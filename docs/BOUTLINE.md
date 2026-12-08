@@ -48,11 +48,10 @@ The whole product, in the order an organizer meets it:
 
 1. **Set up.** An organizer logs in and creates a tournament with its events,
    fencers and staff (chapter 10). Each tournament gets a six-character join code.
-2. **Check in.** On the day, admins mark fencers present and start the tournament
-   (§10.5).
+2. **Check in.** On the day, admins mark fencers present (§10.5).
 3. **Pools.** Boutline proposes pools for each event: equally strong, with
    clubmates apart. The admin adjusts and saves them, and assigns referees
-   (chapter 11).
+   (chapter 11). Once every event has pools, the admin starts the tournament.
 4. **Fence.** Each referee opens a bout on a phone and scores it touch by touch.
    The referee ends it once a fencer reaches the winning score (chapter 5). Spectators follow
    along live (chapter 14).
@@ -285,7 +284,7 @@ for sharing it privately.
 | GET | `/tournaments/{id}` | |
 | GET | `/tournaments/code/{code}` | open by code; for a private tournament, also unlocks it for this browser session by setting a `boutline_unlocked_code_{CODE}` cookie (§7.3) |
 | PATCH | `/tournaments/{id}` | name, visibility, start_time, venue, sanctioning_authority, location (an empty string clears venue; `location` as a nested object replaces city/country/state_code/latitude/longitude as a group, `null` clears the group); also accepts the same deprecated, ignored top-level `city` as POST; 409 once ended |
-| POST | `/tournaments/{id}/start` | `pending → active` |
+| POST | `/tournaments/{id}/start` | `pending → active`. Needs at least one event and a pool in every event (409: `a tournament needs at least one event before it can start`, `every event needs at least one pool before the tournament can start`). The checks and the transition run in one transaction holding the tournament row locked |
 | POST | `/tournaments/{id}/complete` | `active → ended` |
 
 Tournaments cannot be deleted (on purpose; soft delete is under consideration).
@@ -345,7 +344,8 @@ events stay valid) and `qualifier` (boolean, default false). `rating_limit` is o
 `cadet_u16`, `u17`, `u18`, `veteran` (40+), `veteran_40`, `veteran_40_59`,
 `veteran_abc`, `veteran_50`, `grand_veteran`, `veteran_60` or `veteran_70`; `y8` and
 `open` predate that list and stay valid. `POST /events` and `PATCH /events/{id}` accept the six
-attributes; the responses return them. `PATCH /events/{id}` also takes `clear`, a
+attributes; the responses return them, and every event response carries `pool_count`,
+the pools in the event's pool stage. `PATCH /events/{id}` also takes `clear`, a
 list of `type`, `age_category` and `rating_limit` to set back to empty; a field can't
 be both set and cleared in one request.
 
@@ -471,7 +471,7 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 
 | Method | Path | Rules |
 | --- | --- | --- |
-| POST | `/bouts` | tournament must be active; the pool must belong to the same tournament; a pool bout copies the pool's referee, strip and number and takes its next `slot`, under the pool stage lock (§11.2), until pool create makes pool bouts |
+| POST | `/bouts` | the tournament must not have ended (409 `bouts can't be created once the tournament has ended`); the pool must belong to the same tournament; a pool bout copies the pool's referee, strip and number and takes its next `slot`, under the pool stage lock (§11.2), until pool create makes pool bouts |
 | GET | `/bouts?tournament_id&pool_id&status&ids` | newest first |
 | GET | `/bouts/{id}` | |
 | GET | `/competitors/{id}/bouts` | public; one fencer's pool and tableau bouts from their side: pool id and number, or round size, opponent, and their score then the opponent's (null until the bout starts). Pool bouts first by pool and slot, then tableau bouts from the first round to the final; unpaginated; 404 for an unknown competitor |
@@ -479,7 +479,7 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active`. A pool's first bout also starts the pool and, if upcoming, its stage (§11.4) |
 | POST | `/bouts/{id}/end` | `active → ended`. Ending a pool's last open bout writes the pool's `completed_at` (§11.4) |
-| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. For a pool bout it also does what start and end do to the pool and stage (§11.4). Registered by the scoring feature |
+| POST | `/bouts/{id}/result` | `{competitor_1_score, competitor_2_score}`, for a bout fenced off the app. The tournament must be active (409 `results can only be recorded in an active tournament`) and the caller the assigned referee; an `upcoming` or `active` bout with no live scores and no overtime (409 otherwise). Scores run from 0 to `points_to_win` and can't tie (400). In one transaction it ends the bout (setting `started_at` if unset, and `completed_at`) and stores each side's score as one touch row, skipping a 0. For a pool bout it also does what start and end do to the pool and stage (§11.4). Registered by the scoring feature |
 | POST | `/bouts/{id}/overtime` | no body; the assigned referee (403 otherwise); returns the bout. Starts overtime, the priority minute, and draws at random which fencer has advantage, once. 409 unless the bout is `active` (`overtime can only start while the bout is active`), for a bout entered as a final score, for a score that isn't tied, and for a timed bout whose clock hasn't reached its limit (`overtime starts once the bout's time has run out`; a null `referee_mode` counts as untimed). Idempotent: a repeat returns the same advantage, whatever the bout's status now. The tie check and the write happen under the bout row lock, which waits for in-flight scoring writes. It resets `clock_elapsed_ms` to 0 and `clock_recorded_at` to null. Registered by the scoring feature |
 | PUT | `/bouts/{id}/referee-mode` | `{referee_mode}`; the assigned referee, while `upcoming` or `active`. Made once: repeating the same mode succeeds, a different one once set is a 409, as is any choice on an ended bout |
 | PUT | `/bouts/{id}/clock` | `{elapsed_ms, recorded_at}`; the assigned referee, only while `active` (409 otherwise); 400 if negative or past the limit: `time_limit_seconds`, 60 s once overtime has started, 540 s for a DE bout with no time limit, 180 s for any other. The time may go down (the referee winds the clock back). The latest `recorded_at` wins: a save recorded at or before the stored one is ignored and returns the bout unchanged, so delayed and repeated saves are safe |
@@ -772,7 +772,7 @@ Tournament button while it is In Progress (`POST /tournaments/{id}/start` and
 `/complete`, §2.2). Each opens a confirmation, and the status updates on success.
 Complete's confirmation warns how many bouts are still being fenced or haven't
 started, but doesn't block completing.
-Start stays disabled until the tournament has an event. Referees see neither, and
+Start stays disabled until the tournament has an event and every event has a pool (reason: `Add pools to every event before starting. N events have none.`). Referees see neither, and
 nothing shows once it is Completed.
 
 Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirects to Events.
@@ -821,7 +821,7 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
   - **Pools** (the index page): the event's pools as cards (number, strip,
     status, fencers), each opening its pool page. Admins always see Add Pools and
     Edit Mode, plus Generate Pools while the event has no pools, and can:
-    - Add a pool, while the tournament is active and the event has no pool stage
+    - Add a pool, until the tournament ends, while the event has no pool stage
       or it is upcoming (otherwise Add Pools is disabled with the reason): number,
       strip and 4–10 fencers picked from the event's checked-in fencers not already
       in another pool. Adding the first pool of an event with no pool stage creates
@@ -1388,11 +1388,11 @@ Fencing, adding staff, and checking fencers in on the day.
   picker. Picking a geocoder result sends it as the nested `location` (`latitude`,
   `longitude`, and `city`/`state_code` when the result has them). Still missing:
   organizer contact, fees, description.
-- Starting a tournament requires at least one event. Completing it requires every
+- Starting a tournament requires at least one event and a pool in every event; the
+  server enforces both under the tournament lock. Completing it requires every
   event to be `ended` or `cancelled`, so an event that never ran doesn't block it.
-  Only the dashboard checks the first rule, and nothing checks the second yet: the
-  server accepts both transitions on status alone, and events can't reach `ended`
-  until §10.2 exists.
+  Nothing checks that rule yet: the server accepts completing on status alone, and
+  events can't reach `ended` until §10.2 exists.
 
 ### 10.2 Event lifecycle
 
@@ -1620,8 +1620,8 @@ from the pool under the pool stage lock.
 
 Generation is three steps, all admin only and only while the pool stage is
 `upcoming`. The admin reviews and adjusts the proposal before anything is saved.
-Creating pools creates bouts, which requires an `active` tournament (§2.8), so
-pools are generated after the tournament starts.
+Pools are created and re-seated while the tournament is `pending` or `active`,
+and bouts start only once it is `active` (§2.8).
 
 The event dashboard's Generate Pools (§4.6) runs Propose on the event's checked-in
 fencers and sends the proposal to Create unchanged. Still to do: adjusting the
@@ -1662,8 +1662,8 @@ proposal in that sheet before it's created.
 2. **Create** (Partial): `POST /pools` takes the adjusted pools
    (`{pools: [{pool_stage_id, number, strip?, start_time?, referee_id?, fencers}],
    points_to_win, time_limit_seconds}`, all in one stage) and creates each one
-   with every round-robin bout, under the stage lock below. It needs an active
-   tournament. It does not check check-in yet. Fencers take grid positions in the order each pool lists them,
+   with every round-robin bout, under the stage lock below. It needs a tournament
+   that hasn't ended (409). It does not check check-in yet. Fencers take grid positions in the order each pool lists them,
    which Propose returns in seed order. Bouts follow the standard order for the
    pool's size, which spreads each fencer's bouts out. A pool needs 4 to 10
    fencers (400 otherwise): neither the FIE nor USA Fencing allows pools of 2 or
@@ -1680,8 +1680,8 @@ proposal in that sheet before it's created.
    are seated in the order listed, as in create. The new bouts keep the old
    bouts' `points_to_win` and `time_limit_seconds` (a pool whose bouts disagree
    on them is refused with a 409 rather than silently changed), and take any
-   `strip`, `referee_id` or `number` change in the same patch. It needs an
-   active tournament and an upcoming stage (409). It refuses a pool that has
+   `strip`, `referee_id` or `number` change in the same patch. It needs a
+   tournament that hasn't ended and an upcoming stage (409). It refuses a pool that has
    started or has a bout that isn't upcoming (409), so nothing fenced is lost.
    The fencer checks match create: 4 to min(stage maximum, 10) fencers, none
    listed twice, all entered in the stage's event (400), and none in another of
@@ -2183,7 +2183,7 @@ ended bout without moving any status backwards.
 What each state allows:
 
 - **Tournament**: name, visibility and start time are editable while `pending` or
-  `active`. Bouts can only be created and started while `active`. `ended` freezes
+  `active`. Bouts can be created until it ends; they start, or get a result, only while `active`. `ended` freezes
   the tournament row (and its children once §8.6 ships).
 - **Event / PoolStage**: editable and deletable only while `upcoming`.
 - **DirectElimination**: `event_id` is editable until `ended`.
