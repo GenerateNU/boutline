@@ -1,7 +1,6 @@
 package scoring
 
 import (
-	"math/rand/v2"
 	"net/http"
 
 	"boutline/internal/cache"
@@ -29,8 +28,7 @@ func RegisterScoringRoutes(api huma.API, params *types.ServiceParams) {
 
 	RegisterScoringService(api, NewScoringService(repo, bouts, memberships))
 
-	newRNG := func() *rand.Rand { return rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) }
-	RegisterOvertimeService(api, NewOvertimeService(NewOvertimeRepository(params.DB), bouts, memberships, newRNG))
+	RegisterOvertimeService(api, NewOvertimeService(NewOvertimeRepository(params.DB), bouts, memberships))
 }
 
 func RegisterScoringService(api huma.API, service ScoringService) {

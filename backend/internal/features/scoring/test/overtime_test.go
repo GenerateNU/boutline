@@ -1,7 +1,6 @@
 package test
 
 import (
-	"math/rand/v2"
 	"net/http"
 	"testing"
 
@@ -13,19 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-const overtimeSeed = 7
-
-func overtimeRNG() *rand.Rand { return rand.New(rand.NewPCG(overtimeSeed, overtimeSeed)) }
-
-// seededAdvantage is the fencer the test RNG draws.
-func seededAdvantage() uuid.UUID {
-	if overtimeRNG().IntN(2) == 1 {
-		return TestFencer2ID
-	}
-
-	return TestFencer1ID
-}
 
 func TestStartOvertime(t *testing.T) {
 	t.Parallel()
@@ -93,7 +79,7 @@ func TestStartOvertime(t *testing.T) {
 			}
 			if tt.wantStatus == http.StatusOK {
 				body := decodeBody(t, resp.Body.Bytes())
-				assert.Equal(t, seededAdvantage().String(), body["advantage_competitor_id"])
+				assert.Contains(t, []any{TestFencer1ID.String(), TestFencer2ID.String()}, body["advantage_competitor_id"])
 				assert.NotNil(t, body["overtime_started_at"])
 				assert.Equal(t, float64(0), body["clock_elapsed_ms"])
 			}
@@ -152,7 +138,7 @@ func newOvertimeAPI(t *testing.T, shape func(*bout.Bout), score1, score2 int) (h
 
 	_, api := humatest.New(t)
 	scoring.RegisterOvertimeService(api, scoring.NewOvertimeService(
-		&FakeOvertimeRepository{Bouts: bouts, Scores: repo}, bouts, NewTestMemberships(), overtimeRNG))
+		&FakeOvertimeRepository{Bouts: bouts, Scores: repo}, bouts, NewTestMemberships()))
 
 	return api, repo
 }

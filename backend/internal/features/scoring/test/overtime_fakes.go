@@ -3,8 +3,10 @@ package test
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/bout"
 	"boutline/internal/features/scoring"
 
 	"github.com/google/uuid"
@@ -19,30 +21,24 @@ type FakeOvertimeRepository struct {
 	Scores *FakeScoringRepository
 }
 
-func (f *FakeOvertimeRepository) StartOvertime(
-	ctx context.Context,
-	boutID uuid.UUID,
-	decide func(scoring.OvertimeState) (*scoring.OvertimeStart, error),
-) error {
+func (f *FakeOvertimeRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
 	match, ok := f.Bouts.Bouts[boutID]
 	if !ok {
 		return fmt.Errorf("lock bout %s: %w", boutID, errs.ErrNotFound)
+	}
+	if match.OvertimeStartedAt != nil {
+		return nil
 	}
 	totals, err := f.Scores.SumLiveScores(ctx, boutID)
 	if err != nil {
 		return err
 	}
-
-	start, err := decide(scoring.OvertimeState{
-		Bout:   match,
-		Scores: [2]int{totals[match.Competitor1ID], totals[match.Competitor2ID]},
-	})
-	if err != nil || start == nil {
-		return err
+	if match.Status != bout.BoutStatusActive || totals[match.Competitor1ID] != totals[match.Competitor2ID] {
+		return fmt.Errorf("bout %s is not active and tied: %w", boutID, errs.ErrConflict)
 	}
 
-	match.AdvantageCompetitorID = &start.AdvantageCompetitorID
-	match.OvertimeStartedAt = &start.StartedAt
+	match.AdvantageCompetitorID = &advantageID
+	match.OvertimeStartedAt = &startedAt
 	match.ClockElapsedMs = 0
 	match.ClockRecordedAt = nil
 	f.Bouts.Bouts[boutID] = match

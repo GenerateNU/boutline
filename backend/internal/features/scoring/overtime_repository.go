@@ -14,21 +14,10 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// OvertimeState is a bout and its live scores, in competitor 1, 2 order.
-type OvertimeState struct {
-	Bout   bout.Bout
-	Scores [2]int
-}
-
-type OvertimeStart struct {
-	AdvantageCompetitorID uuid.UUID
-	StartedAt             time.Time
-}
-
 type OvertimeRepository interface {
-	// StartOvertime locks the bout FOR UPDATE, sums its live scores, and writes what decide
-	// returns (nil writes nothing), in one transaction.
-	StartOvertime(ctx context.Context, boutID uuid.UUID, decide func(OvertimeState) (*OvertimeStart, error)) error
+	// StartOvertime writes nothing once overtime has started, and fails with
+	// errs.ErrConflict unless the bout is active and tied.
+	StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error
 }
 
 type overtimeRepository struct {
@@ -39,11 +28,7 @@ func NewOvertimeRepository(db *gorm.DB) OvertimeRepository {
 	return &overtimeRepository{db: db}
 }
 
-func (r *overtimeRepository) StartOvertime(
-	ctx context.Context,
-	boutID uuid.UUID,
-	decide func(OvertimeState) (*OvertimeStart, error),
-) error {
+func (r *overtimeRepository) StartOvertime(ctx context.Context, boutID, advantageID uuid.UUID, startedAt time.Time) error {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var lockedBout bout.Bout
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", boutID).First(&lockedBout).Error; err != nil {
@@ -52,24 +37,23 @@ func (r *overtimeRepository) StartOvertime(
 			}
 			return fmt.Errorf("lock bout %s: %w", boutID, err)
 		}
+		if lockedBout.OvertimeStartedAt != nil {
+			return nil
+		}
 
-		// A separate statement: a subquery in the UPDATE would read the snapshot taken before the lock was granted.
+		// Summed after the lock, in its own statement: touches hold a share lock on the bout
+		// while they write, and a subquery in the UPDATE would read the snapshot from before the lock.
 		live, err := sumLiveScores(tx, boutID)
 		if err != nil {
 			return err
 		}
-
-		start, err := decide(OvertimeState{
-			Bout:   lockedBout,
-			Scores: [2]int{live[lockedBout.Competitor1ID], live[lockedBout.Competitor2ID]},
-		})
-		if err != nil || start == nil {
-			return err
+		if lockedBout.Status != bout.BoutStatusActive || live[lockedBout.Competitor1ID] != live[lockedBout.Competitor2ID] {
+			return fmt.Errorf("bout %s is not active and tied: %w", boutID, errs.ErrConflict)
 		}
 
 		err = tx.Model(&bout.Bout{}).Where("id = ?", boutID).Updates(map[string]any{
-			"advantage_competitor_id": start.AdvantageCompetitorID,
-			"overtime_started_at":     start.StartedAt,
+			"advantage_competitor_id": advantageID,
+			"overtime_started_at":     startedAt,
 			"clock_elapsed_ms":        0,
 			// NULL so the referee phone's next clock save wins.
 			"clock_recorded_at": nil,
