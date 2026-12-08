@@ -1,10 +1,10 @@
 import { EMPTY_TOURNAMENT_DRAFT, missingEventFields, missingTournamentFields, newEventDraft } from "../../tournaments/new/tournament-draft-helpers";
 
-import { demoEventFields, demoTournamentFields } from "./demo-tournament-draft";
+import { DEMO_LOCATION, demoEventFields, demoTournamentFields } from "./demo-tournament-draft";
 
 describe("demo tournament draft", () => {
   it("fills every field the creation form requires", () => {
-    const tournament = { ...EMPTY_TOURNAMENT_DRAFT, ...demoTournamentFields() };
+    const tournament = { ...EMPTY_TOURNAMENT_DRAFT, ...demoTournamentFields(), location: DEMO_LOCATION };
     const event = { ...newEventDraft(), ...demoEventFields() };
 
     expect(missingTournamentFields(tournament)).toEqual([]);
