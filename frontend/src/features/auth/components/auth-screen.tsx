@@ -11,7 +11,7 @@ interface AuthScreenProps {
 function AuthScreen({ title, background, children }: AuthScreenProps) {
   return (
     <main className="relative isolate flex w-full flex-1 flex-col items-center justify-center gap-5 overflow-hidden px-5 py-10 font-manrope">
-      <Background version={background} />
+      <Background version={background} className="opacity-50" />
       <Image src="/brand/logo.svg" alt="" width={127} height={151} />
       <p className="font-wordmark text-5xl leading-14 tracking-[-0.96px] text-blue">
         BOUTLINE

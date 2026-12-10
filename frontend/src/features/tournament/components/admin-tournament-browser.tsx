@@ -34,7 +34,7 @@ async function AdminTournamentBrowser({ query }: AdminTournamentBrowserProps) {
 
       {/* The pattern starts under the tabs and runs edge to edge to the bottom of the page. */}
       <section className="relative isolate -mx-5 -mb-6 flex flex-1 flex-col gap-5 px-5 pb-6 lg:-mx-10 lg:px-10">
-        <Background version={3} className="opacity-25" />
+        <Background version={3} className="opacity-50" />
         {data.length === 0 && <p className="text-sm text-neutral-secondary">No tournaments found.</p>}
         <TournamentList tournaments={data} total={total} pageSize={limit} filters={filters} admin />
       </section>

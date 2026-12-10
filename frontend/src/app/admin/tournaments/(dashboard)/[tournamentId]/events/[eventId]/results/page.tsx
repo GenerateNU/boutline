@@ -12,7 +12,7 @@ export default async function ResultsTab({
   if (results.length === 0) {
     return (
       <>
-        <Background version={2} className="opacity-25" />
+        <Background version={2} className="opacity-50" />
         <Text variant="muted">Results appear once a stage ends.</Text>
       </>
     );
@@ -20,7 +20,7 @@ export default async function ResultsTab({
 
   return (
     <>
-      <Background version={2} className="opacity-25" />
+      <Background version={2} className="opacity-50" />
       <RankingList results={results} />
     </>
   );

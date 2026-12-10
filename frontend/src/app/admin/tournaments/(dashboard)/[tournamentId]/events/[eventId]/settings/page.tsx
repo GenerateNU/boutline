@@ -24,7 +24,7 @@ export default async function SettingsTab({
   // Only admins get the form; the backend guards the write anyway.
   return (
     <>
-      <Background version={6} className="opacity-25" />
+      <Background version={6} className="opacity-50" />
       {role === "admin" ? (
         <EventSettingsForm event={event} poolStage={poolStage} />
       ) : (

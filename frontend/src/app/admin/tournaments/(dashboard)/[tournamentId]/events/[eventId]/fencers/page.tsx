@@ -56,7 +56,7 @@ export default async function AdminEventFencersTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <Background version={6} className="opacity-25" />
+      <Background version={6} className="opacity-50" />
       <div className="flex max-w-[calc(var(--container-mobile)-2rem)] items-center gap-2.5">
         <SearchForm
           action={basePath}

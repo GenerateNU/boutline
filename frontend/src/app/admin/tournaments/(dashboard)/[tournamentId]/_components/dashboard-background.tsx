@@ -15,5 +15,5 @@ export function DashboardBackground() {
     return null;
   }
   // The patterns are drawn for a 396px-wide frame; scaled up from the top to fill a 480px screen.
-  return <Background version={version} className="origin-top scale-121 opacity-25" />;
+  return <Background version={version} className="origin-top scale-121 opacity-50" />;
 }
