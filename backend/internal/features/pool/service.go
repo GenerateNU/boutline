@@ -280,10 +280,6 @@ func (s *poolService) StartPool(ctx context.Context, input *PoolIDInput) (*PoolO
 	if pool.StartedAt != nil {
 		return nil, errs.HumaError(errs.Public(msgPoolStarted, errs.ErrConflict))
 	}
-	if pool.RefereeID == nil {
-		return nil, errs.HumaError(errs.Public(
-			"a referee must be assigned before the pool can start", errs.ErrConflict))
-	}
 
 	stage, err := s.poolStages.GetPoolStageByID(ctx, pool.PoolStageID)
 	if err != nil {

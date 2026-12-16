@@ -755,10 +755,8 @@ func TestStartPool(t *testing.T) {
 			wantDetail: "this pool has already started",
 		},
 		{
-			name:       "refuses a pool without a referee",
-			arrange:    func(p *pool.Pool, _ *poolstage.PoolStage) { p.RefereeID = nil },
-			wantCode:   http.StatusConflict,
-			wantDetail: "a referee must be assigned before the pool can start",
+			name:    "starts a pool without a referee",
+			arrange: func(p *pool.Pool, _ *poolstage.PoolStage) { p.RefereeID = nil },
 		},
 		{
 			name:       "refuses an upcoming pool stage",

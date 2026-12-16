@@ -69,7 +69,7 @@ func RegisterPoolService(api huma.API, service PoolService) {
 		Method:      http.MethodPost,
 		Path:        poolBasePath + "/{id}/start",
 		Summary:     "Start a pool",
-		Description: "Records started_at. The pool needs a referee and its pool stage must be active.",
+		Description: "Records started_at. The pool's stage must be active.",
 		Tags:        []string{"Pools"},
 	}, service.StartPool)
 

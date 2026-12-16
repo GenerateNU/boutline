@@ -431,8 +431,7 @@ func LockPoolStage(tx *gorm.DB, poolID uuid.UUID) error {
 }
 
 func (r *poolRepository) StartPoolByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error {
-	// The referee check is repeated here so an unassign racing the start can't win.
-	return r.stampByID(ctx, id, "started_at IS NULL AND referee_id IS NOT NULL", map[string]any{"started_at": startedAt})
+	return r.stampByID(ctx, id, "started_at IS NULL", map[string]any{"started_at": startedAt})
 }
 
 func (r *poolRepository) EndPoolByID(ctx context.Context, id uuid.UUID, completedAt time.Time) error {

@@ -29,12 +29,13 @@ function pool(status: PoolStatus): PoolBoard {
   };
 }
 
-function renderList(status: PoolStatus, editing: boolean) {
+function renderList(status: PoolStatus, editing: boolean, canProgress = false) {
   render(
     <Toaster>
       <AdminPoolList
         pools={[pool(status)]}
         editing={editing}
+        canProgress={canProgress}
         poolsPath={POOLS_PATH}
         tournamentId="t1"
         eventId="e1"
@@ -74,6 +75,43 @@ describe("AdminPoolList", () => {
     if (deleteButton) {
       expect(deleteButton.hasAttribute("disabled")).toBe(!del);
     }
+  });
+
+  it.each([
+    { canProgress: true, status: "upcoming", button: "Start Pool" },
+    { canProgress: true, status: "active", button: "End Pool" },
+    { canProgress: true, status: "ended", button: null },
+    { canProgress: false, status: "upcoming", button: null },
+    { canProgress: false, status: "active", button: null },
+  ] as const)("canProgress=$canProgress status=$status shows $button", ({ canProgress, status, button }) => {
+    renderList(status, false, canProgress);
+
+    for (const name of ["Start Pool", "End Pool"]) {
+      expect(Boolean(screen.queryByRole("button", { name }))).toBe(name === button);
+    }
+  });
+
+  it.each([
+    { status: "upcoming", button: "Start Pool", path: "/pools/p1/start", toast: "Pool started" },
+    { status: "active", button: "End Pool", path: "/pools/p1/end", toast: "Pool ended" },
+  ] as const)("$button posts to $path and refreshes", async ({ status, button, path, toast }) => {
+    apiRequestMock.mockResolvedValue({});
+    renderList(status, false, true);
+
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    expect(await screen.findByText(toast)).toBeInTheDocument();
+    expect(apiRequestMock).toHaveBeenCalledWith(path, { method: "POST" });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the refusal when the pool can't start", async () => {
+    apiRequestMock.mockRejectedValue(new Error("this pool has already started"));
+    renderList("upcoming", false, true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start Pool" }));
+
+    expect(await screen.findByText("this pool has already started")).toBeInTheDocument();
   });
 
   it("deletes the pool on confirm and refreshes", async () => {

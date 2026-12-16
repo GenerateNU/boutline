@@ -5,6 +5,7 @@ import { EventStatusBadge } from "@/features/event/components/event-status-badge
 import { MAX_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
 import { getEventPools } from "@/features/pool/services/get-event-pools";
 import { EndPoolStageButton } from "@/features/pool-stage/components/end-pool-stage-button";
+import { StartPoolStageButton } from "@/features/pool-stage/components/start-pool-stage-button";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournament } from "@/features/tournament/services/getTournament";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
@@ -53,6 +54,9 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
         ) : (
           <Text variant="muted">This event has no pool stage.</Text>
         )}
+        {canManage && poolStage?.status === "upcoming" && pools.length > 0 && (
+          <StartPoolStageButton poolStageId={poolStage.id} />
+        )}
         {canManage && poolStage?.status === "active" && <EndPoolStageButton poolStageId={poolStage.id} />}
         {canManage && (
           <div className="flex items-center gap-3">
@@ -86,6 +90,7 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
           <AdminPoolList
             pools={pools}
             editing={editing}
+            canProgress={canManage && !editing && poolStage?.status === "active"}
             poolsPath={poolsPath}
             tournamentId={tournamentId}
             eventId={eventId}

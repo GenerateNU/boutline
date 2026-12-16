@@ -15,13 +15,14 @@ import { EditPoolDialog } from "./edit-pool-dialog";
 interface AdminPoolListProps {
   pools: PoolBoard[];
   editing: boolean;
+  canProgress: boolean;
   poolsPath: string;
   tournamentId: string;
   eventId: string;
   maxFencers: number;
 }
 
-function AdminPoolList({ pools, editing, poolsPath, tournamentId, eventId, maxFencers }: AdminPoolListProps) {
+function AdminPoolList({ pools, editing, canProgress, poolsPath, tournamentId, eventId, maxFencers }: AdminPoolListProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [poolToDelete, setPoolToDelete] = useState<PoolBoard | null>(null);
@@ -58,6 +59,7 @@ function AdminPoolList({ pools, editing, poolsPath, tournamentId, eventId, maxFe
             <AdminPoolCard
               pool={pool}
               editing={editing}
+              canProgress={canProgress}
               poolsPath={poolsPath}
               onEdit={setPoolToEdit}
               onDelete={setPoolToDelete}

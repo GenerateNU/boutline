@@ -474,7 +474,7 @@ each with a referee.
   a duplicate `number` in the stage is a 409; `PATCH` changes the referee, number,
   strip and start time, and the pool's upcoming bouts follow (§11.1); delete is a
   409 when the pool has bouts), plus:
-  - `POST /pools/{id}/start`: needs an assigned referee and an `active` stage;
+  - `POST /pools/{id}/start`: needs an `active` stage, with or without a referee;
     writes `started_at`. Starting the pool's first bout writes it too.
   - `POST /pools/{id}/end`: needs every bout in the pool ended; writes
     `completed_at`. Ending the pool's last bout writes it too. The stage never
@@ -889,11 +889,17 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
       Status is shown, not edited; it changes by starting and ending.
     - Delete a pool that hasn't started, after a confirmation. This removes its
       bouts (`DELETE /pools/{id}`); a started pool can't be deleted.
+    - Start or end a pool by hand while the stage is active: Start Pool on an
+      upcoming pool, End Pool on an active one (`POST /pools/{id}/start`, `/end`).
+      Bouts already do this on their own (§11.4); the buttons force an edge case,
+      and the backend's refusal (an open bout, say) shows in a toast.
 
-    Above the pools, admins get the stage's next step first: End pool stage while
-    the stage is active, then, once it has ended and until the tableau is drawn,
-    Advance to DE, which opens the draw (Advance % and Generate Tableau) in a
-    modal. Below it: the pool stage's status and the pools.
+    Above the pools, admins get the stage's next step first: Start pool stage
+    while it is upcoming and has a pool (`POST /pool-stages/{id}/start`; its first
+    bout starts it too), End pool stage while the stage is active, then, once it
+    has ended and until the tableau is drawn, Advance to DE, which opens the draw
+    (Advance % and Generate Tableau) in a modal. Below it: the pool stage's status
+    and the pools.
 
   - **Tableau** (`/tableau`): until the pool stage ends, a note that the tableau opens
     once it does. After that, admins get Advance to DE (until the tableau is drawn)
@@ -1835,8 +1841,8 @@ the pool sheet's winner and the DE placings.
 an admin can still force them by hand (§2.6).
 
 - **Built:** an admin starts and ends pools and the stage by hand. A stage needs at
-  least one pool to start and every pool completed to end. A pool needs a referee
-  and an active stage to start, and every bout ended to end. Confirming the stage
+  least one pool to start and every pool completed to end. A pool needs an active
+  stage to start, referee or not, and every bout ended to end. Confirming the stage
   (§2.6) ends it and fills the pools' timestamps.
 - **Automatic:** a pool starts with its first bout and ends with its last, and
   the stage, and with it the event, starts with its first bout. Each runs in the bout's own transaction,

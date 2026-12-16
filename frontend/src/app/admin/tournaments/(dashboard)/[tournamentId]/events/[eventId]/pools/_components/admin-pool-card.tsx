@@ -11,15 +11,19 @@ import type { PoolBoard } from "@/features/pool/types/pool-board";
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 
+import { PoolProgressButton } from "./pool-progress-button";
+
 interface AdminPoolCardProps {
   pool: PoolBoard;
   editing: boolean;
+  // Whether an admin can start and end pools by hand: the stage must be active.
+  canProgress: boolean;
   poolsPath: string;
   onEdit: (pool: PoolBoard) => void;
   onDelete: (pool: PoolBoard) => void;
 }
 
-function AdminPoolCard({ pool, editing, poolsPath, onEdit, onDelete }: AdminPoolCardProps) {
+function AdminPoolCard({ pool, editing, canProgress, poolsPath, onEdit, onDelete }: AdminPoolCardProps) {
   return (
     <Card className="h-full font-manrope">
       {/* Fills the grid row so each row's buttons line up. */}
@@ -47,9 +51,12 @@ function AdminPoolCard({ pool, editing, poolsPath, onEdit, onDelete }: AdminPool
           Edit Pool
         </Button>
       ) : (
-        <Button asChild variant="outline" size="sm">
-          <Link href={`${poolsPath}/${pool.id}`}>View Pool</Link>
-        </Button>
+        <div className="flex flex-col gap-2">
+          {canProgress && <PoolProgressButton pool={pool} />}
+          <Button asChild variant="outline" size="sm">
+            <Link href={`${poolsPath}/${pool.id}`}>View Pool</Link>
+          </Button>
+        </div>
       )}
     </Card>
   );
