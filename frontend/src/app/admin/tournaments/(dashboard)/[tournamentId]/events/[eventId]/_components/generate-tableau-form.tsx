@@ -105,8 +105,8 @@ function GenerateTableauForm({
           className="flex-wrap gap-2"
         >
           {suggestions.map(({ size, percent: suggested }) => (
-            <ChipGroupItem key={size} value={String(suggested)} aria-label={`Bracket of ${size}: ${suggested}%`}>
-              {size} · {suggested}%
+            <ChipGroupItem key={size} value={String(suggested)}>
+              {size} fencers · {suggested}%
             </ChipGroupItem>
           ))}
         </ChipGroup>

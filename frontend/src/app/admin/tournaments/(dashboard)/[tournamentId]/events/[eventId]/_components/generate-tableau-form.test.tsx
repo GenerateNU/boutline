@@ -197,7 +197,7 @@ describe("GenerateTableauForm", () => {
   it("fills the field from a suggested bracket size", () => {
     renderForm();
 
-    fireEvent.click(screen.getByRole("radio", { name: "Bracket of 4: 80%" }));
+    fireEvent.click(screen.getByRole("radio", { name: "4 fencers · 80%" }));
 
     expect(screen.getByLabelText(/Advance %/)).toHaveValue(80);
     expect(screen.getByText("4 of 5 fencers advance")).toBeInTheDocument();
