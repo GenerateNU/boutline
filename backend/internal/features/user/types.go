@@ -36,8 +36,9 @@ type UserOutput struct {
 
 type UserSignupBody struct {
 	Email string `json:"email" format:"email" minLength:"1" maxLength:"120" doc:"User email"`
-	// Password max length is 72 because that's what bcrypt accepts
-	Password  string `json:"password" format:"password" minLength:"1" maxLength:"72" doc:"User password"`
+	// Password max length is 72 because that's what bcrypt accepts. The letter
+	// and number rule is checked in the service.
+	Password  string `json:"password" format:"password" minLength:"8" maxLength:"72" doc:"User password: at least 8 characters, with a letter and a number"`
 	FirstName string `json:"firstName" minLength:"1" maxLength:"120" doc:"User first name"`
 	LastName  string `json:"lastName" minLength:"1" maxLength:"120" doc:"User last name"`
 }

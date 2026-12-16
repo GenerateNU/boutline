@@ -34,10 +34,16 @@ func apiError(t *testing.T, err error) (int, string) {
 }
 
 func createInput(email, firstName, lastName string) *user.UserSignupInput {
+	return createInputWithPassword(email, "hunter22", firstName, lastName)
+}
+
+func createInputWithPassword(email, password, firstName, lastName string) *user.UserSignupInput {
 	return &user.UserSignupInput{
-		Body: user.UserSignupBody{Email: email, Password: "hunter2", FirstName: firstName, LastName: lastName},
+		Body: user.UserSignupBody{Email: email, Password: password, FirstName: firstName, LastName: lastName},
 	}
 }
+
+const weakPasswordDetail = "password must be at least 8 characters and include a letter and a number"
 
 func TestSignup(t *testing.T) {
 	t.Parallel()
@@ -87,15 +93,41 @@ func TestSignup(t *testing.T) {
 		{
 			// Huma's maxLength:"72" rejects this over HTTP; the check still has
 			// to exist for a caller that does not come through a request.
-			name: "rejects a password over bcrypt's 72 byte limit",
-			input: &user.UserSignupInput{
-				Body: user.UserSignupBody{
-					Email: "new@example.com", Password: strings.Repeat("a", 73),
-					FirstName: "Ada", LastName: "Lovelace",
-				},
-			},
+			name:       "rejects a password over bcrypt's 72 byte limit",
+			input:      createInputWithPassword("new@example.com", strings.Repeat("a1", 37), "Ada", "Lovelace"),
 			wantCode:   http.StatusBadRequest,
 			wantDetail: "password must be at most 72 bytes",
+		},
+		{
+			name:          "accepts a password of exactly 8 characters with a letter and a number",
+			input:         createInputWithPassword("new@example.com", "abcdefg1", "Ada", "Lovelace"),
+			wantEmail:     "new@example.com",
+			wantFirstName: "Ada",
+		},
+		{
+			// Counted in characters, so eight multi-byte letters plus a digit pass.
+			name:          "counts password length in characters, not bytes",
+			input:         createInputWithPassword("new@example.com", "éééééé1é", "Ada", "Lovelace"),
+			wantEmail:     "new@example.com",
+			wantFirstName: "Ada",
+		},
+		{
+			name:       "rejects a password under 8 characters",
+			input:      createInputWithPassword("new@example.com", "abcde12", "Ada", "Lovelace"),
+			wantCode:   http.StatusBadRequest,
+			wantDetail: weakPasswordDetail,
+		},
+		{
+			name:       "rejects a password with no number",
+			input:      createInputWithPassword("new@example.com", "abcdefgh", "Ada", "Lovelace"),
+			wantCode:   http.StatusBadRequest,
+			wantDetail: weakPasswordDetail,
+		},
+		{
+			name:       "rejects a password with no letter",
+			input:      createInputWithPassword("new@example.com", "12345678!", "Ada", "Lovelace"),
+			wantCode:   http.StatusBadRequest,
+			wantDetail: weakPasswordDetail,
 		},
 	}
 

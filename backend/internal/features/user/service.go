@@ -57,6 +57,10 @@ func (s *userService) Signup(ctx context.Context, input *UserSignupInput) (*User
 		return nil, errs.HumaError(err)
 	}
 
+	if err := validateNewPassword(input.Body.Password); err != nil {
+		return nil, errs.HumaError(err)
+	}
+
 	hashedPassword, err := hashPassword(input.Body.Password)
 	if err != nil {
 		return nil, errs.HumaError(err)

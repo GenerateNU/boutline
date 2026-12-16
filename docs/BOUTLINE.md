@@ -578,7 +578,7 @@ A user is a person with an account: an organizer or a referee. Spectators and
 fencers don't need one.
 
 - `users`: `id`, `email` (unique, lowercased, validated with `net/mail`),
-  `password` (bcrypt, 1–72 bytes, never returned), `first_name`, `last_name`.
+  `password` (bcrypt, at most 72 bytes, never returned), `first_name`, `last_name`.
 - `GET /users?q=` (fuzzy full-name search, also an email prefix) and `GET /users/{id}` require a login.
 - `PATCH /users/{id}` changes names only.
 - `DELETE /users/{id}` is a 409 if the user created a tournament, referees a bout
@@ -616,6 +616,9 @@ different roles in different tournaments.
 - `POST /api/v1/auth/signup` (409 on duplicate email) and `POST /auth/login` both
   return `{token, user}`. The token is an HS256 JWT carrying the user ID, valid
   24 hours, with no refresh or revocation.
+- Signup requires a password of at least 8 characters with a letter and a
+  number, at most 72 bytes; anything else is a 400 (422 when under 8). Login
+  doesn't apply the rule, so older accounts with shorter passwords still sign in.
 - A failed login is a generic 401. Unknown emails still run a bcrypt comparison,
   so response time doesn't reveal which emails exist.
 - The auth middleware makes reads public and every other method require
@@ -635,7 +638,9 @@ different roles in different tournaments.
 **Status:** Completed.
 
 - **`/login`** and **`/signup`** each link to the other. Sign-up also asks for
-  first and last name, which the backend requires. Failures show an error. On
+  first and last name, which the backend requires, and shows the password rule
+  under the password field, refusing one that breaks it before calling the
+  backend. Failures show an error. On
   success it returns to `?next=` (validated so it can only point inside the
   site), else `/admin/tournaments`.
 - **Log out:** on `/admin` pages a logout button at the global nav's top right, or
@@ -1212,10 +1217,10 @@ codes, few enough to enumerate without a limit.
 
 ### 7.5 Credentials
 
-**Status:** Planned. Issue: #176.
+**Status:** In progress. Issue: #176.
 
-Email and password change (TODO in `user/types.go`), and stronger password
-requirements than the current 1–72 bytes.
+Signup enforces the stronger password rule (§3.2). Email and password change
+(TODO in `user/types.go`) is still planned.
 
 ---
 
