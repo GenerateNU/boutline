@@ -9,8 +9,6 @@ import { TextField } from "@/components/primitives/text-field";
 import { newPasswordProblem, PASSWORD_REQUIREMENTS } from "@/features/auth/lib/password-rules";
 import { claimAccountStorage } from "@/features/auth/services/account-storage";
 import { signup } from "@/features/auth/services/auth-actions";
-import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { DEMO_PASSWORD } from "@/features/demo/lib/demo-accounts";
 
 const EMPTY_VALUES = {
   firstName: "",
@@ -37,16 +35,6 @@ function SignupForm({ redirectTo, loginHref }: SignupFormProps) {
       onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
         setValues((current) => ({ ...current, [field]: event.target.value })),
     };
-  }
-
-  function autofill() {
-    setValues({
-      firstName: "Demo",
-      lastName: "Presenter",
-      email: `demo.${Date.now().toString(36)}@boutline.dev`,
-      password: DEMO_PASSWORD,
-      confirmPassword: DEMO_PASSWORD,
-    });
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -78,7 +66,6 @@ function SignupForm({ redirectTo, loginHref }: SignupFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex w-full flex-col items-center gap-5">
-      <AutofillButton onAutofill={autofill} className="self-end" />
       <div className="flex w-full flex-col gap-5">
         <TextField
           label="First Name"

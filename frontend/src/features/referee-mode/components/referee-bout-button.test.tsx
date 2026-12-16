@@ -165,18 +165,6 @@ describe("RefereeBoutButton", () => {
     expect(mockRefresh).toHaveBeenCalled();
   });
 
-  it("Autofill fills the final score 5 to 3", async () => {
-    installBackend("result");
-    await openDialog();
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
-    });
-
-    expect(screen.getByRole("textbox", { name: "Yan Wang" })).toHaveProperty("value", "5");
-    expect(screen.getByRole("textbox", { name: "Caitlin Lee" })).toHaveProperty("value", "3");
-  });
-
   it("shows the server's refusal of a final score and stays open", async () => {
     installBackend("result", { [`${BOUT_URL}/result`]: "a bout can't end tied" });
     await openDialog();

@@ -6,7 +6,7 @@ import { getEventPools } from "@/features/pool/services/get-event-pools";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
-import { GenerateTableauForm } from "../../_components/generate-tableau-form";
+import { GenerateTableauButton } from "../../_components/generate-tableau-button";
 import { getTableauDrawn } from "../../_services/get-tableau-drawn";
 import { ConfirmPoolResultsButton } from "./confirm-pool-results-button";
 
@@ -43,8 +43,7 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
     actions = (
       <div className="flex flex-col gap-4">
         {canDraw && (
-          <GenerateTableauForm
-            tournamentId={tournamentId}
+          <GenerateTableauButton
             eventId={eventId}
             directEliminationId={directEliminationId}
             places={places}
@@ -57,7 +56,6 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
     actions = (
       <div className="flex flex-col gap-2">
         <ConfirmPoolResultsButton
-          tournamentId={tournamentId}
           eventId={eventId}
           poolStageId={poolStage.id}
           directEliminationId={directEliminationId}

@@ -119,27 +119,6 @@ describe("AddRefereeDialog", () => {
     apiRequestMock.mockReset();
   });
 
-  it("Autofill picks the demo referee", async () => {
-    apiRequestMock.mockResolvedValue({
-      data: [{ ...USERS.data[0], id: "u-9", email: "jordan.lee@boutline.dev", firstName: "Jordan", lastName: "Lee" }],
-    });
-    renderDialog();
-
-    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
-
-    expect(await screen.findByText("Jordan Lee · jordan.lee@boutline.dev")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Referee" })).toHaveProperty("disabled", false);
-  });
-
-  it("Autofill says so when the demo referee account is missing", async () => {
-    apiRequestMock.mockResolvedValue({ data: [] });
-    renderDialog();
-
-    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Demo referee account not found.");
-  });
-
   it("keeps Add Referee disabled until a user is picked", async () => {
     mockApi();
     renderDialog();

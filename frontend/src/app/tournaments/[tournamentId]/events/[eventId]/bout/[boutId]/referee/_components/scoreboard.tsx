@@ -4,7 +4,6 @@ import CompareArrowsOutlined from "@mui/icons-material/CompareArrowsOutlined";
 import UndoOutlined from "@mui/icons-material/UndoOutlined";
 
 import { Text } from "@/components/primitives/text";
-import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
 import { ScoreHistory } from "@/features/scoring/components/score-history";
 
 import { useBoutClock } from "../_hooks/use-bout-clock";
@@ -14,7 +13,6 @@ import { doubleTouchBlocker, endBlocker } from "../action-blockers";
 import { competitorIdsOf, winnerFirst } from "../tally-helper";
 
 import { ActionButton } from "./action-button";
-import { AutoplayControl } from "./autoplay-control";
 import { BoutClock } from "./bout-clock";
 import { EndBoutButton } from "./end-bout-button";
 import { PhaseHeader } from "./phase-header";
@@ -30,7 +28,7 @@ interface ScoreboardProps {
 export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
   // TODO: restore the referee gate once the fallback scorer is removed.
   // const { matchup, error, canScore, canUndo, locked, tally, touch, undo } = useBoutScoring(boutId);
-  const { matchup, error, phase, tally, starting, startingOvertime, saving, canUndo, history, cardsOf, submit } =
+  const { matchup, error, phase, tally, starting, startingOvertime, canUndo, history, cardsOf, submit } =
     useBoutScoring(boutId, eventId);
   const clock = useBoutClock(boutId, matchup?.bout);
 
@@ -141,20 +139,6 @@ export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
               onEnd={() => submitAtHalt({ kind: "end" })}
             />
           </>
-        )}
-        {DEMO_TOOLS_ENABLED && (
-          <AutoplayControl
-            phase={phase}
-            saving={saving}
-            error={error}
-            competitorIds={competitorIds}
-            refereeMode={bout.referee_mode}
-            timed={keepingTime}
-            clock={clock}
-            onStart={() => submit({ kind: "start" })}
-            onTouch={(competitorId) => submitAtHalt({ kind: "touch", competitorId })}
-            onEnd={() => submit({ kind: "end" })}
-          />
         )}
         {/* TODO: restore the referee gate once the fallback scorer is removed.
         {!canScore && (

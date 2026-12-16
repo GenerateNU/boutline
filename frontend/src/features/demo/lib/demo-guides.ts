@@ -45,7 +45,7 @@ export function demoGuide(stage: DemoStoryStage, demo: DemoTournamentSummary): D
     { device: "admin", text: ADMIN_TEXT[stage] },
     {
       device: "referee",
-      text: `Sign in as ${demo.referee_email}, open the Demo button, pick this demo, then Referee next bout. Autoplay plays it out.`,
+      text: `Sign in as ${demo.referee_email}, open the Demo button, pick this demo, then Referee next bout.`,
     },
     {
       device: "spectator",

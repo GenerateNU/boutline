@@ -330,33 +330,30 @@ describe("NewTournamentForm", () => {
     expect(storedDraft()).toMatchObject({ name: "", events: [] });
   });
 
-  it("fills the form on Autofill, then registers demo fencers after creating", async () => {
+  it("registers demo fencers after creating when the draft asks for them", async () => {
     mockRegisterDemoFencers.mockResolvedValue({ registered: 48, failed: 0, checkedIn: 40, checkInFailed: false });
+    saveDraft([filledEvent()], { ...FILLED_TOURNAMENT, demoFencers: true });
     render(<NewTournamentForm />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
-    expect(screen.getByRole("textbox", { name: "Name of Tournament" })).not.toHaveValue("");
-    expect(within(screen.getByRole("list", { name: "Events" })).getAllByRole("listitem")).toHaveLength(2);
     fireEvent.click(continueButton());
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
-    expect(requests().filter((request) => request === "POST /api/v1/events")).toHaveLength(2);
     expect(mockRegisterDemoFencers).toHaveBeenCalledWith("id-1");
     expect(screen.getByText("Added 48 demo fencers, 40 checked in.")).toBeInTheDocument();
   });
 
   it("still opens the tournament when registering demo fencers fails", async () => {
     mockRegisterDemoFencers.mockRejectedValue(new Error("boom"));
+    saveDraft([filledEvent()], { ...FILLED_TOURNAMENT, demoFencers: true });
     render(<NewTournamentForm />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
     fireEvent.click(continueButton());
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
-    expect(screen.getByText("Couldn't add the demo fencers: boom. Use Autofill in Add Fencers.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't add the demo fencers: boom. Import the demo CSV in Add Fencers.")).toBeInTheDocument();
   });
 
-  it("doesn't register demo fencers without Autofill", async () => {
+  it("doesn't register demo fencers when the draft didn't ask for them", async () => {
     saveDraft([filledEvent()]);
     render(<NewTournamentForm />);
 

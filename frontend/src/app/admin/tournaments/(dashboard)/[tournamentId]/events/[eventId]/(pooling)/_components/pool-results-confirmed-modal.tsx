@@ -7,7 +7,6 @@ import { Modal } from "@/components/primitives/modal";
 import { GenerateTableauForm } from "../../_components/generate-tableau-form";
 
 interface PoolResultsConfirmedModalProps {
-  tournamentId: string;
   eventId: string;
   directEliminationId: string | null;
   places: number[];
@@ -15,7 +14,6 @@ interface PoolResultsConfirmedModalProps {
 }
 
 export function PoolResultsConfirmedModal({
-  tournamentId,
   eventId,
   directEliminationId,
   places,
@@ -26,11 +24,11 @@ export function PoolResultsConfirmedModal({
   return (
     <Modal open onOpenChange={(open) => !open && !pending && onClose()} title="Pool Results have been confirmed!">
       <GenerateTableauForm
-        tournamentId={tournamentId}
         eventId={eventId}
         directEliminationId={directEliminationId}
         places={places}
         onPendingChange={setPending}
+        onDrawn={onClose}
       />
     </Modal>
   );

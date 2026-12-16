@@ -25,7 +25,7 @@ help: ## List available commands
 setup: fe-install be-deps ## Install dependencies for both stacks
 	@echo "Ready. Run 'make dev'."
 
-dev: be-up ## Start the API and database, then the frontend dev server
+dev: be-up ## Start the API, Postgres and Redis, then the frontend dev server
 	@$(MAKE) --no-print-directory fe-dev
 
 test: fe-test be-test ## Run both test suites
@@ -54,7 +54,7 @@ fe-check: ## Everything frontend CI runs
 
 ##@ Backend
 
-be-up: docker-up ## Start API + database in Docker, applying migrations first
+be-up: docker-up ## Start the API, Postgres and Redis in Docker, applying migrations first
 	@$(BE) dev-up
 
 be-down: docker-up ## Stop the stack, keeping the data
