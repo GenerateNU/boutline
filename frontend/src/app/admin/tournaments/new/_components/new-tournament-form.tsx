@@ -12,8 +12,7 @@ import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { SelectionBar } from "@/components/primitives/selection-bar";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
-import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { withDemoDraft } from "@/features/demo/lib/demo-tournament-draft";
+import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
 import { demoRegistrationMessage } from "@/features/demo/lib/demo-registration-message";
 import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
 import { errorMessage } from "@/utils/error-message";
@@ -40,7 +39,6 @@ function NewTournamentForm() {
   const { toast } = useToast();
   const {
     draft,
-    updateDraft,
     setField,
     setLocation,
     setTournamentId,
@@ -110,13 +108,6 @@ function NewTournamentForm() {
   }
 
   // Remounting TournamentFields makes the location input show the filled-in place.
-  function handleAutofill() {
-    updateDraft((current) => withDemoDraft(current));
-    setLocationResetKey((key) => key + 1);
-    setAttempted(false);
-    setSubmitError(null);
-  }
-
   function handleAddEvent() {
     router.push(eventPagePath(addEvent()));
   }
@@ -197,7 +188,7 @@ function NewTournamentForm() {
     }
     setSubmitError(null);
     // Read before the awaits, so a stale closure can't change it.
-    const addDemoFencers = draft.demoFencers;
+    const addDemoFencers = DEMO_TOOLS_ENABLED && draft.demoFencers;
     const tournamentId = await saveUnsaved();
     if (!tournamentId) {
       setSaveFailed(true);
@@ -208,7 +199,7 @@ function NewTournamentForm() {
       try {
         toast({ description: demoRegistrationMessage(await registerDemoFencers(tournamentId)) });
       } catch (error) {
-        toast({ description: `Couldn't add the demo fencers: ${errorMessage(error)}. Use Autofill in Add Fencers.` });
+        toast({ description: `Couldn't add the demo fencers: ${errorMessage(error)}. Import the demo CSV in Add Fencers.` });
       }
     }
     created.current = true;
@@ -235,7 +226,6 @@ function NewTournamentForm() {
   return (
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", editing && selected.size > 0 && "pb-36")}>
       <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-6">
-        <AutofillButton onAutofill={handleAutofill} className="self-end" />
         <TournamentFields
           key={locationResetKey}
           draft={draft}
