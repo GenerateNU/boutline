@@ -1,7 +1,7 @@
 # boutline
 
 Monorepo: `frontend/` is Next.js 16 + React 19 + Tailwind 4, `backend/` is a Go +
-Fiber API with Postgres. `docs/BOUTLINE.md` describes the product and
+Fiber API with Postgres and Redis. `docs/BOUTLINE.md` describes the product and
 `docs/DESIGN.md` its design practices.
 
 - [Prerequisites](#prerequisites)
@@ -21,12 +21,12 @@ configuration, and testing.
 | Bun            | 1.3.5   | The only package manager for `frontend/` |
 | Node.js        | 22 LTS  | Next.js tooling targets Node             |
 | Go             | 1.25.5+ | `backend/`                               |
-| Docker Desktop | any     | The backend dev stack (API + Postgres)   |
+| Docker Desktop | any     | The backend dev stack (API, Postgres, Redis) |
 | Atlas CLI      | any     | Writing migrations                       |
 | golangci-lint  | any     | `make be-lint`                           |
 
-Postgres itself is not on that list — it runs in Docker alongside the API, so
-there is nothing to install or start by hand.
+Postgres and Redis are not on that list — they run in Docker alongside the API,
+so there is nothing to install or start by hand.
 
 **macOS**
 
@@ -62,7 +62,7 @@ on Linux install `build-essential` or your distro's equivalent.
 git clone https://github.com/GenerateNU/boutline.git
 cd boutline
 make setup   # bun install + go mod download
-make dev     # API + database in Docker, then the frontend dev server
+make dev     # API, Postgres, Redis in Docker, then the frontend dev server
 ```
 
 - Frontend: [http://localhost:3000](http://localhost:3000)
@@ -70,7 +70,7 @@ make dev     # API + database in Docker, then the frontend dev server
   [/docs](http://localhost:8000/docs), spec at `/openapi.json`
 
 `make dev` starts Docker Desktop itself if it is not already running, waits for
-the daemon, brings the API and its Postgres up detached, applies migrations, then
+the daemon, brings the API, Postgres and Redis up detached, applies migrations, then
 runs the frontend in the foreground. Stop the frontend with Ctrl-C and the stack
 with `make be-down`.
 
@@ -89,7 +89,7 @@ none. `.env*` files are gitignored.
 
 Per stack: `fe-dev`, `fe-build`, `fe-lint`, `fe-typecheck`, `fe-test`, `fe-check`
 for the frontend, and `be-up`, `be-down`, `be-logs`, `be-build`, `be-test`,
-`be-lint`, `be-check` for the backend.
+`be-lint`, `be-check` for the backend. Database commands are in the next section.
 
 [Frontend CI](.github/workflows/frontend-ci.yml) and
 [Backend CI](.github/workflows/backend-ci.yml) run the matching half of `check`
@@ -105,15 +105,18 @@ One thing that looks like broken setup but isn't: `fe-typecheck` must run
 ## Databases and migrations
 
 The database is a container in the backend's compose stack, so `make dev` is all
-it takes to get one. Two commands cover the rest:
+it takes to get one. These cover the rest:
 
 | Command           | What it does                                              |
 | ----------------- | --------------------------------------------------------- |
 | `make db-shell`   | psql shell on the dev database                            |
+| `make db-seed`    | Load sample rows into the dev database; safe to rerun     |
 | `make db-reset`   | Wipe it and bring it back with migrations applied (asks first) |
 
 Its port is deliberately not published, so a Postgres already running on your
-machine at `:5432` does not clash with it.
+machine at `:5432` does not clash with it. Redis, the cache behind the bout, pool
+and tableau reads, is another container in the same stack. Its port is not
+published either, and it has no volume, so its contents are lost on restart.
 
 Atlas owns the schema, generating migrations by diffing the gorm models:
 
@@ -341,7 +344,8 @@ erDiagram
 
 ## Deployment
 
-The backend and its Postgres deploy to Generate's shared DigitalOcean droplet,
-and the frontend to Vercel. Publishing a GitHub Release ships production. Every pull request gets its own preview backend, preview database,
-and Vercel frontend preview. See [DEPLOYMENT.md](DEPLOYMENT.md) for
-day-to-day use and [deploy/](deploy/) for the droplet.
+The backend, with its Postgres and Redis, deploys to Generate's shared
+DigitalOcean droplet, and the frontend to Vercel. Publishing a GitHub Release
+ships production. Every pull request gets its own preview backend, preview
+database, preview Redis, and Vercel frontend preview. See
+[DEPLOYMENT.md](DEPLOYMENT.md) for day-to-day use and [deploy/](deploy/) for the droplet.
