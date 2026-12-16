@@ -29,7 +29,10 @@ function GenerateTableauButton({ eventId, directEliminationId, places }: Generat
         directEliminationId={directEliminationId}
         places={places}
         onPendingChange={setPending}
-        onDrawn={() => setOpen(false)}
+        onDrawn={() => {
+          setPending(false);
+          setOpen(false);
+        }}
       />
     </Modal>
   );

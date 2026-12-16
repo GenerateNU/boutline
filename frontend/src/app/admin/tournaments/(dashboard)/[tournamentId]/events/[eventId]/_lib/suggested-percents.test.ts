@@ -25,6 +25,16 @@ describe("suggestedPercents", () => {
         { size: 64, percent: 100 },
       ],
     },
+    {
+      name: "no 0% bracket for a huge field",
+      fencers: 500,
+      want: [
+        { size: 8, percent: 1 },
+        { size: 16, percent: 3 },
+        { size: 32, percent: 6 },
+        { size: 64, percent: 12 },
+      ],
+    },
   ])("suggests $name", ({ fencers, want }) => {
     expect(suggestedPercents(fencers)).toEqual(want);
   });
@@ -33,5 +43,14 @@ describe("suggestedPercents", () => {
     const places = Array.from({ length: fencers }, (_, index) => index + 1);
 
     suggestedPercents(fencers).forEach(({ size, percent }) => expect(advancingCount(places, percent)).toBe(size));
+  });
+
+  it.each([101, 300, 500])("never overfills a bracket from %i untied fencers", (fencers) => {
+    const places = Array.from({ length: fencers }, (_, index) => index + 1);
+
+    suggestedPercents(fencers).forEach(({ size, percent }) => {
+      expect(advancingCount(places, percent)).toBeLessThanOrEqual(size);
+      expect(advancingCount(places, percent)).toBeGreaterThan(size / 2);
+    });
   });
 });

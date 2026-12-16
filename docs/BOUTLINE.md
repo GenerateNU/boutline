@@ -921,7 +921,8 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
     draw's cut (§12.2): the quota rounds up and fencers tied at the cut line all
     advance. Under it, suggested percentages for bracket sizes 4, 8, 16, 32 and 64
     (those no larger than the field) fill the field with the largest whole percent
-    whose quota is exactly that size. There is no edit mode here, and an ended
+    whose quota fits that size: exactly up to 100 fencers, leaving byes past that.
+    There is no edit mode here, and an ended
     bout can't be corrected yet (§9.4).
   - **Pool page** (`/admin/tournaments/[id]/events/[eventId]/pools/[poolId]`):
     nested under Pools, it keeps the event's tabs and has a back button in place
