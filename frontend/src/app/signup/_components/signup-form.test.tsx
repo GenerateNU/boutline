@@ -9,7 +9,7 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 // next/jest rewrites the @/ alias in imports but not in jest.mock paths.
 jest.mock("../../../features/auth/services/auth-actions", () => ({ signup: jest.fn() }));
 
-function fillAndSubmit(confirm: string, password = "secret") {
+function fillAndSubmit(confirm: string, password = "secret12") {
   const values = {
     "First Name": "Ada",
     "Last Name": "Lovelace",
@@ -29,10 +29,28 @@ describe("SignupForm", () => {
   it.each([
     {
       name: "rejects a password over 72 bytes even when it is under 72 characters",
-      password: "é".repeat(40),
-      confirm: "é".repeat(40),
+      password: `${"é".repeat(40)}1`,
+      confirm: `${"é".repeat(40)}1`,
       result: { ok: true, user: { id: "u1" } },
       alert: "at most 72 bytes",
+      redirected: false,
+      calls: 0,
+    },
+    {
+      name: "rejects a password without a number without calling the server",
+      password: "abcdefgh",
+      confirm: "abcdefgh",
+      result: { ok: true, user: { id: "u1" } },
+      alert: "at least 8 characters and include a letter and a number",
+      redirected: false,
+      calls: 0,
+    },
+    {
+      name: "rejects a password under 8 characters without calling the server",
+      password: "abc1234",
+      confirm: "abc1234",
+      result: { ok: true, user: { id: "u1" } },
+      alert: "at least 8 characters and include a letter and a number",
       redirected: false,
       calls: 0,
     },
@@ -46,7 +64,7 @@ describe("SignupForm", () => {
     },
     {
       name: "shows the server error when signup fails",
-      confirm: "secret",
+      confirm: "secret12",
       result: { ok: false, error: "email already in use" },
       alert: "email already in use",
       redirected: false,
@@ -54,7 +72,7 @@ describe("SignupForm", () => {
     },
     {
       name: "redirects after a successful signup",
-      confirm: "secret",
+      confirm: "secret12",
       result: { ok: true, user: { id: "u1" } },
       alert: null,
       redirected: true,
@@ -74,5 +92,13 @@ describe("SignupForm", () => {
     if (redirected) {
       expect(push).toHaveBeenCalledWith("/admin");
     }
+  });
+
+  it("shows the password requirements under the field", () => {
+    render(<SignupForm redirectTo="/admin" loginHref="/login" />);
+
+    expect(screen.getByLabelText("New Password", { exact: false })).toHaveAccessibleDescription(
+      "At least 8 characters, with a letter and a number.",
+    );
   });
 });

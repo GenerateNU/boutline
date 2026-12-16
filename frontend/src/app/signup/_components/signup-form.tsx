@@ -6,10 +6,9 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
+import { newPasswordProblem, PASSWORD_REQUIREMENTS } from "@/features/auth/lib/password-rules";
 import { claimAccountStorage } from "@/features/auth/services/account-storage";
 import { signup } from "@/features/auth/services/auth-actions";
-
-const MAX_PASSWORD_BYTES = 72;
 
 const EMPTY_VALUES = {
   firstName: "",
@@ -48,9 +47,9 @@ function SignupForm({ redirectTo, loginHref }: SignupFormProps) {
       setError("Passwords don't match.");
       return;
     }
-    // The backend hashes with bcrypt, which caps the password at bytes, not characters.
-    if (new Blob([password]).size > MAX_PASSWORD_BYTES) {
-      setError(`Password must be at most ${MAX_PASSWORD_BYTES} bytes.`);
+    const problem = newPasswordProblem(password);
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -100,6 +99,7 @@ function SignupForm({ redirectTo, loginHref }: SignupFormProps) {
           type="password"
           autoComplete="new-password"
           placeholder="Enter new password"
+          supportingText={PASSWORD_REQUIREMENTS}
           required
         />
         <TextField
