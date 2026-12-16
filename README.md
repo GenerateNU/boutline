@@ -76,8 +76,12 @@ with `make be-down`.
 
 Never run `npm`, `yarn`, or `pnpm` in `frontend/` — they write a competing
 lockfile. No environment variables are required: every backend value has a
-default (listed in [backend/README.md](backend/README.md)) and the frontend reads
-none. `.env*` files are gitignored.
+default (listed in [backend/README.md](backend/README.md)). For live address
+search, set `GEOAPIFY_API_KEY` in `backend/.env`, which docker compose reads;
+without it, dev uses a built-in fixture. The frontend reads only
+`API_PROXY_TARGET`, which defaults to the local API. `backend/.env` and
+`frontend/.env*` are gitignored. The deploy templates are in
+[deploy/app/](deploy/app/).
 
 ## Running
 
