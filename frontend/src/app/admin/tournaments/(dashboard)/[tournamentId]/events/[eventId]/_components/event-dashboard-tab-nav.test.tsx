@@ -12,8 +12,9 @@ jest.mock("next/navigation", () => ({
 
 describe("EventDashboardTabNav", () => {
   it.each([
-    [BASE, "Pools"],
+    [`${BASE}/pools`, "Pools"],
     [`${BASE}/pools/p1`, "Pools"],
+    [`${BASE}/tableau`, "Tableau"],
     [`${BASE}/fencers`, "Fencers"],
   ])("%s marks %s current", (pathname, label) => {
     mockPathname = pathname;

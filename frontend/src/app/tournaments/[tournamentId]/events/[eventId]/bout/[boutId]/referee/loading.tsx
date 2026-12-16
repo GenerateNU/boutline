@@ -12,7 +12,7 @@ export default function RefereeViewPageLoading() {
 
   return (
     <div className="flex flex-col gap-6 font-manrope">
-      <BackButton href={`/admin/tournaments/${tournamentId}/events/${eventId}`} className="self-start">
+      <BackButton href={`/admin/tournaments/${tournamentId}/events/${eventId}/pools`} className="self-start">
         Pools
       </BackButton>
       <ScoreboardSkeleton />

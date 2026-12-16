@@ -17,6 +17,7 @@ import { createDirectElimination } from "../_services/create-direct-elimination"
 import { generateTableau } from "../_services/generate-tableau";
 
 interface GenerateTableauFormProps {
+  tournamentId: string;
   eventId: string;
   // Null creates the event's direct elimination before drawing.
   directEliminationId: string | null;
@@ -28,6 +29,7 @@ interface GenerateTableauFormProps {
 }
 
 function GenerateTableauForm({
+  tournamentId,
   eventId,
   directEliminationId,
   places,
@@ -56,10 +58,10 @@ function GenerateTableauForm({
     }
   }
 
-  // Stays on the dashboard; the spectator tableau has no way back.
+  // The admin tableau tab, since the spectator tableau has no way back.
   function finishDraw() {
     onDrawn?.();
-    router.refresh();
+    router.push(`/admin/tournaments/${tournamentId}/events/${eventId}/tableau`);
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

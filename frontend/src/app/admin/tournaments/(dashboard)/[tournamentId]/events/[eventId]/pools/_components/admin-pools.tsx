@@ -9,11 +9,10 @@ import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool
 import { getTournament } from "@/features/tournament/services/getTournament";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
-import { DirectEliminationSection } from "../../_components/direct-elimination-section";
+import { AdvanceToDeAction } from "../../_components/advance-to-de-action";
 import { EditModeLink } from "../../../../_components/edit-mode-link";
 import { AddPoolSheet } from "./add-pool-sheet";
 import { AdminPoolList } from "./admin-pool-list";
-import { AdvanceToDeAction } from "./advance-to-de-action";
 import { GeneratePoolsSheet } from "./generate-pools-sheet";
 
 interface AdminPoolsProps {
@@ -39,7 +38,7 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
   const stageOpen = !poolStage || poolStage.status === "upcoming";
   const maxFencers = Math.min(poolStage?.max_competitor_per_pool ?? MAX_FENCERS_PER_POOL, MAX_FENCERS_PER_POOL);
   const nextNumber = pools.reduce((max, pool) => Math.max(max, pool.number), 0) + 1;
-  const eventPath = `/admin/tournaments/${tournamentId}/events/${eventId}`;
+  const poolsPath = `/admin/tournaments/${tournamentId}/events/${eventId}/pools`;
   // The backend only accepts new pools in an active tournament whose pool stage hasn't started.
   const inactiveReason = tournament?.status !== "active" ? "Pools can be added once the tournament is active." : null;
   const stageStartedReason = stageOpen ? null : "Pools can only be added before the pool stage starts.";
@@ -47,14 +46,8 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
 
   return (
     <div className="flex flex-col gap-10">
-      {stageEnded && (
-        <div className="flex flex-col gap-4">
-          {canManage && <AdvanceToDeAction eventId={eventId} />}
-          <DirectEliminationSection tournamentId={tournamentId} eventId={eventId} canManage={canManage} />
-        </div>
-      )}
-
       <Section title="Pool stage">
+        {stageEnded && canManage && <AdvanceToDeAction tournamentId={tournamentId} eventId={eventId} />}
         {poolStage ? (
           <EventStatusBadge status={poolStage.status} />
         ) : (
@@ -82,7 +75,7 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
               />
             )}
             {pools.length > 0 && !stageEnded && (
-              <EditModeLink editing={editing} path={eventPath} />
+              <EditModeLink editing={editing} path={poolsPath} />
             )}
           </div>
         )}
@@ -93,7 +86,7 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
           <AdminPoolList
             pools={pools}
             editing={editing}
-            poolsPath={`${eventPath}/pools`}
+            poolsPath={poolsPath}
             tournamentId={tournamentId}
             eventId={eventId}
             maxFencers={maxFencers}

@@ -17,6 +17,7 @@ function renderButton(directEliminationId: string | null) {
   render(
     <Toaster>
       <ConfirmPoolResultsButton
+        tournamentId="t1"
         eventId="e1"
         poolStageId="s1"
         directEliminationId={directEliminationId}
@@ -55,9 +56,8 @@ describe("ConfirmPoolResultsButton", () => {
 
     expect(await screen.findByText("Tableau drawn")).toBeInTheDocument();
     expect(apiPostMock.mock.calls.map(([path]) => path)).toEqual(paths);
-    expect(push).not.toHaveBeenCalled();
+    expect(push.mock.calls).toEqual([["/admin/tournaments/t1/events/e1/tableau"]]);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(refresh).toHaveBeenCalled();
   });
 
   it("previews how many fencers the advance percentage keeps", async () => {
