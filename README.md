@@ -1,149 +1,79 @@
 # boutline
 
-Monorepo: `frontend/` is Next.js 16 + React 19 + Tailwind 4, `backend/` is a Go +
-Fiber API with Postgres and Redis. `docs/BOUTLINE.md` describes the product and
-`docs/DESIGN.md` its design practices.
-
-- [Prerequisites](#prerequisites)
-- [Setup](#setup)
-- [Running](#running)
-- [Databases and migrations](#databases-and-migrations)
-- [Deployment](#deployment)
-
-Every command below runs from the repo root. `make help` lists them all;
-[backend/README.md](backend/README.md) goes deeper on the API's architecture,
-configuration, and testing.
+Fencing tournament app. `frontend/` is Next.js 16, React 19 and Tailwind 4 on
+Bun. `backend/` is Go and Fiber with Postgres and Redis. The product spec is in
+`docs/BOUTLINE.md`, design practices in `docs/DESIGN.md`, and API internals in
+[backend/README.md](backend/README.md).
 
 ## Prerequisites
 
-| Tool           | Version | Needed for                                   |
-| -------------- | ------- | -------------------------------------------- |
-| Bun            | 1.3.5   | The only package manager for `frontend/`     |
-| Node.js        | 22 LTS  | Next.js tooling targets Node                 |
-| Go             | 1.25.5+ | `backend/`                                   |
-| Docker Desktop | any     | The backend dev stack (API, Postgres, Redis) |
-| Atlas CLI      | any     | Writing migrations                           |
-| golangci-lint  | any     | `make be-lint`                               |
+| Tool           | Version |
+| -------------- | ------- |
+| Bun            | 1.3.5   |
+| Node.js        | 22 LTS  |
+| Go             | 1.25.5+ |
+| Docker Desktop | any     |
+| Atlas CLI      | any     |
+| golangci-lint  | any     |
 
-Postgres and Redis are not on that list — they run in Docker alongside the API,
-so there is nothing to install or start by hand.
-
-**macOS**
+On macOS:
 
 ```bash
-# Bun installs to ~/.bun — add ~/.bun/bin to PATH if the installer doesn't
 curl -fsSL https://bun.sh/install | bash -s "bun-v1.3.5"
-
 brew install node@22 go golangci-lint ariga/tap/atlas
 brew install --cask docker
+echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> ~/.zshrc  # node@22 is keg-only
 ```
 
-Homebrew's `node@22` is keg-only, so put it on your PATH:
-
-```bash
-echo 'export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> ~/.zshrc
-exec zsh
-```
-
-**Linux / Windows**
-
-Bun: `curl -fsSL https://bun.sh/install | bash`. On Windows use WSL2 — Bun's
-Windows build is not what CI runs. Get the rest from your package manager or from
-[nodejs.org](https://nodejs.org), [go.dev/dl](https://go.dev/dl),
-[docs.docker.com/engine/install](https://docs.docker.com/engine/install/), and
-[atlasgo.io](https://atlasgo.io/getting-started#installation).
-
-The `make` shortcuts need `make` itself: on macOS run `xcode-select --install`,
-on Linux install `build-essential` or your distro's equivalent.
+On Windows, use WSL2. Postgres and Redis run in Docker; don't install them.
 
 ## Setup
 
 ```bash
-git clone https://github.com/GenerateNU/boutline.git
-cd boutline
-make setup   # bun install + go mod download
-make dev     # API, Postgres, Redis in Docker, then the frontend dev server
+git clone https://github.com/GenerateNU/boutline.git && cd boutline
+make setup  # bun install + go mod download
+make dev    # API, Postgres and Redis in Docker, then the frontend
 ```
 
-- Frontend: [http://localhost:3000](http://localhost:3000)
-- API: [http://localhost:8000](http://localhost:8000), Swagger UI at
-  [/docs](http://localhost:8000/docs), spec at `/openapi.json`
+Frontend at [localhost:3000](http://localhost:3000), API at
+[localhost:8000](http://localhost:8000), Swagger UI at
+[/docs](http://localhost:8000/docs). Stop with Ctrl-C, then `make be-down`.
 
-`make dev` starts Docker Desktop itself if it is not already running, waits for
-the daemon, brings the API, Postgres and Redis up detached, applies migrations,
-then runs the frontend in the foreground. Stop the frontend with Ctrl-C and the stack
-with `make be-down`.
+No environment variables are needed; defaults are listed in
+[backend/README.md](backend/README.md). For live address search, set
+`GEOAPIFY_API_KEY` in `backend/.env`.
 
-Never run `npm`, `yarn`, or `pnpm` in `frontend/` — they write a competing
-lockfile. No environment variables are required: every backend value has a
-default (listed in [backend/README.md](backend/README.md)). For live address
-search, set `GEOAPIFY_API_KEY` in `backend/.env`, which docker compose reads;
-without it, dev uses a built-in fixture. The frontend reads only
-`API_PROXY_TARGET`, which defaults to the local API. `backend/.env` and
-`frontend/.env*` are gitignored. The deploy templates are in
-[deploy/app/](deploy/app/).
+Use only Bun in `frontend/`. npm, yarn and pnpm write a competing lockfile.
 
-## Running
+## Commands
 
-| Command      | What it does                          |
-| ------------ | ------------------------------------- |
-| `make dev`   | The whole stack, ready to work in     |
-| `make test`  | Both test suites                      |
-| `make check` | Everything CI would run, before a PR  |
+Run from the repo root. `make help` lists them all.
 
-Per stack: `fe-dev`, `fe-build`, `fe-lint`, `fe-typecheck`, `fe-test`, `fe-check`
-for the frontend, and `be-up`, `be-down`, `be-logs`, `be-build`, `be-test`,
-`be-lint`, `be-check` for the backend. Database commands are in the next section.
+| Command                   | What it does                                  |
+| ------------------------- | --------------------------------------------- |
+| `make dev`                | Run the whole stack                           |
+| `make test`               | Both test suites                              |
+| `make check`              | Everything CI runs                            |
+| `make db-shell`           | psql on the dev database                      |
+| `make db-seed`            | Load sample data; safe to rerun               |
+| `make db-reset`           | Wipe the database and re-migrate (asks first) |
+| `make migrate-new NAME=x` | Write the next migration                      |
+| `make migrate-status`     | Show applied migrations                       |
+| `make db-diagram`         | Regenerate the schema diagram below           |
 
-[Frontend CI](.github/workflows/frontend-ci.yml) and
-[Backend CI](.github/workflows/backend-ci.yml) run the matching half of `check`
-on every PR touching that stack. The backend workflow goes further than
-`be-check` does: it also builds the Docker image and fails if the gorm models
-and `backend/migrations` have drifted apart.
+Each stack also has `fe-*` and `be-*` targets. CI runs `check` for each stack a
+PR touches. Backend CI also builds the Docker image and fails if migrations or
+the schema diagram are out of date.
 
-One thing that looks like broken setup but isn't: `fe-typecheck` must run
-`next typegen` before `tsc`. Bare `tsc` reports errors CI never sees, since
-`src/app/layout.tsx` uses a `LayoutProps` global that typegen writes into
-`.next/types`.
+## Migrations
 
-## Databases and migrations
-
-The database is a container in the backend's compose stack, so `make dev` is all
-it takes to get one. These cover the rest:
-
-| Command         | What it does                                                   |
-| --------------- | -------------------------------------------------------------- |
-| `make db-shell` | psql shell on the dev database                                 |
-| `make db-seed`  | Load sample rows into the dev database; safe to rerun          |
-| `make db-reset` | Wipe it and bring it back with migrations applied (asks first) |
-
-Its port is deliberately not published, so a Postgres already running on your
-machine at `:5432` does not clash with it. Redis, the cache behind the bout, pool
-and tableau reads, is another container in the same stack. Its port is not
-published either, and it has no volume, so its contents are lost on restart.
-
-Atlas owns the schema, generating migrations by diffing the gorm models:
-
-```bash
-make migrate-new NAME=create_examples  # write the next migration
-make migrate-status                    # what the dev database has applied
-```
-
-`make be-up` applies pending migrations before the API starts, so there is no
-separate apply step.
-
-`migrate-new` needs the Atlas CLI and a running Docker daemon — Atlas spins up a
-throwaway Postgres to normalise the schema before diffing. A new feature's model
-must be registered in `backend/cmd/atlasloader/main.go` or it will never get a
-migration. Read the generated SQL before committing it;
-[backend/README.md](backend/README.md) has the full workflow.
+Atlas writes migrations by diffing the gorm models, so `migrate-new` needs
+Docker running. Register new models in `backend/cmd/atlasloader/main.go` and
+read the generated SQL before committing. `make dev` applies pending migrations.
 
 ### Schema
 
-Generated from `backend/migrations` by `make db-diagram`, so don't edit it by
-hand. Run that after adding a migration; Backend CI fails while it is stale.
-Relationships are labelled with their foreign key's name, so a column the code
-treats as a reference without a foreign key behind it does not appear as one.
+Generated by `make db-diagram`. Don't edit it by hand.
 
 <!-- schema-diagram:start -->
 ```mermaid
@@ -348,9 +278,6 @@ erDiagram
 
 ## Deployment
 
-The backend, with its Postgres and Redis, deploys to Generate's shared
-DigitalOcean droplet, and the frontend to Vercel. Publishing a GitHub Release
-ships production. Every pull request gets its own preview backend, preview
-database, preview Redis, and Vercel frontend preview. See
-[DEPLOYMENT.md](DEPLOYMENT.md) for day-to-day use and [deploy/](deploy/) for the
-droplet.
+The backend, Postgres and Redis run on Generate's DigitalOcean droplet. The
+frontend runs on Vercel. Publishing a GitHub Release ships production, and every
+PR gets a preview. See [DEPLOYMENT.md](DEPLOYMENT.md) and [deploy/](deploy/).
