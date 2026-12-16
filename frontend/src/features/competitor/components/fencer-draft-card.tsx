@@ -8,8 +8,8 @@ import { useId, useState } from "react";
 import { Button } from "@/components/primitives/button";
 import { IconSwap } from "@/components/primitives/icon-swap";
 import { FencerDraftFields } from "@/features/competitor/components/fencer-draft-fields";
-import type { EventOption, FencerDraft } from "@/features/competitor/lib/fencer-draft";
-import { ratingLabel } from "@/features/competitor/lib/rating-label";
+import type { EventOption, FencerDraft } from "@/lib/competitor/fencer-draft";
+import { ratingLabel } from "@/lib/competitor/rating-label";
 
 // The parser accepts a row with only a member number, so the name can be blank.
 function fencerName({ firstName, lastName, memberNumber }: FencerDraft) {

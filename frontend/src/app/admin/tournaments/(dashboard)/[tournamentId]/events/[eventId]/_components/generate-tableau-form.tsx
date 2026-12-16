@@ -7,12 +7,12 @@ import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { advancingCount } from "../_lib/advancing-count";
-import { checkTableauDrawn } from "../_services/check-tableau-drawn";
-import { createDirectElimination } from "../_services/create-direct-elimination";
-import { generateTableau } from "../_services/generate-tableau";
+import { checkTableauDrawn } from "@/services/tableau/check-tableau-drawn";
+import { createDirectElimination } from "@/services/direct-elimination/create-direct-elimination";
+import { generateTableau } from "@/services/direct-elimination/generate-tableau";
 
 interface GenerateTableauFormProps {
   tournamentId: string;

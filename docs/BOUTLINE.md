@@ -172,7 +172,7 @@ Presenting the app needs a tournament at a chosen moment, not one fenced by hand
 Demo tools are on by default and any signed-in user can create a scenario; two
 flags switch them off: `demo.RoutesEnabled` in `backend/internal/features/demo/routes.go`
 (gates every demo route, which is only registered when true) and `DEMO_TOOLS_ENABLED` in
-`frontend/src/features/demo/demo-tools-enabled.ts` (hides the floating Demo button and
+`frontend/src/lib/demo/demo-tools-enabled.ts` (hides the floating Demo button and
 the referee Autoplay control). Every demo route answers 403 to a signed-out caller.
 
 **`POST /api/v1/demo/scenarios`** takes `{scenario, referee_email?}` and returns 201 with
@@ -1521,7 +1521,7 @@ The admin drops an askFRED or USA Fencing export into Add Fencers, on the tourna
 dashboard or an event's dashboard (§4.6), reviews it, and commits it. That creates
 one competitor row per event entered, with name, club and rating.
 
-- **Built:** the parser (`frontend/src/lib/competitor-import/`). It maps headers,
+- **Built:** the parser (`frontend/src/lib/competitor/parse-competitor-import.ts`). It maps headers,
   checks ratings and birthdates, finds duplicates by member number, and caps
   uploads at 2 MiB and 5000 rows, with tests.
 - **Sample:** the dropzone says it takes only `.csv` and opens a

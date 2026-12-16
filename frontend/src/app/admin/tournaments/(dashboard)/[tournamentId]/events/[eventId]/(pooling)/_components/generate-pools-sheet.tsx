@@ -8,15 +8,15 @@ import { Sheet } from "@/components/primitives/sheet";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
-import { MIN_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
+import { MIN_FENCERS_PER_POOL } from "@/lib/pool/pool-limits";
 import { pluralize } from "@/lib/pluralize";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { createProposedPools } from "../_services/create-proposed-pools";
-import { ensurePoolStage } from "../_services/ensure-pool-stage";
-import { proposePools } from "../_services/propose-pools";
-import { ProposedPool } from "../_types/proposed-pool";
+import { createProposedPools } from "@/services/pool/create-proposed-pools";
+import { ensurePoolStage } from "@/services/pool-stage/ensure-pool-stage";
+import { proposePools } from "@/services/pool/propose-pools";
+import { ProposedPool } from "@/types/proposed-pool";
 import { ProposedPoolGroup } from "./proposed-pool-group";
 
 const SKELETON_BLOCKS = [0, 1];

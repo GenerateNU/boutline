@@ -5,8 +5,8 @@ import MyLocationOutlined from "@mui/icons-material/MyLocationOutlined";
 import { Button } from "@/components/primitives/button";
 import { Slider } from "@/components/primitives/slider";
 import { LocationField } from "@/features/location/components/location-field";
-import { MAX_RADIUS_MI, MIN_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
-import type { GeolocationStatus } from "@/lib/hooks/use-geolocation";
+import { MAX_RADIUS_MI, MIN_RADIUS_MI } from "@/lib/tournament/tournament-filters";
+import type { GeolocationStatus } from "@/hooks/use-geolocation";
 
 const RADIUS_STEP_MI = 10;
 

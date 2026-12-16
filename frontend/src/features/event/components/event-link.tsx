@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 
-import { TournamentEvent } from "@/features/event/types/event";
-import { rememberEventName } from "@/features/event/lib/remembered-names";
+import { TournamentEvent } from "@/types/event";
+import { rememberEventName } from "@/lib/event/remembered-names";
 
 interface EventLinkProps extends Omit<React.ComponentProps<typeof Link>, "href" | "onNavigate"> {
   event: TournamentEvent;

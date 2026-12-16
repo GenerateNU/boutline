@@ -4,7 +4,7 @@ import { Toaster } from "@/components/primitives/toast";
 import { ApiError, apiPost } from "@/services/api-request";
 import { RequestTimeoutError } from "@/services/request-timeout-error";
 
-import { checkTableauDrawn } from "../_services/check-tableau-drawn";
+import { checkTableauDrawn } from "@/services/tableau/check-tableau-drawn";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
 const push = jest.fn();
@@ -15,7 +15,7 @@ jest.mock("../../../../../../../../services/api-request", () => ({
   ...jest.requireActual("../../../../../../../../services/api-request"),
   apiPost: jest.fn(),
 }));
-jest.mock("../_services/check-tableau-drawn", () => ({ checkTableauDrawn: jest.fn() }));
+jest.mock("../../../../../../../../services/tableau/check-tableau-drawn", () => ({ checkTableauDrawn: jest.fn() }));
 
 const apiPostMock = jest.mocked(apiPost);
 const checkTableauDrawnMock = jest.mocked(checkTableauDrawn);

@@ -4,7 +4,7 @@
 import { NextRequest } from "next/server";
 import { getRedirectUrl, unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 
-import { SESSION_COOKIE } from "@/features/auth/services/session";
+import { SESSION_COOKIE } from "@/services/auth/session";
 import { config, proxy } from "@/proxy";
 
 function requestTo(

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { listDemoTournaments } from "@/features/demo/services/list-demo-tournaments";
-import { DemoTournamentSummary } from "@/features/demo/types/demo";
+import { listDemoTournaments } from "@/services/demo/list-demo-tournaments";
+import { DemoTournamentSummary } from "@/types/demo";
 
 const RECENT_LIMIT = 5;
 

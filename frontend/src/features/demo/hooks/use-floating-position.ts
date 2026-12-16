@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { DEFAULT_POSITION, FloatingPosition, parsePosition } from "../lib/floating-position";
+import { DEFAULT_POSITION, FloatingPosition, parsePosition } from "@/lib/demo/floating-position";
 
 const STORAGE_KEY = "demo-button-position-v1";
 

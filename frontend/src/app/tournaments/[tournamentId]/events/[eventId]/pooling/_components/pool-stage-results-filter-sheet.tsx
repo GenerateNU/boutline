@@ -5,13 +5,13 @@ import { useState } from "react";
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
-import { NO_POOL_STAGE_RESULT_FILTERS } from "../_services/pool-stage-result-query";
-import { POOL_STAGE_RESULT_STATUSES } from "../_services/pool-stage-result-statuses";
+import { NO_POOL_STAGE_RESULT_FILTERS } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-stage-result-query";
+import { POOL_STAGE_RESULT_STATUSES } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-stage-result-statuses";
 import type {
   PoolStageResultFilters,
   PoolStageResultOptions,
   PoolStageResultStatus,
-} from "../_types/pool-stage-result";
+} from "@/types/pool-stage-result";
 
 interface PoolStageResultsFilterSheetProps {
   options: PoolStageResultOptions;

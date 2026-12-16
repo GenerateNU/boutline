@@ -4,15 +4,15 @@ import { useState } from "react";
 
 import { LastUpdated } from "@/components/primitives/last-updated";
 import { ListError } from "@/components/primitives/list-error";
-import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { useLiveQuery } from "@/lib/hooks/use-live-query";
-import { loadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useLiveQuery } from "@/hooks/use-live-query";
+import { loadingDraft } from "@/hooks/use-loading-draft";
 import { toSearchParams } from "@/services/query-params";
 
 import { useShownPage } from "../_hooks/use-shown-page";
-import { listPoolStageResults } from "../_services/list-pool-stage-results";
-import { NO_POOL_STAGE_RESULT_FILTERS, poolStageResultParams } from "../_services/pool-stage-result-query";
-import { PoolStageResultList } from "../_types/pool-stage-result";
+import { listPoolStageResults } from "@/services/pool-stage/list-pool-stage-results";
+import { NO_POOL_STAGE_RESULT_FILTERS, poolStageResultParams } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-stage-result-query";
+import { PoolStageResultList } from "@/types/pool-stage-result";
 import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
 import { PoolStageResultsControls } from "./pool-stage-results-controls";

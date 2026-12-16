@@ -1,4 +1,4 @@
-import { getPoolStageResults } from "../_services/get-pool-stage-results";
+import { getPoolStageResults } from "@/services/pool-stage/get-pool-stage-results";
 
 import { PoolStageResults } from "./pool-stage-results";
 

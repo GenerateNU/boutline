@@ -2,9 +2,9 @@
 
 import { useParams } from "next/navigation";
 
-import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useLoadingDraft } from "@/hooks/use-loading-draft";
 
-import { NO_POOL_STAGE_RESULT_FILTERS } from "../_services/pool-stage-result-query";
+import { NO_POOL_STAGE_RESULT_FILTERS } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-stage-result-query";
 import { poolStageResultDraftKeys } from "../pool-draft-helpers";
 
 import { PoolStageResultsControls } from "./pool-stage-results-controls";

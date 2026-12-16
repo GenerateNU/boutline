@@ -8,10 +8,10 @@ import {
   optionLabel,
   parseFencerFilters,
   RATING_OPTIONS,
-} from "@/features/competitor/lib/fencer-filters";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
-import { CompetitorQuery } from "@/features/competitor/services/listCompetitors";
-import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
+} from "@/lib/competitor/fencer-filters";
+import { getCompetitors } from "@/services/competitor/get-competitors";
+import { CompetitorQuery } from "@/services/competitor/list-competitors";
+import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/lib/event/event-filters";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { SearchParams } from "@/lib/search-params";
 

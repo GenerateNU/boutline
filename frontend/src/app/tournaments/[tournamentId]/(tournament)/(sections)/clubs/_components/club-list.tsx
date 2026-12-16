@@ -2,10 +2,10 @@
 
 import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { ClubCard } from "@/features/competitor/components/club-card";
-import { listTeams } from "@/features/competitor/services/listTeams";
+import { listTeams } from "@/services/competitor/list-teams";
 import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
 import { Team } from "@/types/competitor";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
 
 interface ClubListProps {
   tournamentId: string;

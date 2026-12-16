@@ -6,9 +6,9 @@ import { Card } from "@/components/primitives/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 import { StatusBadge } from "@/components/primitives/status-badge";
-import { RefereeAssignment, RefereeAssignmentFencer, RefereeResponse } from "@/features/referee/types/referee";
-import { formatTimeLabel } from "@/lib/event-schedule";
-import { tableauRoundName } from "@/lib/tableau-round-name";
+import { RefereeAssignment, RefereeAssignmentFencer, RefereeResponse } from "@/types/referee";
+import { formatTimeLabel } from "@/lib/event/event-schedule";
+import { tableauRoundName } from "@/lib/tableau/tableau-round-name";
 
 function boutStage({ pool_number, round_size }: RefereeAssignment) {
   return pool_number === null && round_size !== null ? tableauRoundName(round_size).name : `Pool ${pool_number}`;

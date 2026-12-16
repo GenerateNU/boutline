@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { FencerList } from "@/features/competitor/components/fencer-list";
-import { TournamentEvent } from "@/features/event/types/event";
-import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
+import { TournamentEvent } from "@/types/event";
+import { installFakeIntersectionObserver } from "@/hooks/fixtures/fake-intersection-observer";
 import { apiRequest } from "@/services/api-request";
 import { Competitor } from "@/types/competitor";
 

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
 import { TournamentResultsCard } from "@/features/tournament/components/tournament-results-card";
-import type { Tournament } from "@/features/tournament/types/tournament";
+import type { Tournament } from "@/types/tournament";
 
 const TOURNAMENT: Tournament = {
   id: "t1",

@@ -3,14 +3,14 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { RefereeMode } from "@/types/bout";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
-import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
+import { poolBoutDetail } from "@/lib/pool/pool-bout-detail";
 
 import { RefereeBoutButton } from "./referee-bout-button";
 
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush, refresh: mockRefresh }) }));
-jest.mock("../../demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
+jest.mock("../../../lib/demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
 
 const POOL = buildPool({
   number: 1,

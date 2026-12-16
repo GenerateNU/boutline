@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, type AssignmentTarget, holderOf } from "./assignment-selects";
+import type { EventPools } from "@/services/referee/get-tournament-pools";
+import type { AssignmentTarget } from "@/types/referee";
+
+import { AssignmentSelects, holderOf } from "./assignment-selects";
 
 const EVENTS: EventPools[] = [
   {

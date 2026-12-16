@@ -8,19 +8,19 @@ import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
 import { TimeField } from "@/components/primitives/time-field";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { demoEventFields } from "@/features/demo/lib/demo-tournament-draft";
-import { GENDER_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
-import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
+import { demoEventFields } from "@/lib/demo/demo-tournament-draft";
+import { GENDER_OPTIONS, WEAPON_OPTIONS } from "@/lib/event/event-filters";
+import { formatDateParam, parseDateParam } from "@/lib/tournament/date-param";
 
-import { EventDraft } from "../_types/tournament-draft";
+import { EventDraft } from "@/types/tournament-draft";
 import {
   EVENT_FIELD_LABELS,
   EVENT_FORMATS,
   EVENT_TYPES,
   missingEventFields,
   RequiredEventField,
-} from "../tournament-draft-helpers";
-import { AGE_CATEGORIES, QUALIFIER_OPTIONS, RATING_LEVELS } from "../tournament-request-helpers";
+} from "@/lib/tournament/tournament-draft-helpers";
+import { AGE_CATEGORIES, QUALIFIER_OPTIONS, RATING_LEVELS } from "@/lib/tournament/tournament-request-helpers";
 
 interface EventFieldsProps {
   event: EventDraft;

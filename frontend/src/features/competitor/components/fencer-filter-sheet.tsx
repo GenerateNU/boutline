@@ -11,10 +11,10 @@ import {
   GENDER_OPTIONS,
   RATING_OPTIONS,
   optionLabel,
-} from "@/features/competitor/lib/fencer-filters";
-import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
+} from "@/lib/competitor/fencer-filters";
+import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/lib/event/event-filters";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useFilterSearch } from "@/lib/hooks/use-filter-search";
+import { useFilterSearch } from "@/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { TeamListResult } from "@/types/competitor";
 

@@ -6,10 +6,10 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
-import { claimAccountStorage } from "@/features/auth/services/account-storage";
-import { signup } from "@/features/auth/services/auth-actions";
+import { claimAccountStorage } from "@/services/auth/account-storage";
+import { signup } from "@/services/auth/auth-actions";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { DEMO_PASSWORD } from "@/features/demo/lib/demo-accounts";
+import { DEMO_PASSWORD } from "@/lib/demo/demo-accounts";
 
 const MAX_PASSWORD_BYTES = 72;
 

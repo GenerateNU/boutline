@@ -4,12 +4,12 @@ import { FilterSheet } from "@/features/tournament/components/filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { TournamentList } from "@/features/tournament/components/tournament-list";
 import { TournamentListHeading } from "@/features/tournament/components/tournament-list-heading";
-import { stateName } from "@/features/location/lib/us-states";
+import { stateName } from "@/lib/location/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
-import { formatDateLabel } from "@/features/tournament/lib/date-param";
-import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
-import { getTournaments } from "@/features/tournament/services/getTournaments";
-import { TournamentVisibility } from "@/features/tournament/types/tournament";
+import { formatDateLabel } from "@/lib/tournament/date-param";
+import { parseTournamentFilters } from "@/lib/tournament/tournament-filters";
+import { getTournaments } from "@/services/tournament/get-tournaments";
+import { TournamentVisibility } from "@/types/tournament";
 
 // A desktop grid shows about 28 cards a screen, so a page of 36 fills it in one
 // request. The server can't see the screen, so phones get 36 too.

@@ -8,13 +8,13 @@ import { Sheet } from "@/components/primitives/sheet";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
-import { isValidPool } from "@/features/pool/lib/pool-limits";
+import { listEventCompetitors } from "@/services/competitor/list-event-competitors";
+import { isValidPool } from "@/lib/pool/pool-limits";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { EMD_FORM_FIELDS } from "../../constants";
-import { createPool } from "../_services/create-pool";
+import { EMD_FORM_FIELDS } from "@/features/competitor/components/emd-form-fields";
+import { createPool } from "@/services/pool/create-pool";
 import type { PickedFencer } from "../_types/picked-fencer";
 import { PoolFencerField } from "./pool-fencer-field";
 

@@ -1,9 +1,9 @@
 import { Background } from "@/components/primitives/background";
 import { notFound } from "next/navigation";
 
-import { getEvent } from "@/features/event/services/getEvent";
-import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getEvent } from "@/services/event/get-event";
+import { getEventPoolStage } from "@/services/pool-stage/get-event-pool-stage";
+import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 
 import { EventSettingsDetails } from "./_components/event-settings-details";
 import { EventSettingsForm } from "./_components/event-settings-form";

@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
+import { fetchScoreHistory } from "@/services/scoring/fetch-score-history";
 
-import { PINNED_STORAGE_KEY } from "@/features/pinning/types/pinning";
+import { PINNED_STORAGE_KEY } from "@/types/pinning";
 
-import { TableauBout } from "../../_types/tableau";
+import { TableauBout } from "@/types/tableau";
 import { BracketMatch } from "./bracket-match";
 
-jest.mock("../../../../../../../features/scoring/services/fetch-score-history");
+jest.mock("../../../../../../../services/scoring/fetch-score-history");
 
 const fencer = (id: string, firstName: string) => ({
   id,

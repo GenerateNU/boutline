@@ -7,7 +7,7 @@ import { Button } from "@/components/primitives/button";
 import { useToast } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
 import { DirectElimination } from "@/types/direct-elimination";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 interface CreateDirectEliminationButtonProps {
   eventId: string;

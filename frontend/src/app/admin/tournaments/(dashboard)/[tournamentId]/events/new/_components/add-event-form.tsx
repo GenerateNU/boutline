@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { EventFields } from "@/app/admin/tournaments/new/_components/event-fields";
-import { createEvent } from "@/app/admin/tournaments/new/_services/tournament-setup-api";
-import { missingEventFields, newEventDraft } from "@/app/admin/tournaments/new/tournament-draft-helpers";
-import { eventRequest } from "@/app/admin/tournaments/new/tournament-request-helpers";
+import { createEvent } from "@/services/tournament/tournament-setup-api";
+import { missingEventFields, newEventDraft } from "@/lib/tournament/tournament-draft-helpers";
+import { eventRequest } from "@/lib/tournament/tournament-request-helpers";
 import { Button } from "@/components/primitives/button";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 interface AddEventFormProps {
   tournamentId: string;

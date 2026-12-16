@@ -1,10 +1,10 @@
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Card } from "@/components/primitives/card";
 import { RatingBadge } from "@/components/primitives/rating-badge";
 import { Text } from "@/components/primitives/text";
-import { ratingLabel } from "@/features/competitor/lib/rating-label";
+import { ratingLabel } from "@/lib/competitor/rating-label";
 
-import type { EventResult } from "../types/event-result";
+import type { EventResult } from "@/types/event-result";
 
 function RankingRow({ result }: { result: EventResult }) {
   const { place, first_name, last_name, club, rating, rating_year } = result;

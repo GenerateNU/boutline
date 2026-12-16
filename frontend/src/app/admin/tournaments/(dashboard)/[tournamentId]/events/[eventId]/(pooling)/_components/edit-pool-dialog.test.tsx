@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { listEventCompetitors } from "@/services/competitor/list-event-competitors";
+import type { PoolBoard } from "@/types/pool-board";
 import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import type { Competitor } from "@/types/competitor";
@@ -14,7 +14,7 @@ const onOpenChange = jest.fn();
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
-jest.mock("../../../../../../../../../features/competitor/services/listEventCompetitors", () => ({
+jest.mock("../../../../../../../../../services/competitor/list-event-competitors", () => ({
   listEventCompetitors: jest.fn(),
 }));
 

@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { NavigationBar } from "@/components/primitives/navigation/navigation-bar";
-import { PINNED_TABS, PinnedTab, pinnedTab } from "@/features/pinning/services/pinned-tab";
+import { PINNED_TABS, PinnedTab, pinnedTab } from "@/lib/pinning/pinned-tab";
 
 // Keeps the page's tournament and Back target on every tab.
 function pinnedTabHref(pathname: string, searchParams: URLSearchParams, tab: PinnedTab) {

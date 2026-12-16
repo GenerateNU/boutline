@@ -13,7 +13,7 @@ import {
   RATING_LIMIT_OPTIONS,
   TYPE_OPTIONS,
   WEAPON_OPTIONS,
-} from "@/features/event/lib/event-filters";
+} from "@/lib/event/event-filters";
 import type {
   EventAgeCategory,
   EventGender,
@@ -21,17 +21,17 @@ import type {
   EventType,
   EventWeapon,
   TournamentEvent,
-} from "@/features/event/types/event";
-import { MAX_FENCERS_PER_POOL, MIN_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
+} from "@/types/event";
+import { MAX_FENCERS_PER_POOL, MIN_FENCERS_PER_POOL } from "@/lib/pool/pool-limits";
 import type { PoolStage } from "@/types/pool-stage";
 
 import { SettingsCard } from "../../../../_components/settings-card";
 import { useSettingsDraft } from "../../../../_hooks/use-settings-draft";
 import { NONE, NONE_OPTION } from "../../../../constants";
-import { valuesFrom } from "../_lib/event-settings-values";
+import { valuesFrom } from "@/lib/event/event-settings-values";
 import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
 import { FORMAT_LABELS } from "../_lib/event-format-labels";
-import { saveEventSettings } from "../_services/save-event-settings";
+import { saveEventSettings } from "@/services/event/save-event-settings";
 import { LabelledButtonGroup } from "./labelled-button-group";
 
 const FORMAT_OPTIONS = Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label }));

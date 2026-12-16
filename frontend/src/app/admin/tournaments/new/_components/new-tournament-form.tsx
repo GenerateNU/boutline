@@ -13,21 +13,21 @@ import { SelectionBar } from "@/components/primitives/selection-bar";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { withDemoDraft } from "@/features/demo/lib/demo-tournament-draft";
-import { demoRegistrationMessage } from "@/features/demo/lib/demo-registration-message";
-import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
-import { errorMessage } from "@/utils/error-message";
+import { withDemoDraft } from "@/lib/demo/demo-tournament-draft";
+import { demoRegistrationMessage } from "@/lib/demo/demo-registration-message";
+import { registerDemoFencers } from "@/services/demo/register-demo-fencers";
+import { errorMessage } from "@/lib/error-message";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
-import { TournamentField, useTournamentDraft } from "../_hooks/use-tournament-draft";
+import { TournamentField, useTournamentDraft } from "@/features/tournament/hooks/use-tournament-draft";
 import {
   EVENT_FIELD_LABELS,
   eventTitle,
   isBlankEvent,
   missingEventFields,
   missingTournamentFields,
-} from "../tournament-draft-helpers";
-import { DraftLocation } from "../_types/tournament-draft";
+} from "@/lib/tournament/tournament-draft-helpers";
+import { DraftLocation } from "@/types/tournament-draft";
 import { EventRow } from "./event-row";
 import { TournamentFields } from "./tournament-fields";
 

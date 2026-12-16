@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
-import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
+import { formatDateParam, parseDateParam } from "@/lib/tournament/date-param";
 
 const subscribe = () => () => {};
 

@@ -6,7 +6,7 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Card } from "@/components/primitives/card";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Skeleton } from "@/components/primitives/skeleton";
-import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useLoadingDraft } from "@/hooks/use-loading-draft";
 
 import { EditModeRowSkeleton } from "../../../../_components/edit-mode-row-skeleton";
 import { BoutStatusFilterSheet } from "./_components/bout-status-filter-sheet";

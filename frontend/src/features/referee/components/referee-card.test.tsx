@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { RefereeCard } from "@/features/referee/components/referee-card";
-import { RefereeAssignment, RefereeResponse } from "@/features/referee/types/referee";
-import { formatTimeLabel } from "@/lib/event-schedule";
+import { RefereeAssignment, RefereeResponse } from "@/types/referee";
+import { formatTimeLabel } from "@/lib/event/event-schedule";
 
 const START_TIME = "2026-05-01T09:00:00";
 

@@ -1,7 +1,7 @@
-import { getTableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_services/tableau";
-import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
+import { getTableau } from "@/services/tableau/get-tableau";
+import { getPoolStageResults } from "@/services/pool-stage/get-pool-stage-results";
 import { Section } from "@/components/primitives/section";
-import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
+import { getEventDirectElimination } from "@/services/direct-elimination/get-event-direct-elimination";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 
 import { AdminTableauBoutList } from "./admin-tableau-bout-list";

@@ -4,7 +4,7 @@ import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 
 import { Button } from "@/components/primitives/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/primitives/card";
-import { DEMO_COMPETITORS_CSV } from "@/features/demo/lib/demo-competitors-csv";
+import { DEMO_COMPETITORS_CSV } from "@/lib/demo/demo-competitors-csv";
 import { usePrefillCreationForm } from "@/features/demo/hooks/use-prefill-creation-form";
 
 // A data URI rather than a Blob URL, so there is no object URL to create and revoke.

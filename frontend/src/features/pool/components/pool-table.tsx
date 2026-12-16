@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
 import { Button } from "@/components/primitives/button";
-import { PoolTableCell, PoolTableData, PoolTableRow } from "@/features/pool/types/pool-table";
+import { PoolTableCell, PoolTableData, PoolTableRow } from "@/types/pool-table";
 
 interface PoolTableProps {
   caption: string;

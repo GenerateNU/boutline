@@ -9,11 +9,11 @@ import {
   optionLabel,
   parseAdminFencerFilters,
   parseFencerFilters,
-} from "@/features/competitor/lib/fencer-filters";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
-import { getEvents } from "@/features/event/services/getEvents";
+} from "@/lib/competitor/fencer-filters";
+import { getCompetitors } from "@/services/competitor/get-competitors";
+import { getEvents } from "@/services/event/get-events";
 import { SearchForm } from "@/features/tournament/components/search-form";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
 import { EditModeLink } from "../_components/edit-mode-link";

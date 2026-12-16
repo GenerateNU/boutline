@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-import { TableauBout, TableauRound } from "../../_types/tableau";
+import { TableauBout, TableauRound } from "@/types/tableau";
 import { TableauBracket } from "./tableau-bracket";
 
 const ROUNDS: TableauRound[] = [

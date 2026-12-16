@@ -1,9 +1,9 @@
-import type { TableauBout, TableauRound } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
-import { BoutCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/bout-card";
-import { boutTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/tableau-utils";
+import type { TableauBout, TableauRound } from "@/types/tableau";
+import { BoutCard } from "@/features/tableau/components/bout-card";
+import { boutTitle } from "@/lib/tableau/tableau-utils";
 import { Text } from "@/components/primitives/text";
 import { RefereeBoutButton } from "@/features/referee-mode/components/referee-bout-button";
-import type { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
+import type { RefereedBout } from "@/types/refereed-bout";
 
 interface AdminTableauBoutListProps {
   rounds: TableauRound[];

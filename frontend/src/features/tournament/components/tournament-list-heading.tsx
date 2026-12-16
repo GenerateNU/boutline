@@ -2,7 +2,7 @@ import { cn } from "cn";
 
 import { Text } from "@/components/primitives/text";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
-import { formatDateLabel } from "@/features/tournament/lib/date-param";
+import { formatDateLabel } from "@/lib/tournament/date-param";
 
 interface TournamentListHeadingProps {
   date?: string;

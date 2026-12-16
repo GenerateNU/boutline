@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
 
 import { Toaster } from "@/components/primitives/toast";
-import type { Tournament } from "@/features/tournament/types/tournament";
+import type { Tournament } from "@/types/tournament";
 
 import { DashboardHeader } from "./dashboard-header";
 

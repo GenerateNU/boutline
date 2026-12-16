@@ -5,13 +5,13 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/primitives/modal";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
-import { fencerName } from "@/features/pool/lib/fencer-name";
-import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
-import { entryFencerId, HISTORY_KIND_LABELS } from "@/lib/scoring-history";
+import { fencerName } from "@/lib/pool/fencer-name";
+import type { PoolBoard, PoolBout } from "@/types/pool-board";
+import { entryFencerId, HISTORY_KIND_LABELS } from "@/lib/scoring/scoring-history";
 import type { ScoringHistoryEntry } from "@/types/scoring";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { getBoutHistory } from "../_services/get-bout-history";
+import { getBoutHistory } from "@/services/scoring/get-bout-history";
 
 interface BoutAuditLogDialogProps {
   bout: PoolBout;

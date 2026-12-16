@@ -1,12 +1,12 @@
 import { useId } from "react";
 import { cn } from "cn";
 
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Button } from "@/components/primitives/button";
 import { Card } from "@/components/primitives/card";
 import { Text } from "@/components/primitives/text";
 import { PoolStatusBadge } from "@/features/pool/components/pool-status-badge";
-import type { PoolBoutDetail, PoolBoutSide } from "@/features/pool/types/pool-bout-detail";
+import type { PoolBoutDetail, PoolBoutSide } from "@/types/pool-bout-detail";
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 

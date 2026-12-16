@@ -1,8 +1,8 @@
 import { Card } from "@/components/primitives/card";
 import { Text } from "@/components/primitives/text";
-import type { TournamentEvent } from "@/features/event/types/event";
+import type { TournamentEvent } from "@/types/event";
 
-import { EventRow } from "./event-row";
+import { EventRow } from "@/features/event/components/event-row";
 
 interface EventListCardProps {
   title: string;

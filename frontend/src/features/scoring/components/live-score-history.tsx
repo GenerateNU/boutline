@@ -2,11 +2,11 @@
 
 import { LastUpdated } from "@/components/primitives/last-updated";
 import { ListError } from "@/components/primitives/list-error";
-import { useLiveQuery } from "@/lib/hooks/use-live-query";
+import { useLiveQuery } from "@/hooks/use-live-query";
 import { BoutStatus } from "@/types/bout";
 
-import { toHistoryRows } from "../lib/history-rows";
-import { fetchScoreHistory } from "../services/fetch-score-history";
+import { toHistoryRows } from "@/lib/scoring/history-rows";
+import { fetchScoreHistory } from "@/services/scoring/fetch-score-history";
 
 import { ScoreHistory } from "./score-history";
 import { ScoreHistorySkeleton } from "./score-history-skeleton";

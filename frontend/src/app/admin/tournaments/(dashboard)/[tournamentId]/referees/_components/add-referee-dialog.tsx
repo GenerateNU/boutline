@@ -8,17 +8,17 @@ import { Chip } from "@/components/primitives/chip";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { useToast } from "@/components/primitives/toast";
-import type { AuthUser } from "@/features/auth/types/auth";
+import type { AuthUser } from "@/types/auth";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { findDemoReferee } from "@/features/demo/services/find-demo-referee";
-import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
+import { findDemoReferee } from "@/services/demo/find-demo-referee";
+import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
 import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
 import type { ListResponse } from "@/types/list-response";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import type { EventPools } from "../_services/get-tournament-pools";
-import { assignReferee } from "../_services/assign-referee";
+import type { EventPools } from "@/services/referee/get-tournament-pools";
+import { assignReferee } from "@/services/referee/assign-referee";
 import { AssignmentSelects, EMPTY_TARGET, findTarget, holderOf, replaceMessage } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;

@@ -4,10 +4,10 @@ import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 import { ModalFooter } from "@/components/primitives/modal";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { recordBoutResult } from "../services/referee-bout";
-import type { RefereedBout } from "../types/refereed-bout";
+import { recordBoutResult } from "@/services/referee-mode/referee-bout";
+import type { RefereedBout } from "@/types/refereed-bout";
 
 interface FinalScoreFormProps {
   bout: RefereedBout;

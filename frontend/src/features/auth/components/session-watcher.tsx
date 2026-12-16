@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { expireSession, resetSessionExpiry } from "@/features/auth/services/session-expiry";
-import { AuthUser } from "@/features/auth/types/auth";
+import { expireSession, resetSessionExpiry } from "@/services/auth/session-expiry";
+import { AuthUser } from "@/types/auth";
 import { apiRequest, onUnauthorized } from "@/services/api-request";
 
 // Signs the user out when their session dies, whether mid-request or while the tab sat idle.

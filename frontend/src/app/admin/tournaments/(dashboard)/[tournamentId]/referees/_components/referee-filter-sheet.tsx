@@ -6,13 +6,13 @@ import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { REFEREE_STATUS_OPTIONS, type RefereeResponse } from "@/features/referee/types/referee";
+import { REFEREE_STATUS_OPTIONS, type RefereeResponse } from "@/types/referee";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useFilterSearch } from "@/lib/hooks/use-filter-search";
+import { useFilterSearch } from "@/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { ListResponse } from "@/types/list-response";
 
-import type { EventPools } from "../_services/get-tournament-pools";
+import type { EventPools } from "@/services/referee/get-tournament-pools";
 import { AssignmentSelects, EMPTY_TARGET, findTarget } from "./assignment-selects";
 
 const SUGGESTION_LIMIT = 10;

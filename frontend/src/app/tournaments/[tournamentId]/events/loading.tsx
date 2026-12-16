@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { BackButton } from "@/components/primitives/back-button";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
-import { rememberedEventName, rememberedTournamentName } from "@/features/event/lib/remembered-names";
+import { rememberedEventName, rememberedTournamentName } from "@/lib/event/remembered-names";
 
 import { EventTabBody } from "./_components/event-tab-body";
 import { EventTabNav } from "./_components/event-tab-nav";

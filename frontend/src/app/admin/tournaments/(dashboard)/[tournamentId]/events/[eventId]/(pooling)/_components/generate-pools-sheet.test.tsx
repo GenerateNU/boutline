@@ -4,7 +4,7 @@ import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 
-import { ProposedPool } from "../_types/proposed-pool";
+import { ProposedPool } from "@/types/proposed-pool";
 import { GeneratePoolsSheet } from "./generate-pools-sheet";
 
 const refresh = jest.fn();

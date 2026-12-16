@@ -1,6 +1,6 @@
 import { act } from "@testing-library/react";
 
-import { EventWeapon } from "@/features/event/types/event";
+import { EventWeapon } from "@/types/event";
 import { BoutStatus, RefereeMode } from "@/types/bout";
 import { ScoringKind } from "@/types/scoring";
 

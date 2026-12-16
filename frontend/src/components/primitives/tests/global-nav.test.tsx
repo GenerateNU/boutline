@@ -15,7 +15,7 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 // next/jest rewrites the @/ alias in imports but not in jest.mock paths.
-jest.mock("../../../features/auth/services/auth-actions", () => ({
+jest.mock("../../../services/auth/auth-actions", () => ({
   logout: jest.fn(),
 }));
 

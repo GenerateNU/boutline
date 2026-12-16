@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import type { Tournament } from "@/features/tournament/types/tournament";
+import type { Tournament } from "@/types/tournament";
 import { apiRequest } from "@/services/api-request";
 
 import { TournamentSettingsForm } from "./tournament-settings-form";

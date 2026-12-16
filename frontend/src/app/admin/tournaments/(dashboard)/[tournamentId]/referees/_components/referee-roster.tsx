@@ -9,18 +9,20 @@ import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { RefereeCard } from "@/features/referee/components/referee-card";
-import { listReferees } from "@/features/referee/services/listReferees";
-import type { RefereeFilters, RefereeResponse } from "@/features/referee/types/referee";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
-import type { RefereeAssignment } from "@/features/referee/types/referee";
+import { listReferees } from "@/services/referee/list-referees";
+import type { RefereeFilters, RefereeResponse } from "@/types/referee";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
+import type { RefereeAssignment } from "@/types/referee";
 import { apiRequest } from "@/services/api-request";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { assignReferee } from "../_services/assign-referee";
-import type { EventPools } from "../_services/get-tournament-pools";
+import { assignReferee } from "@/services/referee/assign-referee";
+import type { EventPools } from "@/services/referee/get-tournament-pools";
 import { AddRefereeDialog } from "./add-referee-dialog";
 import { AssignRefereeModal } from "./assign-referee-modal";
-import { type AssignmentTarget, EMPTY_TARGET, findTarget } from "./assignment-selects";
+import type { AssignmentTarget } from "@/types/referee";
+
+import { EMPTY_TARGET, findTarget } from "./assignment-selects";
 
 type ConfirmAction = "remove" | "unassign";
 

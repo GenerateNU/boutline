@@ -1,7 +1,7 @@
 import { ListCardSkeleton } from "@/components/primitives/list-card-skeleton";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
-import { PINNED_SECTION_TITLES, PinnedTab, pinnedSections } from "@/features/pinning/services/pinned-tab";
+import { PINNED_SECTION_TITLES, PinnedTab, pinnedSections } from "@/lib/pinning/pinned-tab";
 
 const FENCER_CARDS = Array.from({ length: 3 }, (_, index) => index);
 

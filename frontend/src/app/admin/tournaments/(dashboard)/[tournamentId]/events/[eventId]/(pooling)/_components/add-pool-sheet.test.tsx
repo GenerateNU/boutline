@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
+import { listEventCompetitors } from "@/services/competitor/list-event-competitors";
 import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import type { Competitor } from "@/types/competitor";
@@ -12,11 +12,11 @@ const refresh = jest.fn();
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
-jest.mock("../../../../../../../../../features/competitor/services/listEventCompetitors", () => ({
+jest.mock("../../../../../../../../../services/competitor/list-event-competitors", () => ({
   listEventCompetitors: jest.fn(),
 }));
 
-jest.mock("../../../../../../../../../features/demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
+jest.mock("../../../../../../../../../lib/demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
 
 const NAMES = ["Ann", "Bob", "Cy", "Di", "Ed"];
 const COMPETITORS: Competitor[] = NAMES.map((firstName, index) => ({

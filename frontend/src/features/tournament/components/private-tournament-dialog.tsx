@@ -7,8 +7,8 @@ import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { TextField } from "@/components/primitives/text-field";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { listDemoTournaments } from "@/features/demo/services/list-demo-tournaments";
-import type { Tournament } from "@/features/tournament/types/tournament";
+import { listDemoTournaments } from "@/services/demo/list-demo-tournaments";
+import type { Tournament } from "@/types/tournament";
 import { apiRequest } from "@/services/api-request";
 
 interface PrivateTournamentDialogProps {

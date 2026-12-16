@@ -4,9 +4,9 @@ import Link from "next/link";
 
 import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
-import { formatShortDate } from "@/features/tournament/lib/format-short-date";
-import type { Tournament, TournamentRole } from "@/features/tournament/types/tournament";
-import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
+import { formatShortDate } from "@/lib/tournament/format-short-date";
+import type { Tournament, TournamentRole } from "@/types/tournament";
+import { tournamentLocation } from "@/lib/tournament/tournament-location";
 
 const ROLE_LABELS: Record<TournamentRole, string> = {
   admin: "Admin",

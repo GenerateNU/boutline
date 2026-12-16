@@ -3,8 +3,8 @@
 import { FilterChips } from "@/components/primitives/filter-chips";
 import { SearchBar } from "@/components/primitives/search-bar";
 
-import { poolStageResultFilterChips, withoutPoolStageResultFilter } from "../_services/pool-stage-result-filter-chips";
-import { PoolStageResultFilters, PoolStageResultOptions } from "../_types/pool-stage-result";
+import { poolStageResultFilterChips, withoutPoolStageResultFilter } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-stage-result-filter-chips";
+import { PoolStageResultFilters, PoolStageResultOptions } from "@/types/pool-stage-result";
 
 import { PoolStageResultsFilterSheet } from "./pool-stage-results-filter-sheet";
 

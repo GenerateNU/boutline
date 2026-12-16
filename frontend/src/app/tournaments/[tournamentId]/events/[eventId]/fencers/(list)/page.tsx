@@ -1,6 +1,6 @@
 import { Text } from "@/components/primitives/text";
 import { FencerBrowser } from "@/features/competitor/components/fencer-browser";
-import { getEvent } from "@/features/event/services/getEvent";
+import { getEvent } from "@/services/event/get-event";
 
 export default async function EventFencersTab({
   params,

@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
-import type { PoolStatus } from "@/features/pool/types/pool-board";
+import { poolStatusLabels } from "@/lib/pool/pool-status-labels";
+import type { PoolStatus } from "@/types/pool-board";
 
 interface BoutStatusFilterSheetProps {
   statuses: PoolStatus[];

@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
-import { hasTableauBegun } from "@/features/direct-elimination/lib/has-tableau-begun";
-import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
-import { getEvent } from "@/features/event/services/getEvent";
-import { getTournament } from "@/features/tournament/services/getTournament";
+import { hasTableauBegun } from "@/lib/direct-elimination/has-tableau-begun";
+import { getEventDirectElimination } from "@/services/direct-elimination/get-event-direct-elimination";
+import { getEvent } from "@/services/event/get-event";
+import { getTournament } from "@/services/tournament/get-tournament";
 
 import { EventTabBody } from "../_components/event-tab-body";
 import { EventTabNav } from "../_components/event-tab-nav";

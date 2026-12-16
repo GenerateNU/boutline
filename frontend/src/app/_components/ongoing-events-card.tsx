@@ -3,7 +3,7 @@ import ChevronRightOutlined from "@mui/icons-material/ChevronRightOutlined";
 import { Card } from "@/components/primitives/card";
 import { StatusBadge } from "@/components/primitives/status-badge";
 
-import { ONGOING_EVENTS } from "../_services/ongoing-events";
+import { ONGOING_EVENTS } from "@/app/_lib/ongoing-events";
 
 export function OngoingEventsCard() {
   return (

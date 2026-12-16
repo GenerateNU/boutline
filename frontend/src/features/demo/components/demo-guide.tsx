@@ -1,5 +1,5 @@
-import { DEMO_DEVICE_LABELS, demoGuide } from "@/features/demo/lib/demo-guides";
-import { DemoStoryStage, DemoTournamentSummary } from "@/features/demo/types/demo";
+import { DEMO_DEVICE_LABELS, demoGuide } from "@/lib/demo/demo-guides";
+import { DemoStoryStage, DemoTournamentSummary } from "@/types/demo";
 import { Text } from "@/components/primitives/text";
 
 interface DemoGuideProps {

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
 import { PinnedFirstList, type PinnedFirstEntry } from "@/features/pinning/components/pinned-first-list";
-import { PINNED_STORAGE_KEY, type PinnedItems } from "@/features/pinning/types/pinning";
+import { PINNED_STORAGE_KEY, type PinnedItems } from "@/types/pinning";
 
 const POOL_EVENT = { tournamentId: "t1", eventId: "e1" };
 

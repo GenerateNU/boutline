@@ -1,5 +1,5 @@
-import { POOL_STAGE_RESULT_STATUSES } from "../_services/pool-stage-result-statuses";
-import type { PoolStageResult, PoolStageResultStatus } from "../_types/pool-stage-result";
+import { POOL_STAGE_RESULT_STATUSES } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-stage-result-statuses";
+import type { PoolStageResult, PoolStageResultStatus } from "@/types/pool-stage-result";
 
 import { PoolStageResultDot } from "./pool-stage-result-dot";
 

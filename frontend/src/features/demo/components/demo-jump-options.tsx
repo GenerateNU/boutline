@@ -5,9 +5,9 @@ import { useState } from "react";
 import { Button } from "@/components/primitives/button";
 import { ConfirmSleeve } from "@/components/primitives/confirm-sleeve";
 import { Text } from "@/components/primitives/text";
-import { DEMO_SCENARIOS } from "@/features/demo/lib/demo-scenarios";
+import { DEMO_SCENARIOS } from "@/lib/demo/demo-scenarios";
 import { useResetDemoTournament } from "@/features/demo/hooks/use-reset-demo-tournament";
-import { DemoScenarioId } from "@/features/demo/types/demo";
+import { DemoScenarioId } from "@/types/demo";
 
 interface DemoJumpOptionsProps {
   tournamentId: string;

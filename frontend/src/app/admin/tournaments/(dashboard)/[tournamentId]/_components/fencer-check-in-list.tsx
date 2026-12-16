@@ -14,15 +14,15 @@ import { RatingBadge } from "@/components/primitives/rating-badge";
 import { SelectionBar } from "@/components/primitives/selection-bar";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { useToast } from "@/components/primitives/toast";
-import { competitorName } from "@/features/competitor/lib/competitor-name";
-import { ratingLabel } from "@/features/competitor/lib/rating-label";
-import { checkInCompetitors } from "@/features/competitor/services/checkInCompetitors";
-import { deleteCompetitors } from "@/features/competitor/services/deleteCompetitors";
-import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { competitorName } from "@/lib/competitor/competitor-name";
+import { ratingLabel } from "@/lib/competitor/rating-label";
+import { checkInCompetitors } from "@/services/competitor/check-in-competitors";
+import { deleteCompetitors } from "@/services/competitor/delete-competitors";
+import { listCompetitors, type CompetitorQuery } from "@/services/competitor/list-competitors";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
 import { pluralize } from "@/lib/pluralize";
 import type { Competitor, CompetitorBatchResult } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 interface FencerCheckInListProps {
   competitors: Competitor[];

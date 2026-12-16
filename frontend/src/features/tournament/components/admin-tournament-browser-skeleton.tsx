@@ -2,7 +2,7 @@ import { TimeGroupList } from "@/components/primitives/time-group";
 import { CreateTournamentCard } from "@/features/tournament/components/create-tournament-card";
 import { StatusTabs } from "@/features/tournament/components/status-tabs";
 import { TournamentCardSkeleton } from "@/features/tournament/components/tournament-card-skeleton";
-import { TournamentStatus } from "@/features/tournament/types/tournament";
+import { TournamentStatus } from "@/types/tournament";
 
 const CARDS = Array.from({ length: 5 }, (_, index) => index);
 

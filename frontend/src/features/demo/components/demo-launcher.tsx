@@ -6,7 +6,7 @@ import { useState } from "react";
 import { DemoFloatingButton } from "@/features/demo/components/demo-floating-button";
 import { DemoSheet } from "@/features/demo/components/demo-sheet";
 import { useFloatingPosition } from "@/features/demo/hooks/use-floating-position";
-import { tournamentIdFromPath } from "@/features/demo/lib/tournament-id-from-path";
+import { tournamentIdFromPath } from "@/lib/demo/tournament-id-from-path";
 
 export function DemoLauncher() {
   const pathname = usePathname();

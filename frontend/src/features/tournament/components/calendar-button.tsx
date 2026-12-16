@@ -11,7 +11,7 @@ import { FilterButton } from "@/components/primitives/filter-button";
 import { Modal } from "@/components/primitives/modal";
 import { useToday } from "@/features/tournament/hooks/use-today";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { parseDateParam } from "@/features/tournament/lib/date-param";
+import { parseDateParam } from "@/lib/tournament/date-param";
 
 interface CalendarButtonProps {
   // The pop-up's confirm button.

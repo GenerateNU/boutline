@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { ReactNode, useEffect, useRef } from "react";
 
 import { Button } from "@/components/primitives/button";
-import { useScrollEdges } from "@/lib/hooks/use-scroll-edges";
+import { useScrollEdges } from "@/hooks/use-scroll-edges";
 
 interface ButtonGroupOption {
   value: string;

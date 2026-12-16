@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { signup } from "@/features/auth/services/auth-actions";
+import { signup } from "@/services/auth/auth-actions";
 
 import { SignupForm } from "./signup-form";
 
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 // next/jest rewrites the @/ alias in imports but not in jest.mock paths.
-jest.mock("../../../features/auth/services/auth-actions", () => ({ signup: jest.fn() }));
+jest.mock("../../../services/auth/auth-actions", () => ({ signup: jest.fn() }));
 
 function fillAndSubmit(confirm: string, password = "secret") {
   const values = {

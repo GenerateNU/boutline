@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { apiRequest } from "@/services/api-request";
 
-import type { EventPools } from "../_services/get-tournament-pools";
+import type { EventPools } from "@/services/referee/get-tournament-pools";
 import { RefereeFilterSheet } from "./referee-filter-sheet";
 
 const replace = jest.fn();

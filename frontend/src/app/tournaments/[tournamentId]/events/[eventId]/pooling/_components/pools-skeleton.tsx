@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 
-import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useLoadingDraft } from "@/hooks/use-loading-draft";
 
 import { useInitialPoolFilters } from "../_hooks/use-initial-pool-filters";
 import { poolDraftKeys } from "../pool-draft-helpers";

@@ -1,9 +1,9 @@
 import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { RatingBadge } from "@/components/primitives/rating-badge";
 import { Text } from "@/components/primitives/text";
-import { ratingLabel } from "@/features/competitor/lib/rating-label";
+import { ratingLabel } from "@/lib/competitor/rating-label";
 
-import { ProposedPool } from "../_types/proposed-pool";
+import { ProposedPool } from "@/types/proposed-pool";
 
 interface ProposedPoolGroupProps {
   pool: ProposedPool;

@@ -4,10 +4,10 @@ import LocationOnOutlined from "@mui/icons-material/LocationOnOutlined";
 import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
-import type { Tournament } from "@/features/tournament/types/tournament";
-import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
+import type { Tournament } from "@/types/tournament";
+import { tournamentLocation } from "@/lib/tournament/tournament-location";
 
-import { UnfinishedBouts } from "../_services/get-unfinished-bouts";
+import { UnfinishedBouts } from "@/services/bout/get-unfinished-bouts";
 import { JoinCode } from "./join-code";
 import { TournamentStatusAction } from "./tournament-status-action";
 

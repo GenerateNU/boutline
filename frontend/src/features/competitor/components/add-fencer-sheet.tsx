@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { EMD_FORM_FIELDS } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/constants";
+import { EMD_FORM_FIELDS } from "@/features/competitor/components/emd-form-fields";
 import { Button } from "@/components/primitives/button";
 import { ImportDropzone } from "@/components/primitives/import-dropzone";
 import { SelectField } from "@/components/primitives/select-field";
@@ -13,21 +13,21 @@ import { useToast } from "@/components/primitives/toast";
 import { BirthdateField } from "@/features/competitor/components/birthdate-field";
 import { CsvSampleButton } from "@/features/competitor/components/csv-sample-button";
 import { FencerReview } from "@/features/competitor/components/fencer-review";
-import type { EventOption } from "@/features/competitor/lib/fencer-draft";
+import type { EventOption } from "@/lib/competitor/fencer-draft";
 import {
   DIVISION_CHOICES,
   GENDER_OPTIONS,
   NO_RATING,
   RATING_CHOICES,
-} from "@/features/competitor/lib/fencer-filters";
-import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
-import { apiRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
-import { createCompetitor } from "@/features/competitor/services/createCompetitor";
-import { readFencerImport, type FencerImport } from "@/features/competitor/services/readFencerImport";
+} from "@/lib/competitor/fencer-filters";
+import { fencerProfileBody } from "@/lib/competitor/fencer-profile-body";
+import { apiRatingYear, isRatingYear } from "@/lib/competitor/rating-year";
+import { createCompetitor } from "@/services/competitor/create-competitor";
+import { readFencerImport, type FencerImport } from "@/services/competitor/read-fencer-import";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { demoCompetitorsCsv } from "@/features/demo/lib/demo-competitors-csv";
+import { demoCompetitorsCsv } from "@/lib/demo/demo-competitors-csv";
 import { ApiError } from "@/services/api-request";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 const CSV_ACCEPT = { "text/csv": [".csv"] };
 

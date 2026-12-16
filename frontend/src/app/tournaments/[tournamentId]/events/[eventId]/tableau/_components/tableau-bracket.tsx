@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-import type { PinnedEvent } from "@/features/pinning/types/pinning";
-import type { TableauRound } from "../../_types/tableau";
+import type { PinnedEvent } from "@/types/pinning";
+import type { TableauRound } from "@/types/tableau";
 import { BracketRound } from "./bracket-round";
 import { latestMatchingRoundId } from "./latest-matching-round";
 

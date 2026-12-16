@@ -6,14 +6,14 @@ import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { findStates, stateName } from "@/features/location/lib/us-states";
+import { findStates, stateName } from "@/lib/location/us-states";
 import { LocationRadiusField } from "@/features/tournament/components/location-radius-field";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { useLocationAnchor } from "@/features/tournament/hooks/use-location-anchor";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
-import type { TournamentStatus } from "@/features/tournament/types/tournament";
-import { useFilterSearch } from "@/lib/hooks/use-filter-search";
+import { DEFAULT_RADIUS_MI } from "@/lib/tournament/tournament-filters";
+import type { TournamentStatus } from "@/types/tournament";
+import { useFilterSearch } from "@/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { TeamListResult } from "@/types/competitor";
 

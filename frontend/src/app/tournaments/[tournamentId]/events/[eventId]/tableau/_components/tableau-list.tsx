@@ -1,6 +1,6 @@
-import { TableauBout, TableauRound } from "../../_types/tableau";
-import { BoutCard } from "./bout-card";
-import { boutTitle, matchesQuery } from "./tableau-utils";
+import { TableauBout, TableauRound } from "@/types/tableau";
+import { BoutCard } from "@/features/tableau/components/bout-card";
+import { boutTitle, matchesQuery } from "@/lib/tableau/tableau-utils";
 
 interface TableauListItemProps {
   bout: TableauBout;

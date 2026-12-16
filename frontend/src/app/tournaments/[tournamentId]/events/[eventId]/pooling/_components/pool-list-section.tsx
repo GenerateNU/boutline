@@ -1,4 +1,4 @@
-import { getEventPoolList } from "../_services/get-event-pool-list";
+import { getEventPoolList } from "@/services/pool/get-event-pool-list";
 
 import { PoolList } from "./pool-list";
 

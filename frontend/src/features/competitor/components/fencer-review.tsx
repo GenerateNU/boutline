@@ -7,11 +7,11 @@ import { Button } from "@/components/primitives/button";
 import { Section } from "@/components/primitives/section";
 import { useToast } from "@/components/primitives/toast";
 import { FencerDraftCard } from "@/features/competitor/components/fencer-draft-card";
-import { fencerCreateBody, fencerProblems, type EventOption, type FencerDraft } from "@/features/competitor/lib/fencer-draft";
-import { createCompetitors } from "@/features/competitor/services/createCompetitors";
-import { listRegisteredFencers, type FencerImport } from "@/features/competitor/services/readFencerImport";
+import { fencerCreateBody, fencerProblems, type EventOption, type FencerDraft } from "@/lib/competitor/fencer-draft";
+import { createCompetitors } from "@/services/competitor/create-competitors";
+import { listRegisteredFencers, type FencerImport } from "@/services/competitor/read-fencer-import";
 import { pluralize } from "@/lib/pluralize";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 interface FencerReviewProps {
   tournamentId: string;

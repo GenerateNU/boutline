@@ -1,18 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import type { Tournament } from "@/features/tournament/types/tournament";
+import type { Tournament } from "@/types/tournament";
 import { ApiError } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 
-import { updateTournamentStatus } from "../_services/update-tournament-status";
+import { updateTournamentStatus } from "@/services/tournament/update-tournament-status";
 
 import { TournamentStatusAction } from "./tournament-status-action";
 
 const refresh = jest.fn();
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-jest.mock("../_services/update-tournament-status", () => ({ updateTournamentStatus: jest.fn() }));
+jest.mock("../../../../../../services/tournament/update-tournament-status", () => ({ updateTournamentStatus: jest.fn() }));
 
 const updateMock = jest.mocked(updateTournamentStatus);
 const TOURNAMENT = { id: "t1" } as Tournament;

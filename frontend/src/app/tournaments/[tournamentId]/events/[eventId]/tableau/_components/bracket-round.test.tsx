@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import type { TableauBout, TableauRound } from "../../_types/tableau";
+import type { TableauBout, TableauRound } from "@/types/tableau";
 import { BracketRound } from "./bracket-round";
 
 const fencer = (id: string, firstName: string) => ({

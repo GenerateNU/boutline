@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { NavigationBar } from "@/components/primitives/navigation/navigation-bar";
 
-import { poolingView } from "../_services/pooling-view";
+import { poolingView } from "@/lib/pool/pooling-view";
 
 // Read from the URL on the client, so the loading screen marks the same tab as the page.
 export function PoolingViewTabs() {

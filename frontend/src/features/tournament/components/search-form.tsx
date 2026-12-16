@@ -18,8 +18,8 @@ import { IconSwap } from "@/components/primitives/icon-swap";
 import { Input } from "@/components/primitives/input";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
-import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
+import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
 import { apiRequest } from "@/services/api-request";
 import type { CompetitorListResult, TeamListResult } from "@/types/competitor";
 

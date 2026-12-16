@@ -1,7 +1,7 @@
 import { Background } from "@/components/primitives/background";
 import { Text } from "@/components/primitives/text";
 import { RankingList } from "@/features/event-result/components/ranking-list";
-import { getEventResults } from "@/features/event-result/services/get-event-results";
+import { getEventResults } from "@/services/event-result/get-event-results";
 
 export default async function ResultsTab({
   params,

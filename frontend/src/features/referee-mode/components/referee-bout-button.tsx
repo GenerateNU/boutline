@@ -10,10 +10,10 @@ import { Button } from "@/components/primitives/button";
 import { ConfirmSleeve } from "@/components/primitives/confirm-sleeve";
 import { Modal } from "@/components/primitives/modal";
 import type { RefereeMode } from "@/types/bout";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { chooseRefereeMode, getBout } from "../services/referee-bout";
-import type { RefereedBout } from "../types/refereed-bout";
+import { chooseRefereeMode, getBout } from "@/services/referee-mode/referee-bout";
+import type { RefereedBout } from "@/types/refereed-bout";
 
 import { FinalScoreForm } from "./final-score-form";
 

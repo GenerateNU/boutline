@@ -6,10 +6,10 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
-import { claimAccountStorage } from "@/features/auth/services/account-storage";
-import { login } from "@/features/auth/services/auth-actions";
+import { claimAccountStorage } from "@/services/auth/account-storage";
+import { login } from "@/services/auth/auth-actions";
 import { AutofillButton } from "@/features/demo/components/autofill-button";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/features/demo/lib/demo-accounts";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo/demo-accounts";
 
 interface LoginFormProps {
   redirectTo: string;

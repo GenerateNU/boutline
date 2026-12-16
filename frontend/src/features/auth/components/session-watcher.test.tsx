@@ -1,13 +1,13 @@
 import { act, render, waitFor } from "@testing-library/react";
 
 import { SessionWatcher } from "@/features/auth/components/session-watcher";
-import { logout } from "@/features/auth/services/auth-actions";
+import { logout } from "@/services/auth/auth-actions";
 import { apiRequest } from "@/services/api-request";
 
 const replace = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 // next/jest rewrites the @/ alias in imports but not in jest.mock paths.
-jest.mock("../services/auth-actions", () => ({ logout: jest.fn() }));
+jest.mock("../../../services/auth/auth-actions", () => ({ logout: jest.fn() }));
 
 const LOGIN_URL = "/login?next=%2Fadmin%2Ftournaments%3Fstep%3D2";
 

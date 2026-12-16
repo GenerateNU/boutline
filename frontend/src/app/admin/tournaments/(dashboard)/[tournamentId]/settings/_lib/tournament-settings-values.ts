@@ -1,5 +1,5 @@
-import type { TournamentUpdate } from "@/features/tournament/services/updateTournament";
-import type { Tournament } from "@/features/tournament/types/tournament";
+import type { TournamentUpdate } from "@/services/tournament/update-tournament";
+import type { Tournament } from "@/types/tournament";
 import { joinLocalStartTime, splitLocalStartTime } from "@/lib/start-time-fields";
 
 export interface TournamentSettingsValues {

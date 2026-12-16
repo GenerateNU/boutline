@@ -6,7 +6,7 @@ import { getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 
 import LoginPage from "@/app/login/page";
-import { SESSION_COOKIE } from "@/features/auth/services/session";
+import { SESSION_COOKIE } from "@/services/auth/session";
 
 jest.mock("next/headers", () => ({ cookies: jest.fn() }));
 

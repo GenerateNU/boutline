@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/primitives/back-button";
 import { Section } from "@/components/primitives/section";
 
-import { findBout } from "../../_services/bouts";
+import { findBout } from "@/app/tournaments/[tournamentId]/events/[eventId]/_lib/bouts";
 
 interface BoutPageProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/bout/[boutId]"> {}

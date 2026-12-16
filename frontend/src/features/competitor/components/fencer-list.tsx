@@ -6,10 +6,10 @@ import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { FencerBoutDialog } from "@/features/competitor/components/fencer-bout-dialog";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
 import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
-import { competitorName } from "@/features/competitor/lib/competitor-name";
-import { listCompetitors, CompetitorQuery } from "@/features/competitor/services/listCompetitors";
+import { competitorName } from "@/lib/competitor/competitor-name";
+import { listCompetitors, CompetitorQuery } from "@/services/competitor/list-competitors";
 import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
 import { Competitor } from "@/types/competitor";
 
 interface FencerListProps {

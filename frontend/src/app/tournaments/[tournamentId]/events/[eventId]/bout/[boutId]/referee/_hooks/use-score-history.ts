@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { ScoringHistoryEntry } from "@/types/scoring";
 
-import { getScoringHistory } from "../_services/scoring-api";
+import { getScoringHistory } from "@/services/scoring/scoring-api";
 
 export function useScoreHistory(boutId: string) {
   const [history, setHistory] = useState<ScoringHistoryEntry[]>([]);

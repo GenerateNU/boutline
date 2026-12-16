@@ -16,14 +16,14 @@ import {
   GENDER_OPTIONS,
   NO_RATING,
   RATING_CHOICES,
-} from "@/features/competitor/lib/fencer-filters";
-import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
-import { apiRatingYear, fullRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
-import { updateCompetitor } from "@/features/competitor/services/updateCompetitor";
+} from "@/lib/competitor/fencer-filters";
+import { fencerProfileBody } from "@/lib/competitor/fencer-profile-body";
+import { apiRatingYear, fullRatingYear, isRatingYear } from "@/lib/competitor/rating-year";
+import { updateCompetitor } from "@/services/competitor/update-competitor";
 import type { Competitor } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { EMD_FORM_FIELDS } from "../../constants";
+import { EMD_FORM_FIELDS } from "@/features/competitor/components/emd-form-fields";
 
 // A fencer always has a rating, so None isn't offered here.
 const RATINGS = RATING_CHOICES.filter(({ value }) => value !== NO_RATING);

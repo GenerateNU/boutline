@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Background } from "@/components/primitives/background";
 import { PoolStageResultsSkeleton } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-stage-results-skeleton";
 import { PoolingViewTabs } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pooling-view-tabs";
-import { poolingView } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pooling-view";
+import { poolingView } from "@/lib/pool/pooling-view";
 import { readStringParam } from "@/lib/search-params";
 
 import { AdminPoolResults } from "./_components/admin-pool-results";

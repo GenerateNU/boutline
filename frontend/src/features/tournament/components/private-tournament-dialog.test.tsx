@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { PrivateTournamentDialog } from "@/features/tournament/components/private-tournament-dialog";
-import { listDemoTournaments } from "@/features/demo/services/list-demo-tournaments";
+import { listDemoTournaments } from "@/services/demo/list-demo-tournaments";
 import { apiRequest } from "@/services/api-request";
 
 const push = jest.fn();
@@ -9,7 +9,7 @@ const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 jest.mock("../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 
-jest.mock("../../demo/services/list-demo-tournaments", () => ({
+jest.mock("../../../services/demo/list-demo-tournaments", () => ({
   listDemoTournaments: jest.fn(),
 }));
 

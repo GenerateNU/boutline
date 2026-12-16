@@ -9,13 +9,13 @@ import {
   RATING_LIMIT_LABELS,
   TYPE_LABELS,
   WEAPON_LABELS,
-} from "@/features/event/lib/event-filters";
-import type { TournamentEvent } from "@/features/event/types/event";
+} from "@/lib/event/event-filters";
+import type { TournamentEvent } from "@/types/event";
 import { splitUtcStartTime } from "@/lib/start-time-fields";
 import type { PoolStage } from "@/types/pool-stage";
 
 import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
-import { poolSizeOf } from "../_lib/event-settings-values";
+import { poolSizeOf } from "@/lib/event/event-settings-values";
 import { FORMAT_LABELS } from "../_lib/event-format-labels";
 
 const NOT_SET = "Not set";

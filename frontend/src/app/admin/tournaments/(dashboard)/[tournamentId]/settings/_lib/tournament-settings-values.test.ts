@@ -1,4 +1,4 @@
-import type { Tournament } from "@/features/tournament/types/tournament";
+import type { Tournament } from "@/types/tournament";
 
 import { problemWith, updateFrom, valuesFrom } from "./tournament-settings-values";
 

@@ -1,14 +1,14 @@
 import { act, render, screen } from "@testing-library/react";
 
-import { LIVE_POLL_INTERVAL_MS } from "@/lib/hooks/use-live-query";
+import { LIVE_POLL_INTERVAL_MS } from "@/hooks/use-live-query";
 import { BoutStatus } from "@/types/bout";
 import { ScoringHistoryEntry } from "@/types/scoring";
 
-import { fetchScoreHistory } from "../services/fetch-score-history";
+import { fetchScoreHistory } from "@/services/scoring/fetch-score-history";
 
 import { LiveScoreHistory } from "./live-score-history";
 
-jest.mock("../services/fetch-score-history");
+jest.mock("../../../services/scoring/fetch-score-history");
 
 const fetchMock = jest.mocked(fetchScoreHistory);
 const nameOf = (id: string) => (id === "a" ? "ANN" : "BEN");

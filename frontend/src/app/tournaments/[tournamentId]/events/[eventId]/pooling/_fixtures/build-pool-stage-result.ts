@@ -1,4 +1,4 @@
-import type { PoolStageResult } from "../_types/pool-stage-result";
+import type { PoolStageResult } from "@/types/pool-stage-result";
 
 export function buildPoolStageResult(overrides: Partial<PoolStageResult>): PoolStageResult {
   return {

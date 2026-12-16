@@ -1,13 +1,13 @@
 import { Background } from "@/components/primitives/background";
-import { getSessionToken } from "@/features/auth/services/session";
+import { getSessionToken } from "@/services/auth/session";
 import { CreateTournamentCard } from "@/features/tournament/components/create-tournament-card";
 import { StatusTabs } from "@/features/tournament/components/status-tabs";
 import { TournamentList } from "@/features/tournament/components/tournament-list";
 import {
   parseTournamentFilters,
   TOURNAMENT_PAGE_SIZE,
-} from "@/features/tournament/lib/tournament-filters";
-import { getTournaments } from "@/features/tournament/services/getTournaments";
+} from "@/lib/tournament/tournament-filters";
+import { getTournaments } from "@/services/tournament/get-tournaments";
 
 const BASE_PATH = "/admin/tournaments";
 

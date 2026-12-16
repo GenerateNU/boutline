@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { DemoTournamentPanel } from "@/features/demo/components/demo-tournament-panel";
-import { DemoTournamentState } from "@/features/demo/types/demo";
+import { DemoTournamentState } from "@/types/demo";
 
 const STATE: DemoTournamentState = {
   tournament_id: "t1",

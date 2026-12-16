@@ -4,9 +4,9 @@ import { Toaster } from "@/components/primitives/toast";
 import { ApiError, apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 
-import type { EventPools } from "../_services/get-tournament-pools";
+import type { EventPools } from "@/services/referee/get-tournament-pools";
 import { AssignRefereeModal } from "./assign-referee-modal";
-import type { AssignmentTarget } from "./assignment-selects";
+import type { AssignmentTarget } from "@/types/referee";
 
 const refresh = jest.fn();
 const onOpenChange = jest.fn();

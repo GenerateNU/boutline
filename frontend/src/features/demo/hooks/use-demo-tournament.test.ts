@@ -1,11 +1,11 @@
 import { renderHook, waitFor } from "@testing-library/react";
 
-import { getDemoTournament } from "@/features/demo/services/get-demo-tournament";
-import { DemoTournamentState } from "@/features/demo/types/demo";
+import { getDemoTournament } from "@/services/demo/get-demo-tournament";
+import { DemoTournamentState } from "@/types/demo";
 
 import { useDemoTournament } from "./use-demo-tournament";
 
-jest.mock("../services/get-demo-tournament", () => ({ getDemoTournament: jest.fn() }));
+jest.mock("../../../services/demo/get-demo-tournament", () => ({ getDemoTournament: jest.fn() }));
 
 const STATE: DemoTournamentState = {
   tournament_id: "t1",

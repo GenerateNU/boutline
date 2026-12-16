@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 
 import { readStringParam } from "@/lib/search-params";
 
-import { getEvent } from "@/features/event/services/getEvent";
+import { getEvent } from "@/services/event/get-event";
 
-import { getPool } from "@/features/pool/services/get-pool";
+import { getPool } from "@/services/pool/get-pool";
 
 import { LivePool } from "./_components/live-pool";
 

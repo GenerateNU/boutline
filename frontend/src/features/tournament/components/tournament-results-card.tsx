@@ -5,10 +5,10 @@ import Link from "next/link";
 import { Button } from "@/components/primitives/button";
 import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
-import { formatShortDate } from "@/features/tournament/lib/format-short-date";
-import type { Tournament } from "@/features/tournament/types/tournament";
+import { formatShortDate } from "@/lib/tournament/format-short-date";
+import type { Tournament } from "@/types/tournament";
 import { pluralize } from "@/lib/pluralize";
-import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
+import { tournamentLocation } from "@/lib/tournament/tournament-location";
 
 interface TournamentResultsCardProps {
   tournament: Tournament;

@@ -1,6 +1,6 @@
 "use client";
 import { Text } from "@/components/primitives/text";
-import { useNow } from "@/lib/hooks/use-now";
+import { useNow } from "@/hooks/use-now";
 import { formatUpdatedAgo } from "@/lib/updated-ago";
 
 interface LastUpdatedProps {

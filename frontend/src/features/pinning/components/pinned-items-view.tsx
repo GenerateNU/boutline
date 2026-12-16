@@ -2,10 +2,10 @@
 
 import { Fragment, useMemo, useState } from "react";
 
-import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
-import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
-import { BoutCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/bout-card";
-import { boutTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/tableau-utils";
+import { PoolCard } from "@/features/pool/components/pool-card";
+import { poolTitle } from "@/lib/pool/pool-title";
+import { BoutCard } from "@/features/tableau/components/bout-card";
+import { boutTitle } from "@/lib/tableau/tableau-utils";
 import { LastUpdated } from "@/components/primitives/last-updated";
 import { PinButton } from "@/components/primitives/pin-button";
 import { ListCard } from "@/components/primitives/list-card";
@@ -20,8 +20,8 @@ import { PinnedBoutEntry, usePinnedBouts } from "@/features/pinning/hooks/use-pi
 import { usePinnedFencers } from "@/features/pinning/hooks/use-pinned-fencers";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import { type PinnedPoolEntry, usePinnedPools } from "@/features/pinning/hooks/use-pinned-pools";
-import { PinnedSectionKind, PinnedTab, pinnedSections } from "@/features/pinning/services/pinned-tab";
-import type { PinnedItems } from "@/features/pinning/types/pinning";
+import { PinnedSectionKind, PinnedTab, pinnedSections } from "@/lib/pinning/pinned-tab";
+import type { PinnedItems } from "@/types/pinning";
 import type { Competitor } from "@/types/competitor";
 
 const compare = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });

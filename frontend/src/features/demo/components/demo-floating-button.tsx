@@ -11,7 +11,7 @@ import {
   leftInPx,
   snapFromPoint,
   topInPx,
-} from "../lib/floating-position";
+} from "@/lib/demo/floating-position";
 
 const SIZE_PX = 48;
 const INSET_PX = 16;

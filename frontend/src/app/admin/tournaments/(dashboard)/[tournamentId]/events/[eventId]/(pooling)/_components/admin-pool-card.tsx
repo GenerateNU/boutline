@@ -4,10 +4,10 @@ import { Button } from "@/components/primitives/button";
 import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { Tag } from "@/components/primitives/tag";
 import { PoolStatusBadge } from "@/features/pool/components/pool-status-badge";
-import { fencerName } from "@/features/pool/lib/fencer-name";
-import { fencersByPosition } from "@/features/pool/lib/fencers-by-position";
-import { poolStripTitle } from "@/features/pool/lib/pool-strip";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { fencerName } from "@/lib/pool/fencer-name";
+import { fencersByPosition } from "@/lib/pool/fencers-by-position";
+import { poolStripTitle } from "@/lib/pool/pool-strip";
+import type { PoolBoard } from "@/types/pool-board";
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 

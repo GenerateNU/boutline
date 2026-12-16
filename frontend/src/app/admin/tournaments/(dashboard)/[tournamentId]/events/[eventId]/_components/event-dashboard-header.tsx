@@ -4,8 +4,8 @@ import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
 import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
-import type { TournamentEvent } from "@/features/event/types/event";
-import { formatTimeLabel } from "@/lib/event-schedule";
+import type { TournamentEvent } from "@/types/event";
+import { formatTimeLabel } from "@/lib/event/event-schedule";
 import { pluralize } from "@/lib/pluralize";
 
 interface EventDashboardHeaderProps {

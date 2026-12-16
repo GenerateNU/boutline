@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
-import { POOL_STAGE_RESULT_STATUSES } from "../_services/pool-stage-result-statuses";
-import type { PoolStageResultStatus } from "../_types/pool-stage-result";
+import { POOL_STAGE_RESULT_STATUSES } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-stage-result-statuses";
+import type { PoolStageResultStatus } from "@/types/pool-stage-result";
 
 export function PoolStageResultDot({ status }: { status: PoolStageResultStatus }) {
   return (

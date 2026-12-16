@@ -8,8 +8,8 @@ import { Text } from "@/components/primitives/text";
 import { DemoGuide } from "@/features/demo/components/demo-guide";
 import { DemoJumpOptions } from "@/features/demo/components/demo-jump-options";
 import { useDemoTournament } from "@/features/demo/hooks/use-demo-tournament";
-import { storyShortcuts } from "@/features/demo/lib/demo-destination";
-import { DEMO_STAGE_LABELS } from "@/features/demo/lib/demo-guides";
+import { storyShortcuts } from "@/lib/demo/demo-destination";
+import { DEMO_STAGE_LABELS } from "@/lib/demo/demo-guides";
 
 interface DemoTournamentPanelProps {
   query: ReturnType<typeof useDemoTournament>;

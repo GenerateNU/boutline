@@ -26,10 +26,18 @@ state, effects, or browser APIs, and push it down to the leaf that needs it.
 
 ## Layout under `frontend/src/`
 
-- `app/` — routes only (`page.tsx`, `layout.tsx`, `route.ts`). No business logic.
-- `components/<name>/` — one component per file, with its props type and test
-  colocated.
-- `lib/` — framework-free logic, one module per concern.
+- `services/` — every API call and data source, in `services/<domain>/`. The base
+  helpers (`api-request.ts`, `server-request.ts`, `get-all-pages.ts`) sit at its root.
+- `lib/` — framework-free logic, one module per concern: no React, no JSX, no
+  `next/*`. Generic helpers at its root, domain logic in `lib/<domain>/`.
+- `hooks/` — shared React hooks.
+- `types/` — shared types and API shapes, one file per domain.
+- `components/primitives/` — the design-system primitives.
+- `features/<domain>/` — `components/` and `hooks/` shared by more than one route.
+- `app/` — routes. Code only one route uses sits beside it in `_components/`,
+  `_hooks/`, `_types/` or `_lib/` (no `_services/`), and moves to the shared folder
+  above once a second route or anything outside `app/` needs it. Nothing outside
+  `app/` imports from it.
 
 ## TypeScript and styling
 

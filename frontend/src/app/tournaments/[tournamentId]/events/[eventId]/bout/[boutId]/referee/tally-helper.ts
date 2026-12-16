@@ -1,5 +1,5 @@
-import { toHistoryRows } from "@/features/scoring/lib/history-rows";
-import { HistoryRow } from "@/features/scoring/types/history-row";
+import { toHistoryRows } from "@/lib/scoring/history-rows";
+import { HistoryRow } from "@/types/history-row";
 import { Bout, BoutStatus } from "@/types/bout";
 import { CardKind, RecordedCard, Scoring, ScoringHistoryEntry } from "@/types/scoring";
 

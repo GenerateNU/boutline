@@ -7,17 +7,17 @@ import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
-import { fencerName } from "@/features/pool/lib/fencer-name";
-import { fencersByPosition } from "@/features/pool/lib/fencers-by-position";
-import { stripBody, stripNumber } from "@/features/pool/lib/pool-strip";
-import { isValidPool } from "@/features/pool/lib/pool-limits";
-import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { fencerName } from "@/lib/pool/fencer-name";
+import { fencersByPosition } from "@/lib/pool/fencers-by-position";
+import { stripBody, stripNumber } from "@/lib/pool/pool-strip";
+import { isValidPool } from "@/lib/pool/pool-limits";
+import { poolStatusLabels } from "@/lib/pool/pool-status-labels";
+import type { PoolBoard } from "@/types/pool-board";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { EMD_FORM_FIELDS } from "../../constants";
-import { updatePool } from "../_services/update-pool";
+import { EMD_FORM_FIELDS } from "@/features/competitor/components/emd-form-fields";
+import { updatePool } from "@/services/pool/update-pool";
 import type { PickedFencer } from "../_types/picked-fencer";
 import { PoolFencerField } from "./pool-fencer-field";
 

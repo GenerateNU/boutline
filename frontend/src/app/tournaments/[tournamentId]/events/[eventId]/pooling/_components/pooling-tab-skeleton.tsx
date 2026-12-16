@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { poolingView } from "../_services/pooling-view";
+import { poolingView } from "@/lib/pool/pooling-view";
 
 import { PoolStageResultsSkeleton } from "./pool-stage-results-skeleton";
 import { PoolingViewTabs } from "./pooling-view-tabs";

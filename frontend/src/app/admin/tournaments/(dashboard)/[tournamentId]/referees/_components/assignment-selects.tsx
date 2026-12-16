@@ -1,12 +1,7 @@
 import { SelectField } from "@/components/primitives/select-field";
 
-import type { EventPools, HeldBy } from "../_services/get-tournament-pools";
-
-export interface AssignmentTarget {
-  eventId: string;
-  poolId: string;
-  boutId: string;
-}
+import type { EventPools, HeldBy } from "@/services/referee/get-tournament-pools";
+import type { AssignmentTarget } from "@/types/referee";
 
 export const EMPTY_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
 

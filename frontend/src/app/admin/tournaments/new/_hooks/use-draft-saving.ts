@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import {
   createEvent,
@@ -8,13 +8,13 @@ import {
   deleteEvent,
   updateEvent,
   updateTournament,
-} from "../_services/tournament-setup-api";
-import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
+} from "@/services/tournament/tournament-setup-api";
+import { EventDraft, TournamentDraft } from "@/types/tournament-draft";
 import {
   eventRequest,
   SavableTournamentDraft,
   tournamentRequest,
-} from "../tournament-request-helpers";
+} from "@/lib/tournament/tournament-request-helpers";
 
 const TOURNAMENT_KEY = "tournament";
 

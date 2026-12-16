@@ -9,10 +9,10 @@ import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { ApiError } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { UnfinishedBouts } from "../_services/get-unfinished-bouts";
-import { updateTournamentStatus } from "../_services/update-tournament-status";
+import { UnfinishedBouts } from "@/services/bout/get-unfinished-bouts";
+import { updateTournamentStatus } from "@/services/tournament/update-tournament-status";
 
 const ACTIONS = {
   start: {

@@ -16,9 +16,9 @@ import {
   TYPE_OPTIONS,
   WEAPON_OPTIONS,
   type EventFilters,
-} from "@/features/event/lib/event-filters";
+} from "@/lib/event/event-filters";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
+import { formatDateParam, parseDateParam } from "@/lib/tournament/date-param";
 
 const FILTER_PARAMS = ["weapon", "age", "gender", "status", "type"];
 const NO_VALUES = Object.fromEntries(FILTER_PARAMS.map((param) => [param, ""]));

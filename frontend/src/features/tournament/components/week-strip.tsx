@@ -10,9 +10,9 @@ import { Button } from "@/components/primitives/button";
 import { useDayDrag } from "@/features/tournament/hooks/use-day-drag";
 import { useToday } from "@/features/tournament/hooks/use-today";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
-import { fitsOnePage, pageStart, shiftPage, stripDays } from "@/features/tournament/lib/strip-days";
-import { useMediaQuery } from "@/lib/hooks/use-media-query";
+import { formatDateParam, parseDateParam } from "@/lib/tournament/date-param";
+import { fitsOnePage, pageStart, shiftPage, stripDays } from "@/lib/tournament/strip-days";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const VISIBLE_DAYS = 5;
 // A wide strip shows a full week from lg, Tailwind's laptop breakpoint.

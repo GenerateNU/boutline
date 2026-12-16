@@ -2,16 +2,16 @@
 
 import { LastUpdated } from "@/components/primitives/last-updated";
 import { ListError } from "@/components/primitives/list-error";
-import { PinnedEvent } from "@/features/pinning/types/pinning";
-import { PoolBoardList } from "@/features/pool/types/pool-board";
-import { useLiveQuery } from "@/lib/hooks/use-live-query";
+import { PinnedEvent } from "@/types/pinning";
+import { PoolBoardList } from "@/types/pool-board";
+import { useLiveQuery } from "@/hooks/use-live-query";
 
 import { useShownPage } from "../_hooks/use-shown-page";
 import { usePoolFilters } from "../_hooks/use-pool-filters";
-import { listEventPools } from "../_services/list-event-pools";
-import { noPoolsMessage } from "../_services/no-pools-message";
-import { poolFilterOptions } from "../_services/pool-filter-options";
-import { DEFAULT_POOL_FILTERS, poolListParams, poolQueryKey } from "../_services/pool-list-query";
+import { listEventPools } from "@/services/pool/list-event-pools";
+import { noPoolsMessage } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/no-pools-message";
+import { poolFilterOptions } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-filter-options";
+import { DEFAULT_POOL_FILTERS, poolListParams, poolQueryKey } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-list-query";
 
 import { PoolFilterChips } from "./pool-filter-chips";
 import { PoolFilterSheet } from "./pool-filter-sheet";

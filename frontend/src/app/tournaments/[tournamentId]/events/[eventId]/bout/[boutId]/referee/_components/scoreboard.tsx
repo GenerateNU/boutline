@@ -4,7 +4,7 @@ import CompareArrowsOutlined from "@mui/icons-material/CompareArrowsOutlined";
 import UndoOutlined from "@mui/icons-material/UndoOutlined";
 
 import { Text } from "@/components/primitives/text";
-import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
+import { DEMO_TOOLS_ENABLED } from "@/lib/demo/demo-tools-enabled";
 import { ScoreHistory } from "@/features/scoring/components/score-history";
 
 import { useBoutClock } from "../_hooks/use-bout-clock";

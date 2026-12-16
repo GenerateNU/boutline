@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { format, startOfMonth } from "date-fns";
 
-import type { EventOption } from "@/features/competitor/lib/fencer-draft";
+import type { EventOption } from "@/lib/competitor/fencer-draft";
 import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
 

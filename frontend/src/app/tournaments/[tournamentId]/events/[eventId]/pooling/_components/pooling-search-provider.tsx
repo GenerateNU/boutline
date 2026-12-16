@@ -2,7 +2,7 @@
 
 import { createContext, type Dispatch, type SetStateAction, useContext, useState } from "react";
 
-import { loadingDraft, useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+import { loadingDraft, useLoadingDraft } from "@/hooks/use-loading-draft";
 
 import { poolingSearchKey } from "../pool-draft-helpers";
 

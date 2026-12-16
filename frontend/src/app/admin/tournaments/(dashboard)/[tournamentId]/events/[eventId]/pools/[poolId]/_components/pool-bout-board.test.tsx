@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import type { PoolBoard, PoolBout, PoolFencer } from "@/features/pool/types/pool-board";
+import type { PoolBoard, PoolBout, PoolFencer } from "@/types/pool-board";
 import { apiRequest } from "@/services/api-request";
 
 import { PoolBoutBoard } from "./pool-bout-board";

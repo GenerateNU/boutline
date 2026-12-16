@@ -8,7 +8,7 @@ import { PoolStageResultsSkeleton } from "./_components/pool-stage-results-skele
 import { PoolingSearchProvider } from "./_components/pooling-search-provider";
 import { PoolingViewTabs } from "./_components/pooling-view-tabs";
 import { PoolsSkeleton } from "./_components/pools-skeleton";
-import { poolingView } from "./_services/pooling-view";
+import { poolingView } from "@/lib/pool/pooling-view";
 
 interface PoolingTabProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/pooling"> {}

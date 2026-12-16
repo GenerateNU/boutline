@@ -1,5 +1,5 @@
 import { Text } from "@/components/primitives/text";
-import { getTeams } from "@/features/competitor/services/getTeams";
+import { getTeams } from "@/services/competitor/get-teams";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { readStringParam } from "@/lib/search-params";
 

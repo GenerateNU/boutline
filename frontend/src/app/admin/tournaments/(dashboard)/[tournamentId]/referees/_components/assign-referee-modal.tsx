@@ -7,11 +7,13 @@ import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { useToast } from "@/components/primitives/toast";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import type { EventPools } from "../_services/get-tournament-pools";
-import { moveReferee } from "../_services/move-referee";
-import { AssignmentSelects, type AssignmentTarget, findTarget, holderOf, replaceMessage } from "./assignment-selects";
+import type { EventPools } from "@/services/referee/get-tournament-pools";
+import { moveReferee } from "@/services/referee/move-referee";
+import type { AssignmentTarget } from "@/types/referee";
+
+import { AssignmentSelects, findTarget, holderOf, replaceMessage } from "./assignment-selects";
 
 interface AssignRefereeModalProps {
   tournamentId: string;

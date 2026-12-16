@@ -4,7 +4,7 @@ import { Button } from "@/components/primitives/button";
 import { BoutFencerRow } from "@/features/bout/components/bout-fencer-row";
 import { BoutInfoGrid } from "@/features/bout/components/bout-info-grid";
 import { BOUT_STATUS_LABELS } from "@/features/bout/components/bout-status-label";
-import { PoolBoutDetail } from "@/features/pool/types/pool-bout-detail";
+import { PoolBoutDetail } from "@/types/pool-bout-detail";
 
 interface BoutCardProps {
   detail: PoolBoutDetail;

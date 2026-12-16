@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useTransition } from "react";
 
-import { formatDateParam } from "@/features/tournament/lib/date-param";
+import { formatDateParam } from "@/lib/tournament/date-param";
 
 function useTournamentFilters() {
   const router = useRouter();

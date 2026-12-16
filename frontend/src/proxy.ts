@@ -1,4 +1,4 @@
-import { forwardSessionToken, requireSession } from "@/features/auth/services/auth-proxy";
+import { forwardSessionToken, requireSession } from "@/services/auth/auth-proxy";
 import { chainProxySteps } from "@/services/proxy-chain";
 
 // Next only runs a proxy from this exact file. Each concern lives in its own

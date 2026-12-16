@@ -3,7 +3,7 @@ import AddOutlined from "@mui/icons-material/AddOutlined";
 
 import { Button } from "@/components/primitives/button";
 import { Tag } from "@/components/primitives/tag";
-import { HISTORY_KIND_LABELS } from "@/lib/scoring-history";
+import { HISTORY_KIND_LABELS } from "@/lib/scoring/scoring-history";
 import { CardKind, RecordedCard } from "@/types/scoring";
 
 const SWATCH_COLORS: Record<RecordedCard, string> = {

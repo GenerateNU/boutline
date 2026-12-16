@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { AutofillButton } from "./autofill-button";
 
 const mockFlag = { DEMO_TOOLS_ENABLED: true };
-jest.mock("../demo-tools-enabled", () => ({
+jest.mock("../../../lib/demo/demo-tools-enabled", () => ({
   get DEMO_TOOLS_ENABLED() {
     return mockFlag.DEMO_TOOLS_ENABLED;
   },

@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
-import type { Tableau } from "../../_types/tableau";
-import { fetchTableau } from "../../_services/fetch-tableau";
+import { installFakeIntersectionObserver } from "@/hooks/fixtures/fake-intersection-observer";
+import type { Tableau } from "@/types/tableau";
+import { fetchTableau } from "@/services/tableau/fetch-tableau";
 import TableauTabLoading from "../loading";
 import { TableauView } from "./tableau-view";
 
-jest.mock("../../_services/fetch-tableau", () => ({ fetchTableau: jest.fn() }));
+jest.mock("../../../../../../../services/tableau/fetch-tableau", () => ({ fetchTableau: jest.fn() }));
 
 let searchParams = new URLSearchParams();
 

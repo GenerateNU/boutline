@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 
 import { Text } from "@/components/primitives/text";
-import { hasTableauBegun } from "@/features/direct-elimination/lib/has-tableau-begun";
-import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
+import { hasTableauBegun } from "@/lib/direct-elimination/has-tableau-begun";
+import { getEventDirectElimination } from "@/services/direct-elimination/get-event-direct-elimination";
 import { RankingList } from "@/features/event-result/components/ranking-list";
-import { getEventResults } from "@/features/event-result/services/get-event-results";
+import { getEventResults } from "@/services/event-result/get-event-results";
 
 interface ResultsTabProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/results"> {}

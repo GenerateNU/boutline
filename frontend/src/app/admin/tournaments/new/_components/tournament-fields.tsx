@@ -10,12 +10,12 @@ import { TextField } from "@/components/primitives/text-field";
 import { TimeField } from "@/components/primitives/time-field";
 import { LocationField } from "@/features/location/components/location-field";
 import { useLocationSearch } from "@/features/location/hooks/use-location-search";
-import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
+import { formatDateParam, parseDateParam } from "@/lib/tournament/date-param";
 
-import { TournamentField } from "../_hooks/use-tournament-draft";
-import { DraftLocation, TournamentDraft } from "../_types/tournament-draft";
-import { missingTournamentFields, RequiredTournamentField } from "../tournament-draft-helpers";
-import { AUTHORITIES, VISIBILITY_OPTIONS } from "../tournament-request-helpers";
+import { TournamentField } from "@/features/tournament/hooks/use-tournament-draft";
+import { DraftLocation, TournamentDraft } from "@/types/tournament-draft";
+import { missingTournamentFields, RequiredTournamentField } from "@/lib/tournament/tournament-draft-helpers";
+import { AUTHORITIES, VISIBILITY_OPTIONS } from "@/lib/tournament/tournament-request-helpers";
 
 interface TournamentFieldsProps {
   draft: TournamentDraft;

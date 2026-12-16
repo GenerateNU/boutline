@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 
 import { EventListCard } from "./event-list-card";
-import type { TournamentEvent } from "@/features/event/types/event";
+import type { TournamentEvent } from "@/types/event";
 
 function makeEvent(overrides: Partial<TournamentEvent>): TournamentEvent {
   return {

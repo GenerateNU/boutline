@@ -4,7 +4,7 @@ import { Button } from "@/components/primitives/button";
 import { apiRequest } from "@/services/api-request";
 
 import { buildPoolStageResult } from "../_fixtures/build-pool-stage-result";
-import { PoolStageResult, PoolStageResultList, PoolStageResultOptions } from "../_types/pool-stage-result";
+import { PoolStageResult, PoolStageResultList, PoolStageResultOptions } from "@/types/pool-stage-result";
 
 import { PoolStageResults } from "./pool-stage-results";
 

@@ -1,13 +1,13 @@
 import { Text } from "@/components/primitives/text";
 import { PoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-stage-results";
-import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
-import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
-import { getEventPools } from "@/features/pool/services/get-event-pools";
-import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getPoolStageResults } from "@/services/pool-stage/get-pool-stage-results";
+import { getEventDirectElimination } from "@/services/direct-elimination/get-event-direct-elimination";
+import { getEventPools } from "@/services/pool/get-event-pools";
+import { getEventPoolStage } from "@/services/pool-stage/get-event-pool-stage";
+import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 
 import { GenerateTableauForm } from "../../_components/generate-tableau-form";
-import { getTableauDrawn } from "../../_services/get-tableau-drawn";
+import { getTableauDrawn } from "@/services/tableau/get-tableau-drawn";
 import { ConfirmPoolResultsButton } from "./confirm-pool-results-button";
 
 interface AdminPoolResultsProps {

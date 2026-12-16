@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Bout } from "@/types/bout";
 
-import { saveBoutClock } from "../_services/scoring-api";
+import { saveBoutClock } from "@/services/scoring/scoring-api";
 
 const TICK_MS = 100;
 const SAVE_EVERY_MS = 5_000;

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-import type { TableauBout, TableauRound } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
+import type { TableauBout, TableauRound } from "@/types/tableau";
 
 import { AdminTableauBoutList } from "./admin-tableau-bout-list";
 

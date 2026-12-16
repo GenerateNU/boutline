@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
-import { PoolBoardList } from "@/features/pool/types/pool-board";
-import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
+import { PoolBoardList } from "@/types/pool-board";
+import { installFakeIntersectionObserver } from "@/hooks/fixtures/fake-intersection-observer";
 import { apiRequest } from "@/services/api-request";
 
 import { buildPoolStageResult } from "../_fixtures/build-pool-stage-result";
-import { PoolStageResultList } from "../_types/pool-stage-result";
+import { PoolStageResultList } from "@/types/pool-stage-result";
 
 import { PoolList } from "./pool-list";
 import { PoolStageResults } from "./pool-stage-results";

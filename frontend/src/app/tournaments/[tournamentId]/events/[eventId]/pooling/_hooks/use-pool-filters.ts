@@ -1,11 +1,11 @@
 import { useState } from "react";
 
-import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { loadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { loadingDraft } from "@/hooks/use-loading-draft";
 
 import { usePoolingSearch } from "../_components/pooling-search-provider";
 import { poolDraftKeys } from "../pool-draft-helpers";
-import { poolListParams, poolQueryKey } from "../_services/pool-list-query";
+import { poolListParams, poolQueryKey } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-list-query";
 import { useInitialPoolFilters } from "./use-initial-pool-filters";
 
 const SEARCH_DEBOUNCE_MS = 300;

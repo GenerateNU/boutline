@@ -8,12 +8,12 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Button } from "@/components/primitives/button";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Text } from "@/components/primitives/text";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { useTournamentDraft } from "../_hooks/use-tournament-draft";
-import { deleteEvent } from "../_services/tournament-setup-api";
-import { EventDraft } from "../_types/tournament-draft";
-import { missingEventFields } from "../tournament-draft-helpers";
+import { useTournamentDraft } from "@/features/tournament/hooks/use-tournament-draft";
+import { deleteEvent } from "@/services/tournament/tournament-setup-api";
+import { EventDraft } from "@/types/tournament-draft";
+import { missingEventFields } from "@/lib/tournament/tournament-draft-helpers";
 import { EventFields } from "./event-fields";
 
 const FORM_PATH = "/admin/tournaments/new";

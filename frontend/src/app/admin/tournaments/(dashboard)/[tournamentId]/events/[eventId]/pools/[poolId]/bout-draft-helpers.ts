@@ -1,4 +1,4 @@
-import { PoolStatus } from "@/features/pool/types/pool-board";
+import { PoolStatus } from "@/types/pool-board";
 
 export const NO_STATUSES: PoolStatus[] = [];
 

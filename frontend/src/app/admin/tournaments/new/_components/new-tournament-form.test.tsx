@@ -1,13 +1,13 @@
 import { act, fireEvent, render as renderPlain, screen, waitFor, within } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
+import { registerDemoFencers } from "@/services/demo/register-demo-fencers";
 
-import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
-import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "../tournament-draft-helpers";
+import { EventDraft, TournamentDraft } from "@/types/tournament-draft";
+import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "@/lib/tournament/tournament-draft-helpers";
 import { NewTournamentForm } from "./new-tournament-form";
 
-jest.mock("../../../../../features/demo/services/register-demo-fencers", () => ({ registerDemoFencers: jest.fn() }));
+jest.mock("../../../../../services/demo/register-demo-fencers", () => ({ registerDemoFencers: jest.fn() }));
 const mockRegisterDemoFencers = jest.mocked(registerDemoFencers);
 
 function render(ui: React.ReactElement) {

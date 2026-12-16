@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
-import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
+import { fetchScoreHistory } from "@/services/scoring/fetch-score-history";
 import { ScoringHistoryEntry } from "@/types/scoring";
-import { poolTitle } from "../../_services/pool-title";
+import { poolTitle } from "@/lib/pool/pool-title";
 
 import { PoolBouts } from "./pool-bouts";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
-jest.mock("../../../../../../../../features/scoring/services/fetch-score-history");
+jest.mock("../../../../../../../../services/scoring/fetch-score-history");
 
 const fetchMock = jest.mocked(fetchScoreHistory);
 const touch: ScoringHistoryEntry = {

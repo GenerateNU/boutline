@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
-import { LIVE_POLL_INTERVAL_MS } from "@/lib/hooks/use-live-query";
+import { LIVE_POLL_INTERVAL_MS } from "@/hooks/use-live-query";
 
 import { LivePool } from "./live-pool";
 

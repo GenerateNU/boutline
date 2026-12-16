@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import type { TournamentEvent } from "@/features/event/types/event";
+import type { TournamentEvent } from "@/types/event";
 import type { PoolStage } from "@/types/pool-stage";
 
 import { EventSettingsDetails } from "./event-settings-details";

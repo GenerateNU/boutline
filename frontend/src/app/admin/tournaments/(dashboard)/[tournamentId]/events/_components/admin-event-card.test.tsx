@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import type { EventStatus, TournamentEvent } from "@/features/event/types/event";
+import type { EventStatus, TournamentEvent } from "@/types/event";
 import { apiRequest } from "@/services/api-request";
 
 import { AdminEventCard } from "./admin-event-card";

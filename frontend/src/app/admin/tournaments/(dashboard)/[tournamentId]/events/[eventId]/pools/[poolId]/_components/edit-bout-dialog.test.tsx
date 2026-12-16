@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import type { PoolBoard, PoolBout, PoolFencer } from "@/features/pool/types/pool-board";
+import type { PoolBoard, PoolBout, PoolFencer } from "@/types/pool-board";
 import { apiRequest } from "@/services/api-request";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 

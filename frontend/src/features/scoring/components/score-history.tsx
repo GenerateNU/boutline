@@ -1,10 +1,10 @@
 import { cn } from "cn";
 
 import { Text } from "@/components/primitives/text";
-import { HISTORY_KIND_LABELS } from "@/lib/scoring-history";
-import { formatTime } from "@/utils/format-time";
+import { HISTORY_KIND_LABELS } from "@/lib/scoring/scoring-history";
+import { formatTime } from "@/lib/format-time";
 
-import { HistoryRow } from "../types/history-row";
+import { HistoryRow } from "@/types/history-row";
 
 interface ScoreHistoryProps {
   rows: HistoryRow[];

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { useSessionStorage } from "@/lib/hooks/use-session-storage";
+import { useSessionStorage } from "@/hooks/use-session-storage";
 import {
   PINNED_MAX_IDS,
   PINNED_STORAGE_KEY,
@@ -12,7 +12,7 @@ import {
   PinnedItems,
   PinnedPool,
   PinnedTableau,
-} from "@/features/pinning/types/pinning";
+} from "@/types/pinning";
 
 const INITIAL_PINNED: PinnedItems = { fencerIds: [], bouts: [], clubs: [], pools: [], tableaus: [] };
 const NO_ITEMS: never[] = [];

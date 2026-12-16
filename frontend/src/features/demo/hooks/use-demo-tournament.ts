@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { getDemoTournament } from "@/features/demo/services/get-demo-tournament";
-import { DemoTournamentState } from "@/features/demo/types/demo";
+import { getDemoTournament } from "@/services/demo/get-demo-tournament";
+import { DemoTournamentState } from "@/types/demo";
 
 export type DemoTournamentStatus = "idle" | "loading" | "ready" | "absent" | "error";
 

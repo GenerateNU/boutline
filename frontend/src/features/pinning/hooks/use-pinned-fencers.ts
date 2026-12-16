@@ -3,9 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
-import { fetchPinnedFencers } from "@/features/pinning/services/pinned-items-query";
+import { fetchPinnedFencers } from "@/services/pinning/pinned-items-query";
 import type { Competitor } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 interface PinnedFencers {
   fencers: Competitor[] | null;

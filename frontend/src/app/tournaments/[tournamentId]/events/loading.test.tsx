@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import {
   rememberEventName,
   rememberTournamentName,
-} from "@/features/event/lib/remembered-names";
+} from "@/lib/event/remembered-names";
 
 import EventLoading from "./loading";
 

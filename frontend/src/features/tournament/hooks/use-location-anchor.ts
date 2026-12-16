@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { useLocationSearch } from "@/features/location/hooks/use-location-search";
-import { DEFAULT_RADIUS_MI, parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
+import { DEFAULT_RADIUS_MI, parseTournamentFilters } from "@/lib/tournament/tournament-filters";
 import { formatPoint } from "@/lib/coordinates";
-import { useGeolocation, type GeolocationStatus } from "@/lib/hooks/use-geolocation";
+import { useGeolocation, type GeolocationStatus } from "@/hooks/use-geolocation";
 import { toQuery } from "@/lib/search-params";
 
 interface SearchedPlace {

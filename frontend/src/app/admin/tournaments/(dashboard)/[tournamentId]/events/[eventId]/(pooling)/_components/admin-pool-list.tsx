@@ -5,10 +5,10 @@ import { useState, useTransition } from "react";
 
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { useToast } from "@/components/primitives/toast";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
-import { errorMessage } from "@/utils/error-message";
+import type { PoolBoard } from "@/types/pool-board";
+import { errorMessage } from "@/lib/error-message";
 
-import { deletePool } from "../_services/delete-pool";
+import { deletePool } from "@/services/pool/delete-pool";
 import { AdminPoolCard } from "./admin-pool-card";
 import { EditPoolDialog } from "./edit-pool-dialog";
 

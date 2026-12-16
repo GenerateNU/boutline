@@ -6,11 +6,11 @@ import { cn } from "cn";
 import { LiveScoreHistory } from "@/features/scoring/components/live-score-history";
 import { PoolTable } from "@/features/pool/components/pool-table";
 
-import { PoolStandingsTable } from "../../_components/pool-standings-table";
-import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
-import { boutsTable } from "../../_services/pool-table-data";
-import { poolTitle } from "../../_services/pool-title";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
+import { PoolStandingsTable } from "@/features/pool/components/pool-standings-table";
+import { poolBoutDetail } from "@/lib/pool/pool-bout-detail";
+import { boutsTable } from "@/lib/pool/pool-table-data";
+import { poolTitle } from "@/lib/pool/pool-title";
+import type { PoolBoard } from "@/types/pool-board";
 
 import { BoutCard } from "./bout-card";
 import { BoutEmptyPanel } from "./bout-empty-panel";

@@ -10,13 +10,13 @@ import {
   optionLabel,
   parseAdminFencerFilters,
   parseFencerFilters,
-} from "@/features/competitor/lib/fencer-filters";
+} from "@/lib/competitor/fencer-filters";
 import { AddFencerSheet } from "@/features/competitor/components/add-fencer-sheet";
 import { AdminFencerFilterSheet } from "@/features/competitor/components/admin-fencer-filter-sheet";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
-import { getEvent } from "@/features/event/services/getEvent";
+import { getCompetitors } from "@/services/competitor/get-competitors";
+import { getEvent } from "@/services/event/get-event";
 import { SearchForm } from "@/features/tournament/components/search-form";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
 import { EditModeLink } from "../../../_components/edit-mode-link";

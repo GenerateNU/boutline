@@ -4,7 +4,7 @@ import AutoFixHighOutlined from "@mui/icons-material/AutoFixHighOutlined";
 import { useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
-import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
+import { DEMO_TOOLS_ENABLED } from "@/lib/demo/demo-tools-enabled";
 
 interface AutofillButtonProps {
   onAutofill: () => void | Promise<void>;

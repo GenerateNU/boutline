@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 
 import { EventCard } from "@/features/event/components/event-card";
-import type { TournamentEvent } from "@/features/event/types/event";
+import type { TournamentEvent } from "@/types/event";
 
 const EVENT: TournamentEvent = {
   id: "e1",

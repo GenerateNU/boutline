@@ -1,5 +1,5 @@
 import { StatusBadge, type Status } from "@/components/primitives/status-badge";
-import type { TournamentStatus } from "@/features/tournament/types/tournament";
+import type { TournamentStatus } from "@/types/tournament";
 
 const STATUS_LABELS: Record<TournamentStatus, string> = {
   pending: "Upcoming",

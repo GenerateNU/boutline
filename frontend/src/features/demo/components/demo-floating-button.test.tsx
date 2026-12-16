@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { DemoFloatingButton } from "./demo-floating-button";
-import { FloatingPosition } from "../lib/floating-position";
+import { FloatingPosition } from "@/lib/demo/floating-position";
 
 // jsdom has no PointerEvent, so clientX/Y would be lost.
 window.PointerEvent ??= class extends MouseEvent {} as typeof PointerEvent;

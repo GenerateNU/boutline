@@ -6,8 +6,8 @@ import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/primitives/button";
 import { ModalClose } from "@/components/primitives/modal";
-import { clearAccountStorage } from "@/features/auth/services/account-storage";
-import { logout } from "@/features/auth/services/auth-actions";
+import { clearAccountStorage } from "@/services/auth/account-storage";
+import { logout } from "@/services/auth/auth-actions";
 
 interface LogoutDialogProps {
   children: React.ReactElement;

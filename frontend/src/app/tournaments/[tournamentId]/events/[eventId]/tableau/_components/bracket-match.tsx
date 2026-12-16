@@ -3,13 +3,13 @@
 import { cn } from "cn";
 
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
-import { PinnedEvent } from "@/features/pinning/types/pinning";
-import { TableauBout } from "../../_types/tableau";
-import { BoutAuditDialog } from "./bout-audit-dialog";
+import { PinnedEvent } from "@/types/pinning";
+import { TableauBout } from "@/types/tableau";
+import { BoutAuditDialog } from "@/features/tableau/components/bout-audit-dialog";
 import { BoutLocation } from "./bout-location";
 import { BoutPinButton } from "./bout-pin-button";
-import { BracketFencerRow } from "./bracket-fencer-row";
-import { pillTones } from "./bout-pill-tones";
+import { BracketFencerRow } from "@/features/tableau/components/bracket-fencer-row";
+import { pillTones } from "@/features/tableau/components/bout-pill-tones";
 
 interface BracketMatchProps {
   bout: TableauBout;

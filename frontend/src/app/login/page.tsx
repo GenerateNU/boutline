@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AuthScreen } from "@/features/auth/components/auth-screen";
-import { getSessionToken } from "@/features/auth/services/session";
+import { getSessionToken } from "@/services/auth/session";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 import { LoginForm } from "./_components/login-form";

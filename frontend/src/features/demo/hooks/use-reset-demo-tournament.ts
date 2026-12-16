@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 
-import { scenarioDestination } from "@/features/demo/lib/demo-destination";
-import { resetDemoTournament } from "@/features/demo/services/reset-demo-tournament";
-import { DemoScenarioId } from "@/features/demo/types/demo";
-import { errorMessage } from "@/utils/error-message";
+import { scenarioDestination } from "@/lib/demo/demo-destination";
+import { resetDemoTournament } from "@/services/demo/reset-demo-tournament";
+import { DemoScenarioId } from "@/types/demo";
+import { errorMessage } from "@/lib/error-message";
 
 export function useResetDemoTournament(tournamentId: string, onNavigate: (href: string) => void) {
   const inFlight = useRef(false);

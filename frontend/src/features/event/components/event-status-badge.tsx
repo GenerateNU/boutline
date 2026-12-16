@@ -1,5 +1,5 @@
 import { StatusBadge, type Status } from "@/components/primitives/status-badge";
-import type { EventStatus } from "@/features/event/types/event";
+import type { EventStatus } from "@/types/event";
 
 const BADGE_STATUS: Record<EventStatus, Status> = {
   upcoming: "not-started",

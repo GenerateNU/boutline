@@ -1,4 +1,4 @@
-import type { TableauBout, TableauRound } from "../../_types/tableau";
+import type { TableauBout, TableauRound } from "@/types/tableau";
 import { latestMatchingRoundId } from "./latest-matching-round";
 
 const bout = (firstName: string, lastName: string): TableauBout => ({

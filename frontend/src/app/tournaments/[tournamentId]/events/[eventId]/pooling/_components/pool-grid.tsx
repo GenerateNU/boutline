@@ -1,12 +1,12 @@
 "use client";
 
 import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
-import { PinnedEvent } from "@/features/pinning/types/pinning";
-import { PoolBoard } from "@/features/pool/types/pool-board";
+import { PinnedEvent } from "@/types/pinning";
+import { PoolBoard } from "@/types/pool-board";
 
-import { poolTitle } from "../_services/pool-title";
+import { poolTitle } from "@/lib/pool/pool-title";
 
-import { PoolCard } from "./pool-card";
+import { PoolCard } from "@/features/pool/components/pool-card";
 
 interface PoolGridProps {
   pools: PoolBoard[];

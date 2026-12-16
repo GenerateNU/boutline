@@ -2,7 +2,7 @@ import { useRef, useState, RefObject } from "react";
 
 import { Bout } from "@/types/bout";
 import { Scoring } from "@/types/scoring";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import {
   claimBout,
@@ -15,8 +15,8 @@ import {
   revokeScoring,
   startBout,
   startOvertime,
-} from "../_services/scoring-api";
-import { Matchup } from "../_types/matchup";
+} from "@/services/scoring/scoring-api";
+import { Matchup } from "@/types/matchup";
 import { ScoringAction } from "../_types/scoring-state";
 import { byRecordedOrder } from "../tally-helper";
 

@@ -7,14 +7,14 @@ import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
-import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
-import type { PoolBoard } from "@/features/pool/types/pool-board";
-import { loadingDraft } from "@/lib/hooks/use-loading-draft";
-import { errorMessage } from "@/utils/error-message";
+import { poolBoutDetail } from "@/lib/pool/pool-bout-detail";
+import type { PoolBoard } from "@/types/pool-board";
+import { loadingDraft } from "@/hooks/use-loading-draft";
+import { errorMessage } from "@/lib/error-message";
 
 import { boutDraftKeys, NO_STATUSES } from "../bout-draft-helpers";
-import { deleteBout } from "../_services/delete-bout";
-import { filterBouts } from "../_services/filter-bouts";
+import { deleteBout } from "@/services/bout/delete-bout";
+import { filterBouts } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/pools/[poolId]/_lib/filter-bouts";
 
 import { AdminBoutCard } from "./admin-bout-card";
 import { EditModeLink } from "../../../../../_components/edit-mode-link";

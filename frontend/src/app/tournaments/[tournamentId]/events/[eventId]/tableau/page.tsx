@@ -1,4 +1,4 @@
-import { getTableau } from "../_services/tableau";
+import { getTableau } from "@/services/tableau/get-tableau";
 import { TableauView } from "./_components/tableau-view";
 
 interface TableauTabProps extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/tableau"> {}

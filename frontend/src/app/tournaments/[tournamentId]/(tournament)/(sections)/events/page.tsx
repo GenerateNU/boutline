@@ -1,19 +1,19 @@
 import { Text } from "@/components/primitives/text";
 import { TimeGroup } from "@/components/primitives/time-group";
 import { EventCard } from "@/features/event/components/event-card";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
+import { getCompetitors } from "@/services/competitor/get-competitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import {
   eventFilterChips,
   matchesEventFilters,
   parseEventFilters,
-} from "@/features/event/lib/event-filters";
-import { getEvents } from "@/features/event/services/getEvents";
-import { TournamentEvent } from "@/features/event/types/event";
+} from "@/lib/event/event-filters";
+import { getEvents } from "@/services/event/get-events";
+import { TournamentEvent } from "@/types/event";
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { CalendarButton } from "@/features/tournament/components/calendar-button";
 import { SearchForm } from "@/features/tournament/components/search-form";
-import { fitsOnePage } from "@/features/tournament/lib/strip-days";
+import { fitsOnePage } from "@/lib/tournament/strip-days";
 import { WeekStrip } from "@/features/tournament/components/week-strip";
 import {
   eventDay,
@@ -21,7 +21,7 @@ import {
   formatTimeLabel,
   scheduleForDay,
   selectEventDay,
-} from "@/lib/event-schedule";
+} from "@/lib/event/event-schedule";
 import { readStringParam } from "@/lib/search-params";
 
 const STRIP_DAYS = 4;

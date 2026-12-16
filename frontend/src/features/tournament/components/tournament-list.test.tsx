@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { TournamentList } from "@/features/tournament/components/tournament-list";
-import type { Tournament } from "@/features/tournament/types/tournament";
-import { installFakeIntersectionObserver, reachListEnd } from "@/lib/hooks/fixtures/fake-intersection-observer";
+import type { Tournament } from "@/types/tournament";
+import { installFakeIntersectionObserver, reachListEnd } from "@/hooks/fixtures/fake-intersection-observer";
 import { apiRequest } from "@/services/api-request";
 
 jest.mock("../../../services/api-request", () => ({ apiRequest: jest.fn() }));

@@ -1,16 +1,16 @@
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
-import { getSessionToken } from "@/features/auth/services/session";
-import { getEvents } from "@/features/event/services/getEvents";
-import { getReferees } from "@/features/referee/services/getReferees";
-import { REFEREE_STATUS_OPTIONS } from "@/features/referee/types/referee";
+import { getSessionToken } from "@/services/auth/session";
+import { getEvents } from "@/services/event/get-events";
+import { getReferees } from "@/services/referee/get-referees";
+import { REFEREE_STATUS_OPTIONS } from "@/types/referee";
 import { SearchForm } from "@/features/tournament/components/search-form";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
 import { findTarget } from "./_components/assignment-selects";
 import { RefereeFilterSheet } from "./_components/referee-filter-sheet";
 import { RefereeRoster } from "./_components/referee-roster";
-import { getTournamentPools } from "./_services/get-tournament-pools";
+import { getTournamentPools } from "@/services/referee/get-tournament-pools";
 
 const PAGE_SIZE = 20;
 

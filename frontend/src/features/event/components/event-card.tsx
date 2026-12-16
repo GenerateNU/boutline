@@ -2,7 +2,7 @@ import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { Text, textVariants } from "@/components/primitives/text";
 import { EventLink } from "@/features/event/components/event-link";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
-import type { TournamentEvent } from "@/features/event/types/event";
+import type { TournamentEvent } from "@/types/event";
 import { pluralize } from "@/lib/pluralize";
 
 interface EventCardProps {

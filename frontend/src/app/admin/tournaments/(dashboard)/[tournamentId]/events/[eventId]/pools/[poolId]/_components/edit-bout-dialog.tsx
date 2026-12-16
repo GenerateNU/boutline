@@ -8,13 +8,13 @@ import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
-import { fencerName } from "@/features/pool/lib/fencer-name";
-import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
-import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
+import { fencerName } from "@/lib/pool/fencer-name";
+import { poolStatusLabels } from "@/lib/pool/pool-status-labels";
+import type { PoolBoard, PoolBout } from "@/types/pool-board";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { updateBout } from "../_services/update-bout";
+import { updateBout } from "@/services/bout/update-bout";
 
 interface EditBoutDialogProps {
   bout: PoolBout;

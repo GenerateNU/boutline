@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
-import { getPool } from "@/features/pool/services/get-pool";
-import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getPool } from "@/services/pool/get-pool";
+import { getEventPoolStage } from "@/services/pool-stage/get-event-pool-stage";
+import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
 import { PoolBoutBoard } from "./_components/pool-bout-board";

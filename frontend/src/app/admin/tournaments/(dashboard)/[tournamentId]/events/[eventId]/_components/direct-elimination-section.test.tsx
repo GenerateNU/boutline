@@ -1,21 +1,21 @@
 import { render, screen } from "@testing-library/react";
 
-import { getTableau } from "../../../../../../../tournaments/[tournamentId]/events/[eventId]/_services/tableau";
-import type { Tableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
-import { getPoolStageResults } from "../../../../../../../tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
-import type { PoolStageResultList } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_types/pool-stage-result";
+import { getTableau } from "@/services/tableau/get-tableau";
+import type { Tableau } from "@/types/tableau";
+import { getPoolStageResults } from "@/services/pool-stage/get-pool-stage-results";
+import type { PoolStageResultList } from "@/types/pool-stage-result";
 import { Toaster } from "@/components/primitives/toast";
-import { getEventDirectElimination } from "../../../../../../../../features/direct-elimination/services/get-event-direct-elimination";
+import { getEventDirectElimination } from "@/services/direct-elimination/get-event-direct-elimination";
 import type { DirectElimination } from "@/types/direct-elimination";
 
 import { DirectEliminationSection } from "./direct-elimination-section";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
-jest.mock("../../../../../../../tournaments/[tournamentId]/events/[eventId]/_services/tableau", () => ({ getTableau: jest.fn() }));
-jest.mock("../../../../../../../tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results", () => ({
+jest.mock("../../../../../../../../services/tableau/get-tableau", () => ({ getTableau: jest.fn() }));
+jest.mock("../../../../../../../../services/pool-stage/get-pool-stage-results", () => ({
   getPoolStageResults: jest.fn(),
 }));
-jest.mock("../../../../../../../../features/direct-elimination/services/get-event-direct-elimination", () => ({
+jest.mock("../../../../../../../../services/direct-elimination/get-event-direct-elimination", () => ({
   getEventDirectElimination: jest.fn(),
 }));
 

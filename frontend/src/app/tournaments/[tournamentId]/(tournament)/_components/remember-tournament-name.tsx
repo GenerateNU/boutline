@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { rememberTournamentName } from "@/features/event/lib/remembered-names";
+import { rememberTournamentName } from "@/lib/event/remembered-names";
 
 interface RememberTournamentNameProps {
   tournamentId: string;

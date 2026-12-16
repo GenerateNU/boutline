@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Bout } from "@/types/bout";
 import { Scoring } from "@/types/scoring";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { getMatchup, listScoring } from "../_services/scoring-api";
-import { Matchup } from "../_types/matchup";
+import { getMatchup, listScoring } from "@/services/scoring/scoring-api";
+import { Matchup } from "@/types/matchup";
 import { byRecordedOrder } from "../tally-helper";
 
 export function useMatchup(boutId: string, eventId: string, refreshHistory: () => Promise<void>) {

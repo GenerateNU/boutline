@@ -6,8 +6,8 @@ import {
   type EventOption,
   type FencerDraft,
   type RequiredFencerField,
-} from "@/features/competitor/lib/fencer-draft";
-import { DIVISION_CHOICES, GENDER_OPTIONS, NO_RATING, RATING_CHOICES } from "@/features/competitor/lib/fencer-filters";
+} from "@/lib/competitor/fencer-draft";
+import { DIVISION_CHOICES, GENDER_OPTIONS, NO_RATING, RATING_CHOICES } from "@/lib/competitor/fencer-filters";
 import type { CompetitorRating } from "@/types/competitor-import";
 
 const RATINGS = RATING_CHOICES.filter(({ value }) => value !== NO_RATING);

@@ -1,13 +1,13 @@
 import { Section } from "@/components/primitives/section";
 import { Text } from "@/components/primitives/text";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
+import { getCompetitors } from "@/services/competitor/get-competitors";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
-import { MAX_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
-import { getEventPools } from "@/features/pool/services/get-event-pools";
+import { MAX_FENCERS_PER_POOL } from "@/lib/pool/pool-limits";
+import { getEventPools } from "@/services/pool/get-event-pools";
 import { EndPoolStageButton } from "@/features/pool-stage/components/end-pool-stage-button";
-import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
-import { getTournament } from "@/features/tournament/services/getTournament";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getEventPoolStage } from "@/services/pool-stage/get-event-pool-stage";
+import { getTournament } from "@/services/tournament/get-tournament";
+import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 
 import { DirectEliminationSection } from "../../_components/direct-elimination-section";
 import { EditModeLink } from "../../../../_components/edit-mode-link";
