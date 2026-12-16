@@ -8,7 +8,7 @@ describe("demoRegistrationMessage", () => {
     },
     {
       result: { registered: 46, failed: 2, checkedIn: 39, checkInFailed: false },
-      message: "Added 46 demo fencers, 39 checked in; 2 couldn't be added, so use Autofill in Add Fencers.",
+      message: "Added 46 demo fencers, 39 checked in; 2 couldn't be added, so import the demo CSV in Add Fencers.",
     },
     {
       result: { registered: 48, failed: 0, checkedIn: 0, checkInFailed: true },
