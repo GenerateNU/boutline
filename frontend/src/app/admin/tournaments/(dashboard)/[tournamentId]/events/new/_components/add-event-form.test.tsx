@@ -40,16 +40,8 @@ function submit() {
 describe("AddEventForm", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("Autofill skips a demo event the tournament already has", async () => {
-    render(<AddEventForm tournamentId="t1" takenNames={["Men's Épée"]} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Autofill" }));
-
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("Men's Foil"));
-  });
-
   it("marks missing fields and sends nothing", () => {
-    render(<AddEventForm tournamentId="t1" takenNames={[]} />);
+    render(<AddEventForm tournamentId="t1" />);
 
     submit();
 
@@ -58,7 +50,7 @@ describe("AddEventForm", () => {
   });
 
   it("turns every control off while the page loads", () => {
-    render(<AddEventForm tournamentId="t1" takenNames={[]} disabled />);
+    render(<AddEventForm tournamentId="t1" disabled />);
 
     expect(screen.getByRole("textbox", { name: "Event name" })).toBeDisabled();
     expect(screen.getByRole("radio", { name: "Foil" })).toBeDisabled();
@@ -68,7 +60,7 @@ describe("AddEventForm", () => {
   it("creates the event and goes back to Events", async () => {
     startFilled();
     mockCreateEvent.mockResolvedValue({ id: "e1" });
-    render(<AddEventForm tournamentId="t1" takenNames={[]} />);
+    render(<AddEventForm tournamentId="t1" />);
 
     submit();
 
@@ -81,7 +73,7 @@ describe("AddEventForm", () => {
   it("shows a failed create inline and stays", async () => {
     startFilled();
     mockCreateEvent.mockRejectedValue(new ApiError("Only admins can add events.", 403));
-    render(<AddEventForm tournamentId="t1" takenNames={[]} />);
+    render(<AddEventForm tournamentId="t1" />);
 
     submit();
 

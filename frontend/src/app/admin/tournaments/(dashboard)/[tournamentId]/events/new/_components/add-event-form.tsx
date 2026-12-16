@@ -12,13 +12,11 @@ import { errorMessage } from "@/utils/error-message";
 
 interface AddEventFormProps {
   tournamentId: string;
-  // Names of the tournament's events, so Autofill picks a different demo event.
-  takenNames: string[];
   // The loading screen draws the form with every control off until the page checks finish.
   disabled?: boolean;
 }
 
-export function AddEventForm({ tournamentId, takenNames, disabled }: AddEventFormProps) {
+export function AddEventForm({ tournamentId, disabled }: AddEventFormProps) {
   const router = useRouter();
   const [event, setEvent] = useState(() => newEventDraft());
   const [attempted, setAttempted] = useState(false);
@@ -50,7 +48,6 @@ export function AddEventForm({ tournamentId, takenNames, disabled }: AddEventFor
         <EventFields
           event={event}
           attempted={attempted}
-          takenNames={takenNames}
           onChange={(patch) => setEvent((current) => ({ ...current, ...patch }))}
         />
         <div className="flex flex-col gap-3 lg:max-w-mobile">

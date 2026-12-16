@@ -170,7 +170,6 @@ function GlobalNav({ signedIn }: GlobalNavProps) {
         open={codeOpen}
         onOpenChange={setCodeOpen}
         returnFocusTo={menuButton}
-        signedIn={signedIn}
       />
     </>
   );

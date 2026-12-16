@@ -173,7 +173,8 @@ Demo tools are on by default and any signed-in user can create a scenario; two
 flags switch them off: `demo.RoutesEnabled` in `backend/internal/features/demo/routes.go`
 (gates every demo route, which is only registered when true) and `DEMO_TOOLS_ENABLED` in
 `frontend/src/features/demo/demo-tools-enabled.ts` (hides the floating Demo button and
-the referee Autoplay control). Every demo route answers 403 to a signed-out caller.
+skips registering demo fencers from a prefilled creation form). Every demo route answers
+403 to a signed-out caller.
 
 **`POST /api/v1/demo/scenarios`** takes `{scenario, referee_email?}` and returns 201 with
 `{tournament_id, event_id, code, name, referee_email, focus: {pool_id?, bout_id?}}`.
@@ -232,7 +233,7 @@ alone. A bout open on a referee's phone disappears with the reset. Resets take a
 lock on the demo, so concurrent ones queue and the last wins.
 
 **Story stages.** A demo's stage is derived from its data, not stored, so it stays right
-after fencing by hand or by Autoplay. First match wins:
+after fencing by hand. First match wins:
 
 | Stage | When | Focus |
 | --- | --- | --- |
@@ -254,29 +255,15 @@ shortcuts to the tournament, event, focus pool and bout screens and the spectato
 view, a short guide per device (admin laptop, referee phone, spectator devices) for
 the current stage, and, for admins, a jump to any stage (confirmed with a second tap).
 *New demo* lists the scenarios with a referee email field, plus a Fresh card that
-prefills the tournament creation form with the same fill as its Autofill (below), so the
-24 fencers are registered on Continue, and still offers a CSV of them to download.
+prefills the tournament creation form with a sample tournament and two events, and still
+offers a CSV of the 24 demo fencers to download. After Continue saves them, those fencers
+are registered in every event and 20 of each event's 24 are checked in. If that fails, the
+form still opens the dashboard and a toast says to import the CSV in Add Fencers.
 *Your demos* lists the user's recent demos. Creating a scenario sends the user straight
 to the page to act on, so several can be prepared before presenting: the tournament
 dashboard for `created`, the focus pool's admin page for the pool scenarios and the
 focus bout's referee screen for the tableau scenarios. A jump to a stage lands the same
 way, refreshing the page when it is already there.
-
-**Autofill.** With demo tools on, each form where a presenter types has one Autofill
-button that fills it with valid sample data: tournament creation, the event forms, Add
-Fencers, login, signup, the private tournament code (when signed in), Add Referee, Add Pool
-and the final score. Search and filter fields, edit and settings forms, the live clock
-editor and confirmations have none. It is hidden when `DEMO_TOOLS_ENABLED` is off. Login and
-signup show it even signed out; login's cycles through the seeded accounts (§1.3). Tournament
-creation's Autofill fills the tournament and two events, keeping what the draft already
-holds; after Continue saves them, the 24 demo fencers are registered in every event and 20
-of each event's 24 are checked in. If that fails, the form still opens the dashboard and a
-toast points to Add Fencers' Autofill.
-
-**Autoplay.** With demo tools on, the referee screen has a Play control that plays the
-bout out: it starts the bout (and the clock when timed), scores a touch about every
-1.2 s with the favourite scoring slightly more often, and ends the bout once decided.
-Stop, leaving the screen, or a new error halts it.
 
 ---
 
@@ -1623,7 +1610,7 @@ Clearing a check-in later leaves the fencer in any pool they're already in.
   account signing back in keeps its draft. Discard Tournament on the tournament
   page asks to confirm, then empties it, events included.
 - **Fencers:** fencers are added from the tournament dashboard (§4.6, §10.4); the
-  form no longer holds or sends them, except the demo Autofill (§1.7).
+  form no longer holds or sends them, except a Fresh demo's fencers (§1.7).
 - **Accepted risk:** requests carry no idempotency key, so a create that succeeds
   on the server but fails on the network can be duplicated by the retry.
 - **Planned:** adding staff and showing the competitor and staff counts on the

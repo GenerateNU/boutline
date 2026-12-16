@@ -108,7 +108,6 @@ function EventForm({ eventId }: EventFormProps) {
         <EventFields
           event={event}
           attempted={attempted}
-          takenNames={draft.events.filter((draftEvent) => draftEvent.id !== eventId).map(({ name }) => name)}
           onChange={handleChange}
         />
 

@@ -9,7 +9,7 @@ export const DEMO_EVENT_NAME = "Men's Épée";
 
 const START_TIME = "09:00";
 
-// How many events Autofill adds on the creation form; the rest are for Add Event.
+// How many events the Fresh demo adds on the creation form.
 export const CREATION_EVENT_COUNT = 2;
 
 export const DEMO_LOCATION: DraftLocation = {
