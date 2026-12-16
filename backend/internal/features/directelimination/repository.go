@@ -9,6 +9,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -83,11 +84,9 @@ func (r *directEliminationRepository) CreateDirectElimination(
 		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "event_id"}}, DoNothing: true}).
 		Create(de)
 	if result.Error != nil {
-		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-			return false, fmt.Errorf("create direct elimination: %w",
-				errs.Public("event_id must reference an existing event", errs.ErrInvalidInput))
-		}
-		return false, fmt.Errorf("create direct elimination: %w", result.Error)
+		return false, utils.TranslateWriteError("create direct elimination", utils.ConstraintMessages{
+			ForeignKey: "event_id must reference an existing event",
+		}, result.Error)
 	}
 
 	if result.RowsAffected > 0 {
@@ -116,10 +115,7 @@ func (r *directEliminationRepository) GetDirectEliminationByID(
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&de).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select direct elimination %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select direct elimination %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select direct elimination %s", id), err)
 	}
 
 	return &de, nil
@@ -136,10 +132,7 @@ func (r *directEliminationRepository) GetVisibleDirectEliminationByID(
 		Where("id = ?", id).
 		First(&de).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select direct elimination %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select direct elimination %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select direct elimination %s", id), err)
 	}
 
 	return &de, nil
@@ -249,15 +242,10 @@ func (r *directEliminationRepository) updateByID(
 
 	result := query.Updates(columns)
 	if result.Error != nil {
-		if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
-			return fmt.Errorf("update direct elimination %s: %w", id,
-				errs.Public("this event already has a direct elimination", errs.ErrDuplicate))
-		}
-		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("update direct elimination %s: %w", id,
-				errs.Public("event_id must reference an existing event", errs.ErrInvalidInput))
-		}
-		return fmt.Errorf("update direct elimination %s: %w", id, result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("update direct elimination %s", id), utils.ConstraintMessages{
+			Duplicate:  "this event already has a direct elimination",
+			ForeignKey: "event_id must reference an existing event",
+		}, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -276,11 +264,8 @@ func (r *directEliminationRepository) DeleteDirectEliminationByID(
 ) error {
 	result := r.db.WithContext(ctx).Where("id = ?", id).Delete(&DirectElimination{})
 	if result.Error != nil {
-		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("delete direct elimination %s: %w", id,
-				errs.Public("direct elimination round is still referenced and cannot be deleted", errs.ErrConflict))
-		}
-		return fmt.Errorf("delete direct elimination %s: %w", id, result.Error)
+		return utils.TranslateDeleteError(fmt.Sprintf("delete direct elimination %s", id),
+			"direct elimination round is still referenced and cannot be deleted", result.Error)
 	}
 
 	if result.RowsAffected == 0 {

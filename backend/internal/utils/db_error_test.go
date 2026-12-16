@@ -1,4 +1,4 @@
-package test
+package utils
 
 import (
 	"errors"
@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"boutline/internal/errs"
-	"boutline/internal/utils"
 
 	"github.com/stretchr/testify/assert"
 	"gorm.io/gorm"
@@ -16,40 +15,55 @@ import (
 func TestTranslateWriteError(t *testing.T) {
 	t.Parallel()
 
+	messages := ConstraintMessages{
+		Duplicate:  "a bout with this number already exists",
+		ForeignKey: "tournament_id does not reference an existing record",
+		Check:      "bout fields violate a constraint",
+	}
+
 	tests := []struct {
-		name              string
-		foreignKeyMessage string
-		err               error
-		wantStatus        int
-		wantMsg           string
+		name       string
+		messages   ConstraintMessages
+		err        error
+		wantStatus int
+		wantMsg    string
 	}{
 		{
-			name:       "duplicate key becomes a duplicate",
+			name:       "duplicate key uses the given message",
+			messages:   messages,
+			err:        fmt.Errorf("%w: boom", gorm.ErrDuplicatedKey),
+			wantStatus: http.StatusConflict,
+			wantMsg:    "a bout with this number already exists",
+		},
+		{
+			name:       "foreign key violation uses the given message",
+			messages:   messages,
+			err:        fmt.Errorf("%w: boom", gorm.ErrForeignKeyViolated),
+			wantStatus: http.StatusBadRequest,
+			wantMsg:    "tournament_id does not reference an existing record",
+		},
+		{
+			name:       "check constraint violation uses the given message",
+			messages:   messages,
+			err:        fmt.Errorf("%w: boom", gorm.ErrCheckConstraintViolated),
+			wantStatus: http.StatusBadRequest,
+			wantMsg:    "bout fields violate a constraint",
+		},
+		{
+			name:       "duplicate key without a message falls back to the sentinel",
 			err:        fmt.Errorf("%w: boom", gorm.ErrDuplicatedKey),
 			wantStatus: http.StatusConflict,
 			wantMsg:    errs.ErrDuplicate.Error(),
 		},
 		{
-			name:              "foreign key violation uses the given message",
-			foreignKeyMessage: "tournament_id does not reference an existing record",
-			err:               fmt.Errorf("%w: boom", gorm.ErrForeignKeyViolated),
-			wantStatus:        http.StatusBadRequest,
-			wantMsg:           "tournament_id does not reference an existing record",
-		},
-		{
-			name:       "foreign key violation without a message names the table",
+			name:       "foreign key violation without a message falls back to the sentinel",
 			err:        fmt.Errorf("%w: boom", gorm.ErrForeignKeyViolated),
 			wantStatus: http.StatusBadRequest,
-			wantMsg:    "a bouts row references a record that does not exist",
-		},
-		{
-			name:       "check constraint violation names the table",
-			err:        fmt.Errorf("%w: boom", gorm.ErrCheckConstraintViolated),
-			wantStatus: http.StatusBadRequest,
-			wantMsg:    "bouts fields violate a constraint",
+			wantMsg:    errs.ErrInvalidInput.Error(),
 		},
 		{
 			name:       "unrelated error stays internal",
+			messages:   messages,
 			err:        errors.New("connection refused"),
 			wantStatus: http.StatusInternalServerError,
 			wantMsg:    "internal server error",
@@ -60,7 +74,7 @@ func TestTranslateWriteError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := utils.TranslateWriteError("create bout", "bouts", tt.foreignKeyMessage, tt.err)
+			err := TranslateWriteError("create bout", tt.messages, tt.err)
 
 			assert.Equal(t, tt.wantStatus, errs.StatusFor(err))
 			assert.Equal(t, tt.wantMsg, errs.ClientMessage(err))
@@ -97,7 +111,7 @@ func TestTranslateReadError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := utils.TranslateReadError("select bout", tt.err)
+			err := TranslateReadError("select bout", tt.err)
 
 			assert.Equal(t, tt.wantStatus, errs.StatusFor(err))
 			assert.Equal(t, tt.wantMsg, errs.ClientMessage(err))
@@ -110,22 +124,31 @@ func TestTranslateDeleteError(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name       string
-		err        error
-		wantStatus int
-		wantMsg    string
+		name            string
+		conflictMessage string
+		err             error
+		wantStatus      int
+		wantMsg         string
 	}{
 		{
-			name:       "still-referenced row becomes a conflict",
-			err:        fmt.Errorf("%w: boom", gorm.ErrForeignKeyViolated),
-			wantStatus: http.StatusConflict,
-			wantMsg:    "a bout with scoring cannot be deleted",
+			name:            "still-referenced row becomes a conflict",
+			conflictMessage: "a bout with scoring cannot be deleted",
+			err:             fmt.Errorf("%w: boom", gorm.ErrForeignKeyViolated),
+			wantStatus:      http.StatusConflict,
+			wantMsg:         "a bout with scoring cannot be deleted",
 		},
 		{
-			name:       "unrelated error stays internal",
-			err:        errors.New("connection refused"),
-			wantStatus: http.StatusInternalServerError,
-			wantMsg:    "internal server error",
+			name:       "still-referenced row without a message falls back to the sentinel",
+			err:        fmt.Errorf("%w: boom", gorm.ErrForeignKeyViolated),
+			wantStatus: http.StatusConflict,
+			wantMsg:    errs.ErrConflict.Error(),
+		},
+		{
+			name:            "unrelated error stays internal",
+			conflictMessage: "a bout with scoring cannot be deleted",
+			err:             errors.New("connection refused"),
+			wantStatus:      http.StatusInternalServerError,
+			wantMsg:         "internal server error",
 		},
 	}
 
@@ -133,7 +156,7 @@ func TestTranslateDeleteError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := utils.TranslateDeleteError("delete bout", "a bout with scoring cannot be deleted", tt.err)
+			err := TranslateDeleteError("delete bout", tt.conflictMessage, tt.err)
 
 			assert.Equal(t, tt.wantStatus, errs.StatusFor(err))
 			assert.Equal(t, tt.wantMsg, errs.ClientMessage(err))

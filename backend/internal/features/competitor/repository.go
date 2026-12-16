@@ -2,7 +2,6 @@ package competitor
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -165,7 +164,7 @@ func nullIfEmpty(value string) any {
 
 func (r *competitorRepository) CreateCompetitor(ctx context.Context, competitor *Competitor) error {
 	if err := r.db.WithContext(ctx).Create(competitor).Error; err != nil {
-		return translateCompetitorWriteError("create competitor", err)
+		return utils.TranslateWriteError("create competitor", competitorConstraintMessages, err)
 	}
 	return nil
 }
@@ -175,10 +174,7 @@ func (r *competitorRepository) GetCompetitorByID(ctx context.Context, id uuid.UU
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&competitor).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select competitor %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select competitor %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select competitor %s", id), err)
 	}
 
 	return &competitor, nil
@@ -192,10 +188,7 @@ func (r *competitorRepository) GetVisibleCompetitorByID(ctx context.Context, id 
 		Where("id = ?", id).
 		First(&competitor).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select competitor %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select competitor %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select competitor %s", id), err)
 	}
 
 	return &competitor, nil
@@ -208,7 +201,7 @@ func (r *competitorRepository) UpdateCompetitorByID(
 ) error {
 	result := r.db.WithContext(ctx).Model(&Competitor{}).Where("id = ?", id).Updates(update.columns())
 	if result.Error != nil {
-		return translateCompetitorWriteError(fmt.Sprintf("update competitor %s", id), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("update competitor %s", id), competitorConstraintMessages, result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return fmt.Errorf("update competitor %s: %w", id, errs.ErrNotFound)
@@ -396,10 +389,7 @@ func (r *competitorRepository) ListCompetitorClubs(
 func (r *competitorRepository) DeleteCompetitor(ctx context.Context, id uuid.UUID) error {
 	result := r.db.WithContext(ctx).Delete(&Competitor{}, "id = ?", id)
 	if result.Error != nil {
-		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("delete competitor %s: %w", id, errs.ErrConflict)
-		}
-		return fmt.Errorf("delete competitor %s: %w", id, result.Error)
+		return utils.TranslateDeleteError(fmt.Sprintf("delete competitor %s", id), "", result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return fmt.Errorf("delete competitor %s: %w", id, errs.ErrNotFound)
@@ -440,21 +430,10 @@ func (r *competitorRepository) SetCompetitorsCheckedInAt(
 	return nil
 }
 
-// Maps database constraint errors to client-actionable errors
-func translateCompetitorWriteError(op string, err error) error {
-	if errors.Is(err, gorm.ErrForeignKeyViolated) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("event does not exist", errs.ErrInvalidInput))
-	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public(DuplicateMemberNumberMessage, errs.ErrDuplicate))
-	}
-	if errors.Is(err, gorm.ErrCheckConstraintViolated) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("competitor fields violate a constraint", errs.ErrInvalidInput))
-	}
-	return fmt.Errorf("%s: %w", op, err)
+var competitorConstraintMessages = utils.ConstraintMessages{
+	Duplicate:  DuplicateMemberNumberMessage,
+	ForeignKey: "event does not exist",
+	Check:      "competitor fields violate a constraint",
 }
 
 const DuplicateMemberNumberMessage = "a competitor with this member number already exists in this event"
