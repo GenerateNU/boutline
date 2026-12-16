@@ -1,6 +1,8 @@
 import { Section } from "@/components/primitives/section";
 import { Text } from "@/components/primitives/text";
+import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
 import { getCompetitors } from "@/features/competitor/services/getCompetitors";
+import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import { MAX_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
 import { getEventPools } from "@/features/pool/services/get-event-pools";
@@ -10,6 +12,8 @@ import { getTournament } from "@/features/tournament/services/getTournament";
 import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
 
 import { DirectEliminationSection } from "../../_components/direct-elimination-section";
+import { GenerateTableauButton } from "../../_components/generate-tableau-button";
+import { getTableauDrawn } from "../../_services/get-tableau-drawn";
 import { EditModeLink } from "../../../../_components/edit-mode-link";
 import { AddPoolSheet } from "./add-pool-sheet";
 import { AdminPoolList } from "./admin-pool-list";
@@ -22,13 +26,14 @@ interface AdminPoolsProps {
 }
 
 export async function AdminPools({ tournamentId, eventId, editRequested }: AdminPoolsProps) {
-  const [poolStage, role, pools, tournament, competitors] = await Promise.all([
+  const [poolStage, role, pools, tournament, competitors, directElimination] = await Promise.all([
     getEventPoolStage(eventId),
     getTournamentRole(tournamentId),
     getEventPools(eventId),
     getTournament(tournamentId),
     // Only the counts are read.
     getCompetitors(tournamentId, 1, 0, { eventId }),
+    getEventDirectElimination(eventId),
   ]);
   // The layout lets referees in to look; the backend refuses them anyway, so this only hides buttons they can't use.
   const canManage = role === "admin";
@@ -41,10 +46,24 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
   const inactiveReason = tournament?.status !== "active" ? "Pools can be added once the tournament is active." : null;
   const stageStartedReason = stageOpen ? null : "Pools can only be added before the pool stage starts.";
   const addBlockedReason = inactiveReason ?? stageStartedReason;
+  const stageEnded = poolStage?.status === "ended";
+  const directEliminationUpcoming = !directElimination || directElimination.status === "upcoming";
+  const drawable = canManage && stageEnded && directEliminationUpcoming;
+  const [drawn, results] = drawable
+    ? await Promise.all([directElimination ? getTableauDrawn(eventId) : false, getPoolStageResults(eventId)])
+    : [true, null];
 
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-4">
+        {canManage && poolStage?.status === "active" && <EndPoolStageButton poolStageId={poolStage.id} />}
+        {!drawn && results && (
+          <GenerateTableauButton
+            eventId={eventId}
+            directEliminationId={directElimination?.id ?? null}
+            places={results.data.map((result) => result.place)}
+          />
+        )}
         {canManage && (
           <div className="flex items-center gap-3">
             <AddPoolSheet
@@ -87,18 +106,13 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
 
       <Section title="Pool stage">
         {poolStage ? (
-          <>
-            <EventStatusBadge status={poolStage.status} />
-            {canManage && poolStage.status === "active" && (
-              <EndPoolStageButton poolStageId={poolStage.id} />
-            )}
-          </>
+          <EventStatusBadge status={poolStage.status} />
         ) : (
           <Text variant="muted">This event has no pool stage.</Text>
         )}
       </Section>
 
-      {poolStage?.status === "ended" && (
+      {stageEnded && (
         <DirectEliminationSection
           tournamentId={tournamentId}
           eventId={eventId}

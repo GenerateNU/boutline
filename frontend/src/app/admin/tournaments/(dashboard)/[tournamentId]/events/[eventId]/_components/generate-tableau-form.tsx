@@ -4,18 +4,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
+import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
 import { errorMessage } from "@/utils/error-message";
 
 import { advancingCount } from "../_lib/advancing-count";
+import { suggestedPercents } from "../_lib/suggested-percents";
 import { checkTableauDrawn } from "../_services/check-tableau-drawn";
 import { createDirectElimination } from "../_services/create-direct-elimination";
 import { generateTableau } from "../_services/generate-tableau";
 
 interface GenerateTableauFormProps {
-  tournamentId: string;
   eventId: string;
   // Null creates the event's direct elimination before drawing.
   directEliminationId: string | null;
@@ -23,14 +24,15 @@ interface GenerateTableauFormProps {
   places: number[];
   // Lets a modal around the form refuse to close mid-request.
   onPendingChange?: (pending: boolean) => void;
+  onDrawn?: () => void;
 }
 
 function GenerateTableauForm({
-  tournamentId,
   eventId,
   directEliminationId,
   places,
   onPendingChange,
+  onDrawn,
 }: GenerateTableauFormProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -39,6 +41,7 @@ function GenerateTableauForm({
   const [percent, setPercent] = useState("100");
   const advancePercent = Number(percent);
   const validPercent = Number.isInteger(advancePercent) && advancePercent >= 1 && advancePercent <= 100;
+  const suggestions = suggestedPercents(places.length);
 
   useEffect(() => {
     onPendingChange?.(pending);
@@ -53,6 +56,12 @@ function GenerateTableauForm({
     }
   }
 
+  // Stays on the dashboard; the spectator tableau has no way back.
+  function finishDraw() {
+    onDrawn?.();
+    router.refresh();
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const retryingAfterTimeout = timedOut;
@@ -62,10 +71,10 @@ function GenerateTableauForm({
         const id = directEliminationId ?? (await createDirectElimination(eventId)).id;
         await generateTableau(id, advancePercent);
         toast({ description: "Tableau drawn" });
-        router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
+        finishDraw();
       } catch (err) {
         if (retryingAfterTimeout && (await drawnByTimedOutRequest())) {
-          router.push(`/tournaments/${tournamentId}/events/${eventId}/tableau`);
+          finishDraw();
         } else if (err instanceof RequestTimeoutError) {
           setTimedOut(true);
         } else {
@@ -88,6 +97,20 @@ function GenerateTableauForm({
         required
         supportingText={validPercent && `${advancingCount(places, advancePercent)} of ${places.length} fencers advance`}
       />
+      {suggestions.length > 0 && (
+        <ChipGroup
+          label="Suggested percentages by bracket size"
+          value={percent}
+          onValueChange={(value) => value && setPercent(value)}
+          className="flex-wrap gap-2"
+        >
+          {suggestions.map(({ size, percent: suggested }) => (
+            <ChipGroupItem key={size} value={String(suggested)} aria-label={`Bracket of ${size}: ${suggested}%`}>
+              {size} · {suggested}%
+            </ChipGroupItem>
+          ))}
+        </ChipGroup>
+      )}
       {timedOut && (
         <p role="alert" className="text-sm text-red-dark">
           {REQUEST_TIMEOUT_MESSAGE}

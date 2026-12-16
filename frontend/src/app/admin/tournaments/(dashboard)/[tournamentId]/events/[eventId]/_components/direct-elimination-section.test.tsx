@@ -2,8 +2,6 @@ import { render, screen } from "@testing-library/react";
 
 import { getTableau } from "../../../../../../../tournaments/[tournamentId]/events/[eventId]/_services/tableau";
 import type { Tableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
-import { getPoolStageResults } from "../../../../../../../tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
-import type { PoolStageResultList } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_types/pool-stage-result";
 import { Toaster } from "@/components/primitives/toast";
 import { getEventDirectElimination } from "../../../../../../../../features/direct-elimination/services/get-event-direct-elimination";
 import type { DirectElimination } from "@/types/direct-elimination";
@@ -12,9 +10,6 @@ import { DirectEliminationSection } from "./direct-elimination-section";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
 jest.mock("../../../../../../../tournaments/[tournamentId]/events/[eventId]/_services/tableau", () => ({ getTableau: jest.fn() }));
-jest.mock("../../../../../../../tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results", () => ({
-  getPoolStageResults: jest.fn(),
-}));
 jest.mock("../../../../../../../../features/direct-elimination/services/get-event-direct-elimination", () => ({
   getEventDirectElimination: jest.fn(),
 }));
@@ -54,9 +49,6 @@ async function renderSection(canManage: boolean) {
 }
 
 describe("DirectEliminationSection", () => {
-  beforeEach(() => {
-    jest.mocked(getPoolStageResults).mockResolvedValue({ data: [{ place: 1 }, { place: 2 }] } as PoolStageResultList);
-  });
 
   it.each([
     {
@@ -76,12 +68,12 @@ describe("DirectEliminationSection", () => {
       absent: ["Create direct elimination"],
     },
     {
-      name: "offers an admin the draw form before the tableau is drawn",
+      name: "leaves the draw to Advance to DE above the pools before the tableau is drawn",
       directElimination: DIRECT_ELIMINATION,
       tableau: { rounds: [] },
       canManage: true,
-      present: "Generate Tableau",
-      absent: ["Start Match", "Waiting for an admin to draw the tableau."],
+      present: "Not Started",
+      absent: ["Generate Tableau", "Start Match", "Waiting for an admin to draw the tableau."],
     },
     {
       name: "tells a referee to wait before the tableau is drawn",
@@ -92,7 +84,7 @@ describe("DirectEliminationSection", () => {
       absent: ["Generate Tableau"],
     },
     {
-      name: "lists the drawn tableau's bouts instead of the draw form",
+      name: "lists the drawn tableau's bouts to an admin",
       directElimination: DIRECT_ELIMINATION,
       tableau: DRAWN,
       canManage: true,

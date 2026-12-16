@@ -35,7 +35,7 @@ function EventTabBody({ children }: EventTabBodyProps) {
       )}
     >
       {tableau && <TableauBackground />}
-      {background && <Background version={background} className="opacity-50" />}
+      {background && <Background version={background} className="opacity-25" />}
       {children}
     </div>
   );
