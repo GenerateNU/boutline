@@ -2,14 +2,17 @@ package test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
 
 	"boutline/internal/errs"
 	"boutline/internal/features/bout"
+	"boutline/internal/features/directelimination"
+	directeliminationtest "boutline/internal/features/directelimination/test"
 	"boutline/internal/features/tournament"
+	"boutline/internal/features/tournamentuser"
+	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
 	"github.com/google/uuid"
 )
@@ -18,7 +21,13 @@ var _ bout.BoutRepository = (*FakeBoutRepository)(nil)
 
 type FakeBoutRepository struct {
 	Bouts map[uuid.UUID]bout.Bout
-	Err   error // when set, every method fails with it
+	// Keyed by competitor; a competitor missing from the map doesn't exist.
+	CompetitorBouts map[uuid.UUID][]bout.CompetitorBoutRow
+	Err             error // when set, every method fails with it
+	// The tableau EndBoutByID advances; nil for a bout outside one.
+	Tableau *directeliminationtest.FakeAdvanceRepository
+	// The referee of each pool a move touched.
+	PoolReferees map[uuid.UUID]uuid.UUID
 }
 
 func NewFakeBoutRepository(seed ...bout.Bout) *FakeBoutRepository {
@@ -72,6 +81,9 @@ func (f *FakeBoutRepository) ListBouts(
 		if filter.PoolID != nil && (candidate.PoolID == nil || *candidate.PoolID != *filter.PoolID) {
 			continue
 		}
+		if len(filter.IDs) > 0 && !slices.Contains(filter.IDs, candidate.ID) {
+			continue
+		}
 		if filter.Status != "" && candidate.Status != filter.Status {
 			continue
 		}
@@ -110,9 +122,6 @@ func (f *FakeBoutRepository) UpdateBoutByID(_ context.Context, id uuid.UUID, upd
 	if update.RefereeID != nil {
 		stored.RefereeID = update.RefereeID
 	}
-	if update.PoolID != nil {
-		stored.PoolID = update.PoolID
-	}
 	if update.TimeLimitSeconds != nil {
 		stored.TimeLimitSeconds = update.TimeLimitSeconds
 	}
@@ -134,24 +143,87 @@ func (f *FakeBoutRepository) UpdateBoutByID(_ context.Context, id uuid.UUID, upd
 	return nil
 }
 
-func (f *FakeBoutRepository) TransitionBoutByID(
-	_ context.Context,
-	id uuid.UUID,
-	transition bout.BoutTransition,
-) error {
-	stored, err := f.guard(id, transition.From)
+func (f *FakeBoutRepository) ClaimBoutByID(_ context.Context, id, refereeID uuid.UUID) error {
+	stored, err := f.guard(id, bout.BoutEditableStatuses())
 	if err != nil {
 		return err
 	}
 
-	stored.Status = transition.To
-	if transition.StartedAt != nil {
-		stored.StartedAt = transition.StartedAt
-	}
-	if transition.CompletedAt != nil {
-		stored.CompletedAt = transition.CompletedAt
+	if stored.RefereeID != nil && *stored.RefereeID != refereeID {
+		return fmt.Errorf("claim bout %s: %w", id, errs.ErrConflict)
 	}
 
+	stored.RefereeID = &refereeID
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeBoutRepository) StartBoutByID(_ context.Context, id uuid.UUID, startedAt time.Time) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusUpcoming})
+	if err != nil {
+		return err
+	}
+
+	stored.Status = bout.BoutStatusActive
+	stored.StartedAt = &startedAt
+	f.save(id, stored)
+
+	return nil
+}
+
+// EndBoutByID saves the end only when advance succeeds, as the transaction would.
+func (f *FakeBoutRepository) EndBoutByID(
+	ctx context.Context,
+	id uuid.UUID,
+	completedAt time.Time,
+	advance directelimination.AdvanceFunc,
+) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
+	}
+
+	tableau := f.Tableau
+	if tableau == nil {
+		tableau = &directeliminationtest.FakeAdvanceRepository{}
+	}
+	if err := advance(ctx, tableau, tableau.Placement, completedAt); err != nil {
+		return err
+	}
+
+	stored.Status = bout.BoutStatusEnded
+	stored.CompletedAt = &completedAt
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeBoutRepository) SetRefereeModeByID(_ context.Context, id uuid.UUID, mode bout.RefereeMode) error {
+	stored, err := f.guard(id, bout.BoutRefereeModeStatuses())
+	if err != nil {
+		return err
+	}
+	if stored.RefereeMode != nil && *stored.RefereeMode != mode {
+		return fmt.Errorf("set referee mode %s: %w", id, errs.ErrConflict)
+	}
+
+	stored.RefereeMode = &mode
+	f.save(id, stored)
+
+	return nil
+}
+
+func (f *FakeBoutRepository) SaveBoutClockByID(_ context.Context, id uuid.UUID, clock bout.BoutClock) error {
+	stored, err := f.guard(id, []bout.BoutStatus{bout.BoutStatusActive})
+	if err != nil {
+		return err
+	}
+	if stored.ClockRecordedAt != nil && !stored.ClockRecordedAt.Before(clock.RecordedAt) {
+		return nil
+	}
+
+	stored.ClockElapsedMs, stored.ClockRecordedAt = clock.ElapsedMs, &clock.RecordedAt
 	f.save(id, stored)
 
 	return nil
@@ -159,9 +231,6 @@ func (f *FakeBoutRepository) TransitionBoutByID(
 
 func (f *FakeBoutRepository) DeleteBoutByID(_ context.Context, id uuid.UUID) error {
 	if _, err := f.guard(id, bout.BoutDeletableStatuses()); err != nil {
-		if errors.Is(err, errs.ErrConflict) {
-			return errs.Public("an active bout cannot be deleted", err)
-		}
 		return err
 	}
 
@@ -243,4 +312,81 @@ func (f *FakePoolLookup) GetPoolTournamentID(_ context.Context, id uuid.UUID) (u
 	}
 
 	return tournamentID, nil
+}
+
+var (
+	TestAdminID        = uuid.New()
+	TestRefereeID      = uuid.New()
+	TestOtherRefereeID = uuid.New()
+)
+
+// staffOf seeds TestAdminID as admin, and TestRefereeID and TestOtherRefereeID as
+// referees, of each tournament.
+func staffOf(tournamentIDs ...uuid.UUID) *tournamentusertest.FakeAccessLookup {
+	seed := make([]tournamentuser.TournamentUser, 0, 3*len(tournamentIDs))
+	for _, id := range tournamentIDs {
+		seed = append(seed,
+			tournamentuser.TournamentUser{TournamentID: id, UserID: TestAdminID, Role: tournamentuser.TournamentUserRoleAdmin},
+			tournamentuser.TournamentUser{TournamentID: id, UserID: TestRefereeID, Role: tournamentuser.TournamentUserRoleReferee},
+			tournamentuser.TournamentUser{TournamentID: id, UserID: TestOtherRefereeID, Role: tournamentuser.TournamentUserRoleReferee},
+		)
+	}
+
+	return tournamentusertest.NewFakeAccessLookup(seed...)
+}
+
+func (f *FakeBoutRepository) ListCompetitorBouts(_ context.Context, competitorID uuid.UUID) ([]bout.CompetitorBoutRow, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	rows, ok := f.CompetitorBouts[competitorID]
+	if !ok {
+		return nil, fmt.Errorf("select competitor %s: %w", competitorID, errs.ErrNotFound)
+	}
+
+	return rows, nil
+}
+
+// MoveReferee moves the referee between bouts in Bouts, and records whole pools in
+// PoolReferees; like the real one, a failed assign changes nothing.
+func (f *FakeBoutRepository) MoveReferee(
+	_ context.Context, tournamentID, refereeID uuid.UUID, from *bout.RefereePlace, to bout.RefereePlace,
+) error {
+	if f.Err != nil {
+		return f.Err
+	}
+	if to.BoutID != nil {
+		if _, err := f.guard(*to.BoutID, bout.BoutEditableStatuses()); err != nil {
+			return err
+		}
+	}
+	if f.PoolReferees == nil {
+		f.PoolReferees = map[uuid.UUID]uuid.UUID{}
+	}
+
+	if from != nil && from.BoutID == nil && f.PoolReferees[from.PoolID] == refereeID {
+		delete(f.PoolReferees, from.PoolID)
+	}
+	if from != nil && from.BoutID != nil {
+		held, ok := f.Bouts[*from.BoutID]
+		if ok && held.TournamentID == tournamentID && held.Status == bout.BoutStatusUpcoming &&
+			held.RefereeID != nil && *held.RefereeID == refereeID {
+			held.RefereeID = nil
+			f.save(held.ID, held)
+		}
+	}
+
+	if to.BoutID == nil {
+		f.PoolReferees[to.PoolID] = refereeID
+		return nil
+	}
+	target := f.Bouts[*to.BoutID]
+	target.RefereeID = &refereeID
+	f.save(target.ID, target)
+	return nil
+}
+
+func (f *FakeBoutRepository) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (*bout.Bout, error) {
+	return f.GetBoutByID(ctx, id)
 }

@@ -1,0 +1,22 @@
+import { render, screen } from "@testing-library/react";
+
+import { StatusTabs } from "@/features/tournament/components/status-tabs";
+
+describe("StatusTabs", () => {
+  it.each([
+    [undefined, "All"],
+  ] as const)("marks the %s tab as current", (status, label) => {
+    render(<StatusTabs basePath="/admin/tournaments" status={status} />);
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent(label);
+  });
+
+  it.each([
+    ["All", "/admin/tournaments"],
+    ["Completed", "/admin/tournaments?status=ended"],
+  ])("links %s to %s", (label, href) => {
+    render(<StatusTabs basePath="/admin/tournaments" />);
+
+    expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", href);
+  });
+});

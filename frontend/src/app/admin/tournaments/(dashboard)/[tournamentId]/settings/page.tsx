@@ -1,0 +1,21 @@
+import { notFound } from "next/navigation";
+
+import { getTournament } from "@/features/tournament/services/getTournament";
+import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+
+import { TournamentSettingsForm } from "./_components/tournament-settings-form";
+
+export default async function SettingsTab({
+  params,
+}: PageProps<"/admin/tournaments/[tournamentId]/settings">) {
+  const { tournamentId } = await params;
+  const [tournament, role] = await Promise.all([
+    getTournament(tournamentId),
+    getTournamentRole(tournamentId),
+  ]);
+  if (!tournament) {
+    notFound();
+  }
+
+  return <TournamentSettingsForm tournament={tournament} canManage={role === "admin"} />;
+}

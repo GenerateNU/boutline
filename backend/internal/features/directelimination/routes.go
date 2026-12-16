@@ -3,6 +3,8 @@ package directelimination
 import (
 	"net/http"
 
+	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -11,7 +13,11 @@ import (
 const directEliminationBasePath = "/api/v1/direct-eliminations"
 
 func RegisterDirectEliminationRoutes(api huma.API, params *types.ServiceParams) {
-	RegisterDirectEliminationService(api, NewDirectEliminationService(NewDirectEliminationRepository(params.DB)))
+	RegisterDirectEliminationService(api, NewDirectEliminationService(
+		NewDirectEliminationRepository(params.DB),
+		event.NewEventRepository(params.DB),
+		tournamentuser.NewTournamentUserRepository(params.DB),
+	))
 }
 
 func RegisterDirectEliminationService(api huma.API, service DirectEliminationService) {
@@ -20,7 +26,7 @@ func RegisterDirectEliminationService(api huma.API, service DirectEliminationSer
 		Method:        http.MethodPost,
 		Path:          directEliminationBasePath,
 		Summary:       "Create a direct elimination round",
-		Description:   "New rounds always start as upcoming. Use the start endpoint to begin one.",
+		Description:   "New rounds always start as upcoming. Use the start endpoint to begin one. Idempotent per event: returns the event's existing round with 200.",
 		Tags:          []string{"Direct Eliminations"},
 		DefaultStatus: http.StatusCreated,
 	}, service.CreateDirectElimination)
@@ -74,7 +80,7 @@ func RegisterDirectEliminationService(api huma.API, service DirectEliminationSer
 		Method:      http.MethodPost,
 		Path:        directEliminationBasePath + "/{id}/complete",
 		Summary:     "Complete a direct elimination round",
-		Description: "Moves an active round to end and records completed_at. The round becomes immutable.",
+		Description: "Ends an upcoming or active round and its event once the final has ended (409 before that), recording completed_at. Ending the final does this by itself.",
 		Tags:        []string{"Direct Eliminations"},
 	}, service.CompleteDirectElimination)
 }

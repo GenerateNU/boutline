@@ -3,6 +3,7 @@ package tournament
 import (
 	"net/http"
 
+	"boutline/internal/features/boutcache"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
@@ -12,12 +13,21 @@ import (
 const (
 	tournamentBasePath = "/api/v1/tournaments"
 	membershipBasePath = tournamentBasePath + "/{id}/users"
+	countryBasePath    = "/api/v1/countries"
 )
 
 func RegisterTournamentRoutes(api huma.API, params *types.ServiceParams) {
+	membershipRepo := tournamentuser.NewTournamentUserRepository(params.DB)
+	// nil in the shared test app, which builds routes without a real Redis connection.
+	if params.Redis != nil {
+		membershipRepo = tournamentuser.NewCachedTournamentUserRepository(
+			membershipRepo, boutcache.NewRedisInvalidator(params.DB, params.Redis))
+	}
+
 	RegisterTournamentService(api, NewTournamentService(
 		NewTournamentRepository(params.DB),
-		tournamentuser.NewTournamentUserRepository(params.DB),
+		membershipRepo,
+		params.Config.SecureCookies(),
 	))
 }
 
@@ -41,12 +51,29 @@ func RegisterTournamentService(api huma.API, service TournamentService) {
 	}, service.ListTournaments)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "listTournamentCountries",
+		Method:      http.MethodGet,
+		Path:        countryBasePath,
+		Summary:     "List the countries that have tournaments",
+		Tags:        []string{"Tournaments"},
+	}, service.ListTournamentCountries)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "getTournamentByID",
 		Method:      http.MethodGet,
 		Path:        tournamentBasePath + "/{id}",
 		Summary:     "Get a tournament by ID",
 		Tags:        []string{"Tournaments"},
 	}, service.GetTournamentByID)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "getCallerTournamentRole",
+		Method:      http.MethodGet,
+		Path:        tournamentBasePath + "/{id}/role",
+		Summary:     "Get the caller's role in a tournament",
+		Description: "role is null when the caller is signed out or not on the tournament's staff.",
+		Tags:        []string{"Tournaments"},
+	}, service.GetCallerTournamentRole)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "getTournamentByCode",

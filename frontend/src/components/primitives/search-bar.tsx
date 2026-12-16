@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "cn";
-import { Menu as MenuIcon, Search } from "lucide-react";
-import { useState } from "react";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import { useId, useState } from "react";
 
 import { Input } from "@/components/primitives/input";
 
 interface SearchBarProps extends React.ComponentProps<"input"> {
   leading?: React.ReactNode;
+  icon?: React.ReactNode;
   trailing?: React.ReactNode;
   expanded?: boolean;
   children?: React.ReactNode;
@@ -16,6 +17,7 @@ interface SearchBarProps extends React.ComponentProps<"input"> {
 function SearchBar({
   className,
   leading,
+  icon = <SearchOutlined aria-hidden className="size-4 text-neutral-secondary" />,
   trailing,
   expanded,
   children,
@@ -23,12 +25,14 @@ function SearchBar({
 }: SearchBarProps) {
   const [focused, setFocused] = useState(false);
   const open = expanded ?? focused;
+  const generatedId = useId();
+  const inputId = props.id ?? generatedId;
 
   return (
     <div
       data-slot="search-bar"
       role="search"
-      className={cn("border border-foreground", className)}
+      className={cn("relative", className)}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -36,20 +40,25 @@ function SearchBar({
         }
       }}
     >
-      <div className="flex items-center gap-3 px-3 py-2">
-        {leading ?? <MenuIcon aria-hidden className="size-5" />}
+      {/* The input is only a line tall; making the whole box its label lets a click anywhere in it focus the input. */}
+      <label
+        htmlFor={inputId}
+        className="flex h-11.5 cursor-text items-center gap-2 rounded-lg border border-outline bg-background px-3 shadow-sm focus-within:border-blue"
+      >
+        {leading}
         <Input
           type="text"
-          className="h-auto w-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 focus-visible:ring-0"
+          className="h-auto w-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-obsidian placeholder:text-neutral-muted focus-visible:ring-0 [&::-webkit-search-cancel-button]:appearance-none"
           {...props}
+          id={inputId}
         />
-        <Search aria-hidden className="size-5" />
+        {icon}
         {trailing}
-      </div>
+      </label>
       {open ? (
         <div
           data-slot="search-bar-results"
-          className="border-t border-border"
+          className="absolute inset-x-0 top-full z-20 mt-1"
           onMouseDown={(event) => event.preventDefault()}
         >
           {children}

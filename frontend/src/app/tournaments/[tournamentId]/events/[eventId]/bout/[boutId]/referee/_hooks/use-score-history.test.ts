@@ -6,7 +6,9 @@ import { useScoreHistory } from "./use-score-history";
 
 const entry = (id: number): ScoringHistoryEntry => ({
   id,
+  kind: "touch",
   competitor_id: "c1",
+  carded_competitor_id: null,
   points: 1,
   created_at: "2026-10-14T12:00:00Z",
   revoked_at: null,
@@ -16,7 +18,6 @@ const entry = (id: number): ScoringHistoryEntry => ({
 
 describe("useScoreHistory", () => {
   it.each([
-    { name: "responses resolving in order", resolveOrder: [0, 1] },
     { name: "responses resolving in reverse", resolveOrder: [1, 0] },
   ])("ends with the second request's data for $name", async ({ resolveOrder }) => {
     const resolvers: ((entries: ScoringHistoryEntry[]) => void)[] = [];

@@ -2,22 +2,31 @@ package directelimination
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
+const directEliminationTournamentIDSQL = "(SELECT events.tournament_id FROM events " +
+	"WHERE events.id = direct_eliminations.event_id)"
+
 type DirectEliminationRepository interface {
-	CreateDirectElimination(ctx context.Context, de *DirectElimination) error
+	CreateDirectElimination(ctx context.Context, de *DirectElimination) (created bool, err error)
 	GetDirectEliminationByID(ctx context.Context, id uuid.UUID) (*DirectElimination, error)
+	GetVisibleDirectEliminationByID(ctx context.Context, id uuid.UUID) (*DirectElimination, error)
+	GetDirectEliminationTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListDirectElimination(ctx context.Context, filter DirectEliminationListFilter) ([]DirectElimination, int64, error)
 	UpdateDirectEliminationByID(ctx context.Context, id uuid.UUID, edit DirectEliminationEdit) error
 	TransitionDirectEliminationByID(ctx context.Context, id uuid.UUID, transition DirectEliminationTransition) error
+	WithLockedTableau(ctx context.Context, id uuid.UUID, fn func(repo AdvanceRepository, tableau LockedTableau) error) error
 	DeleteDirectEliminationByID(ctx context.Context, id uuid.UUID) error
 }
 
@@ -36,19 +45,15 @@ func (e DirectEliminationEdit) columns() map[string]any {
 }
 
 type DirectEliminationTransition struct {
-	To          DirectEliminationStatus
-	StartedAt   *time.Time
-	CompletedAt *time.Time
-	From        []DirectEliminationStatus
+	To        DirectEliminationStatus
+	StartedAt *time.Time
+	From      []DirectEliminationStatus
 }
 
 func (t DirectEliminationTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
 	if t.StartedAt != nil {
 		columns["started_at"] = *t.StartedAt
-	}
-	if t.CompletedAt != nil {
-		columns["completed_at"] = *t.CompletedAt
 	}
 
 	return columns
@@ -72,19 +77,35 @@ func NewDirectEliminationRepository(db *gorm.DB) DirectEliminationRepository {
 func (r *directEliminationRepository) CreateDirectElimination(
 	ctx context.Context,
 	de *DirectElimination,
-) error {
-	if err := r.db.WithContext(ctx).Create(de).Error; err != nil {
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return fmt.Errorf("create direct elimination: %w", errs.ErrDuplicate)
-		}
-		if errors.Is(err, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("create direct elimination: %w",
+) (bool, error) {
+	// DoNothing waits out a competing insert, so the read below sees its row.
+	result := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "event_id"}}, DoNothing: true}).
+		Create(de)
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
+			return false, fmt.Errorf("create direct elimination: %w",
 				errs.Public("event_id must reference an existing event", errs.ErrInvalidInput))
 		}
-		return fmt.Errorf("create direct elimination: %w", err)
+		return false, fmt.Errorf("create direct elimination: %w", result.Error)
 	}
 
-	return nil
+	if result.RowsAffected > 0 {
+		return true, nil
+	}
+
+	var existing DirectElimination
+	if err := r.db.WithContext(ctx).Where("event_id = ?", de.EventID).Take(&existing).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// A delete committed between the conflicting insert and this read.
+			return false, fmt.Errorf("select existing direct elimination: %w",
+				errs.Public("the direct elimination changed while it was being created; try again", errs.ErrConflict))
+		}
+		return false, fmt.Errorf("select existing direct elimination: %w", err)
+	}
+	*de = existing
+
+	return false, nil
 }
 
 func (r *directEliminationRepository) GetDirectEliminationByID(
@@ -104,11 +125,56 @@ func (r *directEliminationRepository) GetDirectEliminationByID(
 	return &de, nil
 }
 
+func (r *directEliminationRepository) GetVisibleDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*DirectElimination, error) {
+	var de DirectElimination
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, directEliminationTournamentIDSQL)).
+		Where("id = ?", id).
+		First(&de).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select direct elimination %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select direct elimination %s: %w", id, err)
+	}
+
+	return &de, nil
+}
+
+func (r *directEliminationRepository) GetDirectEliminationTournamentID(
+	ctx context.Context,
+	id uuid.UUID,
+) (uuid.UUID, error) {
+	var tournamentID uuid.UUID
+
+	err := r.db.WithContext(ctx).
+		Table("direct_eliminations").
+		Select("events.tournament_id").
+		Joins("JOIN events ON events.id = direct_eliminations.event_id").
+		Where("direct_eliminations.id = ?", id).
+		Row().
+		Scan(&tournamentID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return uuid.Nil, fmt.Errorf("select direct elimination %s tournament: %w", id, errs.ErrNotFound)
+		}
+		return uuid.Nil, fmt.Errorf("select direct elimination %s tournament: %w", id, err)
+	}
+
+	return tournamentID, nil
+}
+
 func (r *directEliminationRepository) ListDirectElimination(
 	ctx context.Context,
 	filter DirectEliminationListFilter,
 ) ([]DirectElimination, int64, error) {
-	query := r.db.WithContext(ctx).Model(&DirectElimination{})
+	query := r.db.WithContext(ctx).Model(&DirectElimination{}).Scopes(tournamentuser.VisibleTournament(
+		ctx, directEliminationTournamentIDSQL,
+	))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)
 	}
@@ -150,6 +216,22 @@ func (r *directEliminationRepository) TransitionDirectEliminationByID(
 	return r.updateByID(ctx, id, transition.columns(), transition.From)
 }
 
+func (r *directEliminationRepository) WithLockedTableau(
+	ctx context.Context,
+	id uuid.UUID,
+	fn func(repo AdvanceRepository, tableau LockedTableau) error,
+) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		advance := &advanceRepository{db: tx}
+		tableau, err := advance.lockTableau(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		return fn(advance, tableau)
+	})
+}
+
 // updateByID applies columns only while the row is in one of allowedStatuses,
 // so the status check and the write happen in a single statement. Zero rows
 // affected means either the row is missing (not found) or it is in a status
@@ -167,6 +249,10 @@ func (r *directEliminationRepository) updateByID(
 
 	result := query.Updates(columns)
 	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+			return fmt.Errorf("update direct elimination %s: %w", id,
+				errs.Public("this event already has a direct elimination", errs.ErrDuplicate))
+		}
 		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
 			return fmt.Errorf("update direct elimination %s: %w", id,
 				errs.Public("event_id must reference an existing event", errs.ErrInvalidInput))

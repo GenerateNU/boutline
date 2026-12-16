@@ -1,13 +1,25 @@
-import { Section } from "@/components/primitives/section";
+import { redirect } from "next/navigation";
 
-import { AuthForm } from "./_components/auth-form";
+import { AuthScreen } from "@/features/auth/components/auth-screen";
+import { getSessionToken } from "@/features/auth/services/session";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
-export default function LoginPage() {
+import { LoginForm } from "./_components/login-form";
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { next } = await searchParams;
+  const redirectTo = safeRedirectPath(next, "/admin/tournaments");
+
+  if (await getSessionToken()) {
+    redirect(redirectTo);
+  }
+
   return (
-    <main className="mx-auto flex w-full max-w-mobile flex-col gap-10 px-4 py-10">
-      <Section title="Account">
-        <AuthForm />
-      </Section>
-    </main>
+    <AuthScreen title="Admin Login" background={7}>
+      <LoginForm
+        redirectTo={redirectTo}
+        signupHref={next ? `/signup?next=${encodeURIComponent(redirectTo)}` : "/signup"}
+      />
+    </AuthScreen>
   );
 }

@@ -11,15 +11,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// searchTestUserID need not exist in the database -- no route under test
-// checks the caller's existence, only that the bearer token is valid.
-var searchTestUserID = uuid.MustParse("c0000000-0000-4000-8000-000000000001")
+// searchTestUserID is seeded Casey Nguyen, who holds no staff role: the auth
+// middleware requires the caller to exist, and the routes under test need
+// nothing beyond that.
+var searchTestUserID = uuid.MustParse("a0000000-0000-4000-8000-000000000005")
 
 // Exercises the fuzzy search endpoints against seeds/seed.sql's rows over a
 // real Postgres connection, so a GIN-index/pg_trgm mistake that a
 // strings.Contains fake can't see (wrong operator, wrong indexed expression,
 // a query that doesn't actually use the % operator) would show up here.
 // Skipped unless a real database is reachable -- see testkit.GetDBTestApp.
+const (
+	fallOpen2026           = "b0000000-0000-4000-8000-000000000001"
+	summerInvitational2026 = "b0000000-0000-4000-8000-000000000003"
+)
+
 func TestSearchAgainstRealDatabase(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
 
@@ -40,6 +46,14 @@ func TestSearchAgainstRealDatabase(t *testing.T) {
 			wantContain: "Lee",
 		},
 		{
+			name:        "users list matches an email prefix",
+			route:       "/api/v1/users",
+			query:       map[string]string{"q": "casey.nguyen@"}, // seeded: Casey Nguyen
+			wantStatus:  http.StatusOK,
+			wantField:   "lastName",
+			wantContain: "Nguyen",
+		},
+		{
 			name:        "competitors list tolerates a typo in q",
 			route:       "/api/v1/competitors",
 			query:       map[string]string{"q": "Hana Satoo"}, // seeded: Hana Sato
@@ -48,12 +62,28 @@ func TestSearchAgainstRealDatabase(t *testing.T) {
 			wantContain: "Sato",
 		},
 		{
-			name:        "competitor teams search tolerates a typo",
-			route:       "/api/v1/competitors/search/teams",
+			name:        "tournament teams search tolerates a typo",
+			route:       "/api/v1/tournaments/" + fallOpen2026 + "/teams",
 			query:       map[string]string{"q": "Boston Fencing Clb"}, // seeded: Boston Fencing Club
 			wantStatus:  http.StatusOK,
-			wantField:   "team",
+			wantField:   "name",
 			wantContain: "Boston Fencing Club",
+		},
+		{
+			name:        "club list tolerates a typo in q",
+			route:       "/api/v1/clubs",
+			query:       map[string]string{"q": "Allez Fencng"}, // seeded: Allez Fencing
+			wantStatus:  http.StatusOK,
+			wantField:   "name",
+			wantContain: "Allez Fencing",
+		},
+		{
+			name:        "club list includes secondary clubs",
+			route:       "/api/v1/clubs",
+			query:       map[string]string{"q": "Tokyo"}, // seeded: Kenji Tanaka's secondary club
+			wantStatus:  http.StatusOK,
+			wantField:   "name",
+			wantContain: "Tokyo Fencing Club",
 		},
 		{
 			name:        "tournaments list tolerates a typo in q",
@@ -70,6 +100,14 @@ func TestSearchAgainstRealDatabase(t *testing.T) {
 			wantStatus:  http.StatusOK,
 			wantField:   "name",
 			wantContain: "Fall Open 2026",
+		},
+		{
+			name:        "competitors list matches a single-character q against the last name",
+			route:       "/api/v1/competitors",
+			query:       map[string]string{"q": "w", "tournament_id": fallOpen2026}, // seeded: Noah Williams; pins the fix for anchoring the LIKE pattern to the full concatenated name, which could never match a surname
+			wantStatus:  http.StatusOK,
+			wantField:   "lastName",
+			wantContain: "Williams",
 		},
 	}
 
@@ -107,42 +145,59 @@ func TestSearchAgainstRealDatabase(t *testing.T) {
 	}
 }
 
-// Boston Fencing Club has competitors in both Fall Open 2026 and Summer
-// Invitational 2026 (see seeds/seed.sql), so scoping to one tournament must
-// shrink the roster count rather than just filtering out other teams.
+// Boston Fencing Club has competitors in all three seeded tournaments (see
+// seeds/seed.sql), so each tournament must report its own roster count rather
+// than the club's total headcount.
 func TestListCompetitorTeamsByTournament(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
-	const fallOpen2026 = "b0000000-0000-4000-8000-000000000001"
 
-	unscoped := testkit.New(t).
-		Request(testkit.Request{
-			App:     app,
-			Route:   "/api/v1/competitors/search/teams",
-			Method:  testkit.GET,
-			Query:   map[string]string{"q": "Boston Fencing Club"},
-			Headers: authHeaders(t, searchTestUserID),
-		}).
-		AssertStatus(http.StatusOK)
-	unscopedCount := bostonCompetitorCount(t, unscoped.GetBody())
+	tests := []struct {
+		name         string
+		tournamentID string
+		want         int64
+	}{
+		{name: "Fall Open 2026", tournamentID: fallOpen2026, want: 5},
+		{name: "Summer Invitational 2026", tournamentID: summerInvitational2026, want: 2},
+	}
 
-	scoped := testkit.New(t).
-		Request(testkit.Request{
-			App:     app,
-			Route:   "/api/v1/competitors/search/teams",
-			Method:  testkit.GET,
-			Query:   map[string]string{"q": "Boston Fencing Club", "tournament_id": fallOpen2026},
-			Headers: authHeaders(t, searchTestUserID),
-		}).
-		AssertStatus(http.StatusOK)
-	scopedCount := bostonCompetitorCount(t, scoped.GetBody())
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := testkit.New(t).
+				Request(testkit.Request{
+					App:     app,
+					Route:   "/api/v1/tournaments/" + tt.tournamentID + "/teams",
+					Method:  testkit.GET,
+					Query:   map[string]string{"q": "Boston Fencing Club"},
+					Headers: authHeaders(t, searchTestUserID),
+				}).
+				AssertStatus(http.StatusOK)
 
-	assert.Less(t, scopedCount, unscopedCount,
-		"scoping to one tournament should shrink Boston Fencing Club's roster count")
+			assert.Equal(t, tt.want, competitorCount(t, result.GetBody(), "Boston Fencing Club"))
+		})
+	}
 }
 
-// seeds/seed.sql holds exactly 3 real tournaments plus 22 bare "Pagination
-// Fixture" rows (25 total), so the default page size of 20 always leaves a
-// second page to exercise here.
+// Allez Fencing has 8 seeded competitors, one of whom (Grace) lists it as both
+// her primary and secondary club; she must not be counted twice.
+func TestListClubsCountsEachCompetitorOnce(t *testing.T) {
+	app := testkit.GetDBTestApp(t)
+
+	body := testkit.New(t).
+		Request(testkit.Request{
+			App:     app,
+			Route:   "/api/v1/clubs",
+			Method:  testkit.GET,
+			Query:   map[string]string{"q": "Allez Fencing"},
+			Headers: authHeaders(t, searchTestUserID),
+		}).
+		AssertStatus(http.StatusOK).
+		GetBody()
+
+	assert.Equal(t, int64(8), competitorCount(t, body, "Allez Fencing"))
+}
+
+// seeds/seed.sql holds 31 tournaments, so the default page size of 20 always
+// leaves a second page to exercise here.
 func TestTournamentListPagination(t *testing.T) {
 	app := testkit.GetDBTestApp(t)
 
@@ -159,7 +214,7 @@ func TestTournamentListPagination(t *testing.T) {
 
 	total, ok := firstPage["total"].(float64)
 	require.True(t, ok, "total field is not a number")
-	require.GreaterOrEqual(t, total, float64(25), "expected at least the 25 seeded tournaments")
+	require.GreaterOrEqual(t, total, float64(31), "expected at least the 31 seeded tournaments")
 
 	firstRows, ok := firstPage["data"].([]any)
 	require.True(t, ok, "data field is not an array")
@@ -193,19 +248,19 @@ func TestTournamentListPagination(t *testing.T) {
 	}
 }
 
-func bostonCompetitorCount(t *testing.T, body map[string]any) int64 {
+func competitorCount(t *testing.T, body map[string]any, club string) int64 {
 	t.Helper()
 	rows, ok := body["data"].([]any)
 	require.True(t, ok, "data field is not an array")
 	for _, row := range rows {
 		fields, ok := row.(map[string]any)
 		require.True(t, ok)
-		if fields["team"] == "Boston Fencing Club" {
+		if fields["name"] == club {
 			count, ok := fields["competitorCount"].(float64)
 			require.True(t, ok)
 			return int64(count)
 		}
 	}
-	t.Fatalf("Boston Fencing Club not found in %v", rows)
+	t.Fatalf("%s not found in %v", club, rows)
 	return 0
 }

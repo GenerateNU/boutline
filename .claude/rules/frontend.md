@@ -7,10 +7,13 @@ paths:
 
 ## Design source of truth
 
-Read `docs/design.md` before writing or changing any UI, and follow it for tokens,
+Read `docs/DESIGN.md` before writing or changing any UI, and follow it for tokens,
 spacing, typography, and component anatomy. Do not introduce ad-hoc hex colors or
-one-off spacing values. If `docs/design.md` is missing, stop and ask instead of
+one-off spacing values. If `docs/DESIGN.md` is missing, stop and ask instead of
 improvising a visual language.
+
+A frontend change updates `docs/BOUTLINE.md` only when it changes what a feature
+does, not how a screen looks or is built.
 
 ## Next.js
 
@@ -32,6 +35,10 @@ state, effects, or browser APIs, and push it down to the leaf that needs it.
 
 - Type the boundaries: props, API responses, route params. No `any`; use `unknown`
   plus a narrowing check.
+- Module-level constants holding a value are SCREAMING_CASE: `PAGE_SIZE`, `STATUS_LABELS`,
+  test fixtures like `TOURNAMENT`. Functions, components, `jest.fn()` doubles, mutable
+  module state, `next/font` loaders, and names Next.js requires (`metadata`, `config`,
+  `proxy`) stay camelCase.
 - Tailwind utilities for styling. Reach for an existing token or a CSS variable in
   `globals.css` before writing an arbitrary value like `w-[437px]`.
 - Run `bun run lint` on what you changed.

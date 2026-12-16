@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -22,7 +25,7 @@ const (
 DirectElimination mainly exists to show the type of a tournament stage, so we might not use all of these methods (as in, the work is deferred to the tournament service to change/update the state of a tournament).
 */
 type DirectEliminationService interface {
-	CreateDirectElimination(ctx context.Context, input *DirectEliminationCreateInput) (*DirectEliminationOutput, error)
+	CreateDirectElimination(ctx context.Context, input *DirectEliminationCreateInput) (*DirectEliminationCreateOutput, error)
 	GetDirectEliminationByID(ctx context.Context, input *DirectEliminationIDInput) (*DirectEliminationOutput, error)
 	ListDirectElimination(ctx context.Context, input *DirectEliminationListInput) (*DirectEliminationListOutput, error)
 	UpdateDirectEliminationByID(ctx context.Context, input *DirectEliminationUpdateInput) (*DirectEliminationOutput, error)
@@ -31,21 +34,55 @@ type DirectEliminationService interface {
 	CompleteDirectElimination(ctx context.Context, input *DirectEliminationIDInput) (*DirectEliminationOutput, error)
 }
 
-type directEliminationService struct {
-	repo DirectEliminationRepository
+type EventLookup interface {
+	GetEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error)
 }
 
-func NewDirectEliminationService(repo DirectEliminationRepository) DirectEliminationService {
-	return &directEliminationService{repo: repo}
+type directEliminationService struct {
+	repo        DirectEliminationRepository
+	events      EventLookup
+	memberships tournamentuser.AccessLookup
+}
+
+func NewDirectEliminationService(
+	repo DirectEliminationRepository,
+	events EventLookup,
+	memberships tournamentuser.AccessLookup,
+) DirectEliminationService {
+	return &directEliminationService{repo: repo, events: events, memberships: memberships}
+}
+
+// requireEventAdmin is for bodies that name an event: the event must exist and
+// the caller must run its tournament.
+func (s *directEliminationService) requireEventAdmin(ctx context.Context, eventID uuid.UUID) error {
+	ev, err := s.events.GetEventByID(ctx, eventID)
+	if err != nil {
+		return fmt.Errorf("get event: %w", err)
+	}
+
+	return tournamentuser.RequireRole(ctx, s.memberships, ev.TournamentID, tournamentuser.TournamentUserRoleAdmin)
+}
+
+func (s *directEliminationService) requireAdmin(ctx context.Context, id uuid.UUID) error {
+	tournamentID, err := s.repo.GetDirectEliminationTournamentID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	return tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin)
 }
 
 func (s *directEliminationService) CreateDirectElimination(
 	ctx context.Context,
 	input *DirectEliminationCreateInput,
-) (*DirectEliminationOutput, error) {
+) (*DirectEliminationCreateOutput, error) {
 	eventID, err := utils.ParseUUID(input.Body.EventID, "event_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+
+	if err := s.requireEventAdmin(ctx, eventID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("create direct elimination: %w", err))
 	}
 
 	de := &DirectElimination{
@@ -53,11 +90,17 @@ func (s *directEliminationService) CreateDirectElimination(
 		Status:  DirectEliminationStatusUpcoming,
 	}
 
-	if err := s.repo.CreateDirectElimination(ctx, de); err != nil {
+	created, err := s.repo.CreateDirectElimination(ctx, de)
+	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("create direct elimination: %w", err))
 	}
 
-	return &DirectEliminationOutput{Body: newDirectEliminationResponse(*de)}, nil
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+
+	return &DirectEliminationCreateOutput{Status: status, Body: newDirectEliminationResponse(*de)}, nil
 }
 
 func (s *directEliminationService) GetDirectEliminationByID(
@@ -69,7 +112,7 @@ func (s *directEliminationService) GetDirectEliminationByID(
 		return nil, errs.HumaError(err)
 	}
 
-	de, err := s.repo.GetDirectEliminationByID(ctx, id)
+	de, err := s.repo.GetVisibleDirectEliminationByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get direct elimination: %w", err))
 	}
@@ -139,6 +182,13 @@ func (s *directEliminationService) UpdateDirectEliminationByID(
 		return nil, errs.HumaError(err)
 	}
 
+	if err := s.requireAdmin(ctx, id); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("update direct elimination: %w", err))
+	}
+	if err := s.requireEventAdmin(ctx, *edit.EventID); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("update direct elimination: %w", err))
+	}
+
 	err = s.repo.UpdateDirectEliminationByID(ctx, id, edit)
 
 	return s.afterUpdate(ctx, id, err, "direct elimination round has ended and can no longer be edited")
@@ -171,6 +221,10 @@ func (s *directEliminationService) DeleteDirectEliminationByID(
 		return nil, errs.HumaError(err)
 	}
 
+	if err := s.requireAdmin(ctx, id); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("delete direct elimination: %w", err))
+	}
+
 	if err := s.repo.DeleteDirectEliminationByID(ctx, id); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("delete direct elimination: %w", err))
 	}
@@ -185,6 +239,10 @@ func (s *directEliminationService) StartDirectElimination(
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+
+	if err := s.requireAdmin(ctx, id); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("start direct elimination: %w", err))
 	}
 
 	startedAt := time.Now().UTC()
@@ -207,15 +265,20 @@ func (s *directEliminationService) CompleteDirectElimination(
 		return nil, errs.HumaError(err)
 	}
 
+	if err := s.requireAdmin(ctx, id); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("complete direct elimination: %w", err))
+	}
+
 	completedAt := time.Now().UTC()
 
-	err = s.repo.TransitionDirectEliminationByID(ctx, id, DirectEliminationTransition{
-		To:          DirectEliminationStatusEnded,
-		CompletedAt: &completedAt,
-		From:        []DirectEliminationStatus{DirectEliminationStatusActive},
+	err = s.repo.WithLockedTableau(ctx, id, func(repo AdvanceRepository, tableau LockedTableau) error {
+		return completeAfterFinal(ctx, repo, tableau, completedAt)
 	})
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("complete direct elimination: %w", err))
+	}
 
-	return s.afterUpdate(ctx, id, err, "only an active direct elimination round can be completed")
+	return s.output(ctx, id)
 }
 
 func (s *directEliminationService) afterUpdate(
@@ -233,6 +296,10 @@ func (s *directEliminationService) afterUpdate(
 		return nil, errs.HumaError(fmt.Errorf("update direct elimination: %w", err))
 	}
 
+	return s.output(ctx, id)
+}
+
+func (s *directEliminationService) output(ctx context.Context, id uuid.UUID) (*DirectEliminationOutput, error) {
 	de, err := s.repo.GetDirectEliminationByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get updated direct elimination: %w", err))

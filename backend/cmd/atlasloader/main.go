@@ -13,13 +13,16 @@ import (
 	"io"
 	"os"
 
+	"boutline/internal/features/athlete"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/competitor"
+	"boutline/internal/features/demo"
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
 	"boutline/internal/features/scoring"
+	"boutline/internal/features/tableau"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/tournamentuser"
 	"boutline/internal/features/user"
@@ -44,6 +47,7 @@ func main() {
 
 func run() error {
 	stmts, err := gormschema.New("postgres").Load(
+		&athlete.Athlete{},
 		&bout.Bout{},
 		&event.Event{},
 		&tournament.Tournament{},
@@ -54,6 +58,8 @@ func run() error {
 		&pool.Pool{},
 		&directelimination.DirectElimination{},
 		&scoring.Scoring{},
+		&tableau.TableauEntry{},
+		&demo.DemoTournament{},
 	)
 	if err != nil {
 		return fmt.Errorf("load gorm schema: %w", err)

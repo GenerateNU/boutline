@@ -7,7 +7,10 @@ import (
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/directelimination"
 	"boutline/internal/features/tournament"
+	"boutline/internal/features/tournamentuser"
+	"boutline/internal/session"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -17,6 +20,7 @@ const (
 	BoutMinPageSize     = 1
 	BoutDefaultPageSize = 20
 	BoutMaxPageSize     = 100
+	BoutMaxIDs          = 100
 )
 
 // TournamentLookup is the slice of tournament.TournamentRepository the bout
@@ -36,19 +40,30 @@ type BoutService interface {
 	GetBoutByID(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	ListBouts(ctx context.Context, input *BoutListInput) (*BoutListOutput, error)
 	UpdateBoutByID(ctx context.Context, input *BoutUpdateInput) (*BoutOutput, error)
+	ClaimBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	StartBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
 	EndBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error)
+	SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error)
+	SetRefereeMode(ctx context.Context, input *BoutRefereeModeInput) (*BoutOutput, error)
 	DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error)
+	ListCompetitorBouts(ctx context.Context, input *CompetitorBoutsInput) (*CompetitorBoutsOutput, error)
+	MoveReferee(ctx context.Context, input *RefereeMoveInput) (*struct{}, error)
 }
 
 type boutService struct {
 	repo        BoutRepository
 	tournaments TournamentLookup
 	pools       PoolLookup
+	memberships tournamentuser.AccessLookup
 }
 
-func NewBoutService(repo BoutRepository, tournaments TournamentLookup, pools PoolLookup) BoutService {
-	return &boutService{repo: repo, tournaments: tournaments, pools: pools}
+func NewBoutService(
+	repo BoutRepository,
+	tournaments TournamentLookup,
+	pools PoolLookup,
+	memberships tournamentuser.AccessLookup,
+) BoutService {
+	return &boutService{repo: repo, tournaments: tournaments, pools: pools, memberships: memberships}
 }
 
 func (s *boutService) CreateBout(ctx context.Context, input *BoutCreateInput) (*BoutOutput, error) {
@@ -92,6 +107,9 @@ func (s *boutService) CreateBout(ctx context.Context, input *BoutCreateInput) (*
 		return nil, errs.HumaError(errs.Public(
 			"bouts can only be created in an active tournament", errs.ErrConflict))
 	}
+	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("create bout: %w", err))
+	}
 	if err := s.validatePool(ctx, poolID, tournamentID); err != nil {
 		return nil, errs.HumaError(err)
 	}
@@ -113,7 +131,7 @@ func (s *boutService) CreateBout(ctx context.Context, input *BoutCreateInput) (*
 		return nil, errs.HumaError(fmt.Errorf("create bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 func validateBoutFields(competitor1ID, competitor2ID uuid.UUID, pointsToWin int, timeLimitSeconds *int, groupNumber int) error {
@@ -167,26 +185,18 @@ func parseOptionalUUID(raw *string, field string) (*uuid.UUID, error) {
 	return &id, nil
 }
 
-func parseOptionalQueryUUID(raw string, field string) (*uuid.UUID, error) {
-	if raw == "" {
-		return nil, nil
-	}
-
-	return parseOptionalUUID(&raw, field)
-}
-
 func (s *boutService) GetBoutByID(ctx context.Context, input *BoutIDInput) (*BoutOutput, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
-	bout, err := s.repo.GetBoutByID(ctx, id)
+	bout, err := s.repo.GetVisibleBoutByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
 }
 
 func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*BoutListOutput, error) {
@@ -195,13 +205,21 @@ func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*Bou
 			fmt.Sprintf("unknown status %q", input.Status), errs.ErrInvalidInput))
 	}
 
-	tournamentID, err := parseOptionalQueryUUID(input.TournamentID, "tournament_id")
+	tournamentID, err := utils.ParseOptionalUUID(input.TournamentID, "tournament_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	poolID, err := parseOptionalQueryUUID(input.PoolID, "pool_id")
+	poolID, err := utils.ParseOptionalUUID(input.PoolID, "pool_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+	ids, err := utils.ParseUUIDList(input.IDs, "ids")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if len(ids) > BoutMaxIDs {
+		return nil, errs.HumaError(errs.Public(
+			fmt.Sprintf("ids must not contain more than %d values", BoutMaxIDs), errs.ErrInvalidInput))
 	}
 
 	limit := input.Limit
@@ -214,6 +232,7 @@ func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*Bou
 	bouts, total, err := s.repo.ListBouts(ctx, BoutListFilter{
 		TournamentID: tournamentID,
 		PoolID:       poolID,
+		IDs:          ids,
 		Status:       input.Status,
 		Limit:        limit,
 		Offset:       offset,
@@ -224,7 +243,7 @@ func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*Bou
 
 	data := make([]BoutResponse, 0, len(bouts))
 	for _, listed := range bouts {
-		data = append(data, newBoutResponse(listed))
+		data = append(data, NewBoutResponse(listed))
 	}
 
 	return &BoutListOutput{Body: BoutListBody{
@@ -233,6 +252,25 @@ func (s *boutService) ListBouts(ctx context.Context, input *BoutListInput) (*Bou
 		Limit:  limit,
 		Offset: offset,
 	}}, nil
+}
+
+func (s *boutService) ListCompetitorBouts(ctx context.Context, input *CompetitorBoutsInput) (*CompetitorBoutsOutput, error) {
+	competitorID, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	rows, err := s.repo.ListCompetitorBouts(ctx, competitorID)
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("list competitor bouts: %w", err))
+	}
+
+	data := make([]CompetitorBoutResponse, 0, len(rows))
+	for _, row := range rows {
+		data = append(data, newCompetitorBoutResponse(row))
+	}
+
+	return &CompetitorBoutsOutput{Body: CompetitorBoutsBody{Data: data}}, nil
 }
 
 func (s *boutService) UpdateBoutByID(ctx context.Context, input *BoutUpdateInput) (*BoutOutput, error) {
@@ -246,25 +284,52 @@ func (s *boutService) UpdateBoutByID(ctx context.Context, input *BoutUpdateInput
 		return nil, errs.HumaError(err)
 	}
 
+	if _, err := s.loadAuthorized(ctx, id, s.requireAdmin); err != nil {
+		return nil, errs.HumaError(err)
+	}
+
 	err = s.repo.UpdateBoutByID(ctx, id, update)
 
 	return s.afterUpdate(ctx, id, err, "only an upcoming bout can be edited")
+}
+
+// loadAuthorized keeps a missing bout a 404 for every caller, then lets
+// authorize refuse the caller.
+func (s *boutService) loadAuthorized(
+	ctx context.Context,
+	id uuid.UUID,
+	authorize func(context.Context, *Bout) error,
+) (*Bout, error) {
+	bout, err := s.repo.GetBoutByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("get bout: %w", err)
+	}
+	if err := authorize(ctx, bout); err != nil {
+		return nil, fmt.Errorf("authorize bout: %w", err)
+	}
+
+	return bout, nil
+}
+
+func (s *boutService) requireAdmin(ctx context.Context, bout *Bout) error {
+	return tournamentuser.RequireRole(ctx, s.memberships, bout.TournamentID, tournamentuser.TournamentUserRoleAdmin)
+}
+
+func (s *boutService) requireReferee(ctx context.Context, bout *Bout) error {
+	return tournamentuser.RequireRole(ctx, s.memberships, bout.TournamentID, tournamentuser.TournamentUserRoleReferee)
+}
+
+func (s *boutService) requireAssignedReferee(ctx context.Context, bout *Bout) error {
+	return tournamentuser.RequireAssignedReferee(ctx, s.memberships, bout.TournamentID, bout.RefereeID)
 }
 
 func (s *boutService) boutUpdateFrom(ctx context.Context, id uuid.UUID, body BoutUpdateBody) (BoutUpdate, error) {
 	var update BoutUpdate
 	var err error
 
-	if update.RefereeID, err = parseOptionalUUID(body.RefereeID, "referee_id"); err != nil {
+	if update.RefereeID, err = utils.ParseClearableUUID(body.RefereeID, "referee_id"); err != nil {
 		return update, err
 	}
-	if update.PoolID, err = parseOptionalUUID(body.PoolID, "pool_id"); err != nil {
-		return update, err
-	}
-	if err := s.validateUpdatedPool(ctx, id, update.PoolID); err != nil {
-		return update, err
-	}
-
 	if update.Competitor1ID, err = parseOptionalUUID(body.Competitor1ID, "competitor_1_id"); err != nil {
 		return update, err
 	}
@@ -297,7 +362,7 @@ func (s *boutService) boutUpdateFrom(ctx context.Context, id uuid.UUID, body Bou
 	update.Location = body.Location
 	update.StartTime = body.StartTime
 
-	if update.Location == nil && update.StartTime == nil && update.RefereeID == nil && update.PoolID == nil &&
+	if update.Location == nil && update.StartTime == nil && update.RefereeID == nil &&
 		update.TimeLimitSeconds == nil && update.PointsToWin == nil && update.GroupNumber == nil &&
 		update.Competitor1ID == nil && update.Competitor2ID == nil {
 		return update, errs.Public("provide at least one field to update", errs.ErrInvalidInput)
@@ -306,36 +371,26 @@ func (s *boutService) boutUpdateFrom(ctx context.Context, id uuid.UUID, body Bou
 	return update, nil
 }
 
-func (s *boutService) validateUpdatedPool(ctx context.Context, boutID uuid.UUID, poolID *uuid.UUID) error {
-	if poolID == nil {
-		return nil
-	}
-
-	stored, err := s.repo.GetBoutByID(ctx, boutID)
-	if err != nil {
-		return err
-	}
-
-	return s.validatePool(ctx, poolID, stored.TournamentID)
-}
-
-// When only one competitor is supplied, the other side of the pair comes from
-// the stored row, so the distinctness check needs a read the plain field
-// validation above cannot see.
+// A tableau bout's fencers must match its entry rows, or the event's tableau
+// cannot be built. When only one competitor is supplied, the other side of the
+// pair comes from the stored row, so the distinctness check needs that read too.
 func (s *boutService) validateCompetitorPair(ctx context.Context, id uuid.UUID, competitor1ID, competitor2ID *uuid.UUID) error {
-	if competitor1ID != nil && competitor2ID != nil {
-		if *competitor1ID == *competitor2ID {
-			return errs.Public("competitor_1_id and competitor_2_id must be different", errs.ErrInvalidInput)
-		}
-		return nil
-	}
 	if competitor1ID == nil && competitor2ID == nil {
 		return nil
+	}
+	if competitor1ID != nil && competitor2ID != nil && *competitor1ID == *competitor2ID {
+		return errs.Public("competitor_1_id and competitor_2_id must be different", errs.ErrInvalidInput)
 	}
 
 	stored, err := s.repo.GetBoutByID(ctx, id)
 	if err != nil {
 		return err
+	}
+	if stored.DirectEliminationID != nil {
+		return errs.Public("competitors of a tableau bout cannot be changed", errs.ErrConflict)
+	}
+	if competitor1ID != nil && competitor2ID != nil {
+		return nil
 	}
 
 	other := stored.Competitor2ID
@@ -351,15 +406,31 @@ func (s *boutService) validateCompetitorPair(ctx context.Context, id uuid.UUID, 
 	return nil
 }
 
+func (s *boutService) ClaimBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error) {
+	id, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	if _, err := s.loadAuthorized(ctx, id, s.requireReferee); err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	caller, _ := session.UserIDFrom(ctx) // RequireRole already refused a missing caller
+	err = s.repo.ClaimBoutByID(ctx, id, caller)
+
+	return s.afterUpdate(ctx, id, err, "only an upcoming bout with no other referee can be claimed")
+}
+
 func (s *boutService) StartBout(ctx context.Context, input *BoutIDInput) (*BoutOutput, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
-	bout, err := s.repo.GetBoutByID(ctx, id)
+	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
 	if err != nil {
-		return nil, errs.HumaError(fmt.Errorf("get bout: %w", err))
+		return nil, errs.HumaError(err)
 	}
 
 	tourney, err := s.tournaments.GetTournamentByID(ctx, bout.TournamentID)
@@ -370,17 +441,9 @@ func (s *boutService) StartBout(ctx context.Context, input *BoutIDInput) (*BoutO
 		return nil, errs.HumaError(errs.Public(
 			"bouts can only be started in an active tournament", errs.ErrConflict))
 	}
-	if bout.RefereeID == nil {
-		return nil, errs.HumaError(errs.Public(
-			"a referee must be assigned before the bout can start", errs.ErrConflict))
-	}
 
 	now := time.Now().UTC()
-	err = s.repo.TransitionBoutByID(ctx, id, BoutTransition{
-		To:        BoutStatusActive,
-		StartedAt: &now,
-		From:      []BoutStatus{BoutStatusUpcoming},
-	})
+	err = s.repo.StartBoutByID(ctx, id, now)
 
 	return s.afterUpdate(ctx, id, err, "only an upcoming bout can be started")
 }
@@ -391,14 +454,59 @@ func (s *boutService) EndBout(ctx context.Context, input *BoutIDInput) (*BoutOut
 		return nil, errs.HumaError(err)
 	}
 
+	if _, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee); err != nil {
+		return nil, errs.HumaError(err)
+	}
+
 	completedAt := time.Now().UTC()
-	err = s.repo.TransitionBoutByID(ctx, id, BoutTransition{
-		To:          BoutStatusEnded,
-		CompletedAt: &completedAt,
-		From:        []BoutStatus{BoutStatusActive},
-	})
+	err = s.repo.EndBoutByID(ctx, id, completedAt, directelimination.AdvanceWinner)
+	if directelimination.IsAdvanceRefused(err) {
+		return nil, errs.HumaError(fmt.Errorf("end bout: %w", err))
+	}
 
 	return s.afterUpdate(ctx, id, err, "only an active bout can be ended")
+}
+
+func (s *boutService) SetRefereeMode(ctx context.Context, input *BoutRefereeModeInput) (*BoutOutput, error) {
+	id, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if bout.Status == BoutStatusEnded {
+		return nil, errs.HumaError(errs.Public(
+			"an ended bout's referee mode can't be chosen", errs.ErrConflict))
+	}
+
+	err = s.repo.SetRefereeModeByID(ctx, id, input.Body.RefereeMode)
+
+	return s.afterUpdate(ctx, id, err, "how to referee this bout has already been chosen")
+}
+
+func (s *boutService) SaveBoutClock(ctx context.Context, input *BoutClockInput) (*BoutOutput, error) {
+	id, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	bout, err := s.loadAuthorized(ctx, id, s.requireAssignedReferee)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if input.Body.ElapsedMs > bout.ClockLimitMs() {
+		return nil, errs.HumaError(errs.Public("elapsed_ms must not exceed the bout's time limit", errs.ErrInvalidInput))
+	}
+
+	err = s.repo.SaveBoutClockByID(ctx, id, BoutClock{
+		ElapsedMs:  input.Body.ElapsedMs,
+		RecordedAt: input.Body.RecordedAt.UTC(),
+	})
+
+	return s.afterUpdate(ctx, id, err, "only an active bout's clock can be saved")
 }
 
 func (s *boutService) DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*struct{}, error) {
@@ -407,7 +515,25 @@ func (s *boutService) DeleteBoutByID(ctx context.Context, input *BoutIDInput) (*
 		return nil, errs.HumaError(err)
 	}
 
+	stored, err := s.loadAuthorized(ctx, id, s.requireAdmin)
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	// Its winner may already be seated in the next round, or have ended the DE and event.
+	if stored.DirectEliminationID != nil {
+		return nil, errs.HumaError(errs.Public("a tableau bout can't be deleted", errs.ErrConflict))
+	}
+
 	if err := s.repo.DeleteBoutByID(ctx, id); err != nil {
+		if errors.Is(err, errPoolStageConfirmed) {
+			return nil, errs.HumaError(fmt.Errorf("delete bout: %w",
+				errs.Public("a bout can't be deleted once its pool results are confirmed", errs.ErrConflict)))
+		}
+		if errors.Is(err, errs.ErrConflict) {
+			return nil, errs.HumaError(fmt.Errorf("delete bout: %w",
+				errs.Public("an active bout cannot be deleted", err)))
+		}
+
 		return nil, errs.HumaError(fmt.Errorf("delete bout: %w", err))
 	}
 
@@ -434,5 +560,92 @@ func (s *boutService) afterUpdate(
 		return nil, errs.HumaError(fmt.Errorf("get updated bout: %w", err))
 	}
 
-	return &BoutOutput{Body: newBoutResponse(*bout)}, nil
+	return &BoutOutput{Body: NewBoutResponse(*bout)}, nil
+}
+
+// MoveReferee assigns a tournament's referee to a pool or bout, first clearing what
+// they held when given, as one change (§10.3).
+func (s *boutService) MoveReferee(ctx context.Context, input *RefereeMoveInput) (*struct{}, error) {
+	tournamentID, err := utils.ParseUUID(input.TournamentID, "tournament_id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	refereeID, err := utils.ParseUUID(input.UserID, "user_id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	// The target is always a pool or a pool bout; the Assign modal offers nothing else.
+	to, err := refereePlaceFrom(input.Body.To, "to")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if to.PoolID == uuid.Nil {
+		return nil, errs.HumaError(errs.Public("to.pool_id is required", errs.ErrInvalidInput))
+	}
+	// The pools named in the request, checked against the tournament below. A tableau
+	// bout source has no pool, so the repository scopes it by tournament instead.
+	places := []RefereePlace{to}
+	var from *RefereePlace
+	if input.Body.From != nil {
+		place, err := refereePlaceFrom(*input.Body.From, "from")
+		if err != nil {
+			return nil, errs.HumaError(err)
+		}
+		from = &place
+		if place.PoolID != uuid.Nil {
+			places = append(places, place)
+		}
+	}
+
+	// Only an admin moves referees, and only someone on the staff as a referee can be moved.
+	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("move referee: %w", err))
+	}
+	membership, err := s.memberships.GetTournamentUser(ctx, tournamentID, refereeID)
+	if errors.Is(err, errs.ErrNotFound) || (err == nil && membership.Role != tournamentuser.TournamentUserRoleReferee) {
+		return nil, errs.HumaError(errs.Public("user_id is not a referee of this tournament", errs.ErrInvalidInput))
+	}
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("get tournament user: %w", err))
+	}
+	// Stops an admin of this tournament from moving a referee into another tournament's pool.
+	for _, place := range places {
+		poolTournament, err := s.pools.GetPoolTournamentID(ctx, place.PoolID)
+		if err != nil {
+			return nil, errs.HumaError(fmt.Errorf("get pool: %w", err))
+		}
+		if poolTournament != tournamentID {
+			return nil, errs.HumaError(errs.Public("pool_id is not a pool of this tournament", errs.ErrInvalidInput))
+		}
+	}
+
+	// One transaction: if the assign fails, the clear rolls back with it.
+	err = s.repo.MoveReferee(ctx, tournamentID, refereeID, from, to)
+	if errors.Is(err, errs.ErrConflict) {
+		err = errs.Public("only an upcoming bout, or a pool that hasn't started, can lose its referee or take this one", err)
+	}
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("move referee: %w", err))
+	}
+
+	return nil, nil
+}
+
+func refereePlaceFrom(body RefereePlaceBody, field string) (RefereePlace, error) {
+	poolID, err := parseOptionalUUID(body.PoolID, field+".pool_id")
+	if err != nil {
+		return RefereePlace{}, err
+	}
+	boutID, err := parseOptionalUUID(body.BoutID, field+".bout_id")
+	if err != nil {
+		return RefereePlace{}, err
+	}
+	if poolID == nil && boutID == nil {
+		return RefereePlace{}, errs.Public(field+".pool_id is required", errs.ErrInvalidInput)
+	}
+	place := RefereePlace{BoutID: boutID}
+	if poolID != nil {
+		place.PoolID = *poolID
+	}
+	return place, nil
 }

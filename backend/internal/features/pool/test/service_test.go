@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
+	"boutline/internal/features/tournament"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -39,58 +40,253 @@ func apiError(t *testing.T, err error) (int, string) {
 
 func ptr[T any](v T) *T { return &v }
 
-func TestCreatePool(t *testing.T) {
+// competitor returns a deterministic id whose bytewise order follows n.
+func competitor(n int) uuid.UUID { return uuid.UUID{15: byte(n)} }
+
+type createFixture struct {
+	stage      poolstage.PoolStage
+	otherStage poolstage.PoolStage
+	tournament uuid.UUID
+	referee    uuid.UUID
+	repo       *FakePoolRepository
+	lookup     *FakePoolStageLookup
+}
+
+func newCreateFixture() *createFixture {
+	f := &createFixture{
+		stage:      seededPoolStage(),
+		otherStage: seededPoolStage(),
+		tournament: TestTournamentID,
+		referee:    uuid.New(),
+		repo:       NewFakePoolRepository(),
+	}
+	// Create reads the stage under its lock, from the repository. The lookup only
+	// names the stage's tournament, for the role check that runs before the lock.
+	f.lookup = NewFakePoolStageLookup(f.stage, f.otherStage)
+	f.lockStage(f.stage)
+	f.lockStage(f.otherStage)
+
+	for n := 1; n <= 10; n++ {
+		f.repo.Competitors[competitor(n)] = pool.PoolEntrant{ID: competitor(n), EventID: f.stage.EventID, CheckedIn: true}
+	}
+
+	return f
+}
+
+func (f *createFixture) updateStage(change func(*poolstage.PoolStage)) {
+	change(&f.stage)
+	f.lockStage(f.stage)
+}
+
+// lockStage stores what pool create reads from the stage row it locks.
+func (f *createFixture) lockStage(stage poolstage.PoolStage) {
+	f.repo.Stages[stage.ID] = pool.LockedPoolStage{
+		Status:               stage.Status,
+		MaxCompetitorPerPool: stage.MaxCompetitorPerPool,
+		EventID:              stage.EventID,
+		TournamentID:         f.tournament,
+		TournamentStatus:     tournament.TournamentStatusActive,
+	}
+}
+
+func (f *createFixture) item(number int, fencers ...int) pool.PoolCreateItem {
+	return pool.PoolCreateItem{PoolStageID: f.stage.ID.String(), Number: number, Fencers: fencerIDs(fencers...)}
+}
+
+func (f *createFixture) body(items ...pool.PoolCreateItem) pool.PoolCreateBody {
+	return pool.PoolCreateBody{Pools: items, PointsToWin: 5, TimeLimitSeconds: 180}
+}
+
+// seedPool stores a pool with a bout between each pair of its listed fencers.
+func (f *createFixture) seedPool(stageID uuid.UUID, number int, fencers ...int) {
+	seeded := pool.Pool{ID: uuid.New(), PoolStageID: stageID, Number: number}
+	f.repo.Pools[seeded.ID] = seeded
+	for i := 0; i+1 < len(fencers); i++ {
+		f.repo.Bouts = append(f.repo.Bouts, pool.PoolBout{
+			ID:            uuid.New(),
+			PoolID:        seeded.ID,
+			Competitor1ID: competitor(fencers[i]),
+			Competitor2ID: competitor(fencers[i+1]),
+		})
+	}
+}
+
+func TestCreatePools(t *testing.T) {
 	t.Parallel()
 
-	stage := seededPoolStage()
-	referee := uuid.New()
-
 	tests := []struct {
-		name        string
-		lookup      *FakePoolStageLookup
-		body        pool.PoolCreateBody
-		wantCode    int
-		wantDetail  string
-		wantReferee *string
+		name       string
+		setup      func(f *createFixture)
+		items      func(f *createFixture) []pool.PoolCreateItem
+		wantCode   int
+		wantDetail string
+		caller     Caller // the zero value is the tournament admin
 	}{
 		{
-			name:   "creates a pool without a referee",
-			lookup: NewFakePoolStageLookup(stage),
-			body:   pool.PoolCreateBody{PoolStageID: stage.ID.String()},
+			name: "creates pools in an upcoming stage",
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4), f.item(2, 5, 6, 7, 8)}
+			},
 		},
 		{
-			name:        "creates a pool with a referee",
-			lookup:      NewFakePoolStageLookup(stage),
-			body:        pool.PoolCreateBody{PoolStageID: stage.ID.String(), RefereeID: ptr(referee.String())},
-			wantReferee: ptr(referee.String()),
+			name: "accepts a number used in another pool stage",
+			setup: func(f *createFixture) {
+				f.seedPool(f.otherStage.ID, 1, 6, 7)
+			},
+			items: func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
 		},
 		{
-			name:       "rejects a pool_stage_id that does not exist",
-			lookup:     NewFakePoolStageLookup(),
-			body:       pool.PoolCreateBody{PoolStageID: uuid.New().String()},
+			name: "allows ten fencers when the stage allows more",
+			setup: func(f *createFixture) {
+				f.updateStage(func(s *poolstage.PoolStage) { s.MaxCompetitorPerPool = 12 })
+			},
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)}
+			},
+		},
+		{
+			name: "rejects pools from different pool stages",
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				other := f.item(2, 5, 6, 7, 8)
+				other.PoolStageID = f.otherStage.ID.String()
+
+				return []pool.PoolCreateItem{f.item(1, 1, 2), other}
+			},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "every pool must belong to the same pool stage",
+		},
+		{
+			name: "rejects a competitor listed twice in one pool",
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				return []pool.PoolCreateItem{f.item(1, 1, 2, 1)}
+			},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "competitor " + competitor(1).String() + " is listed more than once",
+		},
+		{
+			name: "rejects a competitor listed in two pools",
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				return []pool.PoolCreateItem{f.item(1, 1, 2), f.item(2, 3, 2)}
+			},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "competitor " + competitor(2).String() + " is listed more than once",
+		},
+		{
+			name: "rejects a pool stage that does not exist",
+			setup: func(f *createFixture) {
+				delete(f.repo.Stages, f.stage.ID)
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
 			wantCode:   http.StatusBadRequest,
 			wantDetail: "pool_stage_id must reference an existing pool stage",
 		},
 		{
-			name:       "rejects a bad pool_stage_id",
-			lookup:     NewFakePoolStageLookup(stage),
-			body:       pool.PoolCreateBody{PoolStageID: "not-a-uuid"},
-			wantCode:   http.StatusBadRequest,
-			wantDetail: "pool_stage_id must be a valid uuid",
+			name: "rejects a pool stage that is not upcoming",
+			setup: func(f *createFixture) {
+				f.updateStage(func(s *poolstage.PoolStage) { s.Status = poolstage.PoolStageStatusActive })
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			wantCode:   http.StatusConflict,
+			wantDetail: "pools can only be created in an upcoming pool stage",
 		},
 		{
-			name:       "rejects a bad referee_id",
-			lookup:     NewFakePoolStageLookup(stage),
-			body:       pool.PoolCreateBody{PoolStageID: stage.ID.String(), RefereeID: ptr("not-a-uuid")},
-			wantCode:   http.StatusBadRequest,
-			wantDetail: "referee_id must be a valid uuid",
+			name: "rejects a tournament that is not active",
+			setup: func(f *createFixture) {
+				locked := f.repo.Stages[f.stage.ID]
+				locked.TournamentStatus = tournament.TournamentStatusPending
+				f.repo.Stages[f.stage.ID] = locked
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			wantCode:   http.StatusConflict,
+			wantDetail: "pools can only be created in an active tournament",
 		},
 		{
-			name:       "reports a pool stage lookup failure as a server error",
-			lookup:     &FakePoolStageLookup{Err: errors.New("connection refused")},
-			body:       pool.PoolCreateBody{PoolStageID: stage.ID.String()},
+			name: "rejects a pool above the stage's max_competitor_per_pool",
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				return []pool.PoolCreateItem{f.item(7, 1, 2, 3, 4, 5)}
+			},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "pool 7 can have at most 4 fencers",
+		},
+		{
+			name: "rejects a pool of three",
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				return []pool.PoolCreateItem{f.item(3, 1, 2, 3)}
+			},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "pool 3 must have at least 4 fencers",
+		},
+		{
+			name: "names the first unknown competitor in request order",
+			items: func(f *createFixture) []pool.PoolCreateItem {
+				return []pool.PoolCreateItem{f.item(1, 1, 20, 21, 2)}
+			},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "competitor " + competitor(20).String() + " does not exist",
+		},
+		{
+			name: "rejects a competitor from another event",
+			setup: func(f *createFixture) {
+				f.repo.Competitors[competitor(2)] = pool.PoolEntrant{ID: competitor(2), EventID: f.otherStage.EventID}
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "competitor " + competitor(2).String() + " is not entered in the pool stage's event",
+		},
+		{
+			name: "rejects a competitor who isn't checked in",
+			setup: func(f *createFixture) {
+				f.repo.Competitors[competitor(3)] = pool.PoolEntrant{ID: competitor(3), EventID: f.stage.EventID}
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "competitor " + competitor(3).String() + " is not checked in",
+		},
+		{
+			name: "rejects a competitor already in a pool of the stage under a new number",
+			setup: func(f *createFixture) {
+				f.seedPool(f.stage.ID, 1, 3, 4)
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(2, 1, 2, 4, 5)} },
+			wantCode:   http.StatusConflict,
+			wantDetail: "competitor " + competitor(4).String() + " is already in a pool in this pool stage",
+		},
+		{
+			name: "accepts a competitor already in a pool of another stage",
+			setup: func(f *createFixture) {
+				f.seedPool(f.otherStage.ID, 1, 1, 2)
+			},
+			items: func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+		},
+		{
+			name: "reports a repository failure as a server error",
+			setup: func(f *createFixture) {
+				f.repo.Err = errors.New("connection refused")
+			},
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
 			wantCode:   http.StatusInternalServerError,
 			wantDetail: "internal server error",
+		},
+		{
+			name:       "refuses a caller who is not signed in",
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			caller:     CallerStranger,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			items:      func(f *createFixture) []pool.PoolCreateItem { return []pool.PoolCreateItem{f.item(1, 1, 2, 3, 4)} },
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
 		},
 	}
 
@@ -98,26 +294,93 @@ func TestCreatePool(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := NewFakePoolRepository()
-			out, err := pool.NewPoolService(repo, tt.lookup).
-				CreatePool(t.Context(), &pool.PoolCreateInput{Body: tt.body})
+			f := newCreateFixture()
+			if tt.setup != nil {
+				tt.setup(f)
+			}
+			items := tt.items(f)
+			poolsBefore, boutsBefore := len(f.repo.Pools), len(f.repo.Bouts)
+
+			out, err := pool.NewPoolService(f.repo, f.lookup, NewTestMemberships()).
+				CreatePools(tt.caller.Context(t.Context()), &pool.PoolCreateInput{Body: f.body(items...)})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
 				assert.Equal(t, tt.wantCode, code)
 				assert.Equal(t, tt.wantDetail, detail)
 				assert.Nil(t, out)
-				assert.Empty(t, repo.Pools)
+				assert.Len(t, f.repo.Pools, poolsBefore)
+				assert.Len(t, f.repo.Bouts, boutsBefore)
 
 				return
 			}
 
 			require.NoError(t, err)
-			assert.Equal(t, stage.ID.String(), out.Body.PoolStageID)
-			assert.Equal(t, tt.wantReferee, out.Body.RefereeID)
-			assert.Len(t, repo.Pools, 1)
+			assert.Len(t, out.Body.Data, len(items))
+			assert.Len(t, f.repo.Pools, poolsBefore+len(items))
 		})
 	}
+}
+
+// poolBoutPairs are the seat pairs of the standard bout order, by pool size.
+var poolBoutPairs = map[int][][2]int{
+	4: {{1, 4}, {2, 3}, {1, 3}, {2, 4}, {3, 4}, {1, 2}},
+	5: {{1, 2}, {3, 4}, {5, 1}, {2, 3}, {5, 4}, {1, 3}, {2, 5}, {4, 1}, {3, 5}, {4, 2}},
+}
+
+// Seating and the bout order itself are covered by NewPoolLineup's tests; this checks the
+// service hands each pool to it and stores what comes back.
+func TestCreatePoolsStoresPoolsWithTheirBouts(t *testing.T) {
+	t.Parallel()
+
+	f := newCreateFixture()
+	startTime := time.Date(2026, 10, 24, 9, 30, 0, 0, time.UTC)
+	first := f.item(2, 3, 1, 4, 2)
+	first.Strip, first.RefereeID, first.StartTime = ptr("Strip A"), ptr(f.referee.String()), &startTime
+	body := f.body(first, f.item(1, 7, 5, 6, 8))
+	body.PointsToWin, body.TimeLimitSeconds = 15, 540
+
+	out, err := pool.NewPoolService(f.repo, f.lookup, NewTestMemberships()).CreatePools(CallerAdmin.Context(t.Context()), &pool.PoolCreateInput{Body: body})
+
+	require.NoError(t, err)
+	require.Len(t, out.Body.Data, 2)
+	// Fencers keep the order the request lists them in.
+	wantSeating := [][]int{{3, 1, 4, 2}, {7, 5, 6, 8}}
+	for i, created := range out.Body.Data {
+		item := body.Pools[i]
+		assert.Equal(t, item.Number, created.Number, "pools come back in request order")
+		assert.Equal(t, item.StartTime, created.StartTime)
+
+		for seat, n := range wantSeating[i] {
+			assert.Equal(t, pool.PoolCreatedFencer{CompetitorID: competitor(n).String(), Position: seat + 1}, created.Fencers[seat])
+		}
+
+		stored := boutsOf(f.repo, created.ID)
+		require.Len(t, stored, len(poolBoutPairs[len(wantSeating[i])]))
+		for k, bout := range stored {
+			assert.Equal(t, created.Bouts[k].ID, bout.ID.String())
+			assert.Equal(t, k+1, bout.Slot)
+			assert.Equal(t, f.tournament, bout.TournamentID)
+			assert.Equal(t, item.Strip, bout.Location)
+			assert.Equal(t, item.Number, bout.GroupNumber)
+			assert.Equal(t, "upcoming", bout.Status)
+			assert.Equal(t, 15, bout.PointsToWin)
+			assert.Equal(t, 540, bout.TimeLimitSeconds)
+		}
+	}
+	assert.Equal(t, &f.referee, boutsOf(f.repo, out.Body.Data[0].ID)[0].RefereeID)
+	assert.Nil(t, boutsOf(f.repo, out.Body.Data[1].ID)[0].RefereeID)
+}
+
+func boutsOf(repo *FakePoolRepository, poolID string) []pool.PoolBout {
+	var found []pool.PoolBout
+	for _, bout := range repo.Bouts {
+		if bout.PoolID.String() == poolID {
+			found = append(found, bout)
+		}
+	}
+
+	return found
 }
 
 func TestListPools(t *testing.T) {
@@ -160,7 +423,7 @@ func TestListPools(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := pool.NewPoolService(NewFakePoolRepository(mixed...), NewFakePoolStageLookup()).
+			out, err := pool.NewPoolService(NewFakePoolRepository(mixed...), NewFakePoolStageLookup(), NewTestMemberships()).
 				ListPools(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -182,12 +445,17 @@ func TestUpdatePoolByID(t *testing.T) {
 	t.Parallel()
 
 	referee := uuid.New()
+	startTime := time.Date(2026, 10, 24, 9, 30, 0, 0, time.UTC)
 	stored := seededPool(uuid.New())
+	stored.Number = 1
+	sibling := seededPool(stored.PoolStageID)
+	sibling.Number = 2
 
 	tests := []struct {
 		name       string
 		id         string
 		body       pool.PoolUpdateBody
+		caller     Caller
 		wantCode   int
 		wantDetail string
 	}{
@@ -195,6 +463,18 @@ func TestUpdatePoolByID(t *testing.T) {
 			name: "assigns a referee",
 			id:   stored.ID.String(),
 			body: pool.PoolUpdateBody{RefereeID: ptr(referee.String())},
+		},
+		{
+			name: "updates number, strip and start_time",
+			id:   stored.ID.String(),
+			body: pool.PoolUpdateBody{Number: ptr(3), Strip: ptr("Strip 4"), StartTime: &startTime},
+		},
+		{
+			name:       "rejects a number already used in the pool stage",
+			id:         stored.ID.String(),
+			body:       pool.PoolUpdateBody{Number: ptr(2)},
+			wantCode:   http.StatusConflict,
+			wantDetail: "a pool with this number already exists in the pool stage",
 		},
 		{
 			name:       "refuses an empty patch",
@@ -223,15 +503,39 @@ func TestUpdatePoolByID(t *testing.T) {
 			body:     pool.PoolUpdateBody{RefereeID: ptr(referee.String())},
 			wantCode: http.StatusNotFound,
 		},
+		{
+			name:       "refuses a caller who is not signed in",
+			id:         stored.ID.String(),
+			body:       pool.PoolUpdateBody{RefereeID: ptr(referee.String())},
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			id:         stored.ID.String(),
+			body:       pool.PoolUpdateBody{RefereeID: ptr(referee.String())},
+			caller:     CallerStranger,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			id:         stored.ID.String(),
+			body:       pool.PoolUpdateBody{RefereeID: ptr(referee.String())},
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := NewFakePoolRepository(stored)
-			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup()).
-				UpdatePoolByID(t.Context(), &pool.PoolUpdateInput{ID: tt.id, Body: tt.body})
+			repo := NewFakePoolRepository(stored, sibling)
+			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
+				UpdatePoolByID(tt.caller.Context(t.Context()), &pool.PoolUpdateInput{ID: tt.id, Body: tt.body})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -240,14 +544,75 @@ func TestUpdatePoolByID(t *testing.T) {
 					assert.Equal(t, tt.wantDetail, detail)
 				}
 				assert.Nil(t, out)
-				assert.Nil(t, repo.Pools[stored.ID].RefereeID)
+				assert.Equal(t, stored, repo.Pools[stored.ID])
 
 				return
 			}
 
 			require.NoError(t, err)
-			assert.Equal(t, ptr(referee.String()), out.Body.RefereeID)
-			assert.Equal(t, &referee, repo.Pools[stored.ID].RefereeID)
+			after := repo.Pools[stored.ID]
+			assert.Equal(t, after.Number, out.Body.Number)
+			assert.Equal(t, after.Strip, out.Body.Strip)
+			assert.Equal(t, after.StartTime, out.Body.StartTime)
+			if tt.body.RefereeID != nil {
+				assert.Equal(t, tt.body.RefereeID, out.Body.RefereeID)
+				assert.Equal(t, &referee, after.RefereeID)
+			}
+			if tt.body.Number != nil {
+				assert.Equal(t, *tt.body.Number, out.Body.Number)
+			}
+			if tt.body.Strip != nil {
+				assert.Equal(t, tt.body.Strip, out.Body.Strip)
+			}
+			if tt.body.StartTime != nil {
+				assert.Equal(t, tt.body.StartTime, out.Body.StartTime)
+			}
+		})
+	}
+}
+
+func TestUpdatePoolByIDUnassignsTheReferee(t *testing.T) {
+	t.Parallel()
+
+	startedAt := time.Date(2026, 10, 24, 9, 30, 0, 0, time.UTC)
+
+	tests := []struct {
+		name       string
+		startedAt  *time.Time
+		wantCode   int
+		wantDetail string
+	}{
+		{name: "an empty referee_id unassigns a pool that hasn't started"},
+		{
+			name:       "a started pool keeps its referee",
+			startedAt:  &startedAt,
+			wantCode:   http.StatusConflict,
+			wantDetail: "a pool that has started keeps a referee; assign another instead",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			stored := seededPool(uuid.New())
+			stored.RefereeID = ptr(uuid.New())
+			stored.StartedAt = tt.startedAt
+			repo := NewFakePoolRepository(stored)
+
+			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
+				UpdatePoolByID(CallerAdmin.Context(t.Context()), &pool.PoolUpdateInput{ID: stored.ID.String(), Body: pool.PoolUpdateBody{RefereeID: ptr("")}})
+
+			if tt.wantCode != 0 {
+				code, detail := apiError(t, err)
+				assert.Equal(t, tt.wantCode, code)
+				assert.Equal(t, tt.wantDetail, detail)
+				assert.Equal(t, stored.RefereeID, repo.Pools[stored.ID].RefereeID)
+				return
+			}
+			require.NoError(t, err)
+			assert.Nil(t, out.Body.RefereeID)
+			assert.Nil(t, repo.Pools[stored.ID].RefereeID)
 		})
 	}
 }
@@ -257,18 +622,19 @@ func TestDeletePoolByID(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		hasBouts   bool
+		started    bool
 		unknownID  bool
 		badID      bool
+		caller     Caller
 		wantCode   int
 		wantDetail string
 	}{
-		{name: "deletes a pool"},
+		{name: "deletes an unstarted pool with its bouts"},
 		{
-			name:       "refuses to delete a pool that has bouts",
-			hasBouts:   true,
+			name:       "refuses to delete a started pool",
+			started:    true,
 			wantCode:   http.StatusConflict,
-			wantDetail: "a pool with bouts cannot be deleted",
+			wantDetail: "a started pool cannot be deleted",
 		},
 		{
 			name:      "reports an unknown id as not found",
@@ -281,6 +647,24 @@ func TestDeletePoolByID(t *testing.T) {
 			wantCode:   http.StatusBadRequest,
 			wantDetail: "id must be a valid uuid",
 		},
+		{
+			name:       "refuses a caller who is not signed in",
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			caller:     CallerStranger,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
 	}
 
 	for _, tt := range tests {
@@ -288,8 +672,11 @@ func TestDeletePoolByID(t *testing.T) {
 			t.Parallel()
 
 			stored := seededPool(uuid.New())
+			if tt.started {
+				stored.StartedAt = ptr(time.Now())
+			}
 			repo := NewFakePoolRepository(stored)
-			repo.WithBouts[stored.ID] = tt.hasBouts
+			repo.Bouts = []pool.PoolBout{{ID: uuid.New(), PoolID: stored.ID}}
 
 			id := stored.ID.String()
 			switch {
@@ -299,12 +686,13 @@ func TestDeletePoolByID(t *testing.T) {
 				id = "not-a-uuid"
 			}
 
-			_, err := pool.NewPoolService(repo, NewFakePoolStageLookup()).
-				DeletePoolByID(t.Context(), &pool.PoolIDInput{ID: id})
+			_, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
+				DeletePoolByID(tt.caller.Context(t.Context()), &pool.PoolIDInput{ID: id})
 
 			if tt.wantCode == 0 {
 				require.NoError(t, err)
 				assert.NotContains(t, repo.Pools, stored.ID)
+				assert.Empty(t, repo.Bouts)
 
 				return
 			}
@@ -325,7 +713,7 @@ func TestPoolRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakePoolRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := pool.NewPoolService(repo, NewFakePoolStageLookup()).
+	_, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
 		ListPools(t.Context(), &pool.PoolListInput{})
 
 	code, detail := apiError(t, err)
@@ -341,6 +729,7 @@ func TestStartPool(t *testing.T) {
 		arrange    func(p *pool.Pool, stage *poolstage.PoolStage)
 		stageErr   error
 		repoErr    error
+		caller     Caller
 		id         string
 		wantCode   int
 		wantDetail string
@@ -395,6 +784,24 @@ func TestStartPool(t *testing.T) {
 			wantCode:   http.StatusInternalServerError,
 			wantDetail: "internal server error",
 		},
+		{
+			name:       "refuses a caller who is not signed in",
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			caller:     CallerStranger,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
 	}
 
 	for _, tt := range tests {
@@ -419,7 +826,7 @@ func TestStartPool(t *testing.T) {
 				id = tt.id
 			}
 
-			out, err := pool.NewPoolService(repo, lookup).StartPool(t.Context(), &pool.PoolIDInput{ID: id})
+			out, err := pool.NewPoolService(repo, lookup, NewTestMemberships()).StartPool(tt.caller.Context(t.Context()), &pool.PoolIDInput{ID: id})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -449,6 +856,7 @@ func TestEndPool(t *testing.T) {
 		arrange    func(p *pool.Pool)
 		openBouts  int64
 		repoErr    error
+		caller     Caller
 		id         string
 		wantCode   int
 		wantDetail string
@@ -491,6 +899,24 @@ func TestEndPool(t *testing.T) {
 			wantCode:   http.StatusInternalServerError,
 			wantDetail: "internal server error",
 		},
+		{
+			name:       "refuses a caller who is not signed in",
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			caller:     CallerStranger,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
 	}
 
 	for _, tt := range tests {
@@ -512,8 +938,8 @@ func TestEndPool(t *testing.T) {
 				id = tt.id
 			}
 
-			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup()).
-				EndPool(t.Context(), &pool.PoolIDInput{ID: id})
+			out, err := pool.NewPoolService(repo, NewFakePoolStageLookup(), NewTestMemberships()).
+				EndPool(tt.caller.Context(t.Context()), &pool.PoolIDInput{ID: id})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -533,4 +959,16 @@ func TestEndPool(t *testing.T) {
 			assert.Equal(t, repo.Pools[stored.ID].CompletedAt, out.Body.CompletedAt)
 		})
 	}
+}
+
+func TestGetPoolByID(t *testing.T) {
+	t.Parallel()
+
+	stored := seededPool(uuid.New())
+
+	out, err := pool.NewPoolService(NewFakePoolRepository(stored), NewFakePoolStageLookup(), NewTestMemberships()).
+		GetPoolByID(t.Context(), &pool.PoolIDInput{ID: stored.ID.String()})
+
+	require.NoError(t, err)
+	assert.Equal(t, stored.ID.String(), out.Body.ID)
 }

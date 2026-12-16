@@ -24,7 +24,13 @@ func TestTranslatePoolWriteError(t *testing.T) {
 			name:       "foreign key violation becomes an invalid input",
 			err:        fmt.Errorf("%w: boom", gorm.ErrForeignKeyViolated),
 			wantStatus: http.StatusBadRequest,
-			wantMsg:    "pool_stage_id or referee_id does not reference an existing record",
+			wantMsg:    "referee_id does not reference an existing record",
+		},
+		{
+			name:       "duplicate key becomes a conflict",
+			err:        fmt.Errorf("insert: %w", gorm.ErrDuplicatedKey),
+			wantStatus: http.StatusConflict,
+			wantMsg:    "a pool with this number already exists in the pool stage",
 		},
 		{
 			name:       "unrelated error stays internal",

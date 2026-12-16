@@ -2,25 +2,37 @@ package poolstage
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
 
 	"boutline/internal/errs"
+	"boutline/internal/features/tournamentuser"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
+const poolStageTournamentIDSQL = "(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)"
+
 type PoolStageRepository interface {
-	CreatePoolStage(ctx context.Context, stage *PoolStage) error
+	CreatePoolStage(ctx context.Context, stage *PoolStage) (created bool, err error)
 	GetPoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error)
+	GetVisiblePoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error)
+	GetPoolStageTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	ListPoolStages(ctx context.Context, filter PoolStageListFilter) ([]PoolStage, int64, error)
 	UpdatePoolStageByID(ctx context.Context, id uuid.UUID, update PoolStageUpdate) error
+	StartPoolStageByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error
 	TransitionPoolStageByID(ctx context.Context, id uuid.UUID, transition PoolStageTransition) error
 	CountPoolStagePools(ctx context.Context, id uuid.UUID) (total, open int64, err error)
 	DeletePoolStageByID(ctx context.Context, id uuid.UUID) error
+	ListPoolStageCompetitors(ctx context.Context, competitorIDs []uuid.UUID) ([]PoolStageCompetitor, error)
+	ListCheckedInEventCompetitors(ctx context.Context, eventID uuid.UUID) ([]PoolStageCompetitor, error)
 }
+
+const poolStageCompetitorColumns = "id, event_id, first_name, last_name, rating, rating_year, team, checked_in_at"
 
 type PoolStageUpdate struct {
 	MaxCompetitorPerPool *int
@@ -42,16 +54,12 @@ func (p PoolStageUpdate) columns() map[string]any {
 
 type PoolStageTransition struct {
 	To          PoolStageStatus
-	StartedAt   *time.Time
 	CompletedAt *time.Time
 	From        []PoolStageStatus
 }
 
 func (t PoolStageTransition) columns() map[string]any {
 	columns := map[string]any{"status": t.To}
-	if t.StartedAt != nil {
-		columns["started_at"] = *t.StartedAt
-	}
 	if t.CompletedAt != nil {
 		columns["completed_at"] = *t.CompletedAt
 	}
@@ -74,12 +82,31 @@ func NewPoolStageRepository(db *gorm.DB) PoolStageRepository {
 	return &poolStageRepository{db: db}
 }
 
-func (r *poolStageRepository) CreatePoolStage(ctx context.Context, stage *PoolStage) error {
-	if err := r.db.WithContext(ctx).Create(stage).Error; err != nil {
-		return translatePoolStageWriteError("create pool stage", err)
+func (r *poolStageRepository) CreatePoolStage(ctx context.Context, stage *PoolStage) (bool, error) {
+	// DoNothing waits out a competing insert, so the read below sees its row.
+	result := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "event_id"}}, DoNothing: true}).
+		Create(stage)
+	if result.Error != nil {
+		return false, translatePoolStageWriteError("create pool stage", result.Error)
 	}
 
-	return nil
+	if result.RowsAffected > 0 {
+		return true, nil
+	}
+
+	var existing PoolStage
+	if err := r.db.WithContext(ctx).Where("event_id = ?", stage.EventID).Take(&existing).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// A delete committed between the conflicting insert and this read.
+			return false, fmt.Errorf("select existing pool stage: %w",
+				errs.Public("the pool stage changed while it was being created; try again", errs.ErrConflict))
+		}
+		return false, fmt.Errorf("select existing pool stage: %w", err)
+	}
+	*stage = existing
+
+	return false, nil
 }
 
 func (r *poolStageRepository) GetPoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error) {
@@ -96,11 +123,48 @@ func (r *poolStageRepository) GetPoolStageByID(ctx context.Context, id uuid.UUID
 	return &stage, nil
 }
 
+func (r *poolStageRepository) GetVisiblePoolStageByID(ctx context.Context, id uuid.UUID) (*PoolStage, error) {
+	var stage PoolStage
+
+	err := r.db.WithContext(ctx).
+		Scopes(tournamentuser.VisibleTournament(ctx, poolStageTournamentIDSQL)).
+		Where("id = ?", id).
+		First(&stage).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select pool stage %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select pool stage %s: %w", id, err)
+	}
+
+	return &stage, nil
+}
+
+func (r *poolStageRepository) GetPoolStageTournamentID(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	var tournamentID uuid.UUID
+
+	err := r.db.WithContext(ctx).
+		Table("pool_stages").
+		Select("events.tournament_id").
+		Joins("JOIN events ON events.id = pool_stages.event_id").
+		Where("pool_stages.id = ?", id).
+		Row().
+		Scan(&tournamentID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return uuid.Nil, fmt.Errorf("select pool stage %s tournament: %w", id, errs.ErrNotFound)
+		}
+		return uuid.Nil, fmt.Errorf("select pool stage %s tournament: %w", id, err)
+	}
+
+	return tournamentID, nil
+}
+
 func (r *poolStageRepository) ListPoolStages(
 	ctx context.Context,
 	filter PoolStageListFilter,
 ) ([]PoolStage, int64, error) {
-	query := r.db.WithContext(ctx).Model(&PoolStage{})
+	query := r.db.WithContext(ctx).Model(&PoolStage{}).Scopes(tournamentuser.VisibleTournament(ctx, poolStageTournamentIDSQL))
 	if filter.EventID != nil {
 		query = query.Where("event_id = ?", *filter.EventID)
 	}
@@ -128,6 +192,17 @@ func (r *poolStageRepository) ListPoolStages(
 
 func (r *poolStageRepository) UpdatePoolStageByID(ctx context.Context, id uuid.UUID, update PoolStageUpdate) error {
 	return r.updateByID(ctx, id, update.columns(), PoolStageEditableStatuses())
+}
+
+func (r *poolStageRepository) StartPoolStageByID(ctx context.Context, id uuid.UUID, startedAt time.Time) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		columns := map[string]any{"status": PoolStageStatusActive, "started_at": startedAt}
+		if err := (&poolStageRepository{db: tx}).updateByID(ctx, id, columns, []PoolStageStatus{PoolStageStatusUpcoming}); err != nil {
+			return err
+		}
+
+		return StartEventOfPoolStageTx(tx, id)
+	})
 }
 
 func (r *poolStageRepository) TransitionPoolStageByID(
@@ -175,6 +250,37 @@ func (r *poolStageRepository) CountPoolStagePools(ctx context.Context, id uuid.U
 	}
 
 	return total, open, nil
+}
+
+func (r *poolStageRepository) ListPoolStageCompetitors(ctx context.Context, competitorIDs []uuid.UUID) ([]PoolStageCompetitor, error) {
+	var competitors []PoolStageCompetitor
+
+	err := r.db.WithContext(ctx).
+		Table("competitors").
+		Select(poolStageCompetitorColumns).
+		Where("id IN ?", competitorIDs).
+		Scan(&competitors).Error
+	if err != nil {
+		return nil, fmt.Errorf("select competitors: %w", err)
+	}
+
+	return competitors, nil
+}
+
+func (r *poolStageRepository) ListCheckedInEventCompetitors(ctx context.Context, eventID uuid.UUID) ([]PoolStageCompetitor, error) {
+	var competitors []PoolStageCompetitor
+
+	err := r.db.WithContext(ctx).
+		Table("competitors").
+		Select(poolStageCompetitorColumns).
+		Where("event_id = ? AND checked_in_at IS NOT NULL", eventID).
+		Order("last_name, first_name, id").
+		Scan(&competitors).Error
+	if err != nil {
+		return nil, fmt.Errorf("select checked-in competitors: %w", err)
+	}
+
+	return competitors, nil
 }
 
 func (r *poolStageRepository) DeletePoolStageByID(ctx context.Context, id uuid.UUID) error {

@@ -9,15 +9,75 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/directelimination"
+	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
+	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
 	"github.com/google/uuid"
 )
 
-var _ directelimination.DirectEliminationRepository = (*FakeDirectEliminationRepository)(nil)
+var (
+	_ directelimination.DirectEliminationRepository = (*FakeDirectEliminationRepository)(nil)
+	_ directelimination.EventLookup                 = (*FakeEventLookup)(nil)
+)
+
+var (
+	TestTournamentID  = uuid.New()
+	OtherTournamentID = uuid.New()
+	TestAdminID       = uuid.New()
+	TestRefereeID     = uuid.New()
+	TestOutsiderID    = uuid.New()
+
+	// TestEventID and TestSecondEventID belong to TestTournamentID; OtherEventID
+	// belongs to OtherTournamentID, which none of the test users staff.
+	TestEventID       = uuid.New()
+	TestSecondEventID = uuid.New()
+	OtherEventID      = uuid.New()
+)
+
+type FakeEventLookup struct {
+	Events map[uuid.UUID]event.Event
+}
+
+func NewFakeEventLookup() *FakeEventLookup {
+	events := map[uuid.UUID]event.Event{
+		TestEventID:       {ID: TestEventID, TournamentID: TestTournamentID},
+		TestSecondEventID: {ID: TestSecondEventID, TournamentID: TestTournamentID},
+		OtherEventID:      {ID: OtherEventID, TournamentID: OtherTournamentID},
+	}
+
+	return &FakeEventLookup{Events: events}
+}
+
+func (f *FakeEventLookup) GetEventByID(_ context.Context, id uuid.UUID) (*event.Event, error) {
+	found, ok := f.Events[id]
+	if !ok {
+		return nil, fmt.Errorf("select event %s: %w", id, errs.ErrNotFound)
+	}
+
+	return &found, nil
+}
+
+// NewTestService wires the service to the repo's events and to an admin and a
+// referee of TestTournamentID.
+func NewTestService(repo *FakeDirectEliminationRepository) directelimination.DirectEliminationService {
+	memberships := tournamentusertest.NewFakeAccessLookup(
+		tournamentuser.TournamentUser{
+			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
+		},
+		tournamentuser.TournamentUser{
+			UserID: TestRefereeID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleReferee,
+		},
+	)
+
+	return directelimination.NewDirectEliminationService(repo, repo.Events, memberships)
+}
 
 type FakeDirectEliminationRepository struct {
 	DirectEliminations map[uuid.UUID]directelimination.DirectElimination
-	Err                error // when set, every method fails with it
+	Events             *FakeEventLookup
+	FinalEnded         map[uuid.UUID]bool // direct elimination id -> its final has ended
+	Err                error              // when set, every method fails with it
 }
 
 func NewFakeDirectEliminationRepository(
@@ -28,15 +88,22 @@ func NewFakeDirectEliminationRepository(
 		rounds[seeded.ID] = seeded
 	}
 
-	return &FakeDirectEliminationRepository{DirectEliminations: rounds}
+	return &FakeDirectEliminationRepository{DirectEliminations: rounds, Events: NewFakeEventLookup()}
 }
 
 func (f *FakeDirectEliminationRepository) CreateDirectElimination(
 	_ context.Context,
 	toCreate *directelimination.DirectElimination,
-) error {
+) (bool, error) {
 	if f.Err != nil {
-		return f.Err
+		return false, f.Err
+	}
+
+	for _, existing := range f.DirectEliminations {
+		if existing.EventID == toCreate.EventID {
+			*toCreate = existing
+			return false, nil
+		}
 	}
 
 	toCreate.ID = uuid.New()
@@ -44,7 +111,7 @@ func (f *FakeDirectEliminationRepository) CreateDirectElimination(
 	toCreate.UpdatedAt = toCreate.CreatedAt
 	f.DirectEliminations[toCreate.ID] = *toCreate
 
-	return nil
+	return true, nil
 }
 
 func (f *FakeDirectEliminationRepository) GetDirectEliminationByID(
@@ -61,6 +128,30 @@ func (f *FakeDirectEliminationRepository) GetDirectEliminationByID(
 	}
 
 	return &found, nil
+}
+
+func (f *FakeDirectEliminationRepository) GetVisibleDirectEliminationByID(
+	ctx context.Context,
+	id uuid.UUID,
+) (*directelimination.DirectElimination, error) {
+	return f.GetDirectEliminationByID(ctx, id)
+}
+
+func (f *FakeDirectEliminationRepository) GetDirectEliminationTournamentID(
+	ctx context.Context,
+	id uuid.UUID,
+) (uuid.UUID, error) {
+	stored, err := f.GetDirectEliminationByID(ctx, id)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	ev, err := f.Events.GetEventByID(ctx, stored.EventID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	return ev.TournamentID, nil
 }
 
 func (f *FakeDirectEliminationRepository) ListDirectElimination(
@@ -135,11 +226,34 @@ func (f *FakeDirectEliminationRepository) TransitionDirectEliminationByID(
 	if transition.StartedAt != nil {
 		stored.StartedAt = transition.StartedAt
 	}
-	if transition.CompletedAt != nil {
-		stored.CompletedAt = transition.CompletedAt
-	}
 
 	f.save(id, stored)
+
+	return nil
+}
+
+// WithLockedTableau commits what fn completed only when fn succeeds, as the transaction would.
+func (f *FakeDirectEliminationRepository) WithLockedTableau(
+	_ context.Context,
+	id uuid.UUID,
+	fn func(repo directelimination.AdvanceRepository, tableau directelimination.LockedTableau) error,
+) error {
+	stored, err := f.guard(id, nil)
+	if err != nil {
+		return err
+	}
+
+	advance := &FakeAdvanceRepository{FinalEnded: f.FinalEnded[id]}
+	tableau := directelimination.LockedTableau{ID: id, EventID: stored.EventID, Status: stored.Status}
+	if err := fn(advance, tableau); err != nil {
+		return err
+	}
+
+	if advance.CompletedAt != nil {
+		stored.Status = directelimination.DirectEliminationStatusEnded
+		stored.CompletedAt = advance.CompletedAt
+		f.save(id, stored)
+	}
 
 	return nil
 }

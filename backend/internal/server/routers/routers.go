@@ -1,14 +1,19 @@
 package routers
 
 import (
+	"boutline/internal/features/athlete"
 	"boutline/internal/features/bout"
 	"boutline/internal/features/competitor"
+	"boutline/internal/features/demo"
 	"boutline/internal/features/directelimination"
 	"boutline/internal/features/event"
+	"boutline/internal/features/eventresult"
+	"boutline/internal/features/geocode"
 	"boutline/internal/features/health"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
 	"boutline/internal/features/scoring"
+	"boutline/internal/features/tableau"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/user"
 	"boutline/internal/types"
@@ -24,11 +29,22 @@ func SetUpRoutes(app *fiber.App, routeParams types.RouteParams) {
 	scoring.RegisterScoringRoutes(routeParams.API, routeParams.ServiceParams)
 	bout.RegisterBoutRoutes(routeParams.API, routeParams.ServiceParams)
 	directelimination.RegisterDirectEliminationRoutes(routeParams.API, routeParams.ServiceParams)
+	directelimination.RegisterDirectEliminationDrawRoutes(routeParams.API, routeParams.ServiceParams)
 	event.RegisterEventRoutes(routeParams.API, routeParams.ServiceParams)
+	tableau.RegisterTableauRoutes(routeParams.API, routeParams.ServiceParams)
+	eventresult.RegisterEventResultRoutes(routeParams.API, routeParams.ServiceParams)
+	eventresult.RegisterPoolStageResultRoutes(routeParams.API, routeParams.ServiceParams)
 	user.RegisterUserRoutes(routeParams.API, routeParams.ServiceParams)
+	geocode.RegisterLocationRoutes(routeParams.API, routeParams.ServiceParams)
 	competitor.RegisterCompetitorRoutes(routeParams.API, routeParams.ServiceParams)
+	athlete.RegisterAthleteRoutes(routeParams.API, routeParams.ServiceParams)
 	poolstage.RegisterPoolStageRoutes(routeParams.API, routeParams.ServiceParams)
+	poolstage.RegisterPoolStageConfirmRoutes(routeParams.API, routeParams.ServiceParams)
 	pool.RegisterPoolRoutes(routeParams.API, routeParams.ServiceParams)
+	pool.RegisterPoolSheetRoutes(routeParams.API, routeParams.ServiceParams)
+	if demo.RoutesEnabled {
+		demo.RegisterDemoRoutes(routeParams.API, routeParams.ServiceParams)
+	}
 
 	// Fiber owns anything Huma did not claim, so the catch-all stays here.
 	setUpNotFoundHandler(app)

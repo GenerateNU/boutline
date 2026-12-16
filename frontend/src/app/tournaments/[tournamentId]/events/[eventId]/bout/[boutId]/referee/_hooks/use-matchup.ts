@@ -8,7 +8,7 @@ import { getMatchup, listScoring } from "../_services/scoring-api";
 import { Matchup } from "../_types/matchup";
 import { byRecordedOrder } from "../tally-helper";
 
-export function useMatchup(boutId: string, refreshHistory: () => Promise<void>) {
+export function useMatchup(boutId: string, eventId: string, refreshHistory: () => Promise<void>) {
   const [matchup, setMatchup] = useState<Matchup | null>(null);
   const [scores, setScores] = useState<Scoring[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function useMatchup(boutId: string, refreshHistory: () => Promise<void>) 
 
     async function load() {
       try {
-        const [loadedMatchup, loadedScores] = await Promise.all([getMatchup(boutId), listScoring(boutId)]);
+        const [loadedMatchup, loadedScores] = await Promise.all([getMatchup(boutId, eventId), listScoring(boutId)]);
         if (ignore) {
           return;
         }
@@ -58,7 +58,7 @@ export function useMatchup(boutId: string, refreshHistory: () => Promise<void>) 
     return () => {
       ignore = true;
     };
-  }, [boutId, setConfirmed, refreshHistory]);
+  }, [boutId, eventId, setConfirmed, refreshHistory]);
 
   return { matchup, scores, confirmed, setConfirmed, setBout, loadError };
 }

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"boutline/internal/features/tournament"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -12,7 +13,11 @@ import (
 const eventBasePath = "/api/v1/events"
 
 func RegisterEventRoutes(api huma.API, params *types.ServiceParams) {
-	RegisterEventService(api, NewEventService(NewEventRepository(params.DB), tournament.NewTournamentRepository(params.DB)))
+	RegisterEventService(api, NewEventService(
+		NewEventRepository(params.DB),
+		tournament.NewTournamentRepository(params.DB),
+		tournamentuser.NewTournamentUserRepository(params.DB),
+	))
 }
 
 func RegisterEventService(api huma.API, service EventService) {
@@ -21,6 +26,7 @@ func RegisterEventService(api huma.API, service EventService) {
 		Method:        http.MethodPost,
 		Path:          eventBasePath,
 		Summary:       "Create an event",
+		Description:   "A tournament that has ended can't get new events.",
 		Tags:          []string{"Events"},
 		DefaultStatus: http.StatusCreated,
 	}, service.CreateEvent)
@@ -32,6 +38,16 @@ func RegisterEventService(api huma.API, service EventService) {
 		Summary:     "List events",
 		Tags:        []string{"Events"},
 	}, service.ListEvents)
+
+	// Unpaginated: one fencer's entries in a tournament are a small, bounded set.
+	huma.Register(api, huma.Operation{
+		OperationID: "listCompetitorEvents",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/competitors/{id}/events",
+		Summary:     "List the events a competitor's fencer is entered in",
+		Description: "Every event in the competitor's tournament with an entry sharing their name, birthdate and gender.",
+		Tags:        []string{"Events"},
+	}, service.ListCompetitorEvents)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "getEventByID",

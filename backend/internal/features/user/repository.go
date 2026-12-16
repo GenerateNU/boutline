@@ -2,24 +2,27 @@ package user
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
 	"boutline/internal/errs"
 	"boutline/internal/features/tournament"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
-// userNameTrigramExpr must match the migration's indexed expression exactly,
+// userNameSearchColumns must match the migration's indexed expression exactly,
 // or the GIN trigram index on users won't be used.
-const userNameTrigramExpr = "first_name || ' ' || last_name"
+var userNameSearchColumns = []string{"first_name", "last_name"}
 
 type UserRepository interface {
 	SignupUser(ctx context.Context, user *User) error
 	GetUserByID(ctx context.Context, id uuid.UUID) (*User, error)
+	UserExists(ctx context.Context, id uuid.UUID) (bool, error)
 	LoginUser(ctx context.Context, email string) (*User, error)
 	ListUsers(ctx context.Context, filter UserListFilter) ([]User, int64, error)
 	UpdateUserByID(ctx context.Context, id uuid.UUID, update UserUpdate) error
@@ -70,7 +73,10 @@ func (u UserUpdate) columns() map[string]any {
 
 func (r *userRepository) SignupUser(ctx context.Context, user *User) error {
 	if err := r.db.WithContext(ctx).Create(user).Error; err != nil {
-		return utils.TranslateWriteError("insert signup user", User{}.TableName(), "", err)
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return fmt.Errorf("insert signup user: %w", errs.ErrDuplicate)
+		}
+		return fmt.Errorf("insert signup user: %w", err)
 	}
 
 	return nil
@@ -81,10 +87,25 @@ func (r *userRepository) GetUserByID(ctx context.Context, id uuid.UUID) (*User, 
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&user).Error
 	if err != nil {
-		return nil, utils.TranslateReadError(fmt.Sprintf("select user %s", id), err)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select user %s: %w", id, errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select user %s: %w", id, err)
 	}
 
 	return &user, nil
+}
+
+// UserExists runs on every authenticated request, so it reads the key alone
+// rather than loading the row and its password hash.
+func (r *userRepository) UserExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).Count(&count).Error
+	if err != nil {
+		return false, fmt.Errorf("check user %s exists: %w", id, err)
+	}
+
+	return count > 0, nil
 }
 
 func (r *userRepository) LoginUser(ctx context.Context, email string) (*User, error) {
@@ -97,7 +118,10 @@ func (r *userRepository) LoginUser(ctx context.Context, email string) (*User, er
 		Where("email = ?", email).
 		First(&user).Error
 	if err != nil {
-		return nil, utils.TranslateReadError("select login user", err)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, fmt.Errorf("select login user: %w", errs.ErrNotFound)
+		}
+		return nil, fmt.Errorf("select login user: %w", err)
 	}
 
 	return &user, nil
@@ -106,7 +130,10 @@ func (r *userRepository) LoginUser(ctx context.Context, email string) (*User, er
 func (r *userRepository) UpdateUserByID(ctx context.Context, id uuid.UUID, update UserUpdate) error {
 	result := r.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).Updates(update.columns())
 	if result.Error != nil {
-		return utils.TranslateWriteError(fmt.Sprintf("update user %s", id), User{}.TableName(), "", result.Error)
+		if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+			return fmt.Errorf("update user %s: %w", id, errs.ErrDuplicate)
+		}
+		return fmt.Errorf("update user %s: %w", id, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -118,14 +145,19 @@ func (r *userRepository) UpdateUserByID(ctx context.Context, id uuid.UUID, updat
 
 func (r *userRepository) ListUsers(ctx context.Context, filter UserListFilter) ([]User, int64, error) {
 	// TODO: apply other filters once decided
-	query := utils.TrigramMatch(r.db.WithContext(ctx).Model(&User{}), userNameTrigramExpr, filter.Term)
+	query := utils.TrigramMatch(r.db.WithContext(ctx).Model(&User{}), userNameSearchColumns, filter.Term)
+	// Also match an email starting with the term. Or applies to the whole WHERE,
+	// so any filter added here later must be grouped with the name match.
+	if emailMatch, emailArgs := utils.PrefixPredicate([]string{"email"}, filter.Term); emailMatch != "" {
+		query = query.Or(emailMatch, emailArgs...)
+	}
 
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, fmt.Errorf("count users: %w", err)
 	}
 
-	query = utils.TrigramOrder(query, userNameTrigramExpr, filter.Term, "created_at DESC", "id")
+	query = utils.TrigramOrder(query, userNameSearchColumns, filter.Term, "created_at DESC", "id")
 
 	users := make([]User, 0, filter.Limit)
 	// Avoid pulling password ever, makes it harder to leak
@@ -144,8 +176,10 @@ func (r *userRepository) ListUsers(ctx context.Context, filter UserListFilter) (
 func (r *userRepository) DeleteUser(ctx context.Context, id uuid.UUID) error {
 	result := r.db.WithContext(ctx).Delete(&User{}, "id = ?", id)
 	if result.Error != nil {
-		return utils.TranslateDeleteError(fmt.Sprintf("delete user %s", id),
-			"a user who created a tournament, referees a bout, or created or revoked a score cannot be deleted", result.Error)
+		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
+			return fmt.Errorf("delete user %s: %w", id, errs.ErrConflict)
+		}
+		return fmt.Errorf("delete user %s: %w", id, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -162,6 +196,7 @@ func (r *userRepository) ListTournamentsByUser(
 ) ([]tournament.Tournament, int64, error) {
 	query := r.db.WithContext(ctx).
 		Model(&tournament.Tournament{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "tournaments.id")).
 		Joins("JOIN tournament_users ON tournament_users.tournament_id = tournaments.id").
 		Where("tournament_users.user_id = ?", userID)
 

@@ -63,6 +63,7 @@ missing from `./migrations` as the next versioned file.
 make migrate-new NAME=create_examples  # write the next migration
 make migrate-status                    # what the dev database has applied
 make migrate-apply                     # apply out of band; dev-up already does
+make schema-diagram                    # redraw the root README's ER diagram
 ```
 
 Adding or changing a model goes:
@@ -73,7 +74,8 @@ Adding or changing a model goes:
 2. `make migrate-new NAME=what_changed`
 3. read the generated SQL; it is an ordinary file, so correct it if the diff is
    not what you meant
-4. `make dev-up`
+4. `make schema-diagram` to redraw the README's ER diagram; CI fails without it
+5. `make dev-up`
 
 `make migrate-new` needs the Atlas CLI (`brew install ariga/tap/atlas`) and
 Docker: Atlas starts a throwaway Postgres to normalise the schema before
@@ -97,12 +99,16 @@ gates on. CI additionally builds the Docker image and re-diffs the models agains
 make dev-seed    # or `make db-seed` from the repo root
 ```
 
-loads `seeds/seed.sql` into the dev database: five users, three tournaments
-(one each pending, active, and ended) with their memberships and events,
-twelve competitors, two pool stages (one active with two pools, one upcoming),
-and bouts in every status. Every seeded account's password
-is `password123`. Every row has a fixed id and conflicts are skipped, so
-rerunning it changes nothing; `make dev-reset` first for a clean set. Run it
+loads `seeds/seed.sql` into the dev database: a season of 32 tournaments, from
+drafts to finished results. Fall Open is mid-day, with a sabre event in its
+tableau, an épée event mid-pools and a foil event still to start; Harbor
+Cup has just started, its two pools drawn and every bout still upcoming, so a
+referee can score from the first touch; Summer Invitational has ended with its
+results; the rest are upcoming. Each step
+follows from the last, so a drawn tableau always has finished pools behind it. Every seeded account's
+password is `password123`. Every row has a fixed id and conflicts are skipped,
+so rerunning it changes nothing; `make dev-reset` first for a clean set, and
+after any change to the seed. Run it
 after `make dev-up`, since it needs the current schema. A new table or a new
 `NOT NULL` column needs rows or a value added here: CI seeds a freshly
 migrated database twice and fails if any table is left empty or the second
@@ -146,6 +152,12 @@ these variables:
 | ------------ | ---------------------- | ------------------------------------ |
 | `JWT_SECRET` | built-in in `dev` only | Signs auth tokens, at least 32 bytes |
 
+| Variable             | Default                                             | Purpose                                                                                           |
+| -------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `GEOAPIFY_API_KEY`   | (empty)                                              | Geoapify free-tier API key — sign up at Geoapify to get one. Required unless `APP_ENVIRONMENT` is `dev` or `test`, where an embedded test fixture is used instead |
+| `GEOAPIFY_BASE_URL`  | `https://api.geoapify.com/v1/geocode/autocomplete`   | Geocoding autocomplete endpoint                                                                    |
+| `GEOCODING_TIMEOUT`  | `3s`                                                 | Request timeout, any Go duration                                                                   |
+
 Unless `APP_ENVIRONMENT` is explicitly `dev`, the server refuses to start
 without its own `JWT_SECRET` (unset does not count as dev, and the built-in
 secret is rejected). Generate one per environment with `openssl rand -hex 32`.
@@ -169,8 +181,24 @@ operation:
   a read (`listUsers`, `getUserByID`, which return emails), and an empty
   `[]map[string][]string{}` opens a write (`signup`, `login`).
 
-A handler behind a token reads the caller with `user.UserIDFrom(ctx)`. Nothing
-checks ownership yet, so any signed-in user can change any resource.
+A handler behind a token reads the caller with `session.UserIDFrom(ctx)`.
+`internal/session` imports no feature, so any feature can read the caller without
+an import cycle.
+
+Every write that belongs to a tournament calls
+`tournamentuser.RequireRole(ctx, memberships, tournamentID, role)` once it knows
+the tournament. It returns 403 unless the caller holds that role there, and an
+admin passes a referee check. Bout start and end and the scoring writes need
+`referee`, and every other write needs `admin`. Creating a tournament is the only
+write any signed-in user can make. The caller becomes the tournament's
+`created_by` and its first admin in `tournament_users`; the request body can't
+name someone else. The creator can't be demoted
+or removed (409), so a tournament always keeps an admin.
+
+Bout start and end and the scoring writes go through
+`tournamentuser.RequireAssignedReferee` instead, which also requires the caller to
+be the bout's `referee_id`. An admin passes its role check but referees only the bouts
+they are assigned to.
 
 ## Layout
 
@@ -185,6 +213,7 @@ internal/database/           the gorm/postgres pool
 internal/features/           one folder per feature, one file per layer
 internal/server/app.go       builds the Fiber app, the Huma API, and the wiring
 internal/server/middlewares/ cross-cutting concerns
+internal/session/            the verified caller on the request context
 internal/server/routers/     mounts each feature with one call
 internal/utils/              shared helpers: the validator, uuid parsing, clamp
 internal/errs/               the error vocabulary, Fiber's ErrorHandler, HumaError

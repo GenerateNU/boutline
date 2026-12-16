@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Button } from "@/components/primitives/button";
+import { BackButton } from "@/components/primitives/back-button";
 import { Section } from "@/components/primitives/section";
 
 import { findBout } from "../../_services/bouts";
@@ -17,12 +16,16 @@ export default async function BoutPage({ params }: BoutPageProps) {
   }
 
   const { round, left, right, audit } = bout;
+  const fencers = [left, right];
 
   return (
     <>
+      <BackButton href={`/tournaments/${tournamentId}/events/${eventId}/tableau`} className="self-start">
+        Tableau
+      </BackButton>
       <Section title={`Bout · ${round}`}>
         <div className="grid grid-cols-2 gap-3">
-          {[left, right].map((fencer, index) => (
+          {fencers.map((fencer, index) => (
             <div
               key={index}
               className="flex flex-col gap-1 rounded-md border border-foreground px-4 py-3"
@@ -33,13 +36,6 @@ export default async function BoutPage({ params }: BoutPageProps) {
             </div>
           ))}
         </div>
-        <Button asChild className="rounded-full">
-          <Link
-            href={`/tournaments/${tournamentId}/events/${eventId}/bout/${boutId}/referee`}
-          >
-            Referee view
-          </Link>
-        </Button>
       </Section>
 
       <Section title="Score audit">

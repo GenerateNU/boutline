@@ -8,6 +8,7 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/tournament"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/utils"
 
 	"github.com/google/uuid"
@@ -28,6 +29,7 @@ type EventService interface {
 	CreateEvent(ctx context.Context, input *EventCreateInput) (*EventOutput, error)
 	GetEventByID(ctx context.Context, input *EventIDInput) (*EventOutput, error)
 	ListEvents(ctx context.Context, input *EventListInput) (*EventListOutput, error)
+	ListCompetitorEvents(ctx context.Context, input *CompetitorEventsInput) (*CompetitorEventsOutput, error)
 	UpdateEventByID(ctx context.Context, input *EventUpdateInput) (*EventOutput, error)
 	DeleteEventByID(ctx context.Context, input *EventIDInput) (*struct{}, error)
 }
@@ -35,10 +37,15 @@ type EventService interface {
 type eventService struct {
 	repo        EventRepository
 	tournaments TournamentLookup
+	memberships tournamentuser.AccessLookup
 }
 
-func NewEventService(repo EventRepository, tournaments TournamentLookup) EventService {
-	return &eventService{repo: repo, tournaments: tournaments}
+func NewEventService(
+	repo EventRepository,
+	tournaments TournamentLookup,
+	memberships tournamentuser.AccessLookup,
+) EventService {
+	return &eventService{repo: repo, tournaments: tournaments, memberships: memberships}
 }
 
 func (s *eventService) CreateEvent(ctx context.Context, input *EventCreateInput) (*EventOutput, error) {
@@ -51,12 +58,19 @@ func (s *eventService) CreateEvent(ctx context.Context, input *EventCreateInput)
 		return nil, errs.HumaError(errs.Public("name must not be blank", errs.ErrInvalidInput))
 	}
 
-	if _, err := s.tournaments.GetTournamentByID(ctx, tournamentID); err != nil {
+	tourney, err := s.tournaments.GetTournamentByID(ctx, tournamentID)
+	if err != nil {
 		if errors.Is(err, errs.ErrNotFound) {
 			return nil, errs.HumaError(errs.Public(
 				"tournament_id must reference an existing tournament", errs.ErrInvalidInput))
 		}
 		return nil, errs.HumaError(fmt.Errorf("get tournament: %w", err))
+	}
+	if err := tournamentuser.RequireRole(ctx, s.memberships, tournamentID, tournamentuser.TournamentUserRoleAdmin); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("create event: %w", err))
+	}
+	if tourney.Status == tournament.TournamentStatusEnded {
+		return nil, errs.HumaError(errs.Public("an ended tournament can't get new events", errs.ErrConflict))
 	}
 
 	event := &Event{
@@ -64,6 +78,12 @@ func (s *eventService) CreateEvent(ctx context.Context, input *EventCreateInput)
 		Format:       EventFormatPoolThenDirectElimination,
 		Name:         name,
 		Status:       EventStatusUpcoming,
+		Type:         input.Body.Type,
+		Weapon:       input.Body.Weapon,
+		Gender:       input.Body.Gender,
+		AgeCategory:  input.Body.AgeCategory,
+		RatingLimit:  input.Body.RatingLimit,
+		Qualifier:    input.Body.Qualifier != nil && *input.Body.Qualifier,
 		StartTime:    input.Body.StartTime,
 	}
 	if err := s.repo.CreateEvent(ctx, event); err != nil {
@@ -79,7 +99,7 @@ func (s *eventService) GetEventByID(ctx context.Context, input *EventIDInput) (*
 		return nil, errs.HumaError(err)
 	}
 
-	event, err := s.repo.GetEventByID(ctx, id)
+	event, err := s.repo.GetVisibleEventByID(ctx, id)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get event: %w", err))
 	}
@@ -132,6 +152,28 @@ func (s *eventService) ListEvents(ctx context.Context, input *EventListInput) (*
 	}}, nil
 }
 
+func (s *eventService) ListCompetitorEvents(
+	ctx context.Context,
+	input *CompetitorEventsInput,
+) (*CompetitorEventsOutput, error) {
+	competitorID, err := utils.ParseUUID(input.ID, "id")
+	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+
+	events, err := s.repo.ListCompetitorEvents(ctx, competitorID)
+	if err != nil {
+		return nil, errs.HumaError(fmt.Errorf("list competitor events: %w", err))
+	}
+
+	data := make([]EventResponse, 0, len(events))
+	for _, listed := range events {
+		data = append(data, newEventResponse(listed))
+	}
+
+	return &CompetitorEventsOutput{Body: CompetitorEventsBody{Data: data}}, nil
+}
+
 func (s *eventService) UpdateEventByID(ctx context.Context, input *EventUpdateInput) (*EventOutput, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
@@ -146,8 +188,15 @@ func (s *eventService) UpdateEventByID(ctx context.Context, input *EventUpdateIn
 		}
 		body.Name = &name
 	}
-	if body.Name == nil && body.StartTime == nil {
+	if isEmptyEventUpdate(body) {
 		return nil, errs.HumaError(errs.Public("provide at least one field to update", errs.ErrInvalidInput))
+	}
+	if field, ok := setAndCleared(body); ok {
+		return nil, errs.HumaError(errs.Public(field+" can't be both set and cleared", errs.ErrInvalidInput))
+	}
+
+	if err := s.requireEventAdmin(ctx, id); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("update event: %w", err))
 	}
 
 	if err := s.repo.UpdateEventByID(ctx, id, EventUpdate(body)); err != nil {
@@ -166,10 +215,36 @@ func (s *eventService) UpdateEventByID(ctx context.Context, input *EventUpdateIn
 	return &EventOutput{Body: newEventResponse(*event)}, nil
 }
 
+func isEmptyEventUpdate(body EventUpdateBody) bool {
+	return body.Name == nil && body.Type == nil && body.Weapon == nil && body.Gender == nil &&
+		body.AgeCategory == nil && body.RatingLimit == nil && body.Qualifier == nil && body.StartTime == nil &&
+		len(body.Clear) == 0
+}
+
+// setAndCleared reports the first field the body both sets and asks to clear.
+func setAndCleared(body EventUpdateBody) (string, bool) {
+	set := map[string]bool{
+		"type":         body.Type != nil,
+		"age_category": body.AgeCategory != nil,
+		"rating_limit": body.RatingLimit != nil,
+	}
+	for _, field := range body.Clear {
+		if set[field] {
+			return field, true
+		}
+	}
+
+	return "", false
+}
+
 func (s *eventService) DeleteEventByID(ctx context.Context, input *EventIDInput) (*struct{}, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
 		return nil, errs.HumaError(err)
+	}
+
+	if err := s.requireEventAdmin(ctx, id); err != nil {
+		return nil, errs.HumaError(fmt.Errorf("delete event: %w", err))
 	}
 
 	if err := s.repo.DeleteEventByID(ctx, id); err != nil {
@@ -181,4 +256,13 @@ func (s *eventService) DeleteEventByID(ctx context.Context, input *EventIDInput)
 	}
 
 	return nil, nil
+}
+
+func (s *eventService) requireEventAdmin(ctx context.Context, eventID uuid.UUID) error {
+	event, err := s.repo.GetEventByID(ctx, eventID)
+	if err != nil {
+		return fmt.Errorf("get event: %w", err)
+	}
+
+	return tournamentuser.RequireRole(ctx, s.memberships, event.TournamentID, tournamentuser.TournamentUserRoleAdmin)
 }

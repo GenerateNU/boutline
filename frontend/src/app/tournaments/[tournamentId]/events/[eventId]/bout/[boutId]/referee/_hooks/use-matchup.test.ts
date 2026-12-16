@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 
-import { ALICE, BEN, BOUT_ID, installBackend } from "../fake-backend";
+import { ALICE, BEN, BOUT_ID, EVENT_ID, installBackend } from "../fake-backend";
 
 import { useMatchup } from "./use-matchup";
 
@@ -17,7 +17,7 @@ describe("useMatchup", () => {
       { id: 2, competitor_id: ALICE.id, points: 1 },
     ]);
 
-    const { result } = renderHook(() => useMatchup(BOUT_ID, refreshHistory));
+    const { result } = renderHook(() => useMatchup(BOUT_ID, EVENT_ID, refreshHistory));
     await waitFor(() => expect(result.current.matchup).not.toBeNull());
 
     expect(result.current.scores.map((score) => score.id)).toEqual([1, 2, 3]);
@@ -29,7 +29,7 @@ describe("useMatchup", () => {
   it("reports the failing field when the bout id is rejected", async () => {
     installBackend([]);
 
-    const { result } = renderHook(() => useMatchup("p1", refreshHistory));
+    const { result } = renderHook(() => useMatchup("p1", EVENT_ID, refreshHistory));
 
     await waitFor(() =>
       expect(result.current.loadError).toBe(
@@ -42,7 +42,7 @@ describe("useMatchup", () => {
   it("still loads the scoreboard when the history fails", async () => {
     installBackend([{ id: 1, competitor_id: ALICE.id, points: 1 }]);
 
-    const { result } = renderHook(() => useMatchup(BOUT_ID, failingHistory));
+    const { result } = renderHook(() => useMatchup(BOUT_ID, EVENT_ID, failingHistory));
     await waitFor(() => expect(result.current.matchup).not.toBeNull());
 
     expect(result.current.scores.map((score) => score.id)).toEqual([1]);

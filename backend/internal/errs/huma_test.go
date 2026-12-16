@@ -41,11 +41,24 @@ func TestHumaError(t *testing.T) {
 			wantDetail: "invalid input",
 		},
 		{
+			name:       "forbidden maps to 403",
+			err:        fmt.Errorf("delete example: %w", errs.ErrForbidden),
+			wantStatus: http.StatusForbidden,
+			wantDetail: "forbidden",
+		},
+		{
 			name: "a public message reaches the client",
 			err: fmt.Errorf("create example: %w",
 				errs.Public("name must not be blank", errs.ErrInvalidInput)),
 			wantStatus: http.StatusBadRequest,
 			wantDetail: "name must not be blank",
+		},
+		{
+			name: "an API error carries its own status and message through",
+			err: fmt.Errorf("suggest locations: %w",
+				errs.NewAPIError(http.StatusBadGateway, errors.New("location search timed out"))),
+			wantStatus: http.StatusBadGateway,
+			wantDetail: "location search timed out",
 		},
 		{
 			name:       "an unrecognised error is not leaked to the client",

@@ -1,3 +1,4 @@
 boutline
 coverage.out
 tmp/
+.env

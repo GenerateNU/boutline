@@ -1,0 +1,127 @@
+package tableau
+
+import (
+	"context"
+	"fmt"
+	"slices"
+
+	"boutline/internal/features/bout"
+	"boutline/internal/utils"
+
+	"github.com/google/uuid"
+)
+
+const minTableSize = 2
+
+// TableauLoader builds the full response for a drawn tableau.
+type TableauLoader interface {
+	LoadTableau(ctx context.Context, drawn TableauRow) (TableauBody, error)
+}
+
+type tableauLoader struct {
+	repo TableauRepository
+}
+
+func NewTableauLoader(repo TableauRepository) TableauLoader {
+	return &tableauLoader{repo: repo}
+}
+
+type scoreKey struct {
+	boutID       uuid.UUID
+	competitorID uuid.UUID
+}
+
+func (l *tableauLoader) LoadTableau(ctx context.Context, drawn TableauRow) (TableauBody, error) {
+	rows, err := l.repo.ListTableauBouts(ctx, drawn.ID)
+	if err != nil {
+		return TableauBody{}, fmt.Errorf("list tableau bouts: %w", err)
+	}
+
+	scores, err := l.scoresByBout(ctx, rows)
+	if err != nil {
+		return TableauBody{}, err
+	}
+
+	slices.SortFunc(rows, func(a, b BoutRow) int { return a.Slot - b.Slot })
+
+	boutsBySize := make(map[int][]TableauBoutResponse)
+	for _, row := range rows {
+		resp, err := newTableauBoutResponse(row, scores)
+		if err != nil {
+			return TableauBody{}, fmt.Errorf("direct elimination %s: %w", drawn.ID, err)
+		}
+		boutsBySize[row.RoundSize] = append(boutsBySize[row.RoundSize], resp)
+	}
+
+	return TableauBody{Rounds: buildRounds(drawn.EntryCount, boutsBySize)}, nil
+}
+
+func (l *tableauLoader) scoresByBout(ctx context.Context, rows []BoutRow) (map[scoreKey]int, error) {
+	scores := make(map[scoreKey]int)
+	if len(rows) == 0 {
+		return scores, nil
+	}
+
+	boutIDs := make([]uuid.UUID, len(rows))
+	for i, row := range rows {
+		boutIDs[i] = row.ID
+	}
+
+	sums, err := l.repo.SumBoutScores(ctx, boutIDs)
+	if err != nil {
+		return nil, fmt.Errorf("sum bout scores: %w", err)
+	}
+	for _, sum := range sums {
+		scores[scoreKey{sum.BoutID, sum.CompetitorID}] = sum.Points
+	}
+
+	return scores, nil
+}
+
+// buildRounds lists every round from the table size down to the final, so
+// rounds nobody has been placed in yet still appear with no bouts.
+func buildRounds(entryCount int, boutsBySize map[int][]TableauBoutResponse) []RoundResponse {
+	size := minTableSize
+	for size < entryCount {
+		size *= 2
+	}
+
+	rounds := []RoundResponse{}
+	for ; size >= minTableSize; size /= 2 {
+		bouts := boutsBySize[size]
+		if bouts == nil {
+			bouts = []TableauBoutResponse{}
+		}
+		rounds = append(rounds, RoundResponse{Size: size, Bouts: bouts})
+	}
+
+	return rounds
+}
+
+func newTableauBoutResponse(row BoutRow, scores map[scoreKey]int) (TableauBoutResponse, error) {
+	if row.TopSeed == nil || row.BottomSeed == nil {
+		return TableauBoutResponse{}, fmt.Errorf("bout %s has a fencer with no entry", row.ID)
+	}
+
+	resp := TableauBoutResponse{
+		ID:       row.ID.String(),
+		Slot:     row.Slot,
+		Status:   string(row.Status),
+		Location: row.Location,
+		Top: FencerResponse{
+			ID: row.TopID.String(), FirstName: row.TopFirst, LastName: row.TopLast, Club: row.TopClub, Seed: *row.TopSeed,
+		},
+		Bottom: FencerResponse{
+			ID: row.BottomID.String(), FirstName: row.BottomFirst, LastName: row.BottomLast, Club: row.BottomClub, Seed: *row.BottomSeed,
+		},
+	}
+	if row.Status != bout.BoutStatusUpcoming {
+		top, bottom := scores[scoreKey{row.ID, row.TopID}], scores[scoreKey{row.ID, row.BottomID}]
+		resp.TopScore, resp.BottomScore = &top, &bottom
+		if row.Status == bout.BoutStatusEnded {
+			resp.WinnerID = utils.OptionalUUIDString(utils.WinnerID(row.TopID, row.BottomID, top, bottom, row.AdvantageID))
+		}
+	}
+
+	return resp, nil
+}

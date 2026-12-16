@@ -9,15 +9,36 @@ import (
 	"boutline/internal/errs"
 	"boutline/internal/features/event"
 	"boutline/internal/features/tournament"
+	"boutline/internal/features/tournamentuser"
+	tournamentusertest "boutline/internal/features/tournamentuser/test"
 
 	"github.com/google/uuid"
 )
+
+var (
+	TestTournamentID = uuid.MustParse("00000000-0000-4000-8000-0000000000a1")
+	TestAdminID      = uuid.MustParse("00000000-0000-4000-8000-0000000000b1")
+	TestRefereeID    = uuid.MustParse("00000000-0000-4000-8000-0000000000b2")
+)
+
+func NewTestMemberships() *tournamentusertest.FakeAccessLookup {
+	return tournamentusertest.NewFakeAccessLookup(
+		tournamentuser.TournamentUser{
+			UserID: TestAdminID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleAdmin,
+		},
+		tournamentuser.TournamentUser{
+			UserID: TestRefereeID, TournamentID: TestTournamentID, Role: tournamentuser.TournamentUserRoleReferee,
+		},
+	)
+}
 
 var _ event.EventRepository = (*FakeEventRepository)(nil)
 
 type FakeEventRepository struct {
 	Events map[uuid.UUID]event.Event
-	Err    error // when set, every method fails with it
+	// Entries maps a competitor to the events its fencer is entered in.
+	Entries map[uuid.UUID][]uuid.UUID
+	Err     error // when set, every method fails with it
 }
 
 func NewFakeEventRepository(seed ...event.Event) *FakeEventRepository {
@@ -91,6 +112,24 @@ func (f *FakeEventRepository) ListEvents(
 	return matched, total, nil
 }
 
+func (f *FakeEventRepository) ListCompetitorEvents(_ context.Context, competitorID uuid.UUID) ([]event.Event, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	eventIDs, ok := f.Entries[competitorID]
+	if !ok {
+		return nil, fmt.Errorf("select competitor %s: %w", competitorID, errs.ErrNotFound)
+	}
+
+	events := make([]event.Event, 0, len(eventIDs))
+	for _, id := range eventIDs {
+		events = append(events, f.Events[id])
+	}
+
+	return events, nil
+}
+
 func (f *FakeEventRepository) UpdateEventByID(_ context.Context, id uuid.UUID, update event.EventUpdate) error {
 	stored, err := f.guard(id, event.EventEditableStatuses())
 	if err != nil {
@@ -100,8 +139,36 @@ func (f *FakeEventRepository) UpdateEventByID(_ context.Context, id uuid.UUID, u
 	if update.Name != nil {
 		stored.Name = *update.Name
 	}
+	if update.Type != nil {
+		stored.Type = update.Type
+	}
+	if update.Weapon != nil {
+		stored.Weapon = update.Weapon
+	}
+	if update.Gender != nil {
+		stored.Gender = update.Gender
+	}
+	if update.AgeCategory != nil {
+		stored.AgeCategory = update.AgeCategory
+	}
+	if update.RatingLimit != nil {
+		stored.RatingLimit = update.RatingLimit
+	}
+	if update.Qualifier != nil {
+		stored.Qualifier = *update.Qualifier
+	}
 	if update.StartTime != nil {
 		stored.StartTime = update.StartTime
+	}
+	for _, column := range update.Clear {
+		switch column {
+		case "type":
+			stored.Type = nil
+		case "age_category":
+			stored.AgeCategory = nil
+		case "rating_limit":
+			stored.RatingLimit = nil
+		}
 	}
 
 	f.save(id, stored)
@@ -168,4 +235,8 @@ func (f *FakeTournamentLookup) GetTournamentByID(_ context.Context, id uuid.UUID
 	}
 
 	return &found, nil
+}
+
+func (f *FakeEventRepository) GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error) {
+	return f.GetEventByID(ctx, id)
 }

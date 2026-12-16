@@ -1,41 +1,41 @@
-import { cva } from "class-variance-authority";
-import { cn } from "cn";
-
+import { StatusBadge, type Status } from "@/components/primitives/status-badge";
 import type { TournamentStatus } from "@/features/tournament/types/tournament";
 
-const badgeVariants = cva(
-  "inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium",
-  {
-    variants: {
-      status: {
-        pending: "bg-amber-600 text-white",
-        active: "bg-emerald-600 text-white",
-        ended: "bg-muted text-muted-foreground",
-      },
-    },
-  },
-);
-
-const statusLabels: Record<TournamentStatus, string> = {
+const STATUS_LABELS: Record<TournamentStatus, string> = {
   pending: "Upcoming",
-  active: "Active",
-  ended: "Ended",
+  active: "In Progress",
+  ended: "Completed",
 };
 
-interface TournamentStatusBadgeProps extends React.ComponentProps<"span"> {
+const BADGE_STATUS: Record<TournamentStatus, Status> = {
+  pending: "upcoming",
+  active: "in-progress",
+  ended: "completed",
+};
+
+// Organizers see a pending tournament as Scheduled; the public screens call it Upcoming.
+const ADMIN_STATUS_LABELS: Record<TournamentStatus, string> = {
+  ...STATUS_LABELS,
+  pending: "Scheduled",
+};
+
+const ADMIN_BADGE_STATUS: Record<TournamentStatus, Status> = {
+  ...BADGE_STATUS,
+  pending: "scheduled",
+};
+
+interface TournamentStatusBadgeProps extends React.ComponentProps<"div"> {
   status: TournamentStatus;
+  admin?: boolean;
 }
 
-function TournamentStatusBadge({
-  status,
-  className,
-  ...props
-}: TournamentStatusBadgeProps) {
-  return (
-    <span className={cn(badgeVariants({ status }), className)} {...props}>
-      {statusLabels[status]}
-    </span>
-  );
+function TournamentStatusBadge({ status, admin, ...props }: TournamentStatusBadgeProps) {
+  const badgeStatus = admin ? ADMIN_BADGE_STATUS : BADGE_STATUS;
+  return <StatusBadge status={badgeStatus[status]} {...props} />;
 }
 
-export { TournamentStatusBadge };
+export {
+  TournamentStatusBadge,
+  STATUS_LABELS as statusLabels,
+  ADMIN_STATUS_LABELS as adminStatusLabels,
+};

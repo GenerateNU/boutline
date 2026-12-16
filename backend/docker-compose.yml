@@ -13,6 +13,8 @@ services:
       REDIS_HOST: redis
       # Opts in to the built-in dev JWT secret, so no JWT_SECRET is needed here.
       APP_ENVIRONMENT: dev
+      # Set in backend/.env
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

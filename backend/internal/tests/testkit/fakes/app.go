@@ -62,6 +62,11 @@ func TestConfiguration() *config.Configuration {
 			Password: config.DefaultRedisPassword,
 			DB:       config.DefaultRedisDB,
 		},
+		Geocoding: config.GeocodingConfig{
+			// No APIKey, so it uses the mock fixture
+			BaseURL: config.DefaultGeocodingBaseURL,
+			Timeout: config.DefaultGeocodingTimeout,
+		},
 		JWTSecret:   TestJWTSecret,
 		Environment: TestEnvironment,
 	}

@@ -2,8 +2,10 @@ package poolstage
 
 import (
 	"net/http"
+	"reflect"
 
 	"boutline/internal/features/event"
+	"boutline/internal/features/tournamentuser"
 	"boutline/internal/types"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -12,7 +14,11 @@ import (
 const poolStageBasePath = "/api/v1/pool-stages"
 
 func RegisterPoolStageRoutes(api huma.API, params *types.ServiceParams) {
-	RegisterPoolStageService(api, NewPoolStageService(NewPoolStageRepository(params.DB), event.NewEventRepository(params.DB)))
+	RegisterPoolStageService(api, NewPoolStageService(
+		NewPoolStageRepository(params.DB),
+		event.NewEventRepository(params.DB),
+		tournamentuser.NewTournamentUserRepository(params.DB),
+	))
 }
 
 func RegisterPoolStageService(api huma.API, service PoolStageService) {
@@ -21,8 +27,18 @@ func RegisterPoolStageService(api huma.API, service PoolStageService) {
 		Method:        http.MethodPost,
 		Path:          poolStageBasePath,
 		Summary:       "Create a pool stage",
+		Description:   "Idempotent per event: returns the event's existing pool stage with 200.",
 		Tags:          []string{"Pool Stages"},
 		DefaultStatus: http.StatusCreated,
+		// Huma documents only the default status's body.
+		Responses: map[string]*huma.Response{
+			"200": {
+				Description: "The event's existing pool stage",
+				Content: map[string]*huma.MediaType{"application/json": {
+					Schema: api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[PoolStageResponse](), true, ""),
+				}},
+			},
+		},
 	}, service.CreatePoolStage)
 
 	huma.Register(api, huma.Operation{
@@ -77,4 +93,14 @@ func RegisterPoolStageService(api huma.API, service PoolStageService) {
 		Tags:          []string{"Pool Stages"},
 		DefaultStatus: http.StatusNoContent,
 	}, service.DeletePoolStageByID)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "proposePools",
+		Method:      http.MethodPost,
+		Path:        poolStageBasePath + "/{id}/proposed-pools",
+		Summary:     "Propose pools for a pool stage",
+		Description: "Splits the given competitors, or the event's checked-in fencers when competitor_ids is omitted, into pools with the seeding algorithm (rating snake, clubmates kept apart) " +
+			"and returns the suggestion without saving anything. Send the lists, adjusted as needed, to POST /api/v1/pools.",
+		Tags: []string{"Pool Stages"},
+	}, service.ProposePools)
 }

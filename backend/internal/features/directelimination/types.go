@@ -56,6 +56,11 @@ type DirectEliminationOutput struct {
 	Body DirectEliminationResponse
 }
 
+type DirectEliminationCreateOutput struct {
+	Status int
+	Body   DirectEliminationResponse
+}
+
 type DirectEliminationListBody struct {
 	Data   []DirectEliminationResponse `json:"data"`
 	Total  int64                       `json:"total" doc:"Rows matching the filter, ignoring the page"`

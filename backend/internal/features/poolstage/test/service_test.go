@@ -18,7 +18,7 @@ import (
 func seededEvent() event.Event {
 	return event.Event{
 		ID:           uuid.New(),
-		TournamentID: uuid.New(),
+		TournamentID: TestTournamentID,
 		Format:       event.EventFormatPoolThenDirectElimination,
 		Name:         "lightweight",
 		Status:       event.EventStatusUpcoming,
@@ -49,13 +49,18 @@ func TestCreatePoolStage(t *testing.T) {
 	t.Parallel()
 
 	parent := seededEvent()
+	existing := seededPoolStage(poolstage.PoolStageStatusActive, parent.ID)
 
 	tests := []struct {
 		name        string
+		caller      Caller
 		lookup      *FakeEventLookup
+		seed        []poolstage.PoolStage
 		input       *poolstage.PoolStageCreateInput
 		wantCode    int
 		wantDetail  string
+		wantStatus  int
+		wantState   poolstage.PoolStageStatus
 		wantMax     int
 		wantNoStage bool
 	}{
@@ -66,16 +71,32 @@ func TestCreatePoolStage(t *testing.T) {
 				EventID:              parent.ID.String(),
 				MaxCompetitorPerPool: 6,
 			}},
-			wantMax: 6,
+			wantStatus: http.StatusCreated,
+			wantState:  poolstage.PoolStageStatusUpcoming,
+			wantMax:    6,
 		},
 		{
 			name:   "accepts the smallest allowed pool size",
 			lookup: NewFakeEventLookup(parent),
 			input: &poolstage.PoolStageCreateInput{Body: poolstage.PoolStageCreateBody{
 				EventID:              parent.ID.String(),
-				MaxCompetitorPerPool: 2,
+				MaxCompetitorPerPool: 4,
 			}},
-			wantMax: 2,
+			wantStatus: http.StatusCreated,
+			wantState:  poolstage.PoolStageStatusUpcoming,
+			wantMax:    4,
+		},
+		{
+			name:   "returns the event's existing pool stage with 200",
+			lookup: NewFakeEventLookup(parent),
+			seed:   []poolstage.PoolStage{existing},
+			input: &poolstage.PoolStageCreateInput{Body: poolstage.PoolStageCreateBody{
+				EventID:              parent.ID.String(),
+				MaxCompetitorPerPool: 10,
+			}},
+			wantStatus: http.StatusOK,
+			wantState:  poolstage.PoolStageStatusActive,
+			wantMax:    existing.MaxCompetitorPerPool,
 		},
 		{
 			name:   "rejects an event_id that does not exist",
@@ -89,14 +110,14 @@ func TestCreatePoolStage(t *testing.T) {
 			wantNoStage: true,
 		},
 		{
-			name:   "rejects a pool size below two",
+			name:   "rejects a pool size below four",
 			lookup: NewFakeEventLookup(parent),
 			input: &poolstage.PoolStageCreateInput{Body: poolstage.PoolStageCreateBody{
 				EventID:              parent.ID.String(),
-				MaxCompetitorPerPool: 1,
+				MaxCompetitorPerPool: 3,
 			}},
 			wantCode:    http.StatusBadRequest,
-			wantDetail:  "max_competitor_per_pool must be at least 2",
+			wantDetail:  "max_competitor_per_pool must be at least 4",
 			wantNoStage: true,
 		},
 		{
@@ -121,14 +142,50 @@ func TestCreatePoolStage(t *testing.T) {
 			wantDetail:  "internal server error",
 			wantNoStage: true,
 		},
+		{
+			name:   "refuses a caller with no session",
+			lookup: NewFakeEventLookup(parent),
+			input: &poolstage.PoolStageCreateInput{Body: poolstage.PoolStageCreateBody{
+				EventID:              parent.ID.String(),
+				MaxCompetitorPerPool: 6,
+			}},
+			caller:      CallerNone,
+			wantCode:    http.StatusForbidden,
+			wantDetail:  "this requires the admin role in the tournament",
+			wantNoStage: true,
+		},
+		{
+			name:   "refuses a caller outside the tournament",
+			lookup: NewFakeEventLookup(parent),
+			input: &poolstage.PoolStageCreateInput{Body: poolstage.PoolStageCreateBody{
+				EventID:              parent.ID.String(),
+				MaxCompetitorPerPool: 6,
+			}},
+			caller:      CallerNonMember,
+			wantCode:    http.StatusForbidden,
+			wantDetail:  "this requires the admin role in the tournament",
+			wantNoStage: true,
+		},
+		{
+			name:   "refuses a referee",
+			lookup: NewFakeEventLookup(parent),
+			input: &poolstage.PoolStageCreateInput{Body: poolstage.PoolStageCreateBody{
+				EventID:              parent.ID.String(),
+				MaxCompetitorPerPool: 6,
+			}},
+			caller:      CallerReferee,
+			wantCode:    http.StatusForbidden,
+			wantDetail:  "this requires the admin role in the tournament",
+			wantNoStage: true,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := NewFakePoolStageRepository()
-			out, err := poolstage.NewPoolStageService(repo, tt.lookup).CreatePoolStage(t.Context(), tt.input)
+			repo := NewFakePoolStageRepository(tt.seed...)
+			out, err := poolstage.NewPoolStageService(repo, tt.lookup, NewTestMemberships()).CreatePoolStage(tt.caller.Context(t.Context()), tt.input)
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -143,7 +200,8 @@ func TestCreatePoolStage(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			assert.Equal(t, poolstage.PoolStageStatusUpcoming, out.Body.Status)
+			assert.Equal(t, tt.wantStatus, out.Status)
+			assert.Equal(t, tt.wantState, out.Body.Status)
 			assert.Equal(t, parent.ID.String(), out.Body.EventID)
 			assert.Equal(t, tt.wantMax, out.Body.MaxCompetitorPerPool)
 			assert.Len(t, repo.PoolStages, 1)
@@ -204,7 +262,7 @@ func TestListPoolStages(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := poolstage.NewPoolStageService(NewFakePoolStageRepository(mixed...), NewFakeEventLookup()).
+			out, err := poolstage.NewPoolStageService(NewFakePoolStageRepository(mixed...), NewFakeEventLookup(), NewTestMemberships()).
 				ListPoolStages(t.Context(), tt.input)
 
 			if tt.wantCode != 0 {
@@ -241,7 +299,7 @@ func TestGetPoolStageByID(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			out, err := poolstage.NewPoolStageService(NewFakePoolStageRepository(stored), NewFakeEventLookup()).
+			out, err := poolstage.NewPoolStageService(NewFakePoolStageRepository(stored), NewFakeEventLookup(), NewTestMemberships()).
 				GetPoolStageByID(t.Context(), &poolstage.PoolStageIDInput{ID: tt.id})
 
 			if tt.wantCode != 0 {
@@ -265,6 +323,7 @@ func TestUpdatePoolStageByID(t *testing.T) {
 
 	tests := []struct {
 		name       string
+		caller     Caller
 		status     poolstage.PoolStageStatus
 		unknownID  bool
 		body       poolstage.PoolStageUpdateBody
@@ -306,11 +365,11 @@ func TestUpdatePoolStageByID(t *testing.T) {
 			wantDetail: "provide at least one field to update",
 		},
 		{
-			name:       "rejects a pool size below two",
+			name:       "rejects a pool size below four",
 			status:     poolstage.PoolStageStatusUpcoming,
-			body:       poolstage.PoolStageUpdateBody{MaxCompetitorPerPool: ptr(1)},
+			body:       poolstage.PoolStageUpdateBody{MaxCompetitorPerPool: ptr(3)},
 			wantCode:   http.StatusBadRequest,
-			wantDetail: "max_competitor_per_pool must be at least 2",
+			wantDetail: "max_competitor_per_pool must be at least 4",
 		},
 		{
 			name:      "reports an unknown id as not found",
@@ -318,6 +377,30 @@ func TestUpdatePoolStageByID(t *testing.T) {
 			unknownID: true,
 			body:      poolstage.PoolStageUpdateBody{MaxCompetitorPerPool: ptr(4)},
 			wantCode:  http.StatusNotFound,
+		},
+		{
+			name:       "refuses a caller with no session",
+			status:     poolstage.PoolStageStatusUpcoming,
+			body:       poolstage.PoolStageUpdateBody{MaxCompetitorPerPool: ptr(4)},
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			status:     poolstage.PoolStageStatusUpcoming,
+			body:       poolstage.PoolStageUpdateBody{MaxCompetitorPerPool: ptr(4)},
+			caller:     CallerNonMember,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			status:     poolstage.PoolStageStatusUpcoming,
+			body:       poolstage.PoolStageUpdateBody{MaxCompetitorPerPool: ptr(4)},
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
 		},
 	}
 
@@ -332,8 +415,8 @@ func TestUpdatePoolStageByID(t *testing.T) {
 				id = uuid.New()
 			}
 
-			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup()).UpdatePoolStageByID(
-				t.Context(), &poolstage.PoolStageUpdateInput{ID: id.String(), Body: tt.body})
+			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).UpdatePoolStageByID(
+				tt.caller.Context(t.Context()), &poolstage.PoolStageUpdateInput{ID: id.String(), Body: tt.body})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -362,6 +445,7 @@ func TestStartPoolStage(t *testing.T) {
 
 	tests := []struct {
 		name       string
+		caller     Caller
 		status     poolstage.PoolStageStatus
 		pools      PoolCount
 		id         string
@@ -414,6 +498,30 @@ func TestStartPoolStage(t *testing.T) {
 			wantCode:   http.StatusInternalServerError,
 			wantDetail: "internal server error",
 		},
+		{
+			name:       "refuses a caller with no session",
+			status:     poolstage.PoolStageStatusUpcoming,
+			pools:      PoolCount{Total: 2, Open: 0},
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			status:     poolstage.PoolStageStatusUpcoming,
+			pools:      PoolCount{Total: 2, Open: 0},
+			caller:     CallerNonMember,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			status:     poolstage.PoolStageStatusUpcoming,
+			pools:      PoolCount{Total: 2, Open: 0},
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
 	}
 
 	for _, tt := range tests {
@@ -429,8 +537,8 @@ func TestStartPoolStage(t *testing.T) {
 				id = stored.ID.String()
 			}
 
-			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup()).
-				StartPoolStage(t.Context(), &poolstage.PoolStageIDInput{ID: id})
+			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
+				StartPoolStage(tt.caller.Context(t.Context()), &poolstage.PoolStageIDInput{ID: id})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -461,6 +569,7 @@ func TestEndPoolStage(t *testing.T) {
 
 	tests := []struct {
 		name       string
+		caller     Caller
 		status     poolstage.PoolStageStatus
 		pools      PoolCount
 		id         string
@@ -514,6 +623,30 @@ func TestEndPoolStage(t *testing.T) {
 			wantCode:   http.StatusInternalServerError,
 			wantDetail: "internal server error",
 		},
+		{
+			name:       "refuses a caller with no session",
+			status:     poolstage.PoolStageStatusActive,
+			pools:      PoolCount{Total: 2, Open: 0},
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			status:     poolstage.PoolStageStatusActive,
+			pools:      PoolCount{Total: 2, Open: 0},
+			caller:     CallerNonMember,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			status:     poolstage.PoolStageStatusActive,
+			pools:      PoolCount{Total: 2, Open: 0},
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
 	}
 
 	for _, tt := range tests {
@@ -529,8 +662,8 @@ func TestEndPoolStage(t *testing.T) {
 				id = stored.ID.String()
 			}
 
-			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup()).
-				EndPoolStage(t.Context(), &poolstage.PoolStageIDInput{ID: id})
+			out, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
+				EndPoolStage(tt.caller.Context(t.Context()), &poolstage.PoolStageIDInput{ID: id})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -560,6 +693,7 @@ func TestDeletePoolStageByID(t *testing.T) {
 
 	tests := []struct {
 		name       string
+		caller     Caller
 		status     poolstage.PoolStageStatus
 		unknownID  bool
 		withBouts  bool
@@ -592,6 +726,27 @@ func TestDeletePoolStageByID(t *testing.T) {
 			unknownID: true,
 			wantCode:  http.StatusNotFound,
 		},
+		{
+			name:       "refuses a caller with no session",
+			status:     poolstage.PoolStageStatusUpcoming,
+			caller:     CallerNone,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a caller outside the tournament",
+			status:     poolstage.PoolStageStatusUpcoming,
+			caller:     CallerNonMember,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
+		{
+			name:       "refuses a referee",
+			status:     poolstage.PoolStageStatusUpcoming,
+			caller:     CallerReferee,
+			wantCode:   http.StatusForbidden,
+			wantDetail: "this requires the admin role in the tournament",
+		},
 	}
 
 	for _, tt := range tests {
@@ -606,8 +761,8 @@ func TestDeletePoolStageByID(t *testing.T) {
 				id = uuid.New()
 			}
 
-			_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup()).
-				DeletePoolStageByID(t.Context(), &poolstage.PoolStageIDInput{ID: id.String()})
+			_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
+				DeletePoolStageByID(tt.caller.Context(t.Context()), &poolstage.PoolStageIDInput{ID: id.String()})
 
 			if tt.wantCode == 0 {
 				require.NoError(t, err)
@@ -631,7 +786,7 @@ func TestPoolStageRepositoryFailureIsNotAClientError(t *testing.T) {
 	repo := NewFakePoolStageRepository()
 	repo.Err = errors.New("connection refused")
 
-	_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup()).
+	_, err := poolstage.NewPoolStageService(repo, NewFakeEventLookup(), NewTestMemberships()).
 		ListPoolStages(t.Context(), &poolstage.PoolStageListInput{})
 
 	code, detail := apiError(t, err)
