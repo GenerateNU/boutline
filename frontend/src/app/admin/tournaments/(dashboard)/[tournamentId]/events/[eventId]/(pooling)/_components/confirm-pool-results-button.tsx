@@ -11,7 +11,6 @@ import { confirmPoolResults } from "../_services/confirm-pool-results";
 import { PoolResultsConfirmedModal } from "./pool-results-confirmed-modal";
 
 interface ConfirmPoolResultsButtonProps {
-  tournamentId: string;
   eventId: string;
   poolStageId: string;
   directEliminationId: string | null;
@@ -20,7 +19,6 @@ interface ConfirmPoolResultsButtonProps {
 }
 
 export function ConfirmPoolResultsButton({
-  tournamentId,
   eventId,
   poolStageId,
   directEliminationId,
@@ -58,7 +56,6 @@ export function ConfirmPoolResultsButton({
       </Button>
       {confirmed && (
         <PoolResultsConfirmedModal
-          tournamentId={tournamentId}
           eventId={eventId}
           directEliminationId={directEliminationId}
           places={places}

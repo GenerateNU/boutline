@@ -8,9 +8,10 @@ import { checkTableauDrawn } from "../_services/check-tableau-drawn";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
 const push = jest.fn();
-const TABLEAU_HREF = "/tournaments/t-1/events/e-1/tableau";
+const refresh = jest.fn();
+const onDrawn = jest.fn();
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 jest.mock("../../../../../../../../services/api-request", () => ({
   ...jest.requireActual("../../../../../../../../services/api-request"),
   apiPost: jest.fn(),
@@ -24,10 +25,10 @@ function renderForm(directEliminationId: string | null = "de 1") {
   render(
     <Toaster>
       <GenerateTableauForm
-        tournamentId="t-1"
         eventId="e-1"
         directEliminationId={directEliminationId}
         places={[1, 2, 3, 3, 5]}
+        onDrawn={onDrawn}
       />
     </Toaster>,
   );
@@ -43,33 +44,37 @@ function submit(percent?: string) {
 describe("GenerateTableauForm", () => {
   beforeEach(() => {
     push.mockClear();
+    refresh.mockClear();
+    onDrawn.mockClear();
     apiPostMock.mockReset();
     checkTableauDrawnMock.mockReset();
   });
 
   const outcomes = [
     {
-      name: "confirms and goes to the tableau on success",
+      name: "confirms and refreshes the dashboard on success",
       result: () => Promise.resolve({}),
       message: "Tableau drawn",
-      pushes: [[TABLEAU_HREF]],
+      refreshes: 1,
     },
     {
       name: "shows the backend error and stays put on failure",
       result: () => Promise.reject(new Error("at least 2 fencers must advance to draw a tableau")),
       message: "at least 2 fencers must advance to draw a tableau",
-      pushes: [],
+      refreshes: 0,
     },
   ];
 
-  it.each(outcomes)("$name", async ({ result, message, pushes }) => {
+  it.each(outcomes)("$name", async ({ result, message, refreshes }) => {
     apiPostMock.mockImplementation(result);
 
     renderForm();
     submit();
 
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(push.mock.calls).toEqual(pushes);
+    expect(refresh).toHaveBeenCalledTimes(refreshes);
+    expect(onDrawn).toHaveBeenCalledTimes(refreshes);
+    expect(push).not.toHaveBeenCalled();
   });
 
   const requests = [
@@ -131,7 +136,7 @@ describe("GenerateTableauForm", () => {
     { name: "a conflict", error: new ApiError("the tableau has already been drawn", 409) },
     { name: "a refusal", error: new ApiError("the direct elimination must be upcoming", 422) },
     { name: "a network error", error: new Error("offline") },
-  ])("goes to the tableau when a retry after a timeout fails with $name but finds it drawn", async ({ error }) => {
+  ])("refreshes the dashboard when a retry after a timeout fails with $name but finds it drawn", async ({ error }) => {
     apiPostMock.mockRejectedValueOnce(new RequestTimeoutError()).mockRejectedValueOnce(error);
     checkTableauDrawnMock.mockResolvedValue(true);
 
@@ -139,7 +144,8 @@ describe("GenerateTableauForm", () => {
     submit();
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
 
-    await waitFor(() => expect(push.mock.calls).toEqual([[TABLEAU_HREF]]));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -155,7 +161,7 @@ describe("GenerateTableauForm", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText(refusal)).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("shows a conflict that follows no timeout and stays put", async () => {
@@ -165,7 +171,7 @@ describe("GenerateTableauForm", () => {
     submit();
 
     expect(await screen.findByText("the tableau has already been drawn")).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -186,5 +192,14 @@ describe("GenerateTableauForm", () => {
     fireEvent.change(screen.getByLabelText(/Advance %/), { target: { value: "0" } });
 
     expect(screen.queryByText(/fencers advance/)).not.toBeInTheDocument();
+  });
+
+  it("fills the field from a suggested bracket size", () => {
+    renderForm();
+
+    fireEvent.click(screen.getByRole("radio", { name: "4 fencers · 80%" }));
+
+    expect(screen.getByLabelText(/Advance %/)).toHaveValue(80);
+    expect(screen.getByText("4 of 5 fencers advance")).toBeInTheDocument();
   });
 });

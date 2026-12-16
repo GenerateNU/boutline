@@ -54,7 +54,7 @@ still look like the earlier outlined set. Components use tokens, never raw color
   scrolls the page only when that round's first bout is out of view, then
   highlights its column once; a search that jumps to a round highlights it too.
 - The other tournament and event tabs, and View Pins, each sit over a `Background`
-  pattern at 50% opacity that fills the screen under the tabs. Below `lg` the page
+  pattern at 25% opacity that fills the screen under the tabs. Below `lg` the page
   spans the screen through its padding rather than the mobile column, so the
   pattern isn't cropped to the column while the content stays in it. Cards on a
   pattern take a solid `card` fill and the `Card` border and shadow.
@@ -200,8 +200,8 @@ Page text uses the `Text` primitive (`textVariants` inside other primitives' slo
 - `Background` patterns fade in from their top-left corner once the image has
   loaded, and stay fixed to the screen as the page scrolls, cropped to their section.
   On a main page the section starts under the page's tabs and runs edge to edge to
-  the bottom, so the heading and tabs sit on plain background. Admin pages show
-  their pattern at 25% opacity.
+  the bottom, so the heading and tabs sit on plain background. Admin pages and the
+  other tournament and event tabs show their pattern at 25% opacity.
 
 ## Components
 

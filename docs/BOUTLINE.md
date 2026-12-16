@@ -898,7 +898,10 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
     - Delete a pool that hasn't started, after a confirmation. This removes its
       bouts (`DELETE /pools/{id}`); a started pool can't be deleted.
 
-    Below the pools: the pool stage's status and End control and, once it ends, the
+    Above the pools, admins get the stage's next step first: End pool stage while
+    the stage is active, then, once it has ended and until the tableau is drawn,
+    Advance to DE, which opens the draw (Advance % and Generate Tableau) in a
+    modal. Below the pools: the pool stage's status and, once it ends, the
     direct elimination. Once the tableau is drawn, it lists the tableau's bouts by
     round, as on the Tableau tab; a bout that hasn't ended starts refereeing (Start
     Match or Continue Match, §5.1) and an ended one shows its score. Issue: #483.
@@ -906,12 +909,16 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
     A second view (`?view=results`) shows the public Pool Results (§11.6). Admins
     get Confirm Pool Results, enabled once every bout in every pool has ended. It
     confirms the pool stage (§2.6). A confirmation then offers to draw the tableau with an Advance %, creating the
-    event's direct elimination first if it has none, and goes to the tableau.
-    Until the tableau is drawn, the same Advance % and Generate Tableau also sit
-    under the search, above a note that the results are confirmed. Every Advance %
-    field (here and in the Pools view's direct elimination) previews how many
-    fencers advance, using the draw's cut (§12.2): the quota rounds up and fencers
-    tied at the cut line all advance. There is no edit mode here, and an ended
+    event's direct elimination first if it has none. Drawing keeps the admin on
+    the dashboard, refreshed to show the drawn tableau's bouts, rather than
+    sending them to the spectator Tableau tab. Until the tableau is drawn, Advance
+    to DE also sits under the search, above a note that the results are
+    confirmed. Every Advance % field previews how many fencers advance, using the
+    draw's cut (§12.2): the quota rounds up and fencers tied at the cut line all
+    advance. Under it, suggested percentages for bracket sizes 4, 8, 16, 32 and 64
+    (those no larger than the field) fill the field with the largest whole percent
+    whose quota fits that size: exactly up to 100 fencers, leaving byes past that.
+    There is no edit mode here, and an ended
     bout can't be corrected yet (§9.4).
   - **Pool page** (`/admin/tournaments/[id]/events/[eventId]/pools/[poolId]`):
     nested under Pools, it keeps the event's tabs and has a back button in place

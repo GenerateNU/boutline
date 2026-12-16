@@ -21,7 +21,7 @@ export default async function PinnedPage({ searchParams }: PageProps<"/pinned">)
   return (
     // Spans the screen through its padding below laptops, so the pattern isn't clipped to the column.
     <main className="relative isolate flex w-full flex-1 flex-col gap-4 px-[max(--spacing(4),calc((100%-var(--container-mobile))/2+--spacing(4)))] pt-4 pb-20 font-manrope lg:px-10">
-      <Background version={5} className="opacity-50" />
+      <Background version={5} className="opacity-25" />
       <BackButton href={backHref} className="self-start" />
       <Text as="h1" variant="title">
         View Pins

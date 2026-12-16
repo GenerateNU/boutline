@@ -13,6 +13,7 @@ import { DirectEliminationSection } from "../../_components/direct-elimination-s
 import { EditModeLink } from "../../../../_components/edit-mode-link";
 import { AddPoolSheet } from "./add-pool-sheet";
 import { AdminPoolList } from "./admin-pool-list";
+import { AdvanceToDeAction } from "./advance-to-de-action";
 import { GeneratePoolsSheet } from "./generate-pools-sheet";
 
 interface AdminPoolsProps {
@@ -32,7 +33,9 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
   ]);
   // The layout lets referees in to look; the backend refuses them anyway, so this only hides buttons they can't use.
   const canManage = role === "admin";
-  const editing = canManage && editRequested;
+  const stageEnded = poolStage?.status === "ended";
+  // An ended stage is final, so its pools are read-only.
+  const editing = canManage && !stageEnded && editRequested;
   const stageOpen = !poolStage || poolStage.status === "upcoming";
   const maxFencers = Math.min(poolStage?.max_competitor_per_pool ?? MAX_FENCERS_PER_POOL, MAX_FENCERS_PER_POOL);
   const nextNumber = pools.reduce((max, pool) => Math.max(max, pool.number), 0) + 1;
@@ -44,7 +47,20 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-4">
+      {stageEnded && (
+        <div className="flex flex-col gap-4">
+          {canManage && <AdvanceToDeAction eventId={eventId} />}
+          <DirectEliminationSection tournamentId={tournamentId} eventId={eventId} canManage={canManage} />
+        </div>
+      )}
+
+      <Section title="Pool stage">
+        {poolStage ? (
+          <EventStatusBadge status={poolStage.status} />
+        ) : (
+          <Text variant="muted">This event has no pool stage.</Text>
+        )}
+        {canManage && poolStage?.status === "active" && <EndPoolStageButton poolStageId={poolStage.id} />}
         {canManage && (
           <div className="flex items-center gap-3">
             <AddPoolSheet
@@ -65,7 +81,7 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
                 disabled={addBlockedReason !== null}
               />
             )}
-            {pools.length > 0 && (
+            {pools.length > 0 && !stageEnded && (
               <EditModeLink editing={editing} path={eventPath} />
             )}
           </div>
@@ -83,28 +99,7 @@ export async function AdminPools({ tournamentId, eventId, editRequested }: Admin
             maxFencers={maxFencers}
           />
         )}
-      </div>
-
-      <Section title="Pool stage">
-        {poolStage ? (
-          <>
-            <EventStatusBadge status={poolStage.status} />
-            {canManage && poolStage.status === "active" && (
-              <EndPoolStageButton poolStageId={poolStage.id} />
-            )}
-          </>
-        ) : (
-          <Text variant="muted">This event has no pool stage.</Text>
-        )}
       </Section>
-
-      {poolStage?.status === "ended" && (
-        <DirectEliminationSection
-          tournamentId={tournamentId}
-          eventId={eventId}
-          canManage={canManage}
-        />
-      )}
     </div>
   );
 }

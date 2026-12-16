@@ -33,7 +33,7 @@ function TournamentTabBody({ children }: TournamentTabBodyProps) {
         "lg:max-w-none lg:px-10",
       )}
     >
-      {background && <Background version={background} className="opacity-50" />}
+      {background && <Background version={background} className="opacity-25" />}
       {children}
     </div>
   );

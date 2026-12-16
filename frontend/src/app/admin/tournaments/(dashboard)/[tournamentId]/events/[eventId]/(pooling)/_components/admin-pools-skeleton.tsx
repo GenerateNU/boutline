@@ -11,16 +11,14 @@ export function AdminPoolsSkeleton() {
       <p role="status" className="sr-only">
         Loading pools
       </p>
-      <div className="flex flex-col gap-4">
+      <Section title="Pool stage">
+        <Skeleton className="h-6 w-24 self-start rounded-full" />
         <EditModeRowSkeleton addLabels={["Add Pools"]} />
         <div aria-hidden className="flex flex-col gap-4 lg:grid lg:grid-cols-3">
           {POOL_CARD_SKELETONS.map((index) => (
             <Skeleton key={index} className="h-40 rounded-[12px]" />
           ))}
         </div>
-      </div>
-      <Section title="Pool stage">
-        <Skeleton className="h-6 w-24 self-start rounded-full" />
       </Section>
     </div>
   );
