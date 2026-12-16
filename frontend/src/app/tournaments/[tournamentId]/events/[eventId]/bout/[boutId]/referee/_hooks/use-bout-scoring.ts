@@ -36,9 +36,6 @@ export function useBoutScoring(boutId: string, eventId: string) {
     tally: result,
     starting: pending.some((action) => action.kind === "start"),
     startingOvertime: pending.some((action) => action.kind === "overtime"),
-    // TODO: restore the referee gate once the fallback scorer is removed.
-    // canScore: refereeId !== null,
-    // canUndo: refereeId !== null && !locked && touches.length > 0,
     canUndo:
       phase !== null && canUndo(phase, touches.length - preOvertimeCount(scores, bout?.overtime_started_at ?? null)),
     history: historyRows(history, pending),

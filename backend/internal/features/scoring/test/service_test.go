@@ -45,10 +45,9 @@ func callerCtx(t *testing.T, caller uuid.UUID) context.Context {
 	return session.WithUserID(t.Context(), caller)
 }
 
-func createInput(createdBy, competitorID, BoutID string, points int) *scoring.ScoringCreateInput {
+func createInput(competitorID, BoutID string, points int) *scoring.ScoringCreateInput {
 	return &scoring.ScoringCreateInput{
 		Body: scoring.ScoringCreateBody{
-			CreatedBy:    createdBy,
 			CompetitorID: competitorID,
 			BoutID:       BoutID,
 			Points:       points,
@@ -59,7 +58,6 @@ func createInput(createdBy, competitorID, BoutID string, points int) *scoring.Sc
 func TestCreateScoring(t *testing.T) {
 	t.Parallel()
 
-	creator := uuid.New().String()
 	competitor := uuid.New().String()
 	match := TestBoutID.String()
 
@@ -74,87 +72,81 @@ func TestCreateScoring(t *testing.T) {
 		{
 			name:       "stores the score with the given points",
 			caller:     TestRefereeID,
-			input:      createInput(creator, competitor, match, 2),
+			input:      createInput(competitor, match, 2),
 			wantPoints: 2,
 		},
 		{
 			name:       "keeps a single point",
 			caller:     TestRefereeID,
-			input:      createInput(creator, competitor, match, 1),
+			input:      createInput(competitor, match, 1),
 			wantPoints: 1,
 		},
 		{
 			name:       "lets an admin score a bout they are assigned to",
 			caller:     TestAdminID,
-			input:      createInput(creator, competitor, TestAdminBoutID.String(), 1),
+			input:      createInput(competitor, TestAdminBoutID.String(), 1),
 			wantPoints: 1,
 		},
 		{
 			name:       "refuses a score on an upcoming bout",
 			caller:     TestRefereeID,
-			input:      createInput(creator, competitor, TestUpcomingBoutID.String(), 1),
+			input:      createInput(competitor, TestUpcomingBoutID.String(), 1),
 			wantCode:   http.StatusConflict,
 			wantDetail: notActiveDetail,
 		},
 		{
 			name:       "refuses a score on an ended bout",
 			caller:     TestRefereeID,
-			input:      createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			input:      createInput(competitor, TestEndedBoutID.String(), 1),
 			wantCode:   http.StatusConflict,
 			wantDetail: notActiveDetail,
 		},
 		{
 			name:     "refuses an admin who is not the bout's referee",
 			caller:   TestAdminID,
-			input:    createInput(creator, competitor, match, 1),
+			input:    createInput(competitor, match, 1),
 			wantCode: http.StatusForbidden,
 		},
 		{
 			name:       "refuses an admin who is not the ended bout's referee before reporting it ended",
 			caller:     TestAdminID,
-			input:      createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			input:      createInput(competitor, TestEndedBoutID.String(), 1),
 			wantCode:   http.StatusForbidden,
 			wantDetail: notAssignedDetail,
 		},
 		{
 			name:     "refuses a caller outside the tournament on an ended bout",
 			caller:   TestOutsiderID,
-			input:    createInput(creator, competitor, TestEndedBoutID.String(), 1),
+			input:    createInput(competitor, TestEndedBoutID.String(), 1),
 			wantCode: http.StatusForbidden,
 		},
 		{
 			name:     "refuses a request with no caller",
-			input:    createInput(creator, competitor, match, 1),
+			input:    createInput(competitor, match, 1),
 			wantCode: http.StatusForbidden,
 		},
 		{
 			name:     "refuses a caller outside the tournament",
 			caller:   TestOutsiderID,
-			input:    createInput(creator, competitor, match, 1),
+			input:    createInput(competitor, match, 1),
 			wantCode: http.StatusForbidden,
 		},
 		{
 			name:     "reports an unknown bout as not found",
 			caller:   TestRefereeID,
-			input:    createInput(creator, competitor, uuid.NewString(), 1),
+			input:    createInput(competitor, uuid.NewString(), 1),
 			wantCode: http.StatusNotFound,
-		},
-		{
-			name:     "rejects a created_by that is not a uuid",
-			caller:   TestRefereeID,
-			input:    createInput("not-a-uuid", competitor, match, 1),
-			wantCode: http.StatusBadRequest,
 		},
 		{
 			name:     "rejects a competitor_id that is not a uuid",
 			caller:   TestRefereeID,
-			input:    createInput(creator, "not-a-uuid", match, 1),
+			input:    createInput("not-a-uuid", match, 1),
 			wantCode: http.StatusBadRequest,
 		},
 		{
 			name:     "rejects a bout_id that is not a uuid",
 			caller:   TestRefereeID,
-			input:    createInput(creator, competitor, "not-a-uuid", 1),
+			input:    createInput(competitor, "not-a-uuid", 1),
 			wantCode: http.StatusBadRequest,
 		},
 	}
@@ -186,6 +178,7 @@ func TestCreateScoring(t *testing.T) {
 			assert.Equal(t, tt.input.Body.BoutID, out.Body.BoutID)
 			assert.Nil(t, out.Body.RevokedAt)
 			assert.Nil(t, out.Body.RevokedBy)
+			assert.Equal(t, tt.caller.String(), out.Body.CreatedBy, "the caller is recorded as the scorer")
 			assert.Len(t, repo.Scores, 1)
 		})
 	}
@@ -194,15 +187,14 @@ func TestCreateScoring(t *testing.T) {
 func TestCreateScoringAssignsDistinctIDs(t *testing.T) {
 	t.Parallel()
 
-	creator := uuid.New().String()
 	competitor := uuid.New().String()
 	match := TestBoutID.String()
 	service := scoring.NewScoringService(NewFakeScoringRepository(), NewTestBouts(), NewTestMemberships())
 	ctx := callerCtx(t, TestRefereeID)
 
-	first, err := service.CreateScoring(ctx, createInput(creator, competitor, match, 1))
+	first, err := service.CreateScoring(ctx, createInput(competitor, match, 1))
 	require.NoError(t, err)
-	second, err := service.CreateScoring(ctx, createInput(creator, competitor, match, 1))
+	second, err := service.CreateScoring(ctx, createInput(competitor, match, 1))
 	require.NoError(t, err)
 
 	assert.NotEqual(t, first.Body.ID, second.Body.ID)
@@ -217,7 +209,7 @@ func TestCreateScoringRejectsAnUnknownReference(t *testing.T) {
 
 	_, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).CreateScoring(
 		callerCtx(t, TestRefereeID),
-		createInput(uuid.New().String(), uuid.New().String(), TestBoutID.String(), 1))
+		createInput(uuid.New().String(), TestBoutID.String(), 1))
 
 	code, detail := apiError(t, err)
 	assert.Equal(t, http.StatusBadRequest, code)
@@ -551,61 +543,50 @@ func TestUpdateScoringByID(t *testing.T) {
 func TestRevokeScoring(t *testing.T) {
 	t.Parallel()
 
-	referee := uuid.New().String()
-
 	tests := []struct {
 		name         string
 		caller       uuid.UUID // uuid.Nil means no caller
 		bout         uuid.UUID // uuid.Nil means TestBoutID
 		seedRevoked  bool
-		revokedBy    string
 		useUnknownID bool
 		wantCode     int
 		wantDetail   string
 	}{
-		{name: "marks the score as revoked", caller: TestRefereeID, revokedBy: referee},
-		{name: "lets an admin revoke a score on a bout they are assigned to", caller: TestAdminID, bout: TestAdminBoutID, revokedBy: referee},
+		{name: "marks the score as revoked", caller: TestRefereeID},
+		{name: "lets an admin revoke a score on a bout they are assigned to", caller: TestAdminID, bout: TestAdminBoutID},
 		{
 			name: "refuses to revoke a score on an upcoming bout", caller: TestRefereeID, bout: TestUpcomingBoutID,
-			revokedBy: referee, wantCode: http.StatusConflict, wantDetail: notActiveDetail,
+			wantCode: http.StatusConflict, wantDetail: notActiveDetail,
 		},
 		{
 			name: "refuses to revoke a score on an ended bout", caller: TestRefereeID, bout: TestEndedBoutID,
-			revokedBy: referee, wantCode: http.StatusConflict, wantDetail: notActiveDetail,
+			wantCode: http.StatusConflict, wantDetail: notActiveDetail,
 		},
-		{name: "refuses an admin who is not the bout's referee", caller: TestAdminID, revokedBy: referee, wantCode: http.StatusForbidden},
+		{name: "refuses an admin who is not the bout's referee", caller: TestAdminID, wantCode: http.StatusForbidden},
 		{
 			name: "refuses an admin who is not the ended bout's referee before reporting it ended", caller: TestAdminID, bout: TestEndedBoutID,
-			revokedBy: referee, wantCode: http.StatusForbidden, wantDetail: notAssignedDetail,
+			wantCode: http.StatusForbidden, wantDetail: notAssignedDetail,
 		},
 		{
 			name: "refuses a caller outside the tournament on an ended bout", caller: TestOutsiderID, bout: TestEndedBoutID,
-			revokedBy: referee, wantCode: http.StatusForbidden,
+			wantCode: http.StatusForbidden,
 		},
-		{name: "refuses a request with no caller", revokedBy: referee, wantCode: http.StatusForbidden},
-		{name: "refuses a caller outside the tournament", caller: TestOutsiderID, revokedBy: referee, wantCode: http.StatusForbidden},
+		{name: "refuses a request with no caller", wantCode: http.StatusForbidden},
+		{name: "refuses a caller outside the tournament", caller: TestOutsiderID, wantCode: http.StatusForbidden},
 		{
 			name:        "refuses a score that is already revoked",
 			caller:      TestRefereeID,
 			seedRevoked: true,
-			revokedBy:   referee,
 			wantCode:    http.StatusConflict,
 			wantDetail:  "score has already been revoked",
 		},
 		{
 			name: "reports a repeat revoke after the bout ended as already revoked", caller: TestRefereeID, bout: TestEndedBoutID,
-			seedRevoked: true, revokedBy: referee, wantCode: http.StatusConflict, wantDetail: "score has already been revoked",
-		},
-		{
-			name:      "rejects a revoked_by that is not a uuid",
-			caller:    TestRefereeID,
-			revokedBy: "not-a-uuid",
-			wantCode:  http.StatusBadRequest,
+			seedRevoked: true, wantCode: http.StatusConflict, wantDetail: "score has already been revoked",
 		},
 		{
 			name:         "reports an unknown id as not found",
 			caller:       TestRefereeID,
-			revokedBy:    referee,
 			useUnknownID: true,
 			wantCode:     http.StatusNotFound,
 		},
@@ -631,10 +612,7 @@ func TestRevokeScoring(t *testing.T) {
 			}
 
 			out, err := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships()).RevokeScoring(callerCtx(t, tt.caller),
-				&scoring.ScoringRevokeInput{
-					ID:   id,
-					Body: scoring.ScoringRevokeBody{RevokedBy: tt.revokedBy},
-				})
+				&scoring.ScoringIDInput{ID: id})
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -655,11 +633,11 @@ func TestRevokeScoring(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, out.Body.RevokedAt)
 			require.NotNil(t, out.Body.RevokedBy)
-			assert.Equal(t, tt.revokedBy, *out.Body.RevokedBy)
+			assert.Equal(t, tt.caller.String(), *out.Body.RevokedBy, "the caller is recorded as the revoker")
 
 			require.NotNil(t, repo.Scores[stored.ID].RevokedAt)
 			require.NotNil(t, repo.Scores[stored.ID].RevokedBy)
-			assert.Equal(t, tt.revokedBy, repo.Scores[stored.ID].RevokedBy.String())
+			assert.Equal(t, tt.caller, *repo.Scores[stored.ID].RevokedBy)
 		})
 	}
 }
@@ -670,10 +648,7 @@ func TestRevokedScoreDropsOutOfTheLiveList(t *testing.T) {
 	match := TestBoutID
 	service := scoring.NewScoringService(NewFakeScoringRepository(seeded(1, match)), NewTestBouts(), NewTestMemberships())
 
-	_, err := service.RevokeScoring(callerCtx(t, TestRefereeID), &scoring.ScoringRevokeInput{
-		ID:   1,
-		Body: scoring.ScoringRevokeBody{RevokedBy: uuid.New().String()},
-	})
+	_, err := service.RevokeScoring(callerCtx(t, TestRefereeID), &scoring.ScoringIDInput{ID: 1})
 	require.NoError(t, err)
 
 	live, err := service.ListScoring(t.Context(), &scoring.ScoringListInput{BoutID: match.String()})
@@ -920,7 +895,7 @@ func TestOvertimeLocksEarlierTouches(t *testing.T) {
 	}
 	ctx := callerCtx(t, TestRefereeID)
 	revoke := func(id int64) error {
-		_, err := newService().RevokeScoring(ctx, &scoring.ScoringRevokeInput{ID: id, Body: scoring.ScoringRevokeBody{RevokedBy: uuid.NewString()}})
+		_, err := newService().RevokeScoring(ctx, &scoring.ScoringIDInput{ID: id})
 		return err
 	}
 	edit := func(id int64) error {

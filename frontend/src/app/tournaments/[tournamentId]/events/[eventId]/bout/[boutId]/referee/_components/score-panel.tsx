@@ -19,13 +19,11 @@ interface ScorePanelProps {
   cards: RecordedCard[];
   scoringClosed: boolean;
   advantage: boolean;
-  // TODO: restore the referee gate once the fallback scorer is removed.
-  // disabled: boolean;
   onTouch: () => void;
   onCard: (card: CardKind) => void;
 }
 
-export function ScorePanel({ name, team, score, cards, scoringClosed, advantage, /* disabled, */ onTouch, onCard }: ScorePanelProps) {
+export function ScorePanel({ name, team, score, cards, scoringClosed, advantage, onTouch, onCard }: ScorePanelProps) {
   return (
     <div
       className={cn(
@@ -62,8 +60,6 @@ export function ScorePanel({ name, team, score, cards, scoringClosed, advantage,
         <>
           <Button
             aria-label={`Touch ${name}`}
-            // TODO: restore the referee gate once the fallback scorer is removed.
-            // disabled={disabled}
             onClick={onTouch}
             className="h-32 w-full touch-manipulation rounded-xl [&_svg]:size-16"
           >

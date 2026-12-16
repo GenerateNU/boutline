@@ -14,7 +14,6 @@ import (
 func TestCreateCard(t *testing.T) {
 	t.Parallel()
 
-	creator := uuid.NewString()
 	fencer1, fencer2 := TestFencer1ID.String(), TestFencer2ID.String()
 
 	tests := []struct {
@@ -67,7 +66,7 @@ func TestCreateCard(t *testing.T) {
 			t.Parallel()
 
 			body := tt.body
-			body.CreatedBy, body.BoutID = creator, TestBoutID.String()
+			body.BoutID = TestBoutID.String()
 			service := scoring.NewScoringService(NewFakeScoringRepository(), NewTestBouts(), NewTestMemberships())
 
 			out, err := service.CreateScoring(callerCtx(t, TestRefereeID), &scoring.ScoringCreateInput{Body: body})
@@ -95,13 +94,12 @@ func TestCardsInHistory(t *testing.T) {
 	repo := NewFakeScoringRepository()
 	service := scoring.NewScoringService(repo, NewTestBouts(), NewTestMemberships())
 	ctx := callerCtx(t, TestRefereeID)
-	creator := uuid.NewString()
 	for _, body := range []scoring.ScoringCreateBody{
 		{Kind: scoring.ScoringKindTouch, CompetitorID: TestFencer1ID.String(), Points: 1},
 		{Kind: scoring.ScoringKindYellow, CardedCompetitorID: TestFencer2ID.String()},
 		{Kind: scoring.ScoringKindRed, CardedCompetitorID: TestFencer2ID.String()},
 	} {
-		body.CreatedBy, body.BoutID = creator, TestBoutID.String()
+		body.BoutID = TestBoutID.String()
 		_, err := service.CreateScoring(ctx, &scoring.ScoringCreateInput{Body: body})
 		require.NoError(t, err)
 	}
@@ -174,7 +172,7 @@ func TestYellowAfterACardCountsAsRed(t *testing.T) {
 			ctx := callerCtx(t, TestRefereeID)
 			give := func(kind scoring.ScoringKind) *scoring.ScoringOutput {
 				out, err := service.CreateScoring(ctx, &scoring.ScoringCreateInput{Body: scoring.ScoringCreateBody{
-					CreatedBy: uuid.NewString(), BoutID: TestBoutID.String(), Kind: kind,
+					BoutID: TestBoutID.String(), Kind: kind,
 					CardedCompetitorID: TestFencer1ID.String(), Points: 1,
 				}})
 				require.NoError(t, err)
@@ -183,8 +181,8 @@ func TestYellowAfterACardCountsAsRed(t *testing.T) {
 			for _, kind := range tt.earlier {
 				earlier := give(kind)
 				if tt.revokeEarlier {
-					_, err := service.RevokeScoring(ctx, &scoring.ScoringRevokeInput{
-						ID: earlier.Body.ID, Body: scoring.ScoringRevokeBody{RevokedBy: TestRefereeID.String()},
+					_, err := service.RevokeScoring(ctx, &scoring.ScoringIDInput{
+						ID: earlier.Body.ID,
 					})
 					require.NoError(t, err)
 				}

@@ -547,10 +547,13 @@ to), `carded_competitor_id` (who got the card; null exactly for a touch),
 score sum (pools, tableau, results) adds up `points` by `competitor_id` and never
 looks at `kind`.
 
+`created_by` and `revoked_by` are always the signed-in caller, who must be the
+bout's assigned referee; a request body that names either is a 422.
+
 | Method | Path | |
 | --- | --- | --- |
 | POST | `/scoring` | award a touch (`competitor_id`, `points`), or give a card (`kind`, `carded_competitor_id`, one of the bout's two fencers, 400 otherwise). For a card the server sets `competitor_id` and `points`: a yellow is 0 to the carded fencer, a red 1 to their opponent. A yellow for a fencer who already has a live card in the bout is stored as `yellow_red` and counts as a red. `points` sent with a card is ignored. `double` isn't accepted here. 409 unless the bout is `active` |
-| POST | `/scoring/double-touch` | épée only: one point to each fencer (`bout_id`, `created_by`). Stores two `double` rows sharing `pair_id` and `created_at`, and returns both as `{data, total, limit, offset}` (201). Only the bout's assigned referee (403 otherwise). 409 unless the bout is `active`. 400 `a double touch is only allowed in épée` for foil, sabre or a bout with no event weapon. 409 `a double touch at N-N is annulled: both fencers can't win` when the fencers are tied one touch from `points_to_win`. A double that brings one fencer to `points_to_win` (4–3 to 5–4) decides the bout like a winning touch. 409 `no double touches in overtime` once overtime has started |
+| POST | `/scoring/double-touch` | épée only: one point to each fencer (`bout_id`). Stores two `double` rows sharing `pair_id` and `created_at`, and returns both as `{data, total, limit, offset}` (201). Only the bout's assigned referee (403 otherwise). 409 unless the bout is `active`. 400 `a double touch is only allowed in épée` for foil, sabre or a bout with no event weapon. 409 `a double touch at N-N is annulled: both fencers can't win` when the fencers are tied one touch from `points_to_win`. A double that brings one fencer to `points_to_win` (4–3 to 5–4) decides the bout like a winning touch. 409 `no double touches in overtime` once overtime has started |
 | GET | `/scoring/{id}` | |
 | PATCH | `/scoring/{id}` | change a touch's points or competitor; 409 if revoked, a card, or the bout isn't `active`; 409 `a double touch can't be edited; undo it and record it again` for a double; 409 `touches from before overtime can't be changed` for a row from before overtime |
 | POST | `/scoring/{id}/revoke` | undo; 409 if already revoked (race-safe) or the bout isn't `active`; 409 `touches from before overtime can't be changed` for a row from before overtime started. Revoking either row of a double revokes both |
@@ -568,6 +571,8 @@ fencers don't need one.
   `password` (bcrypt, at most 72 bytes, never returned), `first_name`, `last_name`.
 - `GET /users?q=` (fuzzy full-name search, also an email prefix) and `GET /users/{id}` require a login.
 - `PATCH /users/{id}` changes names only.
+- `PATCH` and `DELETE /users/{id}` work only on the caller's own ID; any other ID,
+  existing or not, is a 403.
 - `DELETE /users/{id}` is a 409 if the user created a tournament, referees a bout
   or pool, or recorded a touch; memberships cascade.
 - `GET /users/{id}/tournaments` lists the tournaments the user is staff on.
@@ -955,7 +960,7 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
 
 ## 5. Live scoring
 
-**Status:** Completed, with a temporary bypass that §7.1 removes.
+**Status:** Completed.
 
 **What it is:** the referee's phone screen for running one bout. The referee
 starts the bout, taps a large button for each touch, and can undo the last one.
@@ -1034,14 +1039,14 @@ saved) shows the clock only if its clock has run.
   (fencer 1 – fencer 2), with revoked touches kept and labelled "Revoked".
 - Start claims an unassigned bout via `POST /bouts/{id}/claim`, then starts it.
 
-### 5.3 Temporary bypass
+### 5.3 Who scores
 
-**Status:** Open until §7.1 and §7.2.
+**Status:** Completed (§7.1).
 
-The page sits behind the login gate, but it still sends a fixed seeded user
-(`FALLBACK_SCORER_ID`, Alex Morgan) as scorer instead of the logged-in
-user. The real referee checks are commented out with TODOs. **Any logged-in user
-can score any bout.**
+The screen never names a scorer: the server records the signed-in referee. A bout
+can only reach scoring once it has a referee, since starting claims an unassigned
+one, so the screen needs no gate of its own; a caller who isn't the assigned
+referee gets the server's 403 through the usual recovery.
 
 ---
 
@@ -1132,15 +1137,16 @@ logged-in user reseat another tournament's pools.
 
 ### 7.1 Actors from the session
 
-**Status:** Planned. Issue: #184.
+**Status:** Completed. Issue: #184.
 
-- Scoring's `created_by`, `revoked_by` and the acting referee come from
-  `UserIDFrom`, not the request body. Today all three are client-supplied. A
-  tournament's `created_by` already comes from the session (§7.2).
-- `PATCH` and `DELETE /users/{id}` only for the caller's own ID (403 otherwise).
-  Today any logged-in user can rename or delete any other user.
-- The referee screen drops `FALLBACK_SCORER_ID` (§5.3) and restores its
-  commented-out referee checks.
+- Scoring's `created_by` and `revoked_by` are the session's caller, never the
+  request body, which no longer accepts them (§2.9). A tournament's `created_by`
+  already came from the session (§7.2).
+- `PATCH` and `DELETE /users/{id}` only for the caller's own ID (403 otherwise,
+  including for an ID that doesn't exist).
+- The referee screen dropped `FALLBACK_SCORER_ID` (§5.3). Its commented-out
+  "assign a referee" gate was removed rather than restored: starting a bout claims
+  it, so a bout in scoring always has a referee.
 
 ### 7.2 Role checks
 

@@ -24,7 +24,7 @@ const (
 type ScoringService interface {
 	CreateScoring(ctx context.Context, input *ScoringCreateInput) (*ScoringOutput, error)
 	GetScoringByID(ctx context.Context, input *ScoringIDInput) (*ScoringOutput, error)
-	RevokeScoring(ctx context.Context, input *ScoringRevokeInput) (*ScoringOutput, error)
+	RevokeScoring(ctx context.Context, input *ScoringIDInput) (*ScoringOutput, error)
 	ListScoring(ctx context.Context, input *ScoringListInput) (*ScoringListOutput, error)
 	UpdateScoringByID(ctx context.Context, input *ScoringUpdateInput) (*ScoringOutput, error)
 	GetScoringHistory(ctx context.Context, input *ScoringHistoryInput) (*ScoringHistoryOutput, error)
@@ -53,7 +53,8 @@ func NewScoringService(
 	return &scoringService{repo: repo, bouts: bouts, memberships: memberships}
 }
 
-// requireAssignedReferee loads the bout and checks the caller is its assigned referee.
+// requireAssignedReferee loads the bout and checks the caller is its assigned referee,
+// so once it passes, *match.RefereeID is the session's caller and safe to record.
 func (s *scoringService) requireAssignedReferee(ctx context.Context, boutID uuid.UUID) (*bout.Bout, error) {
 	match, err := s.bouts.GetBoutByID(ctx, boutID)
 	if err != nil {
@@ -77,10 +78,6 @@ func (s *scoringService) CreateScoring(
 	ctx context.Context,
 	input *ScoringCreateInput,
 ) (*ScoringOutput, error) {
-	createdBy, err := utils.ParseUUID(input.Body.CreatedBy, "created_by")
-	if err != nil {
-		return nil, errs.HumaError(err)
-	}
 	boutID, err := utils.ParseUUID(input.Body.BoutID, "bout_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
@@ -102,7 +99,7 @@ func (s *scoringService) CreateScoring(
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
-	scoring.CreatedBy = createdBy
+	scoring.CreatedBy = *match.RefereeID
 
 	if err := s.repo.CreateScoring(ctx, scoring); err != nil {
 		if errors.Is(err, errBoutNotActive) {
@@ -257,13 +254,8 @@ func (s *scoringService) UpdateScoringByID(
 
 func (s *scoringService) RevokeScoring(
 	ctx context.Context,
-	input *ScoringRevokeInput,
+	input *ScoringIDInput,
 ) (*ScoringOutput, error) {
-	revokedBy, err := utils.ParseUUID(input.Body.RevokedBy, "revoked_by")
-	if err != nil {
-		return nil, errs.HumaError(err)
-	}
-
 	scoring, err := s.repo.GetScoringByID(ctx, input.ID)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get scoring: %w", err))
@@ -287,6 +279,7 @@ func (s *scoringService) RevokeScoring(
 
 	now := time.Now()
 	scoring.RevokedAt = &now
+	revokedBy := *match.RefereeID
 	scoring.RevokedBy = &revokedBy
 
 	if err := s.repo.RevokeScoring(ctx, scoring); err != nil {

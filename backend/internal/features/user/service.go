@@ -153,6 +153,9 @@ func (s *userService) UpdateUserByID(ctx context.Context, input *UserUpdateInput
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
+	if err := requireSelf(ctx, id); err != nil {
+		return nil, errs.HumaError(err)
+	}
 
 	update, err := userUpdateFrom(input.Body)
 	if err != nil {
@@ -160,10 +163,6 @@ func (s *userService) UpdateUserByID(ctx context.Context, input *UserUpdateInput
 	}
 
 	if err := s.repo.UpdateUserByID(ctx, id, *update); err != nil {
-		if errors.Is(err, errs.ErrDuplicate) {
-			return nil, errs.HumaError(fmt.Errorf("update user: %w", err))
-		}
-
 		return nil, errs.HumaError(fmt.Errorf("update user: %w", err))
 	}
 
@@ -244,6 +243,9 @@ func (s *userService) ListUsers(ctx context.Context, input *UserListInput) (*Use
 func (s *userService) DeleteUser(ctx context.Context, input *UserIDInput) (*struct{}, error) {
 	id, err := parseUserID(input.ID)
 	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := requireSelf(ctx, id); err != nil {
 		return nil, errs.HumaError(err)
 	}
 

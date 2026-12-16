@@ -26,8 +26,6 @@ interface ScoreboardProps {
 }
 
 export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
-  // TODO: restore the referee gate once the fallback scorer is removed.
-  // const { matchup, error, canScore, canUndo, locked, tally, touch, undo } = useBoutScoring(boutId);
   const { matchup, error, phase, tally, starting, startingOvertime, canUndo, history, cardsOf, submit } =
     useBoutScoring(boutId, eventId);
   const clock = useBoutClock(boutId, matchup?.bout);
@@ -101,8 +99,6 @@ export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
               cards={cardsOf(id)}
               scoringClosed={phase.kind !== "scoring"}
               advantage={inOvertime && id === advantageId}
-              // TODO: restore the referee gate once the fallback scorer is removed.
-              // disabled={!canScore}
               onTouch={() => submitAtHalt({ kind: "touch", competitorId: id })}
               onCard={(card) => submitAtHalt({ kind: "card", card, competitorId: id })}
             />
@@ -140,10 +136,6 @@ export function Scoreboard({ boutId, eventId }: ScoreboardProps) {
             />
           </>
         )}
-        {/* TODO: restore the referee gate once the fallback scorer is removed.
-        {!canScore && (
-          <Text variant="muted">Assign a referee to this bout before scoring.</Text>
-        )} */}
         {error && (
           <p role="alert" className="text-sm text-red-dark">
             {error}

@@ -40,7 +40,7 @@ func newDoubleTouchAPI(t *testing.T, weapon *event.EventWeapon, score1, score2 i
 }
 
 func doubleBody(boutID uuid.UUID) map[string]any {
-	return map[string]any{"created_by": uuid.NewString(), "bout_id": boutID.String()}
+	return map[string]any{"bout_id": boutID.String()}
 }
 
 func weaponPtr(w event.EventWeapon) *event.EventWeapon { return &w }
@@ -187,9 +187,7 @@ func TestDoubleTouchRevokeAndEdit(t *testing.T) {
 	})
 
 	t.Run("revoking one row revokes both and a second revoke conflicts", func(t *testing.T) {
-		revoke := map[string]any{"revoked_by": uuid.NewString()}
-
-		resp := api.PostCtx(ctx, "/api/v1/scoring/"+row2ID+"/revoke", revoke)
+		resp := api.PostCtx(ctx, "/api/v1/scoring/"+row2ID+"/revoke")
 		require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body)
 		assert.Equal(t, row2ID, strconv.Itoa(int(decodeBody(t, resp.Body.Bytes())["id"].(float64))))
 
@@ -197,7 +195,7 @@ func TestDoubleTouchRevokeAndEdit(t *testing.T) {
 		assert.Equal(t, [2]int{1, 0}, [2]int{got1, got2})
 
 		for _, id := range []string{row1ID, row2ID} {
-			again := api.PostCtx(ctx, "/api/v1/scoring/"+id+"/revoke", revoke)
+			again := api.PostCtx(ctx, "/api/v1/scoring/"+id+"/revoke")
 			require.Equal(t, http.StatusConflict, again.Code, "body: %s", again.Body)
 			assert.Contains(t, again.Body.String(), "score has already been revoked")
 		}

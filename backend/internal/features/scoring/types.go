@@ -48,7 +48,6 @@ func newScoringResponse(scoring Scoring) ScoringResponse {
 }
 
 type ScoringCreateBody struct {
-	CreatedBy          string      `json:"created_by" format:"uuid" doc:"User recording the score"`
 	Kind               ScoringKind `json:"kind,omitempty" enum:"touch,yellow,red" default:"touch" doc:"A touch, or a yellow or red card. A yellow for a fencer who already has a card is stored as yellow_red, a red"`
 	Points             int         `json:"points,omitempty" default:"1" minimum:"1" doc:"Points granted for a touch, defaults to 1; ignored for a card"`
 	CompetitorID       string      `json:"competitor_id,omitempty" format:"uuid" doc:"Competitor who scored; a touch only"`
@@ -62,15 +61,6 @@ type ScoringCreateInput struct {
 
 type ScoringIDInput struct {
 	ID int64 `path:"id" minimum:"1" doc:"Scoring ID"`
-}
-
-type ScoringRevokeInput struct {
-	ID   int64 `path:"id" minimum:"1" doc:"Scoring ID"`
-	Body ScoringRevokeBody
-}
-
-type ScoringRevokeBody struct {
-	RevokedBy string `json:"revoked_by" format:"uuid" doc:"Referee revoking the score"`
 }
 
 type ScoringUpdateBody struct {
@@ -150,8 +140,7 @@ type BoutResultInput struct {
 }
 
 type DoubleTouchBody struct {
-	CreatedBy string `json:"created_by" format:"uuid" doc:"User recording the double touch"`
-	BoutID    string `json:"bout_id" format:"uuid" doc:"Épée bout the double touch belongs to"`
+	BoutID string `json:"bout_id" format:"uuid" doc:"Épée bout the double touch belongs to"`
 }
 
 type DoubleTouchInput struct {

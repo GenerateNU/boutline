@@ -7,7 +7,9 @@ import (
 
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/user"
+	"boutline/internal/session"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -24,6 +26,20 @@ func newTestAPI(t *testing.T, seed ...user.User) humatest.TestAPI {
 
 	_, api := humatest.New(t)
 	user.RegisterUserService(api, user.NewUserService(NewFakeUserRepository(seed...), newTestTokens()))
+
+	return api
+}
+
+// newSignedInTestAPI stands in for the auth middleware, which these tests leave
+// out, by putting caller on every request as the verified user.
+func newSignedInTestAPI(t *testing.T, repo *FakeUserRepository, caller uuid.UUID) humatest.TestAPI {
+	t.Helper()
+
+	_, api := humatest.New(t)
+	api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
+		next(huma.WithContext(ctx, session.WithUserID(ctx.Context(), caller)))
+	})
+	user.RegisterUserService(api, user.NewUserService(repo, newTestTokens()))
 
 	return api
 }
@@ -250,7 +266,7 @@ func TestDeleteEndpoint(t *testing.T) {
 	t.Run("deletes once and then reports not found", func(t *testing.T) {
 		t.Parallel()
 
-		api := newTestAPI(t, stored)
+		api := newSignedInTestAPI(t, NewFakeUserRepository(stored), stored.ID)
 		path := "/api/v1/users/" + stored.ID.String()
 
 		require.Equal(t, http.StatusNoContent, api.Delete(path).Code)
@@ -265,7 +281,12 @@ func TestDeleteEndpoint(t *testing.T) {
 		wantStatus int
 		wantDetail string
 	}{
-		{name: "reports an unknown id as not found", path: uuid.New().String(), wantStatus: http.StatusNotFound},
+		{
+			name:       "refuses another user's id",
+			path:       uuid.New().String(),
+			wantStatus: http.StatusForbidden,
+			wantDetail: "you can only change your own account",
+		},
 		{name: "rejects an id that is not a uuid", path: "not-a-uuid", wantStatus: http.StatusUnprocessableEntity},
 		{
 			name:       "refuses a user a tournament or bout still points at",
@@ -282,10 +303,8 @@ func TestDeleteEndpoint(t *testing.T) {
 
 			repo := NewFakeUserRepository(stored)
 			repo.Referenced = map[uuid.UUID]bool{stored.ID: tt.referenced}
-			_, api := humatest.New(t)
-			user.RegisterUserService(api, user.NewUserService(repo, newTestTokens()))
 
-			resp := api.Delete("/api/v1/users/" + tt.path)
+			resp := newSignedInTestAPI(t, repo, stored.ID).Delete("/api/v1/users/" + tt.path)
 
 			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
 			if tt.wantDetail != "" {
@@ -323,10 +342,11 @@ func TestUpdateEndpoint(t *testing.T) {
 			wantFields: map[string]any{"detail": "provide at least one field to update"},
 		},
 		{
-			name:       "reports an unknown id as not found",
+			name:       "refuses another user's id",
 			path:       uuid.New().String(),
 			body:       map[string]any{"firstName": "After"},
-			wantStatus: http.StatusNotFound,
+			wantStatus: http.StatusForbidden,
+			wantFields: map[string]any{"detail": "you can only change your own account"},
 		},
 	}
 
@@ -334,7 +354,8 @@ func TestUpdateEndpoint(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			resp := newTestAPI(t, stored).Patch("/api/v1/users/"+tt.path, tt.body)
+			api := newSignedInTestAPI(t, NewFakeUserRepository(stored), stored.ID)
+			resp := api.Patch("/api/v1/users/"+tt.path, tt.body)
 
 			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
 

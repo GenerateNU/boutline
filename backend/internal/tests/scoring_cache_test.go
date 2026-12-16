@@ -65,7 +65,6 @@ func TestScoringHistoryCacheAgainstRealRedis(t *testing.T) {
 			Route:  "/api/v1/scoring",
 			Method: testkit.POST,
 			Body: map[string]any{
-				"created_by":    alexMorgan,
 				"points":        1,
 				"competitor_id": competitorID,
 				"bout_id":       boutID,

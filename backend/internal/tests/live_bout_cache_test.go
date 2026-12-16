@@ -125,7 +125,6 @@ func postTouch(t *testing.T, app *fiber.App, headers map[string]string, boutID, 
 			Route:  "/api/v1/scoring",
 			Method: testkit.POST,
 			Body: map[string]any{
-				"created_by":    alexMorgan,
 				"points":        1,
 				"competitor_id": competitorID.String(),
 				"bout_id":       boutID.String(),

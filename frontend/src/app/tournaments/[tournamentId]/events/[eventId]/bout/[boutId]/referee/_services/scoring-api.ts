@@ -61,31 +61,29 @@ export async function getScoringHistory(boutId: string) {
   return data;
 }
 
-export function createScoring(boutId: string, competitorId: string, createdBy: string) {
+// The server records the signed-in referee as the scorer or revoker, so no request names one.
+export function createScoring(boutId: string, competitorId: string) {
   return apiRequest<Scoring>("/scoring", {
     method: "POST",
-    body: JSON.stringify({ bout_id: boutId, competitor_id: competitorId, created_by: createdBy }),
+    body: JSON.stringify({ bout_id: boutId, competitor_id: competitorId }),
   });
 }
 
-export async function createDoubleTouch(boutId: string, createdBy: string) {
+export async function createDoubleTouch(boutId: string) {
   const { data } = await apiRequest<{ data: Scoring[] }>("/scoring/double-touch", {
     method: "POST",
-    body: JSON.stringify({ bout_id: boutId, created_by: createdBy }),
+    body: JSON.stringify({ bout_id: boutId }),
   });
   return data;
 }
 
-export function createCard(boutId: string, card: CardKind, cardedId: string, createdBy: string) {
+export function createCard(boutId: string, card: CardKind, cardedId: string) {
   return apiRequest<Scoring>("/scoring", {
     method: "POST",
-    body: JSON.stringify({ bout_id: boutId, kind: card, carded_competitor_id: cardedId, created_by: createdBy }),
+    body: JSON.stringify({ bout_id: boutId, kind: card, carded_competitor_id: cardedId }),
   });
 }
 
-export function revokeScoring(scoringId: number, revokedBy: string) {
-  return apiRequest<Scoring>(`/scoring/${scoringId}/revoke`, {
-    method: "POST",
-    body: JSON.stringify({ revoked_by: revokedBy }),
-  });
+export function revokeScoring(scoringId: number) {
+  return apiRequest<Scoring>(`/scoring/${scoringId}/revoke`, { method: "POST" });
 }

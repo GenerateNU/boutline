@@ -40,7 +40,7 @@ func TestDoubleTouchInEpee(t *testing.T) {
 	})
 
 	double := sendAs(t, app, jordanLee, testkit.POST, doubleTouchRoute,
-		map[string]any{"created_by": jordanLee, "bout_id": boutID}, http.StatusCreated)
+		map[string]any{"bout_id": boutID}, http.StatusCreated)
 	rows, ok := double["data"].([]any)
 	require.True(t, ok && len(rows) == 2, "double touch returned %v", double)
 	first, second := rows[0].(map[string]any), rows[1].(map[string]any)
@@ -57,13 +57,11 @@ func TestDoubleTouchInEpee(t *testing.T) {
 	assert.Equal(t, float64(1), entry["competitor_1_score"])
 	assert.Equal(t, float64(1), entry["competitor_2_score"])
 
-	sendAs(t, app, jordanLee, testkit.POST, "/api/v1/scoring/"+idString(first)+"/revoke",
-		map[string]any{"revoked_by": jordanLee}, http.StatusOK)
+	sendAs(t, app, jordanLee, testkit.POST, "/api/v1/scoring/"+idString(first)+"/revoke", nil, http.StatusOK)
 
 	live := sendAs(t, app, jordanLee, testkit.GET, "/api/v1/scoring/match/"+boutID, nil, http.StatusOK)
 	assert.Empty(t, live["data"], "revoking one row of a double must revoke both")
-	sendAs(t, app, jordanLee, testkit.POST, "/api/v1/scoring/"+idString(second)+"/revoke",
-		map[string]any{"revoked_by": jordanLee}, http.StatusConflict)
+	sendAs(t, app, jordanLee, testkit.POST, "/api/v1/scoring/"+idString(second)+"/revoke", nil, http.StatusConflict)
 }
 
 func TestDoubleTouchRefusedInFoil(t *testing.T) {
@@ -76,7 +74,7 @@ func TestDoubleTouchRefusedInFoil(t *testing.T) {
 	testkit.New(t).
 		Request(testkit.Request{
 			App: app, Route: doubleTouchRoute, Method: testkit.POST,
-			Body:    map[string]any{"created_by": jordanLee, "bout_id": boutRoute[len("/api/v1/bouts/"):]},
+			Body:    map[string]any{"bout_id": boutRoute[len("/api/v1/bouts/"):]},
 			Headers: authHeaders(t, uuid.MustParse(jordanLee)),
 		}).
 		AssertStatus(http.StatusBadRequest)

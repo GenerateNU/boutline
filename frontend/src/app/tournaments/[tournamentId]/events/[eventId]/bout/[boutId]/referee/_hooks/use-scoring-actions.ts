@@ -20,10 +20,6 @@ import { Matchup } from "../_types/matchup";
 import { ScoringAction } from "../_types/scoring-state";
 import { byRecordedOrder } from "../tally-helper";
 
-// TODO: remove this bypass once bouts always have a referee (or scoring uses the
-// logged-in user). It is the seeded Alex Morgan user, so it only works on a seeded database.
-const FALLBACK_SCORER_ID = "a0000000-0000-4000-8000-000000000001";
-
 interface ScoringActionsOptions {
   boutId: string;
   matchup: Matchup | null;
@@ -52,15 +48,9 @@ export function useScoringActions({
   // tick, so a ref decides whether an action is already running.
   const busy = useRef(false);
 
-  // TODO: restore the referee gate once the fallback scorer is removed.
-  // const refereeId = matchup?.bout.referee_id ?? null;
-  const scorerId = matchup?.bout.referee_id ?? FALLBACK_SCORER_ID;
-
   // Entry point for the screen. The optimistic score shows the action from `pending`
   // until the server answers.
   function submit(action: ScoringAction) {
-    // TODO: restore the referee gate once the fallback scorer is removed.
-    // if (!refereeId) return;
     if (busy.current) {
       return;
     }
@@ -98,11 +88,11 @@ export function useScoringActions({
         setBout(await startOvertime(boutId));
         return refreshHistoryQuietly();
       case "touch":
-        return saveScores(createScoring(boutId, action.competitorId, scorerId));
+        return saveScores(createScoring(boutId, action.competitorId));
       case "double":
-        return saveScores(createDoubleTouch(boutId, scorerId));
+        return saveScores(createDoubleTouch(boutId));
       case "card":
-        return saveScores(createCard(boutId, action.card, action.competitorId, scorerId));
+        return saveScores(createCard(boutId, action.card, action.competitorId));
       case "undo":
         return undoLastTouch();
     }
@@ -125,7 +115,7 @@ export function useScoringActions({
     if (!latest) {
       return;
     }
-    await revokeScoring(latest.id, scorerId);
+    await revokeScoring(latest.id);
     await refreshHistoryQuietly();
     // The server revokes both rows of a double touch together.
     setConfirmed(

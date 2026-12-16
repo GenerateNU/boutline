@@ -15,10 +15,6 @@ import (
 )
 
 func (s *scoringService) CreateDoubleTouch(ctx context.Context, input *DoubleTouchInput) (*ScoringListOutput, error) {
-	createdBy, err := utils.ParseUUID(input.Body.CreatedBy, "created_by")
-	if err != nil {
-		return nil, errs.HumaError(err)
-	}
 	boutID, err := utils.ParseUUID(input.Body.BoutID, "bout_id")
 	if err != nil {
 		return nil, errs.HumaError(err)
@@ -61,7 +57,7 @@ func (s *scoringService) CreateDoubleTouch(ctx context.Context, input *DoubleTou
 	pair := make([]Scoring, 0, 2)
 	for _, competitorID := range []uuid.UUID{match.Competitor1ID, match.Competitor2ID} {
 		pair = append(pair, Scoring{
-			CreatedBy: createdBy, Kind: ScoringKindDouble, Points: 1,
+			CreatedBy: *match.RefereeID, Kind: ScoringKindDouble, Points: 1,
 			CompetitorID: competitorID, PairID: &pairID, BoutID: boutID, CreatedAt: now,
 		})
 	}

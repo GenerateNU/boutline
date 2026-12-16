@@ -42,10 +42,10 @@ func TestStartOvertime(t *testing.T) {
 	assert.Equal(t, started["overtime_started_at"], again["overtime_started_at"])
 
 	sendAs(t, app, jordanLee, testkit.POST, doubleTouchRoute,
-		map[string]any{"created_by": jordanLee, "bout_id": boutID}, http.StatusConflict)
+		map[string]any{"bout_id": boutID}, http.StatusConflict)
 
 	touch := sendAs(t, app, jordanLee, testkit.POST, "/api/v1/scoring", map[string]any{
-		"created_by": jordanLee, "bout_id": boutID, "competitor_id": advantage, "kind": "touch",
+		"bout_id": boutID, "competitor_id": advantage, "kind": "touch",
 	}, http.StatusCreated)
 	sendAs(t, app, jordanLee, testkit.POST, boutRoute+"/overtime", nil, http.StatusOK)
 
@@ -59,7 +59,6 @@ func TestStartOvertime(t *testing.T) {
 	assert.Equal(t, float64(0), overtime["competitor_2_score"])
 
 	// An overtime touch can still be undone; the bout then ends.
-	sendAs(t, app, jordanLee, testkit.POST, "/api/v1/scoring/"+idString(touch)+"/revoke",
-		map[string]any{"revoked_by": jordanLee}, http.StatusOK)
+	sendAs(t, app, jordanLee, testkit.POST, "/api/v1/scoring/"+idString(touch)+"/revoke", nil, http.StatusOK)
 	sendAs(t, app, jordanLee, testkit.POST, boutRoute+"/end", nil, http.StatusOK)
 }

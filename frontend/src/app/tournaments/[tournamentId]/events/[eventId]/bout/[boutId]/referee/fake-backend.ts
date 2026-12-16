@@ -109,6 +109,11 @@ export function installBackend(
   global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const body = init?.body ? JSON.parse(String(init.body)) : null;
+    // Like the real API, which takes the scorer and revoker from the session and
+    // refuses a body that names one.
+    if (body && ("created_by" in body || "revoked_by" in body)) {
+      return reply(422, { detail: "validation failed (body: unexpected property)" });
+    }
 
     if (url === `/api/v1/bouts/${BOUT_ID}`) {
       return reply(200, boutBody());
@@ -271,7 +276,7 @@ export function installBackend(
         kind: "double",
         competitor_id: competitorId,
         carded_competitor_id: null,
-        created_by: body.created_by,
+        created_by: REFEREE_ID,
         points: 1,
         pair_id: pairId,
         revoked: false,
@@ -294,7 +299,7 @@ export function installBackend(
         kind,
         competitor_id: kind === "touch" ? body.competitor_id : kind === "yellow" ? carded : opponent,
         carded_competitor_id: carded,
-        created_by: body.created_by,
+        created_by: REFEREE_ID,
         points: kind === "yellow" ? 0 : 1,
         pair_id: null,
         revoked: false,

@@ -100,7 +100,6 @@ func TestScoringStatusGuardAgainstRealDatabase(t *testing.T) {
 
 	touch := func(boutID uuid.UUID) map[string]any {
 		return map[string]any{
-			"created_by":    alexMorgan,
 			"points":        1,
 			"competitor_id": fixture.competitorID.String(),
 			"bout_id":       boutID.String(),
@@ -122,7 +121,7 @@ func TestScoringStatusGuardAgainstRealDatabase(t *testing.T) {
 			route: activeScoringRoute, status: http.StatusOK,
 		},
 		{
-			name: "revoke on an active bout", method: testkit.POST, body: map[string]any{"revoked_by": alexMorgan},
+			name: "revoke on an active bout", method: testkit.POST,
 			route: activeScoringRoute + "/revoke", status: http.StatusOK,
 		},
 		{
@@ -130,7 +129,7 @@ func TestScoringStatusGuardAgainstRealDatabase(t *testing.T) {
 			route: upcomingScoringRoute, status: http.StatusConflict,
 		},
 		{
-			name: "revoke on an upcoming bout", method: testkit.POST, body: map[string]any{"revoked_by": alexMorgan},
+			name: "revoke on an upcoming bout", method: testkit.POST,
 			route: upcomingScoringRoute + "/revoke", status: http.StatusConflict,
 		},
 		{
@@ -138,7 +137,7 @@ func TestScoringStatusGuardAgainstRealDatabase(t *testing.T) {
 			route: endedScoringRoute, status: http.StatusConflict,
 		},
 		{
-			name: "revoke on an ended bout", method: testkit.POST, body: map[string]any{"revoked_by": alexMorgan},
+			name: "revoke on an ended bout", method: testkit.POST,
 			route: endedScoringRoute + "/revoke", status: http.StatusConflict,
 		},
 	}

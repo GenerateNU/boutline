@@ -61,7 +61,6 @@ func seededRevoked(id int64, BoutID uuid.UUID) scoring.Scoring {
 func TestCreateEndpoint(t *testing.T) {
 	t.Parallel()
 
-	creator := uuid.New().String()
 	competitor := uuid.New().String()
 	match := TestBoutID.String()
 
@@ -76,11 +75,11 @@ func TestCreateEndpoint(t *testing.T) {
 			name:   "creates a score and echoes the stored row",
 			caller: TestRefereeID,
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": match, "points": 2,
+				"competitor_id": competitor, "bout_id": match, "points": 2,
 			},
 			wantStatus: http.StatusCreated,
 			wantFields: map[string]any{
-				"created_by":    creator,
+				"created_by":    TestRefereeID.String(),
 				"competitor_id": competitor,
 				"bout_id":       match,
 				"points":        float64(2),
@@ -92,7 +91,7 @@ func TestCreateEndpoint(t *testing.T) {
 			name:   "defaults points to 1 when omitted",
 			caller: TestRefereeID,
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": match,
+				"competitor_id": competitor, "bout_id": match,
 			},
 			wantStatus: http.StatusCreated,
 			wantFields: map[string]any{"points": float64(1)},
@@ -101,7 +100,7 @@ func TestCreateEndpoint(t *testing.T) {
 			name:   "refuses an admin who is not the bout's referee",
 			caller: TestAdminID,
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": match,
+				"competitor_id": competitor, "bout_id": match,
 			},
 			wantStatus: http.StatusForbidden,
 			wantFields: map[string]any{"detail": notAssignedDetail},
@@ -109,7 +108,7 @@ func TestCreateEndpoint(t *testing.T) {
 		{
 			name: "refuses a request with no caller",
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": match,
+				"competitor_id": competitor, "bout_id": match,
 			},
 			wantStatus: http.StatusForbidden,
 		},
@@ -117,7 +116,7 @@ func TestCreateEndpoint(t *testing.T) {
 			name:   "refuses a caller outside the tournament",
 			caller: TestOutsiderID,
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": match,
+				"competitor_id": competitor, "bout_id": match,
 			},
 			wantStatus: http.StatusForbidden,
 		},
@@ -125,28 +124,28 @@ func TestCreateEndpoint(t *testing.T) {
 			name:   "reports an unknown bout as not found",
 			caller: TestRefereeID,
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": uuid.NewString(),
+				"competitor_id": competitor, "bout_id": uuid.NewString(),
 			},
 			wantStatus: http.StatusNotFound,
 		},
 		{
 			name: "rejects points below 1 before the handler runs",
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": match, "points": 0,
+				"competitor_id": competitor, "bout_id": match, "points": 0,
 			},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
 			name:       "rejects a touch with no competitor_id",
 			caller:     TestRefereeID,
-			body:       map[string]any{"created_by": creator, "bout_id": match},
+			body:       map[string]any{"bout_id": match},
 			wantStatus: http.StatusBadRequest,
 		},
 		{
 			name:   "gives a red card's point to the carded fencer's opponent",
 			caller: TestRefereeID,
 			body: map[string]any{
-				"created_by": creator, "kind": "red", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
+				"kind": "red", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
 			},
 			wantStatus: http.StatusCreated,
 			wantFields: map[string]any{
@@ -157,26 +156,34 @@ func TestCreateEndpoint(t *testing.T) {
 		{
 			name: "rejects an unknown kind before the handler runs",
 			body: map[string]any{
-				"created_by": creator, "kind": "black", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
+				"kind": "black", "carded_competitor_id": TestFencer1ID.String(), "bout_id": match,
 			},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
 			name:       "rejects a missing bout_id",
-			body:       map[string]any{"created_by": creator, "competitor_id": competitor},
+			body:       map[string]any{"competitor_id": competitor},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
 			name: "rejects a bout_id that is not a uuid",
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": "not-a-uuid",
+				"competitor_id": competitor, "bout_id": "not-a-uuid",
+			},
+			wantStatus: http.StatusUnprocessableEntity,
+		},
+		{
+			name:   "refuses a client-supplied created_by",
+			caller: TestRefereeID,
+			body: map[string]any{
+				"created_by": uuid.NewString(), "competitor_id": competitor, "bout_id": match,
 			},
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 		{
 			name: "refuses a client-supplied revoked_at",
 			body: map[string]any{
-				"created_by": creator, "competitor_id": competitor, "bout_id": match,
+				"competitor_id": competitor, "bout_id": match,
 				"revoked_at": time.Now().Format(time.RFC3339),
 			},
 			wantStatus: http.StatusUnprocessableEntity,
@@ -420,23 +427,18 @@ func TestUpdateEndpoint(t *testing.T) {
 func TestRevokeEndpoint(t *testing.T) {
 	t.Parallel()
 
-	referee := uuid.New().String()
-
 	tests := []struct {
 		name       string
 		caller     uuid.UUID // uuid.Nil means no caller
 		path       string
-		body       map[string]any
 		wantStatus int
 	}{
-		{name: "revokes the score", caller: TestRefereeID, path: "1", body: map[string]any{"revoked_by": referee}, wantStatus: http.StatusOK},
-		{name: "refuses an admin who is not the bout's referee", caller: TestAdminID, path: "1", body: map[string]any{"revoked_by": referee}, wantStatus: http.StatusForbidden},
-		{name: "refuses a request with no caller", path: "1", body: map[string]any{"revoked_by": referee}, wantStatus: http.StatusForbidden},
-		{name: "refuses a caller outside the tournament", caller: TestOutsiderID, path: "1", body: map[string]any{"revoked_by": referee}, wantStatus: http.StatusForbidden},
-		{name: "rejects a missing revoked_by", path: "1", body: map[string]any{}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "rejects a revoked_by that is not a uuid", path: "1", body: map[string]any{"revoked_by": "nope"}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "reports an unknown id as not found", caller: TestRefereeID, path: "999", body: map[string]any{"revoked_by": referee}, wantStatus: http.StatusNotFound},
-		{name: "rejects an id below the minimum", path: "0", body: map[string]any{"revoked_by": referee}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "revokes the score", caller: TestRefereeID, path: "1", wantStatus: http.StatusOK},
+		{name: "refuses an admin who is not the bout's referee", caller: TestAdminID, path: "1", wantStatus: http.StatusForbidden},
+		{name: "refuses a request with no caller", path: "1", wantStatus: http.StatusForbidden},
+		{name: "refuses a caller outside the tournament", caller: TestOutsiderID, path: "1", wantStatus: http.StatusForbidden},
+		{name: "reports an unknown id as not found", caller: TestRefereeID, path: "999", wantStatus: http.StatusNotFound},
+		{name: "rejects an id below the minimum", path: "0", wantStatus: http.StatusUnprocessableEntity},
 	}
 
 	for _, tt := range tests {
@@ -444,7 +446,7 @@ func TestRevokeEndpoint(t *testing.T) {
 			t.Parallel()
 
 			api := newTestAPI(t, seeded(1, TestBoutID))
-			resp := api.PostCtx(callerCtx(t, tt.caller), "/api/v1/scoring/"+tt.path+"/revoke", tt.body)
+			resp := api.PostCtx(callerCtx(t, tt.caller), "/api/v1/scoring/"+tt.path+"/revoke")
 
 			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
 			if tt.wantStatus == http.StatusForbidden {
@@ -462,16 +464,14 @@ func TestRevokeLifecycle(t *testing.T) {
 	stored := seeded(1, match)
 	api := newTestAPI(t, stored)
 	ctx := callerCtx(t, TestRefereeID)
-	referee := uuid.New().String()
-
-	revoked := api.PostCtx(ctx, "/api/v1/scoring/1/revoke", map[string]any{"revoked_by": referee})
+	revoked := api.PostCtx(ctx, "/api/v1/scoring/1/revoke")
 	require.Equal(t, http.StatusOK, revoked.Code, "body: %s", revoked.Body)
 
 	revokedBody := decodeBody(t, revoked.Body.Bytes())
 	assert.NotNil(t, revokedBody["revoked_at"])
-	assert.Equal(t, referee, revokedBody["revoked_by"])
+	assert.Equal(t, TestRefereeID.String(), revokedBody["revoked_by"])
 
-	again := api.PostCtx(ctx, "/api/v1/scoring/1/revoke", map[string]any{"revoked_by": referee})
+	again := api.PostCtx(ctx, "/api/v1/scoring/1/revoke")
 	assert.Equal(t, http.StatusConflict, again.Code)
 
 	edit := api.PatchCtx(ctx, "/api/v1/scoring/1", map[string]any{"points": 5})
