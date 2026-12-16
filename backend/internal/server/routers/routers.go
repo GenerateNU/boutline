@@ -13,7 +13,6 @@ import (
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
 	"boutline/internal/features/scoring"
-	"boutline/internal/features/seed"
 	"boutline/internal/features/tableau"
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/user"
@@ -26,7 +25,6 @@ import (
 // internal/features/<name> and is registered with one call from here.
 func SetUpRoutes(app *fiber.App, routeParams types.RouteParams) {
 	health.RegisterHealthRoutes(routeParams.API, routeParams.ServiceParams)
-	seed.RegisterSeedRoutes(routeParams.API, routeParams.ServiceParams)
 	tournament.RegisterTournamentRoutes(routeParams.API, routeParams.ServiceParams)
 	scoring.RegisterScoringRoutes(routeParams.API, routeParams.ServiceParams)
 	bout.RegisterBoutRoutes(routeParams.API, routeParams.ServiceParams)

@@ -295,10 +295,6 @@ ending, how pools and brackets are generated.
 
 - Routes live under `/api/v1`. `GET /healthcheck` (outside it) returns the status,
   name, version and environment; the production deploy polls it.
-- `GET /api/v1/seed` (public, production included; the frontend serves it at
-  `/seed`) loads `seeds/seed.sql` in one transaction and streams
-  an HTML page with a line per statement and the rows it added. The seed skips conflicts, so every visit is safe and only restores
-  missing rows; a failure rolls the whole run back.
 - The OpenAPI spec is at `/openapi.json` and Swagger UI at `/docs`.
 - Middleware, in order: recover, logger, CORS (origins from `APP_ALLOWED_ORIGINS`),
   compress, helmet, then the auth middleware (§3.2).
@@ -1189,7 +1185,7 @@ is a sharing link, not a strong secret.
   its tableau, results and pool-stage results, a pool stage, pool, pool sheet and
   direct elimination.
 - Not covered: `/tournaments/{id}/role` (null for anyone off the staff), the user
-  and auth routes, `/healthcheck`, `/seed`, and the athlete reads, which already
+  and auth routes, `/healthcheck`, and the athlete reads, which already
   show only public, ended tournaments.
 - **Unlock cookies:** `GET /tournaments/code/{code}` sets a cookie only for a
   private tournament; a public lookup sets none. The cookie is one per code,
@@ -2139,8 +2135,8 @@ key is read, so the cache never serves something the caller may not see.
 | Remove a tournament user | the pools and upcoming bouts they referee |
 | Save a bout's clock, change a referee mode, draw a tableau, delete a stage or event | nothing |
 
-Competitor and user name or club edits and a `/seed` reload are not dropped; they
-show once the 15 seconds pass.
+Competitor and user name or club edits are not dropped; they show once the 15
+seconds pass.
 
 ---
 
