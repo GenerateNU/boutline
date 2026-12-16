@@ -15,8 +15,8 @@ export default async function RefereeViewPage({ params }: RefereeViewPageProps) 
   return (
     <div className="flex flex-col gap-6 font-manrope">
       <SessionWatcher />
-      <BackButton href={poolId ? `${eventPath}/pools/${poolId}` : eventPath} className="self-start">
-        {poolId ? "Pool" : "Pools"}
+      <BackButton href={poolId ? `${eventPath}/pools/${poolId}` : `${eventPath}/tableau`} className="self-start">
+        {poolId ? "Pool" : "Tableau"}
       </BackButton>
       <Scoreboard boutId={boutId} eventId={eventId} />
     </div>

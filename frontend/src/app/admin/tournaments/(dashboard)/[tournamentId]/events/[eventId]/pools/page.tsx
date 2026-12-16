@@ -14,7 +14,7 @@ import { ViewErrorBoundary } from "./_components/view-error-boundary";
 export default async function PoolingTab({
   params,
   searchParams,
-}: PageProps<"/admin/tournaments/[tournamentId]/events/[eventId]">) {
+}: PageProps<"/admin/tournaments/[tournamentId]/events/[eventId]/pools">) {
   const [{ tournamentId, eventId }, query] = await Promise.all([params, searchParams]);
   const view = poolingView(readStringParam(query, "view"));
 

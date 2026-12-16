@@ -9,15 +9,13 @@ export function EventDashboardTabNav() {
   const { tournamentId, eventId } = useParams<{ tournamentId: string; eventId: string }>();
   const pathname = usePathname();
   const basePath = `/admin/tournaments/${tournamentId}/events/${eventId}`;
-  // The Pools tab is the dashboard root and also owns each pool's detail page.
-  const poolsActive = pathname === basePath || pathname.startsWith(`${basePath}/pools/`);
-
   return (
     <NavigationBar
       aria-label="Event sections"
       surface="light"
       items={[
-        { label: "Pools", href: basePath, active: poolsActive, replace: true },
+        { label: "Pools", href: `${basePath}/pools`, active: pathname.startsWith(`${basePath}/pools`), replace: true },
+        { label: "Tableau", href: `${basePath}/tableau`, active: pathname.startsWith(`${basePath}/tableau`), replace: true },
         { label: "Fencers", href: `${basePath}/fencers`, active: pathname.startsWith(`${basePath}/fencers`), replace: true },
         { label: "Results", href: `${basePath}/results`, active: pathname.startsWith(`${basePath}/results`), replace: true },
         { label: "Settings", href: `${basePath}/settings`, active: pathname.startsWith(`${basePath}/settings`), replace: true },

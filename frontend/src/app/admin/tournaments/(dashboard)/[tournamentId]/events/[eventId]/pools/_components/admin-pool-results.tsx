@@ -44,6 +44,7 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
       <div className="flex flex-col gap-4">
         {canDraw && (
           <GenerateTableauButton
+            tournamentId={tournamentId}
             eventId={eventId}
             directEliminationId={directEliminationId}
             places={places}
@@ -56,6 +57,7 @@ export async function AdminPoolResults({ tournamentId, eventId }: AdminPoolResul
     actions = (
       <div className="flex flex-col gap-2">
         <ConfirmPoolResultsButton
+          tournamentId={tournamentId}
           eventId={eventId}
           poolStageId={poolStage.id}
           directEliminationId={directEliminationId}

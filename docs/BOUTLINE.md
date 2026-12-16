@@ -777,7 +777,9 @@ back to `/tournaments`. An unknown ID is a 404.
 Tabs: Pools · Tableau · Fencers · Results (routes `pooling`, `tableau`, `fencers`,
 `results`). Results appears only once the event's tableau has started (its direct
 elimination is `active` or `ended`); before that the tab is hidden and `/results` is
-a 404. The page opens on Pools. These replace the tournament's tabs rather
+a 404. The bare event URL opens on the ongoing stage: Results once the event has
+ended (Tableau if the tableau never began), else Tableau once the pool stage has ended or
+the event has a direct elimination, else Pools. These replace the tournament's tabs rather
 than stacking under them, under the event's name and a link back to the
 tournament. An event not in the tournament is a 404.
 
@@ -873,10 +875,13 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
   creation form (§10.6), the date and time are the admin's local time. Issue: #352.
 - **Event dashboard** (`/admin/tournaments/[id]/events/[eventId]`): nested under
   Events, it replaces the tournament's tabs with its own. The header shows the
-  event's name, status, start time and competitor count. Tabs:
+  event's name, status, start time and competitor count. Tabs are Pools · Tableau ·
+  Fencers · Results · Settings, mirroring the public event; the bare dashboard URL opens on
+  the ongoing stage like the public event does (Results once the event has ended, else
+  Tableau once the pool stage has ended or a direct elimination exists, else Pools):
   - Edit mode on every tab is a toggle. Only tournament admins see the Add and
     Edit controls; referees see the tabs read-only.
-  - **Pools** (the index page): the event's pools as cards (number, strip,
+  - **Pools** (`/pools`): the event's pools as cards (number, strip,
     status, fencers), each opening its pool page. Admins always see Add Pools and
     Edit Mode, plus Generate Pools while the event has no pools, and can:
     - Add a pool, while the tournament is active and the event has no pool stage
@@ -901,17 +906,20 @@ Tabs: Events · Fencers · Referees · Settings. The bare dashboard URL redirect
     Above the pools, admins get the stage's next step first: End pool stage while
     the stage is active, then, once it has ended and until the tableau is drawn,
     Advance to DE, which opens the draw (Advance % and Generate Tableau) in a
-    modal. Below the pools: the pool stage's status and, once it ends, the
-    direct elimination. Once the tableau is drawn, it lists the tableau's bouts by
-    round, as on the Tableau tab; a bout that hasn't ended starts refereeing (Start
+    modal. Below it: the pool stage's status and the pools.
+
+  - **Tableau** (`/tableau`): until the pool stage ends, a note that the tableau opens
+    once it does. After that, admins get Advance to DE (until the tableau is drawn)
+    above the direct elimination: its status and, once the tableau is drawn, its bouts by
+    round, as on the public Tableau tab; a bout that hasn't ended starts refereeing (Start
     Match or Continue Match, §5.1) and an ended one shows its score. Issue: #483.
 
     A second view (`?view=results`) shows the public Pool Results (§11.6). Admins
     get Confirm Pool Results, enabled once every bout in every pool has ended. It
     confirms the pool stage (§2.6). A confirmation then offers to draw the tableau with an Advance %, creating the
-    event's direct elimination first if it has none. Drawing keeps the admin on
-    the dashboard, refreshed to show the drawn tableau's bouts, rather than
-    sending them to the spectator Tableau tab. Until the tableau is drawn, Advance
+    event's direct elimination first if it has none. Drawing sends the admin to
+    the dashboard's Tableau tab, to see the drawn bouts, rather than
+    to the public Tableau tab. Until the tableau is drawn, Advance
     to DE also sits under the search, above a note that the results are
     confirmed. Every Advance % field previews how many fencers advance, using the
     draw's cut (§12.2): the quota rounds up and fencers tied at the cut line all

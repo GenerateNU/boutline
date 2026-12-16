@@ -8,12 +8,13 @@ import { Modal } from "@/components/primitives/modal";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
 interface GenerateTableauButtonProps {
+  tournamentId: string;
   eventId: string;
   directEliminationId: string | null;
   places: number[];
 }
 
-function GenerateTableauButton({ eventId, directEliminationId, places }: GenerateTableauButtonProps) {
+function GenerateTableauButton({ tournamentId, eventId, directEliminationId, places }: GenerateTableauButtonProps) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -25,6 +26,7 @@ function GenerateTableauButton({ eventId, directEliminationId, places }: Generat
       trigger={<Button className="self-start">Advance to DE</Button>}
     >
       <GenerateTableauForm
+        tournamentId={tournamentId}
         eventId={eventId}
         directEliminationId={directEliminationId}
         places={places}
