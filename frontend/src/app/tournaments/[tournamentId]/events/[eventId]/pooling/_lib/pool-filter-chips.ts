@@ -1,9 +1,9 @@
 import { ActiveFilter } from "@/components/primitives/filter-chips";
+import { poolStatusLabels } from "@/lib/pool/pool-status-labels";
 
 import { PoolFilters } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_types/pool-filters";
 
 import { DEFAULT_POOL_FILTERS } from "./pool-list-query";
-import { poolStatusLabels } from "./pool-status-labels";
 
 type PoolFilterParam = "fencer" | "club" | "status" | "poolNumber";
 

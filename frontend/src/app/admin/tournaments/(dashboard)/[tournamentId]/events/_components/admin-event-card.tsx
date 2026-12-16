@@ -15,7 +15,7 @@ import { EventStatusBadge } from "@/features/event/components/event-status-badge
 import type { TournamentEvent } from "@/types/event";
 import { formatTimeLabel } from "@/lib/event/event-schedule";
 import { pluralize } from "@/lib/pluralize";
-import { apiRequest } from "@/services/api-request";
+import { deleteEvent } from "@/services/event/delete-event";
 import { errorMessage } from "@/lib/error-message";
 
 import { DeleteEventButton } from "./delete-event-button";
@@ -44,7 +44,7 @@ function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps
   function confirmDelete() {
     startTransition(async () => {
       try {
-        await apiRequest(`/events/${encodeURIComponent(event.id)}`, { method: "DELETE" });
+        await deleteEvent(event.id);
         router.refresh();
         toast({ description: `Deleted ${event.name}` });
       } catch (err) {

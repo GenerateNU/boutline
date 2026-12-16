@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { fetchScoreHistory } from "@/services/scoring/fetch-score-history";
 
-import { PINNED_STORAGE_KEY } from "@/types/pinning";
+import { PINNED_STORAGE_KEY } from "@/lib/pinning/pinned-storage";
 
 import { TableauBout } from "@/types/tableau";
 import { BracketMatch } from "./bracket-match";

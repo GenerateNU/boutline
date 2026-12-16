@@ -38,6 +38,6 @@ export function updateEvent(id: string, body: EventRequest) {
   return send<CreatedResource>(`/events/${id}`, "PATCH", body);
 }
 
-export function deleteEvent(id: string) {
+export function deleteDraftEvent(id: string) {
   return remove(`/events/${id}`);
 }

@@ -6,11 +6,10 @@ import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { REFEREE_STATUS_OPTIONS, type RefereeResponse } from "@/types/referee";
+import { REFEREE_STATUS_OPTIONS } from "@/lib/referee/referee-status-options";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/hooks/use-filter-search";
-import { apiRequest } from "@/services/api-request";
-import type { ListResponse } from "@/types/list-response";
+import { searchReferees } from "@/services/referee/search-referees";
 
 import type { EventPools } from "@/services/referee/get-tournament-pools";
 import { AssignmentSelects, EMPTY_TARGET, findTarget } from "./assignment-selects";
@@ -30,22 +29,19 @@ function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFi
   const [target, setTarget] = useState(EMPTY_TARGET);
   const { event, pool, bout } = findTarget(events, target);
 
-  async function searchReferees(params: Record<string, string>) {
-    const query = new URLSearchParams({ role: "referee", limit: String(SUGGESTION_LIMIT), ...params });
-    const { data } = await apiRequest<ListResponse<RefereeResponse>>(
-      `/tournaments/${encodeURIComponent(tournamentId)}/users?${query}`,
-    );
+  async function findReferees(params: Record<string, string>) {
+    const { data } = await searchReferees(tournamentId, SUGGESTION_LIMIT, params);
     return data;
   }
 
   const refereeField = useFilterSearch(async (term) =>
-    (await searchReferees({ q: term })).map(({ first_name, last_name }) => {
+    (await findReferees({ q: term })).map(({ first_name, last_name }) => {
       const name = `${first_name} ${last_name}`;
       return { value: name, label: name };
     }),
   );
   const emailField = useFilterSearch(async (term) =>
-    (await searchReferees({ email: term })).flatMap(({ email }) => (email ? [{ value: email, label: email }] : [])),
+    (await findReferees({ email: term })).flatMap(({ email }) => (email ? [{ value: email, label: email }] : [])),
   );
 
   const activeTags = [

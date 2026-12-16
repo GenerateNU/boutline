@@ -2,7 +2,7 @@ import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { getSessionToken } from "@/services/auth/session";
 import { getEvents } from "@/services/event/get-events";
 import { getReferees } from "@/services/referee/get-referees";
-import { REFEREE_STATUS_OPTIONS } from "@/types/referee";
+import { REFEREE_STATUS_OPTIONS } from "@/lib/referee/referee-status-options";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { getTournamentRole } from "@/services/tournament/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";

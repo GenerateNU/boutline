@@ -2,7 +2,6 @@
 
 import ArrowForwardOutlined from "@mui/icons-material/ArrowForwardOutlined";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Button } from "@/components/primitives/button";
@@ -12,10 +11,10 @@ import { StatTile } from "@/components/primitives/stat-tile";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/lib/competitor/competitor-name";
-import { getNextFencerBout, NextFencerBout } from "@/services/competitor/get-next-fencer-bout";
+import { getNextFencerBout } from "@/services/competitor/get-next-fencer-bout";
 import { tableauRoundName } from "@/lib/tableau/tableau-round-name";
 import { Competitor } from "@/types/competitor";
-import { errorMessage } from "@/lib/error-message";
+import { useLiveQuery } from "@/hooks/use-live-query";
 
 interface FencerBoutSkeletonProps {
   eventName: string;
@@ -46,37 +45,15 @@ function FencerBoutSkeleton({ eventName }: FencerBoutSkeletonProps) {
   );
 }
 
-interface FencerBoutState {
-  // Null once loaded means no bout left.
-  bout: NextFencerBout | null;
-  error: string | null;
-}
-
-// Fetched on mount, i.e. on each opening; a reply after unmount is dropped.
+// Null until loaded; a null bout means none left.
 function useNextFencerBout(fencer: Competitor) {
-  const [settled, setSettled] = useState<FencerBoutState | null>(null);
-
-  useEffect(() => {
-    let ignore = false;
-    async function load() {
-      try {
-        const bout = await getNextFencerBout(fencer.id);
-        if (!ignore) {
-          setSettled({ bout, error: null });
-        }
-      } catch (caught) {
-        if (!ignore) {
-          setSettled({ bout: null, error: errorMessage(caught) });
-        }
-      }
-    }
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [fencer]);
-
-  return settled;
+  const { value: bout, error, updatedAt } = useLiveQuery(
+    fencer.id,
+    () => getNextFencerBout(fencer.id),
+    { poll: false },
+  );
+  const loaded = updatedAt !== null || error !== null;
+  return loaded ? { bout, error } : null;
 }
 
 interface FencerBoutDialogProps {

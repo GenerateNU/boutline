@@ -9,15 +9,12 @@ import { BoutInfoGrid } from "@/features/bout/components/bout-info-grid";
 import { BOUT_STATUS_LABELS } from "@/features/bout/components/bout-status-label";
 import { LiveScoreHistory } from "@/features/scoring/components/live-score-history";
 
+import { competitorName } from "@/lib/competitor/competitor-name";
 import { TableauBout, TableauFencer } from "@/types/tableau";
 
 interface BoutAuditDialogProps {
   bout: TableauBout;
   roundName: string;
-}
-
-function fullName({ firstName, lastName }: TableauFencer) {
-  return `${firstName} ${lastName}`;
 }
 
 function resultOf(bout: TableauBout, fencer: TableauFencer) {
@@ -31,7 +28,7 @@ function BoutAuditDialog({ bout, roundName }: BoutAuditDialogProps) {
   const [open, setOpen] = useState(false);
   const { top, bottom } = bout;
   const title = `${roundName}, bout ${bout.number}`;
-  const nameOf = (competitorId: string) => fullName(competitorId === top.id ? top : bottom);
+  const nameOf = (competitorId: string) => competitorName(competitorId === top.id ? top : bottom);
 
   return (
     <Modal
@@ -44,15 +41,15 @@ function BoutAuditDialog({ bout, roundName }: BoutAuditDialogProps) {
           type="button"
           variant={null}
           size={null}
-          aria-label={`Score history, ${fullName(top)} vs ${fullName(bottom)}`}
+          aria-label={`Score history, ${competitorName(top)} vs ${competitorName(bottom)}`}
           className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-blue-vivid"
         />
       }
     >
       <div className="flex flex-col gap-3">
-        <BoutFencerRow name={fullName(top)} team={top.club} score={bout.topScore ?? null} result={resultOf(bout, top)} />
+        <BoutFencerRow name={competitorName(top)} team={top.club} score={bout.topScore ?? null} result={resultOf(bout, top)} />
         <BoutFencerRow
-          name={fullName(bottom)}
+          name={competitorName(bottom)}
           team={bottom.club}
           score={bout.bottomScore ?? null}
           result={resultOf(bout, bottom)}

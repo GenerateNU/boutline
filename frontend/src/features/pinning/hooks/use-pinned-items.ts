@@ -2,9 +2,8 @@
 
 import { useCallback, useMemo } from "react";
 import { useSessionStorage } from "@/hooks/use-session-storage";
+import { PINNED_MAX_IDS, PINNED_STORAGE_KEY } from "@/lib/pinning/pinned-storage";
 import {
-  PINNED_MAX_IDS,
-  PINNED_STORAGE_KEY,
   PinKind,
   PinnedBout,
   PinnedClub,

@@ -1,4 +1,6 @@
-export type BoutStatus = "upcoming" | "active" | "ended";
+import type { LifecycleStatus } from "@/types/lifecycle-status";
+
+export type BoutStatus = LifecycleStatus;
 
 // A referee's one-time choice: the clock on the referee screen, time kept elsewhere, or
 // entering the final score of a bout fenced off the app.

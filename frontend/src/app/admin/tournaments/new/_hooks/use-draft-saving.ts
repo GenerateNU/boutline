@@ -5,7 +5,7 @@ import { errorMessage } from "@/lib/error-message";
 import {
   createEvent,
   createTournament,
-  deleteEvent,
+  deleteDraftEvent,
   updateEvent,
   updateTournament,
 } from "@/services/tournament/tournament-setup-api";
@@ -185,7 +185,7 @@ export function useDraftSaving({
     setRemovingEvents((current) => withId(current, localId, true));
     setEventErrors(localId, []);
     try {
-      await deleteEvent(eventId);
+      await deleteDraftEvent(eventId);
       removeEvent(localId);
     } catch (error) {
       setEventErrors(localId, [`Couldn't remove this event: ${errorMessage(error)}`]);

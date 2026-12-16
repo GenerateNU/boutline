@@ -15,8 +15,7 @@ import {
 import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/lib/event/event-filters";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/hooks/use-filter-search";
-import { apiRequest } from "@/services/api-request";
-import type { TeamListResult } from "@/types/competitor";
+import { searchTeams } from "@/services/competitor/search-teams";
 
 const SUGGESTION_LIMIT = 10;
 
@@ -36,10 +35,7 @@ function FencerFilterSheet({ tournamentId, scope, showClub = true }: FencerFilte
   const [gender, setGender] = useState("");
 
   const clubField = useFilterSearch(async (term) => {
-    const query = new URLSearchParams({ limit: String(SUGGESTION_LIMIT), q: term });
-    const result = await apiRequest<TeamListResult>(
-      `/tournaments/${encodeURIComponent(tournamentId)}/teams?${query}`,
-    );
+    const result = await searchTeams(tournamentId, SUGGESTION_LIMIT, term);
     return result.data.map(({ name }) => ({ value: name, label: name }));
   });
 

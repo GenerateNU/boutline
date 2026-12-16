@@ -10,12 +10,12 @@ import {
   createDoubleTouch,
   createScoring,
   endBout,
-  getBout,
   listScoring,
   revokeScoring,
   startBout,
   startOvertime,
 } from "@/services/scoring/scoring-api";
+import { getBout } from "@/services/bout/get-bout";
 import { Matchup } from "@/types/matchup";
 import { ScoringAction } from "../_types/scoring-state";
 import { byRecordedOrder } from "../tally-helper";

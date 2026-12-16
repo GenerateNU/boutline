@@ -13,7 +13,7 @@ import { listReferees } from "@/services/referee/list-referees";
 import type { RefereeFilters, RefereeResponse } from "@/types/referee";
 import { useInfiniteList } from "@/hooks/use-infinite-list";
 import type { RefereeAssignment } from "@/types/referee";
-import { apiRequest } from "@/services/api-request";
+import { removeReferee } from "@/services/referee/remove-referee";
 import { errorMessage } from "@/lib/error-message";
 
 import { assignReferee } from "@/services/referee/assign-referee";
@@ -119,10 +119,7 @@ function RefereeRoster({
     if (action === "unassign" && referee.assignment) {
       return assignReferee("", heldTarget(referee.assignment));
     }
-    return apiRequest(
-      `/tournaments/${encodeURIComponent(tournamentId)}/users/${encodeURIComponent(referee.user_id)}`,
-      { method: "DELETE" },
-    );
+    return removeReferee(tournamentId, referee.user_id);
   }
 
   function handleConfirm() {

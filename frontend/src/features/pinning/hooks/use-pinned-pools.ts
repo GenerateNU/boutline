@@ -1,10 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
 import type { PoolBoard } from "@/types/pool-board";
 import { fetchPinnedPools } from "@/services/pinning/pinned-pools-query";
 import type { PinnedPool } from "@/types/pinning";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useLiveQuery } from "@/hooks/use-live-query";
 
 interface PinnedPoolEntry {
@@ -19,13 +18,11 @@ interface PinnedPools {
   failing: boolean;
 }
 
-const subscribe = () => () => {};
-
 // pools and error both null means loading. Pools are fetched live, but the pin
 // snapshot supplies the event they belong to, which the pool sheet doesn't carry.
 function usePinnedPools(pins: PinnedPool[]): PinnedPools {
   // Same hydration gate as usePinnedFencers: pins aren't visible to the server render.
-  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const hydrated = useHydrated();
   // Keyed on ids so toggling another kind of pin doesn't refetch the pools.
   const idsKey = pins.map(({ id }) => id).join(",");
   const { value: boards, error, updatedAt, failing } = useLiveQuery(

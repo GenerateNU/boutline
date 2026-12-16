@@ -1,4 +1,4 @@
-import { ApiError } from "@/services/api-request";
+import { nullOnStatus } from "@/services/null-on-status";
 import { serverRequest } from "@/services/server-request";
 import type { Bout } from "@/types/bout";
 
@@ -6,13 +6,9 @@ import type { Bout } from "@/types/bout";
 const NOT_FOUND_STATUSES = [404, 422];
 
 export async function getBoutPoolId(boutId: string): Promise<string | null> {
-  try {
-    const bout = await serverRequest<Bout>(`/bouts/${encodeURIComponent(boutId)}`);
-    return bout.pool_id;
-  } catch (err) {
-    if (err instanceof ApiError && NOT_FOUND_STATUSES.includes(err.status)) {
-      return null;
-    }
-    throw err;
-  }
+  const bout = await nullOnStatus(
+    () => serverRequest<Bout>(`/bouts/${encodeURIComponent(boutId)}`),
+    NOT_FOUND_STATUSES,
+  );
+  return bout && bout.pool_id;
 }

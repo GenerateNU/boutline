@@ -9,7 +9,7 @@ import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
 import { DEFAULT_POOL_FILTERS, hasActiveFilters } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-list-query";
 import { matchingSuggestions } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-filter-options";
-import { poolStatusLabels } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-status-labels";
+import { poolStatusLabels } from "@/lib/pool/pool-status-labels";
 import type { PoolStatus } from "@/types/pool-board";
 import type { PoolFilterOptions, PoolFilters, PoolSortKey } from "../_types/pool-filters";
 

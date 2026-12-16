@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { PINNED_STORAGE_KEY } from "@/types/pinning";
+import { PINNED_STORAGE_KEY } from "@/lib/pinning/pinned-storage";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 

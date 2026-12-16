@@ -1,6 +1,9 @@
 import { BoutStatus } from "@/types/bout";
 
-export type PoolStatus = "upcoming" | "active" | "ended";
+import type { LifecycleStatus } from "@/types/lifecycle-status";
+import type { ListResponse } from "@/types/list-response";
+
+export type PoolStatus = LifecycleStatus;
 
 export interface PoolStanding {
   place: number;
@@ -54,10 +57,6 @@ export interface PoolSheetOptions {
   clubs: string[];
 }
 
-export interface PoolBoardList {
-  data: PoolBoard[];
-  total: number;
-  limit: number;
-  offset: number;
+export interface PoolBoardList extends ListResponse<PoolBoard> {
   options: PoolSheetOptions;
 }
