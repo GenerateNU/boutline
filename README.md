@@ -16,14 +16,14 @@ configuration, and testing.
 
 ## Prerequisites
 
-| Tool           | Version | Needed for                               |
-| -------------- | ------- | ---------------------------------------- |
-| Bun            | 1.3.5   | The only package manager for `frontend/` |
-| Node.js        | 22 LTS  | Next.js tooling targets Node             |
-| Go             | 1.25.5+ | `backend/`                               |
+| Tool           | Version | Needed for                                   |
+| -------------- | ------- | -------------------------------------------- |
+| Bun            | 1.3.5   | The only package manager for `frontend/`     |
+| Node.js        | 22 LTS  | Next.js tooling targets Node                 |
+| Go             | 1.25.5+ | `backend/`                                   |
 | Docker Desktop | any     | The backend dev stack (API, Postgres, Redis) |
-| Atlas CLI      | any     | Writing migrations                       |
-| golangci-lint  | any     | `make be-lint`                           |
+| Atlas CLI      | any     | Writing migrations                           |
+| golangci-lint  | any     | `make be-lint`                               |
 
 Postgres and Redis are not on that list — they run in Docker alongside the API,
 so there is nothing to install or start by hand.
@@ -70,8 +70,8 @@ make dev     # API, Postgres, Redis in Docker, then the frontend dev server
   [/docs](http://localhost:8000/docs), spec at `/openapi.json`
 
 `make dev` starts Docker Desktop itself if it is not already running, waits for
-the daemon, brings the API, Postgres and Redis up detached, applies migrations, then
-runs the frontend in the foreground. Stop the frontend with Ctrl-C and the stack
+the daemon, brings the API, Postgres and Redis up detached, applies migrations,
+then runs the frontend in the foreground. Stop the frontend with Ctrl-C and the stack
 with `make be-down`.
 
 Never run `npm`, `yarn`, or `pnpm` in `frontend/` — they write a competing
@@ -107,11 +107,11 @@ One thing that looks like broken setup but isn't: `fe-typecheck` must run
 The database is a container in the backend's compose stack, so `make dev` is all
 it takes to get one. These cover the rest:
 
-| Command           | What it does                                              |
-| ----------------- | --------------------------------------------------------- |
-| `make db-shell`   | psql shell on the dev database                            |
-| `make db-seed`    | Load sample rows into the dev database; safe to rerun     |
-| `make db-reset`   | Wipe it and bring it back with migrations applied (asks first) |
+| Command         | What it does                                                   |
+| --------------- | -------------------------------------------------------------- |
+| `make db-shell` | psql shell on the dev database                                 |
+| `make db-seed`  | Load sample rows into the dev database; safe to rerun          |
+| `make db-reset` | Wipe it and bring it back with migrations applied (asks first) |
 
 Its port is deliberately not published, so a Postgres already running on your
 machine at `:5432` does not clash with it. Redis, the cache behind the bout, pool
@@ -348,4 +348,5 @@ The backend, with its Postgres and Redis, deploys to Generate's shared
 DigitalOcean droplet, and the frontend to Vercel. Publishing a GitHub Release
 ships production. Every pull request gets its own preview backend, preview
 database, preview Redis, and Vercel frontend preview. See
-[DEPLOYMENT.md](DEPLOYMENT.md) for day-to-day use and [deploy/](deploy/) for the droplet.
+[DEPLOYMENT.md](DEPLOYMENT.md) for day-to-day use and [deploy/](deploy/) for the
+droplet.
