@@ -10,13 +10,13 @@ import {
   createDoubleTouch,
   createScoring,
   endBout,
-  getBout,
   listScoring,
   revokeScoring,
   startBout,
   startOvertime,
-} from "../_services/scoring-api";
-import { Matchup } from "../_types/matchup";
+} from "@/app/tournaments/[tournamentId]/events/[eventId]/bout/[boutId]/referee/_services/scoring-api";
+import { getBout } from "@/features/bout/services/get-bout";
+import { Matchup } from "@/app/tournaments/[tournamentId]/events/[eventId]/bout/[boutId]/referee/_types/matchup";
 import { ScoringAction } from "../_types/scoring-state";
 import { byRecordedOrder } from "../tally-helper";
 

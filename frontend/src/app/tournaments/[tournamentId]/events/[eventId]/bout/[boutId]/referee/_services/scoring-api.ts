@@ -1,14 +1,11 @@
 import { TournamentEvent } from "@/features/event/types/event";
 import { apiRequest } from "@/services/api-request";
 import { Bout } from "@/features/bout/types/bout";
+import { getBout } from "@/features/bout/services/get-bout";
 import { Competitor } from "@/features/competitor/types/competitor";
-import { CardKind, Scoring, ScoringHistoryResponse } from "@/features/scoring/types/scoring";
+import { CardKind, Scoring } from "@/features/scoring/types/scoring";
 
 import { Matchup } from "../_types/matchup";
-
-export function getBout(boutId: string) {
-  return apiRequest<Bout>(`/bouts/${boutId}`);
-}
 
 export function startBout(boutId: string) {
   return apiRequest<Bout>(`/bouts/${boutId}/start`, { method: "POST" });
@@ -53,11 +50,6 @@ export async function getMatchup(boutId: string, eventId: string): Promise<Match
 // A bout has at most a few dozen live touches, so one maximum-size page holds all of them.
 export async function listScoring(boutId: string) {
   const { data } = await apiRequest<{ data: Scoring[] }>(`/scoring/match/${boutId}?limit=100`);
-  return data;
-}
-
-export async function getScoringHistory(boutId: string) {
-  const { data } = await apiRequest<ScoringHistoryResponse>(`/scoring/match/${boutId}/history`);
   return data;
 }
 

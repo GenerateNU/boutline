@@ -12,8 +12,9 @@ import { Modal } from "@/components/primitives/modal";
 import type { RefereeMode } from "@/features/bout/types/bout";
 import { errorMessage } from "@/lib/error-message";
 
-import { chooseRefereeMode, getBout } from "../services/referee-bout";
-import type { RefereedBout } from "../types/refereed-bout";
+import { getBout } from "@/features/bout/services/get-bout";
+import { chooseRefereeMode } from "@/features/referee-mode/services/referee-bout";
+import type { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
 
 import { FinalScoreForm } from "./final-score-form";
 
