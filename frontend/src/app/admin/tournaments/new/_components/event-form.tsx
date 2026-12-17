@@ -11,7 +11,7 @@ import { Text } from "@/components/primitives/text";
 import { errorMessage } from "@/lib/error-message";
 
 import { useTournamentDraft } from "@/features/tournament/hooks/use-tournament-draft";
-import { deleteEvent } from "@/features/tournament/services/tournament-setup-api";
+import { deleteDraftEvent } from "@/features/tournament/services/tournament-setup-api";
 import { EventDraft } from "@/features/tournament/types/tournament-draft";
 import { missingEventFields } from "@/features/tournament/lib/tournament-draft-helpers";
 import { EventFields } from "@/features/event/components/event-fields";
@@ -80,7 +80,7 @@ function EventForm({ eventId }: EventFormProps) {
     startDiscard(async () => {
       try {
         if (sentId) {
-          await deleteEvent(sentId);
+          await deleteDraftEvent(sentId);
         }
         setDiscarded(true);
         removeEvent(eventId);

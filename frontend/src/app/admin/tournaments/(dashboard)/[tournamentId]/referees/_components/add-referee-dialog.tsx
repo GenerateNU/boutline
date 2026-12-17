@@ -10,9 +10,9 @@ import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { useToast } from "@/components/primitives/toast";
 import type { AuthUser } from "@/features/auth/types/auth";
 import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
-import { apiRequest } from "@/services/api-request";
+import { addReferee } from "@/features/referee/services/add-referee";
+import { searchUsers } from "@/features/referee/services/search-users";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
-import type { ListResponse } from "@/types/list-response";
 import { errorMessage } from "@/lib/error-message";
 
 import type { EventPools } from "../_services/get-tournament-pools";
@@ -53,8 +53,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
   const [pending, startTransition] = useTransition();
 
   const userSearch = useSearchSuggestions(async (term) => {
-    const query = new URLSearchParams({ q: term, limit: String(SUGGESTION_LIMIT) });
-    const result = await apiRequest<ListResponse<AuthUser>>(`/users?${query}`);
+    const result = await searchUsers(term, SUGGESTION_LIMIT);
     return result.data.map(toSuggestion);
   });
 
@@ -93,10 +92,7 @@ function AddRefereeDialog({ tournamentId, events, open, onOpenChange, returnFocu
       try {
         // Someone already on the staff gets a 409 whose message names the role they hold.
         if (added !== pickedUser.value) {
-          await apiRequest(`/tournaments/${encodeURIComponent(tournamentId)}/users`, {
-            method: "POST",
-            body: JSON.stringify({ user_id: pickedUser.value, role: "referee" }),
-          });
+          await addReferee(tournamentId, pickedUser.value);
           setAdded(pickedUser.value);
         }
         if (pool) {

@@ -1,16 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
-import { apiRequest } from "@/services/api-request";
+import { apiPost } from "@/services/api-request";
 
 import { CreateDirectEliminationButton } from "./create-direct-elimination-button";
 
 const refresh = jest.fn();
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-jest.mock("../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
+jest.mock("../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
 
-const apiRequestMock = jest.mocked(apiRequest);
+const apiPostMock = jest.mocked(apiPost);
 
 async function clickCreate() {
   render(
@@ -24,7 +24,7 @@ async function clickCreate() {
 describe("CreateDirectEliminationButton", () => {
   beforeEach(() => {
     refresh.mockClear();
-    apiRequestMock.mockReset();
+    apiPostMock.mockReset();
   });
 
   const cases = [
@@ -43,7 +43,7 @@ describe("CreateDirectEliminationButton", () => {
   ];
 
   it.each(cases)("$name", async ({ result, message, refreshes }) => {
-    apiRequestMock.mockImplementation(result);
+    apiPostMock.mockImplementation(result);
 
     await clickCreate();
 
@@ -52,13 +52,10 @@ describe("CreateDirectEliminationButton", () => {
   });
 
   it("posts the event id", async () => {
-    apiRequestMock.mockResolvedValue({});
+    apiPostMock.mockResolvedValue({});
 
     await clickCreate();
 
-    expect(apiRequestMock).toHaveBeenCalledWith("/direct-eliminations", {
-      method: "POST",
-      body: JSON.stringify({ event_id: "e1" }),
-    });
+    expect(apiPostMock).toHaveBeenCalledWith("/direct-eliminations", { event_id: "e1" });
   });
 });

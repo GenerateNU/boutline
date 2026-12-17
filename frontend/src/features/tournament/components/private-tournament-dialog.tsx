@@ -6,8 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { TextField } from "@/components/primitives/text-field";
-import type { Tournament } from "@/features/tournament/types/tournament";
-import { apiRequest } from "@/services/api-request";
+import { getTournamentByCode } from "@/features/tournament/services/get-tournament-by-code";
 
 interface PrivateTournamentDialogProps {
   open: boolean;
@@ -40,10 +39,7 @@ function PrivateTournamentDialog({
 
     startTransition(async () => {
       try {
-        const tournament = await apiRequest<Tournament>(
-          `/tournaments/code/${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal },
-        );
+        const tournament = await getTournamentByCode(trimmed, controller.signal);
         handleOpenChange(false);
         router.push(`/tournaments/${tournament.id}`);
       } catch (err) {
