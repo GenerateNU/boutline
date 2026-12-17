@@ -160,6 +160,7 @@ type CompetitorBoutResponse struct {
 	PoolNumber    *int             `json:"pool_number" doc:"Set for a pool bout"`
 	RoundSize     *int             `json:"round_size" doc:"Set for a tableau bout: 8 for the table of 8, 2 for the final"`
 	Slot          *int             `json:"slot"`
+	Location      *string          `json:"location"`
 	Opponent      OpponentResponse `json:"opponent"`
 	Score         *int             `json:"score" doc:"Null until the bout starts"`
 	OpponentScore *int             `json:"opponent_score" doc:"Null until the bout starts"`
@@ -181,6 +182,7 @@ func newCompetitorBoutResponse(row CompetitorBoutRow) CompetitorBoutResponse {
 		PoolNumber: row.PoolNumber,
 		RoundSize:  row.RoundSize,
 		Slot:       row.Slot,
+		Location:   row.Location,
 		Opponent: OpponentResponse{
 			ID: row.OpponentID.String(), FirstName: row.OpponentFirstName, LastName: row.OpponentLastName,
 		},

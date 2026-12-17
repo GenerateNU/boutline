@@ -398,7 +398,9 @@ be both set and cleared in one request.
 `GET /events/{id}`, `PATCH /events/{id}` and `DELETE /events/{id}` (both only while
 `upcoming`; delete cascades to pool stages, but see §8.2). An event has no
 transition routes: it goes `active` when its pool stage starts and `ended` when its
-DE final ends (§10.2).
+DE final ends (§10.2). Every event response carries `competitor_count`, the number of
+competitors entered in the event (what `GET /competitors?eventId=` reports as `total`),
+so a list of events needs no request per event.
 
 `GET /competitors/{id}/events` (public, unpaginated) lists the events a competitor's
 fencer is entered in within its tournament: every event with a competitor row
@@ -480,7 +482,7 @@ each with a referee.
     `completed_at`. Ending the pool's last bout writes it too. The stage never
     ends by itself.
 - Pool sheet routes (§11.3): `GET /pool-sheets` (by `event_id`, `ids` or both,
-  paginated, filterable and sortable, §11.3) and `GET /pool-sheets/{id}`, read-only and public.
+  or by `tournament_id` alone, paginated, filterable and sortable, §11.3) and `GET /pool-sheets/{id}`, read-only and public.
 - `poolstage.GenerateSeed` already implements pool seeding (§11.2), with tests, but
   no route calls it.
 
@@ -519,7 +521,7 @@ referee's one-time choice of how to referee the bout, §5.1), `advantage_competi
 | POST | `/bouts` | tournament must be active; the pool must belong to the same tournament; a pool bout copies the pool's referee, strip and number and takes its next `slot`, under the pool stage lock (§11.2), until pool create makes pool bouts |
 | GET | `/bouts?tournament_id&pool_id&status&ids` | newest first |
 | GET | `/bouts/{id}` | |
-| GET | `/competitors/{id}/bouts` | public; one fencer's pool and tableau bouts from their side: pool id and number, or round size, opponent, and their score then the opponent's (null until the bout starts). Pool bouts first by pool and slot, then tableau bouts from the first round to the final; unpaginated; 404 for an unknown competitor |
+| GET | `/competitors/{id}/bouts` | public; one fencer's pool and tableau bouts from their side: pool id and number, or round size, the bout's `location` (null when unset), opponent, and their score then the opponent's (null until the bout starts). Pool bouts first by pool and slot, then tableau bouts from the first round to the final; unpaginated; 404 for an unknown competitor |
 | PATCH | `/bouts/{id}` | admin only; only while `upcoming`; `pool_id` can't change; `referee_id: ""` unassigns the referee |
 | POST | `/bouts/{id}/claim` | sets `referee_id` to the caller; needs the referee role (an admin passes); only while `upcoming` and unassigned or already the caller's, 409 otherwise |
 | POST | `/bouts/{id}/start` | tournament active, referee assigned, `upcoming → active`. A pool's first bout also starts the pool and, if upcoming, its stage (§11.4) |
@@ -1774,12 +1776,14 @@ pool sheet's to-dos below.
 Two reads share one standings function (`pool/standings.go`):
 
 - **Pool sheet** (built): `GET /pool-sheets` and `GET /pool-sheets/{id}` return,
-  per pool, its number, strip and status, its fencers with their standings, and
+  per pool, its `event_id`, number, strip and status, its fencers with their standings, and
   every bout in slot order with each side's score. The pool and each bout also carry
   their `referee` (`id`, `first_name`, `last_name`), null when unassigned, which the
   Referees tab uses to warn before replacing one (§10.3). This is what the Pools tab and
   the pool screen read (§11.6). The list takes `event_id`, `ids` (up to 100 pools,
-  which may span events, for pinned pools, §6), or both, and is paginated.
+  which may span events, for pinned pools, §6), or both, or `tournament_id` alone (every pool
+  of the tournament's events, so the Referees tab needs one request rather than one per
+  event; 400 combined with `event_id` or `ids`), and is paginated.
   - Filters (all optional, combined with AND): `q` (max 120 chars, trimmed): a pool
     matches when any of its fencers fuzzily matches by full name or club, or its
     title ("Pool 3 · Strip 2") contains `q`; `fencer` and `club` (substrings of a

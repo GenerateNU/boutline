@@ -663,3 +663,56 @@ func TestListCompetitorEvents(t *testing.T) {
 		})
 	}
 }
+
+func TestEventCompetitorCount(t *testing.T) {
+	t.Parallel()
+
+	crowded := seededEvent(event.EventStatusUpcoming, TestTournamentID)
+	empty := seededEvent(event.EventStatusUpcoming, TestTournamentID)
+	service := func(repo *FakeEventRepository) event.EventService {
+		repo.Competitors = map[uuid.UUID]int64{crowded.ID: 12}
+		return event.NewEventService(repo, NewFakeTournamentLookup(), NewTestMemberships())
+	}
+
+	t.Run("a list counts every event with one query", func(t *testing.T) {
+		t.Parallel()
+
+		repo := NewFakeEventRepository(crowded, empty)
+		out, err := service(repo).ListEvents(t.Context(), &event.EventListInput{})
+		require.NoError(t, err)
+
+		counts := map[string]int64{}
+		for _, listed := range out.Body.Data {
+			counts[listed.ID] = listed.CompetitorCount
+		}
+		assert.Equal(t, map[string]int64{crowded.ID.String(): 12, empty.ID.String(): 0}, counts)
+		assert.Equal(t, 1, repo.CountCalls)
+	})
+
+	t.Run("an empty list makes no count query", func(t *testing.T) {
+		t.Parallel()
+
+		repo := NewFakeEventRepository()
+		_, err := service(repo).ListEvents(t.Context(), &event.EventListInput{})
+		require.NoError(t, err)
+		assert.Zero(t, repo.CountCalls)
+	})
+
+	t.Run("a single event carries its count", func(t *testing.T) {
+		t.Parallel()
+
+		out, err := service(NewFakeEventRepository(crowded)).
+			GetEventByID(t.Context(), &event.EventIDInput{ID: crowded.ID.String()})
+		require.NoError(t, err)
+		assert.EqualValues(t, 12, out.Body.CompetitorCount)
+	})
+
+	t.Run("an update keeps the count", func(t *testing.T) {
+		t.Parallel()
+
+		out, err := service(NewFakeEventRepository(crowded)).UpdateEventByID(asUser(t, TestAdminID),
+			&event.EventUpdateInput{ID: crowded.ID.String(), Body: event.EventUpdateBody{Name: ptr("renamed")}})
+		require.NoError(t, err)
+		assert.EqualValues(t, 12, out.Body.CompetitorCount)
+	})
+}

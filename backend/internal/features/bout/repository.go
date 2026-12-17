@@ -56,6 +56,7 @@ type CompetitorBoutRow struct {
 	PoolNumber        *int       `gorm:"column:pool_number"`
 	RoundSize         *int       `gorm:"column:round_size"`
 	Slot              *int       `gorm:"column:slot"`
+	Location          *string    `gorm:"column:location"`
 	OpponentID        uuid.UUID  `gorm:"column:opponent_id"`
 	OpponentFirstName string     `gorm:"column:opponent_first_name"`
 	OpponentLastName  string     `gorm:"column:opponent_last_name"`
@@ -460,7 +461,7 @@ func (r *boutRepository) ListCompetitorBouts(ctx context.Context, competitorID u
 	rows := []CompetitorBoutRow{}
 	err := db.Table("bouts AS b").
 		Scopes(tournamentuser.VisibleTournament(ctx, "b.tournament_id")).
-		Select(`b.id, b.status, b.pool_id, p.number AS pool_number, b.round_size, b.slot,
+		Select(`b.id, b.status, b.pool_id, p.number AS pool_number, b.round_size, b.slot, b.location,
 			o.id AS opponent_id, o.first_name AS opponent_first_name, o.last_name AS opponent_last_name`).
 		Joins("JOIN competitors o ON o.id IN (b.competitor_1_id, b.competitor_2_id) AND o.id <> ?", competitorID).
 		Joins("LEFT JOIN pools p ON p.id = b.pool_id").

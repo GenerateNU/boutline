@@ -3,42 +3,44 @@ package event
 import "time"
 
 type EventResponse struct {
-	ID           string            `json:"id" format:"uuid"`
-	TournamentID string            `json:"tournament_id" format:"uuid"`
-	Format       EventFormat       `json:"format"`
-	Name         string            `json:"name"`
-	Status       EventStatus       `json:"status" enum:"upcoming,active,ended"`
-	Type         *EventType        `json:"type" enum:"individual,team"`
-	Weapon       *EventWeapon      `json:"weapon" enum:"foil,epee,sabre"`
-	Gender       *EventGender      `json:"gender" enum:"male,female,other"`
-	AgeCategory  *EventAgeCategory `json:"age_category" enum:"y8,y10,y12,y14,cadet,junior,senior,veteran,open,u9,u11,u13,u15,u17,u18,u23,cadet_u16,veteran_40,veteran_40_59,veteran_abc,veteran_50,grand_veteran,veteran_60,veteran_70"`
-	RatingLimit  *EventRatingLimit `json:"rating_limit" enum:"open,div_1a,c_and_above,b_and_under,c_and_under,d_and_under,e_and_under,unrated"`
-	Qualifier    bool              `json:"qualifier"`
-	StartTime    *time.Time        `json:"start_time" doc:"Scheduled start, if one was set"`
-	StartedAt    *time.Time        `json:"started_at" doc:"When the event actually went active"`
-	CompletedAt  *time.Time        `json:"completed_at"`
-	CreatedAt    time.Time         `json:"created_at"`
-	UpdatedAt    time.Time         `json:"updated_at"`
+	ID              string            `json:"id" format:"uuid"`
+	TournamentID    string            `json:"tournament_id" format:"uuid"`
+	Format          EventFormat       `json:"format"`
+	Name            string            `json:"name"`
+	Status          EventStatus       `json:"status" enum:"upcoming,active,ended"`
+	Type            *EventType        `json:"type" enum:"individual,team"`
+	Weapon          *EventWeapon      `json:"weapon" enum:"foil,epee,sabre"`
+	Gender          *EventGender      `json:"gender" enum:"male,female,other"`
+	AgeCategory     *EventAgeCategory `json:"age_category" enum:"y8,y10,y12,y14,cadet,junior,senior,veteran,open,u9,u11,u13,u15,u17,u18,u23,cadet_u16,veteran_40,veteran_40_59,veteran_abc,veteran_50,grand_veteran,veteran_60,veteran_70"`
+	RatingLimit     *EventRatingLimit `json:"rating_limit" enum:"open,div_1a,c_and_above,b_and_under,c_and_under,d_and_under,e_and_under,unrated"`
+	Qualifier       bool              `json:"qualifier"`
+	CompetitorCount int64             `json:"competitor_count" doc:"Competitors entered in the event"`
+	StartTime       *time.Time        `json:"start_time" doc:"Scheduled start, if one was set"`
+	StartedAt       *time.Time        `json:"started_at" doc:"When the event actually went active"`
+	CompletedAt     *time.Time        `json:"completed_at"`
+	CreatedAt       time.Time         `json:"created_at"`
+	UpdatedAt       time.Time         `json:"updated_at"`
 }
 
-func newEventResponse(event Event) EventResponse {
+func newEventResponse(event Event, competitorCount int64) EventResponse {
 	return EventResponse{
-		ID:           event.ID.String(),
-		TournamentID: event.TournamentID.String(),
-		Format:       event.Format,
-		Name:         event.Name,
-		Status:       event.Status,
-		Type:         event.Type,
-		Weapon:       event.Weapon,
-		Gender:       event.Gender,
-		AgeCategory:  event.AgeCategory,
-		RatingLimit:  event.RatingLimit,
-		Qualifier:    event.Qualifier,
-		StartTime:    event.StartTime,
-		StartedAt:    event.StartedAt,
-		CompletedAt:  event.CompletedAt,
-		CreatedAt:    event.CreatedAt,
-		UpdatedAt:    event.UpdatedAt,
+		ID:              event.ID.String(),
+		TournamentID:    event.TournamentID.String(),
+		Format:          event.Format,
+		Name:            event.Name,
+		Status:          event.Status,
+		Type:            event.Type,
+		Weapon:          event.Weapon,
+		Gender:          event.Gender,
+		AgeCategory:     event.AgeCategory,
+		RatingLimit:     event.RatingLimit,
+		Qualifier:       event.Qualifier,
+		CompetitorCount: competitorCount,
+		StartTime:       event.StartTime,
+		StartedAt:       event.StartedAt,
+		CompletedAt:     event.CompletedAt,
+		CreatedAt:       event.CreatedAt,
+		UpdatedAt:       event.UpdatedAt,
 	}
 }
 

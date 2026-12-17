@@ -16,12 +16,13 @@ import (
 )
 
 var (
-	sheetEventID = uuid.MustParse("c0000000-0000-4000-8000-000000000001")
-	sheetStageID = uuid.MustParse("f0000000-0000-4000-8000-000000000001")
-	sheetPool1ID = uuid.MustParse("f1000000-0000-4000-8000-000000000001")
-	sheetPool2ID = uuid.MustParse("f1000000-0000-4000-8000-000000000002")
-	sheetPool3ID = uuid.MustParse("f1000000-0000-4000-8000-000000000003")
-	sheetRefID   = uuid.MustParse("a1000000-0000-4000-8000-000000000001")
+	sheetEventID      = uuid.MustParse("c0000000-0000-4000-8000-000000000001")
+	sheetTournamentID = uuid.MustParse("b0000000-0000-4000-8000-000000000001")
+	sheetStageID      = uuid.MustParse("f0000000-0000-4000-8000-000000000001")
+	sheetPool1ID      = uuid.MustParse("f1000000-0000-4000-8000-000000000001")
+	sheetPool2ID      = uuid.MustParse("f1000000-0000-4000-8000-000000000002")
+	sheetPool3ID      = uuid.MustParse("f1000000-0000-4000-8000-000000000003")
+	sheetRefID        = uuid.MustParse("a1000000-0000-4000-8000-000000000001")
 )
 
 func competitorID(n int) uuid.UUID {
@@ -75,6 +76,7 @@ func seededSheetRepository() *FakePoolSheetRepository {
 	refereed.RefereeID, refereed.RefereeFirstName, refereed.RefereeLastName = &sheetRefID, ptr("Yan"), ptr("Wang")
 
 	return &FakePoolSheetRepository{
+		Tournaments: map[uuid.UUID]uuid.UUID{sheetEventID: sheetTournamentID},
 		Events: map[uuid.UUID][]pool.PoolSheetPoolRow{
 			sheetEventID: {
 				{
@@ -312,11 +314,46 @@ func TestListPoolSheets(t *testing.T) {
 			wantNumber: []int{1, 2, 3},
 		},
 		{
-			name:       "rejects a request with neither event_id nor ids",
+			name:      "returns every pool of the tournament",
+			repo:      seededSheetRepository(),
+			input:     &pool.PoolSheetListInput{TournamentID: sheetTournamentID.String()},
+			wantTotal: 3,
+			wantLen:   3,
+			wantLimit: pool.PoolSheetDefaultPageSize,
+		},
+		{
+			name:      "an unknown tournament has no pools",
+			repo:      seededSheetRepository(),
+			input:     &pool.PoolSheetListInput{TournamentID: uuid.NewString()},
+			wantLimit: pool.PoolSheetDefaultPageSize,
+		},
+		{
+			name:       "rejects a tournament_id combined with event_id",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{TournamentID: sheetTournamentID.String(), EventID: sheetEventID.String()},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "tournament_id can't be combined with event_id or ids",
+		},
+		{
+			name:       "rejects a tournament_id combined with ids",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{TournamentID: sheetTournamentID.String(), IDs: sheetPool1ID.String()},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "tournament_id can't be combined with event_id or ids",
+		},
+		{
+			name:       "rejects a malformed tournament_id",
+			repo:       seededSheetRepository(),
+			input:      &pool.PoolSheetListInput{TournamentID: "nope"},
+			wantCode:   http.StatusBadRequest,
+			wantDetail: "tournament_id must be a valid uuid",
+		},
+		{
+			name:       "rejects a request with no selector",
 			repo:       seededSheetRepository(),
 			input:      &pool.PoolSheetListInput{},
 			wantCode:   http.StatusBadRequest,
-			wantDetail: "provide event_id, ids or both",
+			wantDetail: "provide event_id, ids or both, or tournament_id alone",
 		},
 		{
 			name:       "rejects a malformed ids filter",
