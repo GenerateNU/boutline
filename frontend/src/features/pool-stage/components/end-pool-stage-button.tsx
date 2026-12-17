@@ -1,12 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-
 import { Button } from "@/components/primitives/button";
-import { useToast } from "@/components/primitives/toast";
-import { endPoolStage } from "@/features/pool-stage/services/end-pool-stage";
-import { errorMessage } from "@/lib/error-message";
+import { useEndPoolStage } from "@/features/pool-stage/hooks/use-end-pool-stage";
 
 interface EndPoolStageButtonProps {
   poolStageId: string;
@@ -15,28 +10,10 @@ interface EndPoolStageButtonProps {
 }
 
 function EndPoolStageButton({ poolStageId, redirectTo }: EndPoolStageButtonProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [pending, startTransition] = useTransition();
-
-  function handleClick() {
-    startTransition(async () => {
-      try {
-        await endPoolStage(poolStageId);
-        toast({ description: "Pool stage ended" });
-        if (redirectTo) {
-          router.push(redirectTo);
-        } else {
-          router.refresh();
-        }
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
+  const { pending, end } = useEndPoolStage(poolStageId, redirectTo);
 
   return (
-    <Button onClick={handleClick} disabled={pending} className="self-start">
+    <Button onClick={end} disabled={pending} className="self-start">
       End pool stage
     </Button>
   );

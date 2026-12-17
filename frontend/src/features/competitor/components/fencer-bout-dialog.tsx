@@ -11,10 +11,9 @@ import { StatTile } from "@/components/primitives/stat-tile";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
-import { getNextFencerBout } from "@/features/competitor/services/get-next-fencer-bout";
+import { useNextFencerBout } from "@/features/competitor/hooks/use-next-fencer-bout";
 import { tableauRoundName } from "@/features/tableau/lib/tableau-round-name";
 import { Competitor } from "@/features/competitor/types/competitor";
-import { useLiveQuery } from "@/hooks/use-live-query";
 
 interface FencerBoutSkeletonProps {
   eventName: string;
@@ -43,17 +42,6 @@ function FencerBoutSkeleton({ eventName }: FencerBoutSkeletonProps) {
       </Button>
     </>
   );
-}
-
-// Null until loaded; a null bout means none left.
-function useNextFencerBout(fencer: Competitor) {
-  const { value: bout, error, updatedAt } = useLiveQuery(
-    fencer.id,
-    () => getNextFencerBout(fencer.id),
-    { poll: false },
-  );
-  const loaded = updatedAt !== null || error !== null;
-  return loaded ? { bout, error } : null;
 }
 
 interface FencerBoutDialogProps {

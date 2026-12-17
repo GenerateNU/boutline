@@ -1,31 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
-import { EMD_FORM_FIELDS, CSV_ACCEPT, EMPTY_FORM } from "@/features/competitor/constants";
+import { EMD_FORM_FIELDS, CSV_ACCEPT } from "@/features/competitor/constants";
 import { Button } from "@/components/primitives/button";
 import { ImportDropzone } from "@/components/primitives/import-dropzone";
 import { SelectField } from "@/components/primitives/select-field";
 import { Sheet } from "@/components/primitives/sheet";
 import { TextField } from "@/components/primitives/text-field";
-import { useToast } from "@/components/primitives/toast";
 import { BirthdateField } from "@/features/competitor/components/birthdate-field";
 import { CsvSampleButton } from "@/features/competitor/components/csv-sample-button";
 import { FencerReview } from "@/features/competitor/components/fencer-review";
+import { useAddFencerForm } from "@/features/competitor/hooks/use-add-fencer-form";
 import type { EventOption } from "@/features/competitor/lib/fencer-draft";
 import {
   DIVISION_CHOICES,
   GENDER_OPTIONS,
-  NO_RATING,
   RATING_CHOICES,
 } from "@/features/competitor/lib/fencer-filters";
-import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
-import { apiRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
-import { createCompetitor } from "@/features/competitor/services/create-competitor";
-import { readFencerImport, type FencerImport } from "@/features/competitor/services/read-fencer-import";
-import { ApiError } from "@/services/api-request";
-import { errorMessage } from "@/lib/error-message";
 
 interface AddFencerSheetProps {
   tournamentId: string;
@@ -35,89 +25,24 @@ interface AddFencerSheetProps {
 }
 
 function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [fileError, setFileError] = useState<string>();
-  const [review, setReview] = useState<FencerImport>();
-  const [saving, setSaving] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const eventId = fixedEvent?.id ?? form.event;
-
-  const rating = !form.rating || form.rating === NO_RATING ? "U" : form.rating;
-  // Any rating but U was earned in some year, and the API keeps it alongside the rating.
-  const hasRatingYear = rating !== "U";
-  const complete = Boolean(
-    eventId &&
-      form.firstName.trim() &&
-      form.lastName.trim() &&
-      form.gender &&
-      form.birthdate &&
-      form.division &&
-      (!hasRatingYear || isRatingYear(form.ratingYear)),
-  );
-
-  function field(name: keyof typeof EMPTY_FORM) {
-    return {
-      value: form[name],
-      onChange: (event: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [name]: event.target.value }),
-    };
-  }
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    startTransition(async () => {
-      try {
-        await createCompetitor({
-          eventId,
-          ...fencerProfileBody(form),
-          gender: form.gender,
-          birthdate: form.birthdate,
-          division: form.division,
-          rating,
-          ...(hasRatingYear && { ratingYear: apiRatingYear(form.ratingYear) }),
-        });
-        toast({ description: "Fencer added" });
-        router.refresh();
-        setForm(EMPTY_FORM);
-        setOpen(false);
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
-
-  function handleFile(file: File) {
-    if (pending) {
-      return;
-    }
-    setFileError(undefined);
-    startTransition(async () => {
-      try {
-        setReview(await readFencerImport(file, { tournamentId, events, fixedEvent }));
-      } catch (err) {
-        // The file parsed but looking up who's already registered failed, so the file isn't the problem.
-        if (err instanceof ApiError) {
-          setFileError(`Couldn't check registered fencers: ${errorMessage(err)}`);
-          return;
-        }
-        setFileError(`Invalid file: ${errorMessage(err)}`);
-      }
-    });
-  }
-
-  function handleOpenChange(next: boolean) {
-    if (saving || pending) {
-      return;
-    }
-    if (next) {
-      setForm(EMPTY_FORM);
-      setFileError(undefined);
-      setReview(undefined);
-    }
-    setOpen(next);
-  }
+  const {
+    open,
+    setOpen,
+    form,
+    setForm,
+    fileError,
+    setFileError,
+    review,
+    setReview,
+    setSaving,
+    pending,
+    hasRatingYear,
+    complete,
+    field,
+    handleSubmit,
+    handleFile,
+    handleOpenChange,
+  } = useAddFencerForm({ tournamentId, events, fixedEvent });
 
   const description = fixedEvent
     ? "Enter a fencer in this event."

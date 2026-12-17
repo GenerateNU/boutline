@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
+import { useResultsFilterDraft } from "@/features/pool-stage/hooks/use-results-filter-draft";
 import { NO_POOL_STAGE_RESULT_FILTERS } from "@/features/pool-stage/lib/pool-stage-result-query";
 import type {
   PoolStageResultFilters,
@@ -20,29 +19,18 @@ interface PoolStageResultsFilterSheetProps {
 }
 
 export function PoolStageResultsFilterSheet({ options, filters, onApply }: PoolStageResultsFilterSheetProps) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(filters);
-  const active = filters.status !== null || filters.poolNumber !== null;
+  const { open, onOpenChange, draft, setDraft, active, submit } = useResultsFilterDraft(filters, onApply);
 
   return (
     <FilterSheetDialog
       open={open}
-      onOpenChange={(next) => {
-        // Reopening starts from the applied filters, so closing without Show results drops the draft.
-        if (next) {
-          setDraft(filters);
-        }
-        setOpen(next);
-      }}
+      onOpenChange={onOpenChange}
       triggerLabel={active ? "Filter pool results (filters applied)" : "Filter pool results"}
       triggerActive={active}
       description="Narrow the pool results"
       submitLabel="Show results"
       onReset={() => setDraft(NO_POOL_STAGE_RESULT_FILTERS)}
-      onSubmit={() => {
-        onApply(draft);
-        setOpen(false);
-      }}
+      onSubmit={submit}
     >
       <ChipGroup
         label="Status"

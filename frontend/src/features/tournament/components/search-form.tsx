@@ -4,8 +4,6 @@ import CancelOutlined from "@mui/icons-material/CancelOutlined";
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
 
 import { Button } from "@/components/primitives/button";
 import {
@@ -17,13 +15,8 @@ import {
 import { IconSwap } from "@/components/primitives/icon-swap";
 import { Input } from "@/components/primitives/input";
 import { SearchBar } from "@/components/primitives/search-bar";
-import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
-import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
-import { searchCompetitors } from "@/features/competitor/services/search-competitors";
-import { searchTeams } from "@/features/competitor/services/search-teams";
+import { useSearchForm } from "@/features/tournament/hooks/use-search-form";
 import { SuggestKind, SearchSuggestSource, SuggestionSectionData } from "@/features/tournament/types/search-suggest";
-import { DEBOUNCE_MS, SUGGESTION_LIMIT } from "@/features/tournament/constants";
 
 export interface SearchFormProps {
   action: string;
@@ -38,15 +31,6 @@ const SECTION_HEADINGS: Record<SuggestKind, { title: string; icon: React.ReactNo
   clubs: { title: "Clubs", icon: <GroupsOutlined aria-hidden /> },
 };
 
-async function loadNames(kind: SuggestKind, tournamentId: string, term: string) {
-  if (kind === "clubs") {
-    const result = await searchTeams(tournamentId, SUGGESTION_LIMIT, term);
-    return result.data.map(({ name }) => name);
-  }
-  const result = await searchCompetitors(tournamentId, SUGGESTION_LIMIT, term);
-  return result.data.map(({ firstName, lastName }) => `${firstName} ${lastName}`);
-}
-
 // A real GET form, so it still filters before hydration and without
 // JavaScript. Once hydrated, typing navigates on a debounce.
 function SearchForm({
@@ -56,65 +40,20 @@ function SearchForm({
   defaultValue = "",
   suggest,
 }: SearchFormProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { searchParams, setFilters, isPending } = useTournamentFilters();
-  const [value, setValue] = useState(defaultValue);
-  const [syncedDefaultValue, setSyncedDefaultValue] = useState(defaultValue);
-  const [sentSearch, setSentSearch] = useState(defaultValue);
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const suggestions = useSearchSuggestions<SuggestionSectionData>((term) =>
-    Promise.all(
-      (suggest?.sources ?? []).map(async (source) => ({
-        source,
-        names: await loadNames(source.kind, suggest?.tournamentId ?? "", term),
-      })),
-    ),
-  );
-
-  // Follows the URL when its query changes from elsewhere (e.g. navigating
-  // back), but not when it is only catching up to a search this field sent,
-  // or it would overwrite whatever was typed since. Adjusted during render,
-  // not an effect, so it lands before the stale value paints.
-  if (defaultValue !== syncedDefaultValue) {
-    setSyncedDefaultValue(defaultValue);
-    if (defaultValue !== sentSearch) {
-      setValue(defaultValue);
-    }
-  }
-
-  const navigate = (search: string) => {
-    setSentSearch(search);
-    setFilters({ q: search });
-  };
-  const [debouncedNavigate, cancelDebouncedNavigate] = useDebouncedCallback(
+  const {
+    searchParams,
+    isPending,
+    value,
+    setValue,
+    suggestions,
+    suggestionsOpen,
+    setSuggestionsOpen,
     navigate,
-    DEBOUNCE_MS,
-  );
-
-  const clear = () => {
-    setValue("");
-    cancelDebouncedNavigate();
-    navigate("");
-    suggestions.clear();
-    setSuggestionsOpen(false);
-  };
-
-  const pick = (source: SearchSuggestSource, name: string) => {
-    cancelDebouncedNavigate();
-    setSuggestionsOpen(false);
-    if (source.kind === "clubs") {
-      router.push(`${source.href}/${encodeURIComponent(name)}`);
-      return;
-    }
-    // On the same page, keep the other filters and only change the search.
-    if (source.href === pathname) {
-      setValue(name);
-      navigate(name);
-      return;
-    }
-    router.push(`${source.href}?q=${encodeURIComponent(name)}`);
-  };
+    debouncedNavigate,
+    cancelDebouncedNavigate,
+    clear,
+    pick,
+  } = useSearchForm({ defaultValue, suggest });
 
   return (
     <form
