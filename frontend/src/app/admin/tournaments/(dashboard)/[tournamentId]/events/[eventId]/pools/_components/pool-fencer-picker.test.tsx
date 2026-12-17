@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
-import type { Competitor } from "@/types/competitor";
+import { listEventCompetitors } from "@/features/competitor/services/list-event-competitors";
+import type { Competitor } from "@/features/competitor/types/competitor";
 
 import { PoolFencerPicker } from "./pool-fencer-picker";
 
-jest.mock("../../../../../../../../../features/competitor/services/listEventCompetitors", () => ({
+jest.mock("../../../../../../../../../features/competitor/services/list-event-competitors", () => ({
   listEventCompetitors: jest.fn(),
 }));
 

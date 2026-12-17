@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 
-import { getEvents } from "@/features/event/services/getEvents";
+import { getEvents } from "@/features/event/services/get-events";
 import { TournamentInfoCard } from "@/features/tournament/components/tournament-info-card";
-import { getTournament } from "@/features/tournament/services/getTournament";
-import { eventsWithStatus, formatEventDateRange } from "@/lib/event-schedule";
+import { getTournament } from "@/features/tournament/services/get-tournament";
+import { eventsWithStatus, formatEventDateRange } from "@/features/event/lib/event-schedule";
 import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
 import { EventListCard } from "../../../_components/event-list-card";

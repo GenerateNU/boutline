@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { createEvent } from "../../../../../new/_services/tournament-setup-api";
-import { newEventDraft } from "../../../../../new/tournament-draft-helpers";
+import { createEvent } from "@/features/tournament/services/tournament-setup-api";
+import { newEventDraft } from "@/features/tournament/lib/tournament-draft-helpers";
 import { ApiError } from "@/services/api-request";
 
 import { AddEventForm } from "./add-event-form";
@@ -9,9 +9,9 @@ import { AddEventForm } from "./add-event-form";
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush, refresh: mockRefresh }) }));
-jest.mock("../../../../../new/_services/tournament-setup-api", () => ({ createEvent: jest.fn() }));
-jest.mock("../../../../../new/tournament-draft-helpers", () => {
-  const actual = jest.requireActual("../../../../../new/tournament-draft-helpers");
+jest.mock("../../../../../../../../features/tournament/services/tournament-setup-api", () => ({ createEvent: jest.fn() }));
+jest.mock("../../../../../../../../features/tournament/lib/tournament-draft-helpers", () => {
+  const actual = jest.requireActual("../../../../../../../../features/tournament/lib/tournament-draft-helpers");
   return { ...actual, newEventDraft: jest.fn(actual.newEventDraft) };
 });
 const mockCreateEvent = jest.mocked(createEvent);
@@ -29,7 +29,7 @@ const FILLED_EVENT = {
 };
 
 function startFilled() {
-  const actual = jest.requireActual("../../../../../new/tournament-draft-helpers");
+  const actual = jest.requireActual("../../../../../../../../features/tournament/lib/tournament-draft-helpers");
   mockNewEventDraft.mockReturnValueOnce({ ...actual.newEventDraft(), ...FILLED_EVENT });
 }
 

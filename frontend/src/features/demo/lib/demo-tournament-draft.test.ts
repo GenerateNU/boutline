@@ -1,4 +1,4 @@
-import { EMPTY_TOURNAMENT_DRAFT, missingEventFields, missingTournamentFields, newEventDraft } from "@/app/admin/tournaments/new/tournament-draft-helpers";
+import { EMPTY_TOURNAMENT_DRAFT, missingEventFields, missingTournamentFields, newEventDraft } from "@/features/tournament/lib/tournament-draft-helpers";
 
 import {
   CREATION_EVENT_COUNT,

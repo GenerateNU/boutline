@@ -4,7 +4,7 @@ import ArrowForwardOutlined from "@mui/icons-material/ArrowForwardOutlined";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Button } from "@/components/primitives/button";
 import { Modal } from "@/components/primitives/modal";
 import { Skeleton } from "@/components/primitives/skeleton";
@@ -12,10 +12,10 @@ import { StatTile } from "@/components/primitives/stat-tile";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
-import { getNextFencerBout, NextFencerBout } from "@/features/competitor/services/getNextFencerBout";
-import { tableauRoundName } from "@/lib/tableau-round-name";
-import { Competitor } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import { getNextFencerBout, NextFencerBout } from "@/features/competitor/services/get-next-fencer-bout";
+import { tableauRoundName } from "@/features/tableau/lib/tableau-round-name";
+import { Competitor } from "@/features/competitor/types/competitor";
+import { errorMessage } from "@/lib/error-message";
 
 interface FencerBoutSkeletonProps {
   eventName: string;

@@ -1,4 +1,4 @@
-import { BoutStatus } from "@/types/bout";
+import { BoutStatus } from "@/features/bout/types/bout";
 
 export type PoolStatus = "upcoming" | "active" | "ended";
 

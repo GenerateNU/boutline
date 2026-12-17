@@ -1,5 +1,5 @@
-import { entryFencerId } from "@/lib/scoring-history";
-import { ScoringHistoryEntry } from "@/types/scoring";
+import { entryFencerId } from "@/features/scoring/lib/scoring-history";
+import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { HistoryRow } from "../types/history-row";
 

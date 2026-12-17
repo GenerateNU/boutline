@@ -5,7 +5,7 @@ import { Card } from "@/components/primitives/card";
 import { Text } from "@/components/primitives/text";
 
 import type { SettingsDraftControls } from "../_hooks/use-settings-draft";
-import { EMD_FORM_FIELDS } from "../events/[eventId]/constants";
+import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
 
 interface SettingsCardProps {
   title: string;

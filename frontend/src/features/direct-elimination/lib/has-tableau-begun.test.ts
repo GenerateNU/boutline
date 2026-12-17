@@ -1,4 +1,4 @@
-import { DirectElimination, DirectEliminationStatus } from "@/types/direct-elimination";
+import { DirectElimination, DirectEliminationStatus } from "@/features/direct-elimination/types/direct-elimination";
 
 import { hasTableauBegun } from "./has-tableau-begun";
 

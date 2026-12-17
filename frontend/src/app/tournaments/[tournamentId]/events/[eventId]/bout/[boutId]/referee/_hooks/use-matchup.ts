@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Bout } from "@/types/bout";
-import { Scoring } from "@/types/scoring";
-import { errorMessage } from "@/utils/error-message";
+import { Bout } from "@/features/bout/types/bout";
+import { Scoring } from "@/features/scoring/types/scoring";
+import { errorMessage } from "@/lib/error-message";
 
 import { getMatchup, listScoring } from "../_services/scoring-api";
 import { Matchup } from "../_types/matchup";

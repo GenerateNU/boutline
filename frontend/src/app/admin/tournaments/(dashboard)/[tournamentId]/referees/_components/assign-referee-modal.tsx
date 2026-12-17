@@ -7,7 +7,7 @@ import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { useToast } from "@/components/primitives/toast";
 import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import type { EventPools } from "../_services/get-tournament-pools";
 import { moveReferee } from "../_services/move-referee";

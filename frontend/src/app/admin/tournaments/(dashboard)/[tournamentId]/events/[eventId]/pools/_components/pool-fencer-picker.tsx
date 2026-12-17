@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Button } from "@/components/primitives/button";
 import { Checkbox } from "@/components/primitives/checkbox";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
@@ -11,9 +11,9 @@ import { SearchBar } from "@/components/primitives/search-bar";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
-import { listEventCompetitors } from "@/features/competitor/services/listEventCompetitors";
-import type { Competitor } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import { listEventCompetitors } from "@/features/competitor/services/list-event-competitors";
+import type { Competitor } from "@/features/competitor/types/competitor";
+import { errorMessage } from "@/lib/error-message";
 
 import type { PickedFencer } from "../_types/picked-fencer";
 

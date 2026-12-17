@@ -1,6 +1,6 @@
 import { apiRequest } from "@/services/api-request";
 
-import { createPool } from "./create-pool";
+import { createPool } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/pools/_services/create-pool";
 
 jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 

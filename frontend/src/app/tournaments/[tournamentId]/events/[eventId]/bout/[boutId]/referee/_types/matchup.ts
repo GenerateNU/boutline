@@ -1,6 +1,6 @@
 import { EventWeapon } from "@/features/event/types/event";
-import { Bout } from "@/types/bout";
-import { Competitor } from "@/types/competitor";
+import { Bout } from "@/features/bout/types/bout";
+import { Competitor } from "@/features/competitor/types/competitor";
 
 export interface Matchup {
   bout: Bout;

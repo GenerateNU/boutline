@@ -4,7 +4,7 @@ import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-histo
 
 import { PINNED_STORAGE_KEY } from "@/features/pinning/types/pinning";
 
-import { TableauBout } from "../../_types/tableau";
+import { TableauBout } from "@/features/tableau/types/tableau";
 import { BracketMatch } from "./bracket-match";
 
 jest.mock("../../../../../../../features/scoring/services/fetch-score-history");

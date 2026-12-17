@@ -1,6 +1,6 @@
 "use client";
 
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { ListCard } from "@/components/primitives/list-card";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 

@@ -1,4 +1,4 @@
-import { CardKind } from "@/types/scoring";
+import { CardKind } from "@/features/scoring/types/scoring";
 
 export type ScoringAction =
   | { kind: "start" }

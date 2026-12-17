@@ -14,9 +14,9 @@ import {
 } from "@/features/competitor/lib/fencer-filters";
 import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useFilterSearch } from "@/lib/hooks/use-filter-search";
+import { useFilterSearch } from "@/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
-import type { TeamListResult } from "@/types/competitor";
+import type { TeamListResult } from "@/features/competitor/types/competitor";
 
 const SUGGESTION_LIMIT = 10;
 

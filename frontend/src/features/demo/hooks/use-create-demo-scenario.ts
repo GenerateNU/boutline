@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { scenarioDestination } from "@/features/demo/lib/demo-destination";
 import { createDemoScenario } from "@/features/demo/services/create-demo-scenario";
 import { DemoScenarioId } from "@/features/demo/types/demo";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 export function useCreateDemoScenario(onNavigate: (href: string) => void) {
   const [pending, setPending] = useState<DemoScenarioId | null>(null);

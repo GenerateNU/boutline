@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 
-import { Bout } from "@/types/bout";
+import { Bout } from "@/features/bout/types/bout";
 
 import { BOUT_ID, OVERTIME_AT, installBackend } from "../fake-backend";
 

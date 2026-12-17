@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import type { Pin } from "@/features/pinning/types/pinning";
-import { useReorderAnimation } from "@/lib/hooks/use-reorder-animation";
+import { useReorderAnimation } from "@/hooks/use-reorder-animation";
 
 interface PinnedFirstEntry {
   key: string;

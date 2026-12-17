@@ -5,7 +5,7 @@ Each competitor row belongs to a single tournament. When the same fencer enters 
 What exists today:
 
 - `competitors` stores only `first_name`, `last_name`, `rating`, `team`, `tournament_id`, and `user_id`.
-- The CSV parser (`frontend/src/lib/competitor-import/parse-competitor-import.ts`) already reads a USA Fencing member number, but the value never reaches the backend.
+- The CSV parser (`frontend/src/features/competitor/lib/parse-competitor-import.ts`) already reads a USA Fencing member number, but the value never reaches the backend.
 - The only way to write competitors is `POST /api/v1/competitors`, which creates one at a time.
 - Fuzzy name search already exists, backed by `pg_trgm`.
 

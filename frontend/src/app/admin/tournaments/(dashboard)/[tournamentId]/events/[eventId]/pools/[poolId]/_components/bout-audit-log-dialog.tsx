@@ -7,9 +7,9 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { fencerName } from "@/features/pool/lib/fencer-name";
 import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
-import { entryFencerId, HISTORY_KIND_LABELS } from "@/lib/scoring-history";
-import type { ScoringHistoryEntry } from "@/types/scoring";
-import { errorMessage } from "@/utils/error-message";
+import { entryFencerId, HISTORY_KIND_LABELS } from "@/features/scoring/lib/scoring-history";
+import type { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
+import { errorMessage } from "@/lib/error-message";
 
 import { getBoutHistory } from "../_services/get-bout-history";
 

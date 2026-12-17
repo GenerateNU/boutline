@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 
-import { EventRow } from "@/app/tournaments/[tournamentId]/_components/event-row";
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { EventRow } from "@/features/event/components/event-row";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Modal } from "@/components/primitives/modal";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
-import { listCompetitorEvents } from "@/features/competitor/services/listCompetitorEvents";
+import { listCompetitorEvents } from "@/features/competitor/services/list-competitor-events";
 import { TournamentEvent } from "@/features/event/types/event";
-import { Competitor } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import { Competitor } from "@/features/competitor/types/competitor";
+import { errorMessage } from "@/lib/error-message";
 
 const SKELETON_ROWS = [0, 1];
 

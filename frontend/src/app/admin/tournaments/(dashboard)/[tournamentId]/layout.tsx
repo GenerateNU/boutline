@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
-import { getEvents } from "@/features/event/services/getEvents";
-import { getTournament } from "@/features/tournament/services/getTournament";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
-import { formatEventDateRange } from "@/lib/event-schedule";
+import { getEvents } from "@/features/event/services/get-events";
+import { getTournament } from "@/features/tournament/services/get-tournament";
+import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
+import { formatEventDateRange } from "@/features/event/lib/event-schedule";
 
 import { DashboardTabNav } from "../_components/dashboard-tab-nav";
 import { DashboardHeader } from "./_components/dashboard-header";

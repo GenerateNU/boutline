@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 
-import { clamp } from "@/utils/clamp";
-import { rubberBand } from "@/utils/rubber-band";
+import { clamp } from "@/lib/clamp";
+import { rubberBand } from "@/lib/rubber-band";
 
 // Movement under this many pixels is a tap on a day, not a drag.
 const DRAG_THRESHOLD = 5;

@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { deleteEvent } from "../_services/tournament-setup-api";
-import { EventDraft } from "../_types/tournament-draft";
-import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "../tournament-draft-helpers";
+import { deleteEvent } from "@/features/tournament/services/tournament-setup-api";
+import { EventDraft } from "@/features/tournament/types/tournament-draft";
+import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "@/features/tournament/lib/tournament-draft-helpers";
 import { EventForm } from "./event-form";
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
-jest.mock("../_services/tournament-setup-api", () => ({ deleteEvent: jest.fn() }));
+jest.mock("../../../../../features/tournament/services/tournament-setup-api", () => ({ deleteEvent: jest.fn() }));
 const mockDeleteEvent = jest.mocked(deleteEvent);
 
 const DRAFT_KEY = "account:tournament-creation-draft-v2";

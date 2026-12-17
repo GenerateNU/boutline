@@ -2,10 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { poolingView } from "../_services/pooling-view";
+import { poolingView } from "@/features/pool/lib/pooling-view";
 
-import { PoolStageResultsSkeleton } from "./pool-stage-results-skeleton";
-import { PoolingViewTabs } from "./pooling-view-tabs";
+import { PoolStageResultsSkeleton } from "@/features/pool-stage/components/pool-stage-results-skeleton";
+import { PoolingViewTabs } from "@/features/pool/components/pooling-view-tabs";
 import { PoolsSkeleton } from "./pools-skeleton";
 
 // Drawn by both the Pools tab's loading.tsx and the event shell's, so neither jumps when the other resolves.

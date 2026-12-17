@@ -5,7 +5,7 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import type { TournamentEvent } from "@/features/event/types/event";
-import { formatTimeLabel } from "@/lib/event-schedule";
+import { formatTimeLabel } from "@/features/event/lib/event-schedule";
 import { pluralize } from "@/lib/pluralize";
 
 interface EventDashboardHeaderProps {

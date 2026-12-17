@@ -1,9 +1,9 @@
 import type { TournamentEvent } from "@/features/event/types/event";
 import { apiRequest } from "@/services/api-request";
-import type { PoolStage } from "@/types/pool-stage";
+import type { PoolStage } from "@/features/pool-stage/types/pool-stage";
 
 import { valuesFrom } from "../_lib/event-settings-values";
-import { saveEventSettings } from "./save-event-settings";
+import { saveEventSettings } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/settings/_services/save-event-settings";
 
 jest.mock("../../../../../../../../../services/api-request", () => ({ apiRequest: jest.fn() }));
 

@@ -1,4 +1,4 @@
-import { parseCompetitorImport } from "@/lib/competitor-import/parse-competitor-import";
+import { parseCompetitorImport } from "@/features/competitor/lib/parse-competitor-import";
 
 import { DEMO_COMPETITORS_CSV, demoCompetitorsCsv } from "@/features/demo/lib/demo-competitors-csv";
 import { DEMO_EVENT_NAME } from "@/features/demo/lib/demo-tournament-draft";

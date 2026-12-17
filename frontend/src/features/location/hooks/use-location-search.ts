@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import { searchLocations } from "@/features/location/services/searchLocations";
+import { searchLocations } from "@/features/location/services/search-locations";
 import type { LocationSuggestion } from "@/features/location/types/location";
-import { useSearchSuggestions } from "@/lib/hooks/use-search-suggestions";
+import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
 
 // Matches LocationMinQueryLength in backend geocode/service.go
 const MIN_QUERY_LENGTH = 3;

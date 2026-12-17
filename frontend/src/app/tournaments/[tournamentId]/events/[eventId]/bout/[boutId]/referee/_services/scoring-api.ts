@@ -1,8 +1,8 @@
 import { TournamentEvent } from "@/features/event/types/event";
 import { apiRequest } from "@/services/api-request";
-import { Bout } from "@/types/bout";
-import { Competitor } from "@/types/competitor";
-import { CardKind, Scoring, ScoringHistoryResponse } from "@/types/scoring";
+import { Bout } from "@/features/bout/types/bout";
+import { Competitor } from "@/features/competitor/types/competitor";
+import { CardKind, Scoring, ScoringHistoryResponse } from "@/features/scoring/types/scoring";
 
 import { Matchup } from "../_types/matchup";
 

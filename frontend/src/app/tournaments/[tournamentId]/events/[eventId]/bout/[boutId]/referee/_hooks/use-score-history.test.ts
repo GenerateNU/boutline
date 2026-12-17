@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 
-import { ScoringHistoryEntry } from "@/types/scoring";
+import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { useScoreHistory } from "./use-score-history";
 

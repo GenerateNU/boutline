@@ -6,9 +6,9 @@ import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { TimeGroup, TimeGroupList } from "@/components/primitives/time-group";
 import { TournamentCard } from "@/features/tournament/components/tournament-card";
 import { formatStartTime, groupByStartTime } from "@/features/tournament/lib/tournament-time-groups";
-import { listTournaments } from "@/features/tournament/services/listTournaments";
+import { listTournaments } from "@/features/tournament/services/list-tournaments";
 import { Tournament, TournamentListFilters } from "@/features/tournament/types/tournament";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
 
 interface TournamentListProps {
   tournaments: Tournament[];

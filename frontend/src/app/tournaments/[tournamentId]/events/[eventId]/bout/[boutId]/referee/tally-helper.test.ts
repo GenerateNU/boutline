@@ -1,5 +1,5 @@
-import { BoutStatus } from "@/types/bout";
-import { ScoringHistoryEntry } from "@/types/scoring";
+import { BoutStatus } from "@/features/bout/types/bout";
+import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { ScoringAction, ScoringPhase } from "./_types/scoring-state";
 import { Tally, Touch } from "./_types/tally";

@@ -7,9 +7,9 @@ import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
-import { DEFAULT_POOL_FILTERS, hasActiveFilters } from "../_services/pool-list-query";
-import { matchingSuggestions } from "../_services/pool-filter-options";
-import { poolStatusLabels } from "../_services/pool-status-labels";
+import { DEFAULT_POOL_FILTERS, hasActiveFilters } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-list-query";
+import { matchingSuggestions } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-filter-options";
+import { poolStatusLabels } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-status-labels";
 import type { PoolStatus } from "@/features/pool/types/pool-board";
 import type { PoolFilterOptions, PoolFilters, PoolSortKey } from "../_types/pool-filters";
 

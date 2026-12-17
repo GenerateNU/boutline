@@ -8,7 +8,7 @@ import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { REFEREE_STATUS_OPTIONS, type RefereeResponse } from "@/features/referee/types/referee";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useFilterSearch } from "@/lib/hooks/use-filter-search";
+import { useFilterSearch } from "@/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
 import type { ListResponse } from "@/types/list-response";
 

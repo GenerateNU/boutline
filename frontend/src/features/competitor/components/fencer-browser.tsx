@@ -9,8 +9,8 @@ import {
   parseFencerFilters,
   RATING_OPTIONS,
 } from "@/features/competitor/lib/fencer-filters";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
-import { CompetitorQuery } from "@/features/competitor/services/listCompetitors";
+import { getCompetitors } from "@/features/competitor/services/get-competitors";
+import { CompetitorQuery } from "@/features/competitor/services/list-competitors";
 import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { SearchParams } from "@/lib/search-params";

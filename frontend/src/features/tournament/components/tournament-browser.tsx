@@ -8,7 +8,7 @@ import { stateName } from "@/features/location/lib/us-states";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
 import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
-import { getTournaments } from "@/features/tournament/services/getTournaments";
+import { getTournaments } from "@/features/tournament/services/get-tournaments";
 import { TournamentVisibility } from "@/features/tournament/types/tournament";
 
 // A desktop grid shows about 28 cards a screen, so a page of 36 fills it in one

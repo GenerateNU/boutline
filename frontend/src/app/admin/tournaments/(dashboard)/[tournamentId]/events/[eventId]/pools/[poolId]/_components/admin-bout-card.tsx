@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { cn } from "cn";
 
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Button } from "@/components/primitives/button";
 import { Card } from "@/components/primitives/card";
 import { Text } from "@/components/primitives/text";

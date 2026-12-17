@@ -5,7 +5,7 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 import { getPool } from "@/features/pool/services/get-pool";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
 import { PoolBoutBoard } from "./_components/pool-bout-board";

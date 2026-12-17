@@ -1,15 +1,15 @@
 import { render, screen } from "@testing-library/react";
 
-import { getTableau } from "../../../../../../../tournaments/[tournamentId]/events/[eventId]/_services/tableau";
-import type { Tableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
+import { getTableau } from "@/features/tableau/services/get-tableau";
+import type { Tableau } from "@/features/tableau/types/tableau";
 import { Toaster } from "@/components/primitives/toast";
 import { getEventDirectElimination } from "../../../../../../../../features/direct-elimination/services/get-event-direct-elimination";
-import type { DirectElimination } from "@/types/direct-elimination";
+import type { DirectElimination } from "@/features/direct-elimination/types/direct-elimination";
 
 import { DirectEliminationSection } from "./direct-elimination-section";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
-jest.mock("../../../../../../../tournaments/[tournamentId]/events/[eventId]/_services/tableau", () => ({ getTableau: jest.fn() }));
+jest.mock("../../../../../../../../features/tableau/services/get-tableau", () => ({ getTableau: jest.fn() }));
 jest.mock("../../../../../../../../features/direct-elimination/services/get-event-direct-elimination", () => ({
   getEventDirectElimination: jest.fn(),
 }));

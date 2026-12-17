@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { hasTableauBegun } from "@/features/direct-elimination/lib/has-tableau-begun";
 import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { currentEventStage } from "@/features/event/lib/current-event-stage";
-import { getEvent } from "@/features/event/services/getEvent";
+import { getEvent } from "@/features/event/services/get-event";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 
 interface EventPageProps extends PageProps<"/tournaments/[tournamentId]/events/[eventId]"> {}

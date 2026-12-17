@@ -8,11 +8,11 @@ import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal
 import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { useToast } from "@/components/primitives/toast";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
-import { deleteCompetitor } from "@/features/competitor/services/deleteCompetitor";
-import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
-import type { Competitor } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import { deleteCompetitor } from "@/features/competitor/services/delete-competitor";
+import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/list-competitors";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
+import type { Competitor } from "@/features/competitor/types/competitor";
+import { errorMessage } from "@/lib/error-message";
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 import { EditFencerDialog } from "./edit-fencer-dialog";

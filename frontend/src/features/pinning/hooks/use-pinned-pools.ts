@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 import { fetchPinnedPools } from "@/features/pinning/services/pinned-pools-query";
 import type { PinnedPool } from "@/features/pinning/types/pinning";
-import { useLiveQuery } from "@/lib/hooks/use-live-query";
+import { useLiveQuery } from "@/hooks/use-live-query";
 
 interface PinnedPoolEntry {
   pool: PoolBoard;

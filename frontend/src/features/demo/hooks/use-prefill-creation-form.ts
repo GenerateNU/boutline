@@ -1,4 +1,4 @@
-import { useTournamentDraft } from "@/app/admin/tournaments/new/_hooks/use-tournament-draft";
+import { useTournamentDraft } from "@/features/tournament/hooks/use-tournament-draft";
 import { withDemoDraft } from "@/features/demo/lib/demo-tournament-draft";
 
 // Fills the creation form's draft with the demo tournament and opens the form.

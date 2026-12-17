@@ -7,7 +7,7 @@ import { ReactNode, useRef, useState } from "react";
 import { Dropdown, DropdownOption, DropdownSection } from "@/components/primitives/dropdown";
 import { SearchBar } from "@/components/primitives/search-bar";
 
-import { poolSearchSuggestions } from "../_services/pool-search-suggestions";
+import { poolSearchSuggestions } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-search-suggestions";
 import { Suggestion } from "@/components/primitives/filter-search-field";
 import type { PoolFilterOptions, PoolFilters } from "../_types/pool-filters";
 

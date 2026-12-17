@@ -13,9 +13,9 @@ import { useLocationAnchor } from "@/features/tournament/hooks/use-location-anch
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
 import type { TournamentStatus } from "@/features/tournament/types/tournament";
-import { useFilterSearch } from "@/lib/hooks/use-filter-search";
+import { useFilterSearch } from "@/hooks/use-filter-search";
 import { apiRequest } from "@/services/api-request";
-import type { TeamListResult } from "@/types/competitor";
+import type { TeamListResult } from "@/features/competitor/types/competitor";
 
 const STATUS_ORDER: TournamentStatus[] = ["ended", "active", "pending"];
 const CLUB_RESULT_LIMIT = 10;

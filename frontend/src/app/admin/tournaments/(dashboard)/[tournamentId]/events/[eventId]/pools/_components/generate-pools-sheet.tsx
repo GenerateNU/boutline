@@ -11,7 +11,7 @@ import { useToast } from "@/components/primitives/toast";
 import { MIN_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
 import { pluralize } from "@/lib/pluralize";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { createProposedPools } from "../_services/create-proposed-pools";
 import { ensurePoolStage } from "../_services/ensure-pool-stage";

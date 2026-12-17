@@ -3,7 +3,7 @@
 import { useParams, useSearchParams } from "next/navigation";
 
 import { Skeleton } from "@/components/primitives/skeleton";
-import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useLoadingDraft } from "@/hooks/use-loading-draft";
 
 import { TableauToolbar, TableauViewMode } from "./_components/tableau-toolbar";
 import { tableauDraftKeys } from "./tableau-draft-helpers";

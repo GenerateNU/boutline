@@ -23,7 +23,7 @@ import type {
   TournamentEvent,
 } from "@/features/event/types/event";
 import { MAX_FENCERS_PER_POOL, MIN_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
-import type { PoolStage } from "@/types/pool-stage";
+import type { PoolStage } from "@/features/pool-stage/types/pool-stage";
 
 import { SettingsCard } from "../../../../_components/settings-card";
 import { useSettingsDraft } from "../../../../_hooks/use-settings-draft";

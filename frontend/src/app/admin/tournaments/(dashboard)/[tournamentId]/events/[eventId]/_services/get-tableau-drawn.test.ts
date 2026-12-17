@@ -1,4 +1,4 @@
-import { getTableauDrawn } from "./get-tableau-drawn";
+import { getTableauDrawn } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/_services/get-tableau-drawn";
 
 describe("getTableauDrawn", () => {
   const fetchMock = jest.fn();

@@ -1,6 +1,6 @@
 import { apiPost } from "@/services/api-request";
 
-import { confirmPoolResults } from "./confirm-pool-results";
+import { confirmPoolResults } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/pools/_services/confirm-pool-results";
 
 jest.mock("../../../../../../../../../services/api-request", () => ({ apiPost: jest.fn() }));
 

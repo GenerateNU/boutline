@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-import { installFakeIntersectionObserver } from "@/lib/hooks/fixtures/fake-intersection-observer";
-import type { Tableau } from "../../_types/tableau";
+import { installFakeIntersectionObserver } from "@/hooks/fixtures/fake-intersection-observer";
+import type { Tableau } from "@/features/tableau/types/tableau";
 import { fetchTableau } from "../../_services/fetch-tableau";
 import TableauTabLoading from "../loading";
 import { TableauView } from "./tableau-view";

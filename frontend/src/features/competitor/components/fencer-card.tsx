@@ -1,12 +1,12 @@
 "use client";
 
-import { MockCountry } from "@/app/tournaments/[tournamentId]/_components/mock-country";
+import { MockCountry } from "@/features/competitor/components/mock-country";
 import { ListCard } from "@/components/primitives/list-card";
 import { RatingBadge } from "@/components/primitives/rating-badge";
 import { Text } from "@/components/primitives/text";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
-import type { Competitor } from "@/types/competitor";
+import type { Competitor } from "@/features/competitor/types/competitor";
 
 interface FencerCardProps {
   competitor: Competitor;

@@ -1,6 +1,6 @@
 import { FilterChips } from "@/components/primitives/filter-chips";
 
-import { poolFilterChips, withoutPoolFilter } from "../_services/pool-filter-chips";
+import { poolFilterChips, withoutPoolFilter } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-filter-chips";
 import { PoolFilters } from "../_types/pool-filters";
 
 interface PoolFilterChipsProps {

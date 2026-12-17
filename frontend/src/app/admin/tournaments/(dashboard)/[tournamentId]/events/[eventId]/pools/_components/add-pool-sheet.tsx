@@ -9,9 +9,9 @@ import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
 import { isValidPool } from "@/features/pool/lib/pool-limits";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { EMD_FORM_FIELDS } from "../../constants";
+import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
 import { createPool } from "../_services/create-pool";
 import type { PickedFencer } from "../_types/picked-fencer";
 import { PoolFencerField } from "./pool-fencer-field";

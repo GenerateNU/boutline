@@ -1,4 +1,4 @@
-import { assignReferee } from "./assign-referee";
+import { assignReferee } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/referees/_services/assign-referee";
 
 describe("assignReferee", () => {
   const fetchMock = jest.fn();

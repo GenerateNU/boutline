@@ -1,4 +1,4 @@
-import { getBoutPoolId } from "./get-bout-pool-id";
+import { getBoutPoolId } from "@/app/tournaments/[tournamentId]/events/[eventId]/bout/[boutId]/referee/_services/get-bout-pool-id";
 
 describe("getBoutPoolId", () => {
   const fetchMock = jest.fn();

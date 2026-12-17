@@ -1,8 +1,8 @@
 import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
 import { normalizeGender } from "@/features/competitor/lib/normalize-gender";
-import type { CompetitorCreateBody } from "@/features/competitor/services/createCompetitor";
-import type { Competitor } from "@/types/competitor";
-import type { ImportedCompetitor } from "@/types/competitor-import";
+import type { CompetitorCreateBody } from "@/features/competitor/services/create-competitor";
+import type { Competitor } from "@/features/competitor/types/competitor";
+import type { ImportedCompetitor } from "@/features/competitor/types/competitor-import";
 
 export interface EventOption {
   id: string;
