@@ -1,14 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
 import { EventFields } from "@/features/event/components/event-fields";
-import { createEvent } from "@/features/tournament/services/tournament-setup-api";
-import { missingEventFields, newEventDraft } from "@/features/tournament/lib/tournament-draft-helpers";
-import { eventRequest } from "@/features/tournament/lib/tournament-request-helpers";
 import { Button } from "@/components/primitives/button";
-import { errorMessage } from "@/lib/error-message";
+
+import { useAddEventForm } from "../_hooks/use-add-event-form";
 
 interface AddEventFormProps {
   tournamentId: string;
@@ -17,30 +12,7 @@ interface AddEventFormProps {
 }
 
 export function AddEventForm({ tournamentId, disabled }: AddEventFormProps) {
-  const router = useRouter();
-  const [event, setEvent] = useState(() => newEventDraft());
-  const [attempted, setAttempted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  function handleSubmit(submit: React.FormEvent<HTMLFormElement>) {
-    submit.preventDefault();
-    if (missingEventFields(event).length > 0) {
-      setAttempted(true);
-      return;
-    }
-    setError(null);
-    startTransition(async () => {
-      try {
-        await createEvent({ tournament_id: tournamentId, ...eventRequest(event) });
-        router.push(`/admin/tournaments/${tournamentId}/events`);
-        // The dashboard header's dates and Start button come from the layout, which a push keeps.
-        router.refresh();
-      } catch (err) {
-        setError(errorMessage(err));
-      }
-    });
-  }
+  const { event, changeEvent, attempted, error, pending, handleSubmit } = useAddEventForm(tournamentId);
 
   return (
     <form onSubmit={handleSubmit}>
@@ -48,7 +20,7 @@ export function AddEventForm({ tournamentId, disabled }: AddEventFormProps) {
         <EventFields
           event={event}
           attempted={attempted}
-          onChange={(patch) => setEvent((current) => ({ ...current, ...patch }))}
+          onChange={changeEvent}
         />
         <div className="flex flex-col gap-3 lg:max-w-mobile">
           {error && (

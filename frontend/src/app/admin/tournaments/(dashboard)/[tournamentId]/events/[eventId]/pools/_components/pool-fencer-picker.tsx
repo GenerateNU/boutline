@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Button } from "@/components/primitives/button";
 import { Checkbox } from "@/components/primitives/checkbox";
@@ -12,10 +10,8 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
-import { listEventCompetitors } from "@/features/competitor/services/list-event-competitors";
-import type { Competitor } from "@/features/competitor/types/competitor";
-import { errorMessage } from "@/lib/error-message";
 
+import { usePoolFencerPicker } from "../_hooks/use-pool-fencer-picker";
 import type { PickedFencer } from "../_types/picked-fencer";
 
 const SKELETON_ROWS = 4;
@@ -38,55 +34,14 @@ function PoolFencerPicker({
   selected,
   onConfirm,
 }: PoolFencerPickerProps) {
-  // null while loading.
-  const [competitors, setCompetitors] = useState<Competitor[] | null>(null);
-  const [checked, setChecked] = useState(() => new Map(selected.map(({ id, name }) => [id, name])));
-  const [search, setSearch] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let ignore = false;
-    async function load() {
-      try {
-        const found = await listEventCompetitors(tournamentId, eventId);
-        if (!ignore) {
-          setCompetitors(found);
-        }
-      } catch (err) {
-        if (!ignore) {
-          setCompetitors([]);
-          setError(errorMessage(err));
-        }
-      }
-    }
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [tournamentId, eventId]);
-
-  const term = search.trim().toLowerCase();
-  const rows = (competitors ?? []).filter(
-    (competitor) =>
-      competitor.checkedInAt !== null &&
-      !excludedIds.includes(competitor.id) &&
-      competitorName(competitor).toLowerCase().includes(term),
-  );
-
-  function toggle(competitor: Competitor, on: boolean) {
-    const next = new Map(checked);
-    if (on) {
-      next.set(competitor.id, competitorName(competitor));
-    } else {
-      next.delete(competitor.id);
-    }
-    setChecked(next);
-  }
-
-  function handleConfirm() {
-    onConfirm([...checked].map(([id, name]) => ({ id, name })));
-    onOpenChange(false);
-  }
+  const { competitors, checked, search, setSearch, error, rows, toggle, handleConfirm } = usePoolFencerPicker({
+    onOpenChange,
+    tournamentId,
+    eventId,
+    excludedIds,
+    selected,
+    onConfirm,
+  });
 
   return (
     <Modal open onOpenChange={onOpenChange} title="Add Fencers to Pool">

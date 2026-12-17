@@ -1,17 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
 import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
-import { useToast } from "@/components/primitives/toast";
-import { REQUEST_TIMEOUT_MESSAGE } from "@/services/request-timeout-error";
-import { errorMessage } from "@/lib/error-message";
 
+import { useAssignReferee } from "../_hooks/use-assign-referee";
 import type { EventPools } from "../_services/get-tournament-pools";
-import { moveReferee } from "../_services/move-referee";
-import { AssignmentSelects, findTarget, holderOf, replaceMessage } from "./assignment-selects";
+import { AssignmentSelects, replaceMessage } from "./assignment-selects";
 import { AssignmentTarget } from "../_types/assignment-target";
 
 interface AssignRefereeModalProps {
@@ -38,64 +32,17 @@ function AssignRefereeModal({
   onOpenChange,
   returnFocusTo,
 }: AssignRefereeModalProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [target, setTarget] = useState(initial);
-  const [missing, setMissing] = useState(false);
-  // Who the first submit warned about; if the holder changes, the next submit warns again.
-  const [warned, setWarned] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const [wasOpen, setWasOpen] = useState(open);
-
-  // `initial` can change while closed, so reseed on every open.
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) {
-      setTarget(initial);
-    }
-  }
-
-  const timedOut = error === REQUEST_TIMEOUT_MESSAGE;
-  const holder = holderOf(events, target, refereeId);
-  const warning = holder !== null && warned === holder.id;
-
-  function handleOpenChange(next: boolean) {
-    setTarget(initial);
-    setMissing(false);
-    setWarned(null);
-    setError(null);
-    onOpenChange(next);
-  }
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!target.eventId || !target.poolId) {
-      setMissing(true);
-      return;
-    }
-    setMissing(false);
-    setError(null);
-
-    if (holder && !warning) {
-      setWarned(holder.id);
-      return;
-    }
-    const { pool, bout } = findTarget(events, target);
-    const destination = [pool?.label, bout?.label].filter(Boolean).join(" · ");
-    const moving = previous !== null && (previous.poolId !== target.poolId || previous.boutId !== target.boutId);
-
-    startTransition(async () => {
-      try {
-        await moveReferee(tournamentId, refereeId, moving ? previous : null, target);
-        router.refresh();
-        toast({ description: `Assigned ${refereeName} to ${destination}` });
-        handleOpenChange(false);
-      } catch (err) {
-        setError(errorMessage(err));
-      }
+  const { target, setTarget, missing, holder, warning, error, timedOut, pending, handleOpenChange, handleSubmit } =
+    useAssignReferee({
+      tournamentId,
+      refereeId,
+      refereeName,
+      events,
+      initial,
+      previous,
+      open,
+      onOpenChange,
     });
-  }
 
   return (
     <Modal
@@ -121,7 +68,7 @@ function AssignRefereeModal({
             Pick an event and a pool.
           </p>
         )}
-        {warning && (
+        {holder && warning && (
           <p role="alert" className="text-sm text-red-dark">
             {replaceMessage(holder, "Confirm edits", refereeName)}
           </p>

@@ -1,21 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Text } from "@/components/primitives/text";
-import { useToast } from "@/components/primitives/toast";
-import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
-import { loadingDraft } from "@/hooks/use-loading-draft";
-import { errorMessage } from "@/lib/error-message";
 
-import { boutDraftKeys, NO_STATUSES } from "../bout-draft-helpers";
-import { deleteBout } from "../_services/delete-bout";
-import { filterBouts } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/pools/[poolId]/_lib/filter-bouts";
-
+import { usePoolBoutBoard } from "../_hooks/use-pool-bout-board";
 import { AdminBoutCard } from "./admin-bout-card";
 import { EditModeLink } from "../../../../../_components/edit-mode-link";
 import { BoutAuditLogDialog } from "./bout-audit-log-dialog";
@@ -31,36 +21,21 @@ interface PoolBoutBoardProps {
 }
 
 export function PoolBoutBoard({ pool, editing, canManage, poolPath, refereeBasePath }: PoolBoutBoardProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const keys = boutDraftKeys(pool.id);
-  const [search, setSearch] = useState(() => loadingDraft(keys.search, ""));
-  const [statuses, setStatuses] = useState(() => loadingDraft(keys.statuses, NO_STATUSES));
-  const [editId, setEditId] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [auditId, setAuditId] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const details = filterBouts(pool, search, statuses)
-    .map((bout) => poolBoutDetail(pool, bout.id))
-    .filter((detail) => detail !== null);
-  const editBout = pool.bouts.find((bout) => bout.id === editId) ?? null;
-  const auditBout = pool.bouts.find((bout) => bout.id === auditId) ?? null;
-
-  function confirmDelete() {
-    if (!deleteId) {
-      return;
-    }
-    startTransition(async () => {
-      try {
-        await deleteBout(deleteId);
-        toast({ description: "Bout deleted" });
-        setDeleteId(null);
-        router.refresh();
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
+  const {
+    search,
+    setSearch,
+    statuses,
+    setStatuses,
+    setEditId,
+    deleteId,
+    setDeleteId,
+    setAuditId,
+    pending,
+    details,
+    editBout,
+    auditBout,
+    confirmDelete,
+  } = usePoolBoutBoard(pool);
 
   return (
     <div className="flex flex-col gap-4">

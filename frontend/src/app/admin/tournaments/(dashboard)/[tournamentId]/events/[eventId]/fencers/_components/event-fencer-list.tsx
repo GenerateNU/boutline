@@ -1,20 +1,15 @@
 "use client";
 
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
-import { useToast } from "@/components/primitives/toast";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
-import { deleteCompetitor } from "@/features/competitor/services/delete-competitor";
-import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/list-competitors";
-import { useInfiniteList } from "@/hooks/use-infinite-list";
+import { type CompetitorQuery } from "@/features/competitor/services/list-competitors";
 import type { Competitor } from "@/features/competitor/types/competitor";
-import { errorMessage } from "@/lib/error-message";
 
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
+import { useEventFencerList } from "../_hooks/use-event-fencer-list";
 import { EditFencerDialog } from "./edit-fencer-dialog";
 
 interface EventFencerListProps {
@@ -26,32 +21,8 @@ interface EventFencerListProps {
 }
 
 function EventFencerList({ competitors, total, pageSize, query, editing }: EventFencerListProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [editingFencer, setEditingFencer] = useState<Competitor | null>(null);
-  const [fencerToDelete, setFencerToDelete] = useState<Competitor | null>(null);
-  const [pending, startTransition] = useTransition();
-  const { items, ...end } = useInfiniteList(competitors, total, async (offset) => {
-    const { data } = await listCompetitors(query, pageSize, offset);
-    return data;
-  });
-
-  function confirmDelete() {
-    if (!fencerToDelete) {
-      return;
-    }
-    const { id } = fencerToDelete;
-    startTransition(async () => {
-      try {
-        await deleteCompetitor(id);
-        toast({ description: "Fencer deleted" });
-        router.refresh();
-        setFencerToDelete(null);
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
+  const { items, end, editingFencer, setEditingFencer, fencerToDelete, setFencerToDelete, pending, confirmDelete } =
+    useEventFencerList({ competitors, total, pageSize, query });
 
   return (
     <>

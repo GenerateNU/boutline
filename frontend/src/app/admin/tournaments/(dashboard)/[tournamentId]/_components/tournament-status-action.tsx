@@ -1,18 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
 import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { Text } from "@/components/primitives/text";
-import { useToast } from "@/components/primitives/toast";
-import { ApiError } from "@/services/api-request";
-import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/lib/error-message";
 
+import { useTournamentStatusAction } from "../_hooks/use-tournament-status-action";
 import { UnfinishedBouts } from "../_services/get-unfinished-bouts";
-import { updateTournamentStatus } from "../_services/update-tournament-status";
 
 const ACTIONS = {
   start: {
@@ -63,52 +56,11 @@ export function TournamentStatusAction({
   blockedReason,
   unfinishedBouts,
 }: TournamentStatusActionProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [timedOut, setTimedOut] = useState(false);
-  // A timed-out try may have gone through; a failed Retry keeps this set.
-  const [needsRefresh, setNeedsRefresh] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const { open, pending, timedOut, message, handleOpenChange, handleConfirm } = useTournamentStatusAction(
+    tournamentId,
+    action,
+  );
   const { label, confirmLabel, confirmVariant, description } = ACTIONS[action];
-
-  function handleOpenChange(next: boolean) {
-    if (pending) {
-      return;
-    }
-    if (!next && needsRefresh) {
-      router.refresh();
-    }
-    setOpen(next);
-    setError(null);
-    setTimedOut(false);
-    setNeedsRefresh(false);
-  }
-
-  function handleConfirm() {
-    setError(null);
-    setTimedOut(false);
-    startTransition(async () => {
-      try {
-        await updateTournamentStatus(tournamentId, action);
-        setOpen(false);
-        router.refresh();
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 409) {
-          toast({ description: errorMessage(err) });
-          router.refresh();
-        } else if (err instanceof RequestTimeoutError) {
-          setTimedOut(true);
-          setNeedsRefresh(true);
-        } else {
-          setError(errorMessage(err));
-        }
-      }
-    });
-  }
-
-  const message = timedOut ? REQUEST_TIMEOUT_MESSAGE : error;
   const warning = unfinishedBouts !== undefined && unfinishedBoutsWarning(unfinishedBouts);
 
   const modal = (

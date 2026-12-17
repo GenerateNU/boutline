@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolStatus } from "@/features/pool/types/pool-board";
+
+import { useBoutStatusFilter } from "../_hooks/use-bout-status-filter";
 
 interface BoutStatusFilterSheetProps {
   statuses: PoolStatus[];
@@ -13,29 +13,21 @@ interface BoutStatusFilterSheetProps {
 }
 
 export function BoutStatusFilterSheet({ statuses, onApply }: BoutStatusFilterSheetProps) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(statuses);
-  const active = statuses.length > 0;
+  const { open, draft, setDraft, active, handleOpenChange, handleReset, handleSubmit } = useBoutStatusFilter(
+    statuses,
+    onApply,
+  );
 
   return (
     <FilterSheetDialog
       open={open}
-      onOpenChange={(next) => {
-        // Reopening starts from the applied filter, so closing without Show bouts drops the draft.
-        if (next) {
-          setDraft(statuses);
-        }
-        setOpen(next);
-      }}
+      onOpenChange={handleOpenChange}
       triggerLabel={active ? "Filter bouts (filters applied)" : "Filter bouts"}
       triggerActive={active}
       description="Narrow the bout list"
       submitLabel="Show bouts"
-      onReset={() => setDraft([])}
-      onSubmit={() => {
-        onApply(draft);
-        setOpen(false);
-      }}
+      onReset={handleReset}
+      onSubmit={handleSubmit}
     >
       <ChipGroup
         label="Bout Status"

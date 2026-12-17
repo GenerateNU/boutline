@@ -1,14 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
-import { useToast } from "@/components/primitives/toast";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
-import { errorMessage } from "@/lib/error-message";
 
-import { deletePool } from "../_services/delete-pool";
+import { useAdminPoolList } from "../_hooks/use-admin-pool-list";
 import { AdminPoolCard } from "./admin-pool-card";
 import { EditPoolDialog } from "./edit-pool-dialog";
 
@@ -22,33 +17,8 @@ interface AdminPoolListProps {
 }
 
 function AdminPoolList({ pools, editing, poolsPath, tournamentId, eventId, maxFencers }: AdminPoolListProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [poolToDelete, setPoolToDelete] = useState<PoolBoard | null>(null);
-  const [poolToEdit, setPoolToEdit] = useState<PoolBoard | null>(null);
-  const [pending, startTransition] = useTransition();
-  const sorted = pools.toSorted((a, b) => a.number - b.number);
-
-  function confirmDelete() {
-    if (!poolToDelete) {
-      return;
-    }
-    const { id } = poolToDelete;
-    startTransition(async () => {
-      try {
-        await deletePool(id);
-        toast({ description: "Pool deleted" });
-        router.refresh();
-        setPoolToDelete(null);
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
-
-  const otherFencerIds = pools
-    .filter((pool) => pool.id !== poolToEdit?.id)
-    .flatMap((pool) => pool.fencers.map((fencer) => fencer.competitor_id));
+  const { poolToDelete, setPoolToDelete, poolToEdit, setPoolToEdit, pending, sorted, otherFencerIds, confirmDelete } =
+    useAdminPoolList(pools);
 
   return (
     <>

@@ -1,23 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-
 import { Button } from "@/components/primitives/button";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
-import { useToast } from "@/components/primitives/toast";
 import { BirthdateField } from "@/features/competitor/components/birthdate-field";
 import { CHECK_IN_OPTIONS, DIVISION_CHOICES, GENDER_OPTIONS } from "@/features/competitor/lib/fencer-filters";
-import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
-import { apiRatingYear, fullRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
-import { updateCompetitor } from "@/features/competitor/services/update-competitor";
 import type { Competitor } from "@/features/competitor/types/competitor";
-import { errorMessage } from "@/lib/error-message";
 
 import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
+import { useEditFencer } from "../_hooks/use-edit-fencer";
 import { RATINGS } from "../constants";
 
 interface EditFencerFormProps {
@@ -26,49 +19,31 @@ interface EditFencerFormProps {
 }
 
 function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [pending, startTransition] = useTransition();
-  const [firstName, setFirstName] = useState(competitor.firstName);
-  const [lastName, setLastName] = useState(competitor.lastName);
-  const [club, setClub] = useState(competitor.team);
-  // "true" is present; the same values as the list filter.
-  const wasCheckedIn = String(competitor.checkedInAt !== null);
-  const [checkedIn, setCheckedIn] = useState(wasCheckedIn);
-  const [rating, setRating] = useState(competitor.rating);
-  const [ratingYear, setRatingYear] = useState(fullRatingYear(competitor.ratingYear));
-  // Unrated fencers have no rating year. A changed rating needs the year it was earned; an unchanged
-  // one may still lack it, as imports often do, and that shouldn't block other edits.
-  const hasRatingYear = rating !== "U";
-  const ratingYearRequired = hasRatingYear && rating !== competitor.rating;
-  const ratingYearInvalid = hasRatingYear && (ratingYearRequired || ratingYear !== "") && !isRatingYear(ratingYear);
-  const [gender, setGender] = useState(competitor.gender);
-  const [birthdate, setBirthdate] = useState(competitor.birthdate);
-  const [division, setDivision] = useState(competitor.division);
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const { team, primaryClub, ...name } = fencerProfileBody({ firstName, lastName, club });
-    startTransition(async () => {
-      try {
-        await updateCompetitor(competitor.id, {
-          ...name,
-          ...(club !== competitor.team && { team, primaryClub }),
-          rating,
-          ...(hasRatingYear && ratingYear !== "" && { ratingYear: apiRatingYear(ratingYear) }),
-          gender,
-          birthdate,
-          division,
-          ...(checkedIn !== wasCheckedIn && { checkedIn: checkedIn === "true" }),
-        });
-        toast({ description: "Fencer updated" });
-        router.refresh();
-        onClose();
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
+  const {
+    pending,
+    firstName,
+    setFirstName,
+    lastName,
+    setLastName,
+    club,
+    setClub,
+    checkedIn,
+    setCheckedIn,
+    rating,
+    changeRating,
+    ratingYear,
+    setRatingYear,
+    hasRatingYear,
+    ratingYearRequired,
+    ratingYearInvalid,
+    gender,
+    setGender,
+    birthdate,
+    setBirthdate,
+    division,
+    setDivision,
+    handleSubmit,
+  } = useEditFencer(competitor, onClose);
 
   return (
     <form onSubmit={handleSubmit} className={EMD_FORM_FIELDS}>
@@ -88,13 +63,7 @@ function EditFencerForm({ competitor, onClose }: EditFencerFormProps) {
           side="top"
           options={RATINGS}
           value={rating}
-          onValueChange={(value) => {
-            // A new rating was earned in a different year, so the old year can't carry over.
-            if (value !== rating) {
-              setRatingYear("");
-            }
-            setRating(value);
-          }}
+          onValueChange={changeRating}
         />
         <TextField
           label="Rating year"

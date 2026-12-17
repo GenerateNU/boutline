@@ -1,18 +1,13 @@
 "use client";
 
-import { useState } from "react";
-
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useFilterSearch } from "@/hooks/use-filter-search";
-import { searchReferees } from "@/features/referee/services/search-referees";
 
+import { useRefereeFilter } from "../_hooks/use-referee-filter";
 import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, findTarget } from "./assignment-selects";
-import { SUGGESTION_LIMIT, EMPTY_TARGET } from "../constants";
+import { AssignmentSelects } from "./assignment-selects";
 import { REFEREE_STATUS_OPTIONS } from "@/features/referee/constants";
 
 interface RefereeFilterSheetProps {
@@ -23,78 +18,29 @@ interface RefereeFilterSheetProps {
 }
 
 function RefereeFilterSheet({ tournamentId, canSearchEmails, events }: RefereeFilterSheetProps) {
-  const { searchParams, setFilters } = useTournamentFilters();
-  const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState("");
-  const [target, setTarget] = useState(EMPTY_TARGET);
-  const { event, pool, bout } = findTarget(events, target);
-
-  async function findReferees(params: Record<string, string>) {
-    const { data } = await searchReferees(tournamentId, SUGGESTION_LIMIT, params);
-    return data;
-  }
-
-  const refereeField = useFilterSearch(async (term) =>
-    (await findReferees({ q: term })).map(({ first_name, last_name }) => {
-      const name = `${first_name} ${last_name}`;
-      return { value: name, label: name };
-    }),
-  );
-  const emailField = useFilterSearch(async (term) =>
-    (await findReferees({ email: term })).flatMap(({ email }) => (email ? [{ value: email, label: email }] : [])),
-  );
-
-  const activeTags = [
-    { name: "Referee", value: refereeField.value, clear: () => refereeField.reset() },
-    { name: "Email", value: emailField.value, clear: () => emailField.reset() },
-    {
-      name: "Status",
-      value: REFEREE_STATUS_OPTIONS.find((option) => option.value === status)?.label,
-      clear: () => setStatus(""),
-    },
-    { name: "Event", value: event?.name, clear: () => setTarget(EMPTY_TARGET) },
-    { name: "Pool", value: pool?.label, clear: () => setTarget({ ...target, poolId: "", boutId: "" }) },
-    { name: "Bout", value: bout?.label, clear: () => setTarget({ ...target, boutId: "" }) },
-  ].filter((tag) => tag.value);
+  const {
+    open,
+    status,
+    setStatus,
+    target,
+    setTarget,
+    refereeField,
+    emailField,
+    activeTags,
+    handleOpenChange,
+    handleReset,
+    handleSubmit,
+  } = useRefereeFilter({ tournamentId, canSearchEmails, events });
 
   return (
     <FilterSheetDialog
       open={open}
-      onOpenChange={(next) => {
-        // Each open starts from the filters in the URL, so closing without
-        // "Show Referees" throws the unsaved picks away.
-        if (next) {
-          refereeField.reset(searchParams.get("q") ?? "");
-          emailField.reset(searchParams.get("email") ?? "");
-          setStatus(searchParams.get("status") ?? "");
-          setTarget({
-            eventId: searchParams.get("event") ?? "",
-            poolId: searchParams.get("pool") ?? "",
-            boutId: searchParams.get("bout") ?? "",
-          });
-        }
-        setOpen(next);
-      }}
+      onOpenChange={handleOpenChange}
       triggerLabel="Filter referees"
       description="Narrow the referee list"
       submitLabel="Show Referees"
-      onReset={() => {
-        refereeField.reset();
-        emailField.reset();
-        setStatus("");
-        setTarget(EMPTY_TARGET);
-      }}
-      onSubmit={() => {
-        setFilters({
-          q: refereeField.submitValue(),
-          email: canSearchEmails ? emailField.submitValue() : (searchParams.get("email") ?? undefined),
-          status,
-          event: target.eventId,
-          pool: target.poolId,
-          bout: target.boutId,
-        });
-        setOpen(false);
-      }}
+      onReset={handleReset}
+      onSubmit={handleSubmit}
     >
       {activeTags.length > 0 && (
         <div className="flex flex-wrap gap-2">

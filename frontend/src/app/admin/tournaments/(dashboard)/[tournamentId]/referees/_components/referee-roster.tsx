@@ -1,29 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
-
 import { Button } from "@/components/primitives/button";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { Text } from "@/components/primitives/text";
-import { useToast } from "@/components/primitives/toast";
 import { RefereeCard } from "@/features/referee/components/referee-card";
-import { listReferees } from "@/features/referee/services/list-referees";
 import type { RefereeFilters, RefereeResponse } from "@/features/referee/types/referee";
-import { useInfiniteList } from "@/hooks/use-infinite-list";
-import type { RefereeAssignment } from "@/features/referee/types/referee";
-import { removeReferee } from "@/features/referee/services/remove-referee";
-import { errorMessage } from "@/lib/error-message";
 
-import { assignReferee } from "../_services/assign-referee";
+import { useRefereeRoster } from "../_hooks/use-referee-roster";
 import type { EventPools } from "../_services/get-tournament-pools";
 import { AddRefereeDialog } from "./add-referee-dialog";
 import { AssignRefereeModal } from "./assign-referee-modal";
-import { findTarget } from "./assignment-selects";
 import { ConfirmAction } from "../_types/confirm-action";
-import { AssignmentTarget } from "../_types/assignment-target";
-import { CONFIRM_LABELS, EMPTY_TARGET } from "../constants";
 
 function confirmTitle({ first_name, last_name, assignment }: RefereeResponse, action: ConfirmAction) {
   const name = `${first_name} ${last_name}`;
@@ -31,31 +19,6 @@ function confirmTitle({ first_name, last_name, assignment }: RefereeResponse, ac
     return `Remove ${name}?`;
   }
   return `Unassign ${name} from ${assignment?.event_name ?? "their bout"}?`;
-}
-
-// Keeps only the parts of the current assignment that can still be picked.
-function reassignTarget({ assignment }: RefereeResponse, events: EventPools[]): AssignmentTarget {
-  if (!assignment) {
-    return EMPTY_TARGET;
-  }
-  const { event, pool, bout } = findTarget(events, {
-    eventId: assignment.event_id,
-    poolId: assignment.pool_id ?? "",
-    boutId: assignment.bout_id,
-  });
-  if (!event) {
-    return EMPTY_TARGET;
-  }
-  if (!pool?.open) {
-    return { ...EMPTY_TARGET, eventId: event.id };
-  }
-  const keepBout = bout?.upcoming && !assignment.pool_referee;
-  return { eventId: event.id, poolId: pool.id, boutId: keepBout ? bout.id : "" };
-}
-
-// What unassigning clears: the whole pool when they referee it, else just their bout.
-function heldTarget({ pool_id, pool_referee, bout_id }: RefereeAssignment): Pick<AssignmentTarget, "poolId" | "boutId"> {
-  return pool_referee ? { poolId: pool_id ?? "", boutId: "" } : { poolId: pool_id ?? "", boutId: bout_id };
 }
 
 interface RefereeRosterProps {
@@ -82,57 +45,25 @@ function RefereeRoster({
   canManage,
   emptyMessage,
 }: RefereeRosterProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [editing, setEditing] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [assigning, setAssigning] = useState<{ referee: RefereeResponse; initial: AssignmentTarget } | null>(null);
-  const [assignOpen, setAssignOpen] = useState(false);
-  // Remove and Unassign share one confirmation. Kept after closing, like assigning, so
-  // the title doesn't empty while the modal fades out.
-  const [confirming, setConfirming] = useState<{ referee: RefereeResponse; action: ConfirmAction } | null>(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const editButton = useRef<HTMLButtonElement>(null);
-  const { items, ...end } = useInfiniteList(referees, total, async (offset) => {
-    const { data } = await listReferees(tournamentId, pageSize, offset, filters);
-    return data;
-  });
-
-  function openAssign(referee: RefereeResponse) {
-    setAssigning({ referee, initial: reassignTarget(referee, events) });
-    setAssignOpen(true);
-  }
-
-  function openConfirm(referee: RefereeResponse, action: ConfirmAction) {
-    setConfirming({ referee, action });
-    setConfirmOpen(true);
-  }
-
-  // Removing takes them off the tournament's staff; unassigning only off what they hold.
-  function runConfirmed({ referee, action }: { referee: RefereeResponse; action: ConfirmAction }) {
-    if (action === "unassign" && referee.assignment) {
-      return assignReferee("", heldTarget(referee.assignment));
-    }
-    return removeReferee(tournamentId, referee.user_id);
-  }
-
-  function handleConfirm() {
-    if (!confirming) {
-      return;
-    }
-    const name = `${confirming.referee.first_name} ${confirming.referee.last_name}`;
-    startTransition(async () => {
-      try {
-        await runConfirmed(confirming);
-        router.refresh();
-        toast({ description: `${CONFIRM_LABELS[confirming.action]} ${name}` });
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-      setConfirmOpen(false);
-    });
-  }
+  const {
+    editing,
+    toggleEditing,
+    addOpen,
+    setAddOpen,
+    assigning,
+    assignOpen,
+    setAssignOpen,
+    confirming,
+    confirmOpen,
+    setConfirmOpen,
+    pending,
+    editButton,
+    items,
+    end,
+    openAssign,
+    openConfirm,
+    handleConfirm,
+  } = useRefereeRoster({ tournamentId, referees, total, pageSize, filters, events });
 
   return (
     <div className="flex flex-col gap-4">
@@ -141,7 +72,7 @@ function RefereeRoster({
           <Button size="sm" fromDisabled onClick={() => setAddOpen(true)}>
             Add Referees
           </Button>
-          <Button ref={editButton} size="sm" variant="outline" fromDisabled onClick={() => setEditing(!editing)}>
+          <Button ref={editButton} size="sm" variant="outline" fromDisabled onClick={toggleEditing}>
             {editing ? "Exit Edit Mode" : "Edit Mode"}
           </Button>
         </div>
@@ -181,7 +112,7 @@ function RefereeRoster({
           refereeName={`${assigning.referee.first_name} ${assigning.referee.last_name}`}
           events={events}
           initial={assigning.initial}
-          previous={assigning.referee.assignment && heldTarget(assigning.referee.assignment)}
+          previous={assigning.previous}
           open={assignOpen}
           onOpenChange={setAssignOpen}
           returnFocusTo={editButton}

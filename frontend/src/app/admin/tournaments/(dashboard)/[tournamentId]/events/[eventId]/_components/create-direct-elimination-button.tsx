@@ -1,33 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-
 import { Button } from "@/components/primitives/button";
-import { useToast } from "@/components/primitives/toast";
-import { createDirectElimination } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/_services/create-direct-elimination";
-import { errorMessage } from "@/lib/error-message";
+
+import { useCreateDirectElimination } from "../_hooks/use-create-direct-elimination";
 
 interface CreateDirectEliminationButtonProps {
   eventId: string;
 }
 
 function CreateDirectEliminationButton({ eventId }: CreateDirectEliminationButtonProps) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [pending, startTransition] = useTransition();
-
-  function handleClick() {
-    startTransition(async () => {
-      try {
-        await createDirectElimination(eventId);
-        toast({ description: "Direct elimination created" });
-        router.refresh();
-      } catch (err) {
-        toast({ description: errorMessage(err) });
-      }
-    });
-  }
+  const { pending, handleClick } = useCreateDirectElimination(eventId);
 
   return (
     <Button onClick={handleClick} disabled={pending}>
