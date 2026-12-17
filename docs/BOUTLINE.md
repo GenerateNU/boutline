@@ -1211,11 +1211,31 @@ is a sharing link, not a strong secret.
 
 ### 7.4 Rate limits
 
-**Status:** Planned. Issue: #188.
+**Status:** Completed. Issue: #188.
 
-Login and `GET /tournaments/code/{code}` are rate-limited per IP (and, for login,
-per email) in Redis, returning 429 with `Retry-After`. There are about 887M join
-codes, few enough to enumerate without a limit.
+There are about 887M join codes, few enough to enumerate without a limit, and
+login would otherwise allow unlimited password guesses.
+
+- `POST /auth/login`: 30 attempts per IP per minute, every attempt counted, and 5
+  failed logins per email per 15 minutes. An email's failures count for unknown
+  emails too, and a successful login clears them. Once an email is at its limit,
+  even the right password is refused until the window ends.
+- `GET /tournaments/code/{code}`: 30 lookups per IP per minute, found or not.
+- Signup is not limited.
+- A refused request is a 429 `too many attempts, try again later` with
+  `Retry-After` in seconds. Counts live in Redis in fixed windows that start at
+  the first request (emails stored hashed). If Redis is unreachable, requests go
+  through and the failure is logged.
+- Each limit is set by an env var (`RATE_LIMIT_LOGIN_PER_IP`,
+  `RATE_LIMIT_LOGIN_FAILURES_PER_EMAIL`, `RATE_LIMIT_CODE_LOOKUPS_PER_IP`); 0
+  turns it off.
+- **Client IP:** browsers reach the backend through Next.js, so the connection's
+  address is Next's. Next sends the visitor's IP (from Vercel's `x-real-ip`, or
+  `x-forwarded-for`) as `X-Boutline-Client-IP`, together with
+  `X-Boutline-Proxy-Secret`. The backend trusts the forwarded IP only when that
+  secret matches its `PROXY_SHARED_SECRET`, since the API is public and anyone can
+  send the header; otherwise it uses the connection's address. Next drops both
+  headers from browser requests before setting its own.
 
 ### 7.5 Credentials
 

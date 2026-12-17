@@ -1,12 +1,12 @@
 /**
  * @jest-environment node
  */
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { login, logout, signup } from "@/features/auth/services/auth-actions";
 import { SESSION_COOKIE, getSessionToken } from "@/features/auth/services/session";
 
-jest.mock("next/headers", () => ({ cookies: jest.fn() }));
+jest.mock("next/headers", () => ({ cookies: jest.fn(), headers: jest.fn() }));
 
 interface StoredCookie {
   value: string;
@@ -64,11 +64,36 @@ describe("auth actions", () => {
   beforeEach(() => {
     store = fakeCookieStore();
     jest.mocked(cookies).mockResolvedValue(store as never);
+    jest.mocked(headers).mockResolvedValue(new Headers({ "x-real-ip": "203.0.113.7" }) as never);
     global.fetch = fetchMock;
   });
 
   afterEach(() => {
     fetchMock.mockReset();
+    delete process.env.PROXY_SHARED_SECRET;
+  });
+
+  it.each([
+    { name: "names the visitor to the backend's rate limits", secret: "shared", want: "203.0.113.7" },
+    { name: "names no one when no secret is configured", secret: undefined, want: undefined },
+  ])("login $name", async ({ secret, want }) => {
+    if (secret) {
+      process.env.PROXY_SHARED_SECRET = secret;
+    }
+    fetchMock.mockResolvedValue(respond(200, { token: "jwt-abc", user: USER }));
+
+    await login(CREDENTIALS);
+
+    const sent = fetchMock.mock.calls[0][1].headers;
+    expect(sent["x-boutline-client-ip"]).toBe(want);
+    expect(sent["x-boutline-proxy-secret"]).toBe(secret);
+  });
+
+  it("shows the backend's refusal once login is rate-limited", async () => {
+    fetchMock.mockResolvedValue(respond(429, { detail: "too many attempts, try again later" }));
+
+    await expect(login(CREDENTIALS)).resolves.toEqual({ ok: false, error: "too many attempts, try again later" });
+    await expect(getSessionToken()).resolves.toBeUndefined();
   });
 
   it.each([

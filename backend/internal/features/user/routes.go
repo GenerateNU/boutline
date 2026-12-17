@@ -3,6 +3,7 @@ package user
 import (
 	"net/http"
 
+	"boutline/internal/ratelimit"
 	"boutline/internal/types"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -15,7 +16,11 @@ const (
 
 func RegisterUserRoutes(api huma.API, params *types.ServiceParams) {
 	tokens := NewUserTokenManager(params.Config.JWTSecret, UserTokenTTL)
-	RegisterUserService(api, NewUserService(NewUserRepository(params.DB), tokens))
+	RegisterUserService(api, NewRateLimitedUserService(
+		NewUserService(NewUserRepository(params.DB), tokens),
+		ratelimit.NewRedisGuard(params.Redis),
+		LoginRulesFrom(params.Config.RateLimit),
+	))
 }
 
 func RegisterUserService(api huma.API, service UserService) {

@@ -2,9 +2,11 @@ package tournament
 
 import (
 	"net/http"
+	"time"
 
 	"boutline/internal/features/boutcache"
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/ratelimit"
 	"boutline/internal/types"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -24,10 +26,10 @@ func RegisterTournamentRoutes(api huma.API, params *types.ServiceParams) {
 			membershipRepo, boutcache.NewRedisInvalidator(params.DB, params.Redis))
 	}
 
-	RegisterTournamentService(api, NewTournamentService(
-		NewTournamentRepository(params.DB),
-		membershipRepo,
-		params.Config.SecureCookies(),
+	RegisterTournamentService(api, NewRateLimitedTournamentService(
+		NewTournamentService(NewTournamentRepository(params.DB), membershipRepo, params.Config.SecureCookies()),
+		ratelimit.NewRedisGuard(params.Redis),
+		ratelimit.Rule{Limit: params.Config.RateLimit.CodeLookupsPerIP, Window: time.Minute},
 	))
 }
 

@@ -61,6 +61,43 @@ describe("proxy", () => {
     expect(forwardedAuthorization(response)).toBe(want);
   });
 
+  describe("on /api, the visitor's IP for the backend's rate limits", () => {
+    afterEach(() => {
+      delete process.env.PROXY_SHARED_SECRET;
+    });
+
+    function apiRequestFrom(headers: Record<string, string>) {
+      return new NextRequest(new URL("/api/v1/auth/login", "http://localhost:3000"), { headers });
+    }
+
+    it("forwards the visitor's IP with the shared secret", async () => {
+      process.env.PROXY_SHARED_SECRET = "shared";
+      const response = await proxy(apiRequestFrom({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }));
+
+      expect(response.headers.get("x-middleware-request-x-boutline-client-ip")).toBe("203.0.113.7");
+      expect(response.headers.get("x-middleware-request-x-boutline-proxy-secret")).toBe("shared");
+    });
+
+    it.each([
+      { name: "with a secret configured", secret: "shared", wantIP: "203.0.113.7", wantSecret: "shared" },
+      { name: "without one", secret: undefined, wantIP: null, wantSecret: null },
+    ])("replaces whatever the browser sent $name", async ({ secret, wantIP, wantSecret }) => {
+      if (secret) {
+        process.env.PROXY_SHARED_SECRET = secret;
+      }
+      const response = await proxy(
+        apiRequestFrom({
+          "x-real-ip": "203.0.113.7",
+          "x-boutline-client-ip": "198.51.100.66",
+          "x-boutline-proxy-secret": "guess",
+        }),
+      );
+
+      expect(response.headers.get("x-middleware-request-x-boutline-client-ip")).toBe(wantIP);
+      expect(response.headers.get("x-middleware-request-x-boutline-proxy-secret")).toBe(wantSecret);
+    });
+  });
+
   it("never adds the session token to a page request", async () => {
     const response = await proxy(requestTo("/admin", { token: "abc" }));
 

@@ -1,9 +1,10 @@
 import { forwardSessionToken, requireSession } from "@/features/auth/services/auth-proxy";
+import { forwardClientIP } from "@/services/forward-client-ip";
 import { chainProxySteps } from "@/services/proxy-chain";
 
 // Next only runs a proxy from this exact file. Each concern lives in its own
 // step, run in order.
-export const proxy = chainProxySteps(forwardSessionToken, requireSession);
+export const proxy = chainProxySteps(forwardSessionToken, forwardClientIP, requireSession);
 
 export const config = {
   // Next reads this at build time, so it must stay a literal in this file.

@@ -81,6 +81,11 @@ Then:
 
 - **Settings → Environment Variables:** `API_PROXY_TARGET` =
   `https://api.<domain>`, for both Production and Preview.
+- **Settings → Environment Variables:** `PROXY_SHARED_SECRET`, the same value as
+  in the droplet's `backend.env`, for both Production and Preview. With it the
+  backend trusts the visitor IP the frontend forwards for rate limits. If it's
+  missing or doesn't match, every visitor shares the frontend's IP and the
+  per-IP limits apply to all of them together.
 - **Settings → General:** copy the **Project ID**, and the **Team ID** (or, on
   a personal account, the user ID under Account Settings) for `VERCEL_ORG_ID`.
 - **Account Settings → Tokens:** create a token for `VERCEL_TOKEN`.

@@ -20,6 +20,7 @@ type Configuration struct {
 	Database    DatabaseConfig
 	Redis       RedisConfig
 	Geocoding   GeocodingConfig
+	RateLimit   RateLimitConfig
 	Environment string
 	JWTSecret   string
 }
@@ -45,6 +46,11 @@ func LoadConfiguration() (*Configuration, error) {
 		return nil, fmt.Errorf("load geocoding config: %w", err)
 	}
 
+	rateLimitConfig, err := LoadRateLimitConfig()
+	if err != nil {
+		return nil, fmt.Errorf("load rate limit config: %w", err)
+	}
+
 	jwtSecret, err := loadJWTSecret()
 	if err != nil {
 		return nil, fmt.Errorf("load jwt secret: %w", err)
@@ -55,6 +61,7 @@ func LoadConfiguration() (*Configuration, error) {
 		Database:    *databaseConfig,
 		Redis:       *redisConfig,
 		Geocoding:   *geocodingConfig,
+		RateLimit:   *rateLimitConfig,
 		Environment: stringEnv("APP_ENVIRONMENT", DefaultEnvironment),
 		JWTSecret:   jwtSecret,
 	}, nil

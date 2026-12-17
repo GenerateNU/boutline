@@ -158,6 +158,13 @@ these variables:
 | `GEOAPIFY_BASE_URL`  | `https://api.geoapify.com/v1/geocode/autocomplete`   | Geocoding autocomplete endpoint                                                                    |
 | `GEOCODING_TIMEOUT`  | `3s`                                                 | Request timeout, any Go duration                                                                   |
 
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `RATE_LIMIT_LOGIN_PER_IP` | `30` | Login attempts per IP per minute; 0 turns it off |
+| `RATE_LIMIT_LOGIN_FAILURES_PER_EMAIL` | `5` | Failed logins per email per 15 minutes; 0 turns it off |
+| `RATE_LIMIT_CODE_LOOKUPS_PER_IP` | `30` | Join-code lookups per IP per minute; 0 turns it off |
+| `PROXY_SHARED_SECRET` | (empty) | Shared with the frontend, which sends it alongside the visitor's IP; at least 32 bytes. Empty means a forwarded IP is never trusted and every limit keys on the connection's address |
+
 Unless `APP_ENVIRONMENT` is explicitly `dev`, the server refuses to start
 without its own `JWT_SECRET` (unset does not count as dev, and the built-in
 secret is rejected). Generate one per environment with `openssl rand -hex 32`.

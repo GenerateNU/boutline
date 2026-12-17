@@ -1,8 +1,11 @@
 "use server";
 
+import { headers } from "next/headers";
+
 import { AuthResponse, AuthResult } from "@/features/auth/types/auth";
 import { clearSessionToken, setSessionToken } from "@/features/auth/services/session";
 import { problemMessage } from "@/services/api-request";
+import { clientIPHeaders } from "@/services/client-ip";
 import { serverURL } from "@/services/server-request";
 
 // Not serverRequest: a failed login is a result to show, not an error to throw.
@@ -11,7 +14,7 @@ async function authenticate(path: "login" | "signup", body: object): Promise<Aut
   try {
     response = await fetch(serverURL(`/auth/${path}`), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientIPHeaders(await headers()) },
       body: JSON.stringify(body),
       cache: "no-store",
     });
