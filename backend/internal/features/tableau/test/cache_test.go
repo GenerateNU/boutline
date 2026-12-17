@@ -35,6 +35,19 @@ func (s *stubLoader) LoadTableau(context.Context, tableau.TableauRow) (tableau.T
 	return body, nil
 }
 
+func (s *stubLoader) LoadTableaus(ctx context.Context, drawn []tableau.TableauRow) ([]tableau.TableauBody, error) {
+	bodies := make([]tableau.TableauBody, len(drawn))
+	for i, row := range drawn {
+		body, err := s.LoadTableau(ctx, row)
+		if err != nil {
+			return nil, err
+		}
+		bodies[i] = body
+	}
+
+	return bodies, nil
+}
+
 func TestCachedTableauLoader(t *testing.T) {
 	t.Parallel()
 
@@ -120,5 +133,28 @@ func TestCachedTableauLoader(t *testing.T) {
 
 		require.NotNil(t, loaded.Rounds[0].Bouts[0].WinnerID)
 		assert.Equal(t, loaded, cached)
+	})
+
+	t.Run("a batch loads only the misses and matches single loads", func(t *testing.T) {
+		t.Parallel()
+
+		other := newFixture(2).repo.Tableaus
+		var second tableau.TableauRow
+		for _, row := range other {
+			second = row
+		}
+		inner, fakeCache := &stubLoader{}, cache.NewFakeCache()
+		loader := tableau.NewCachedTableauLoader(inner, fakeCache)
+
+		warmed, err := loader.LoadTableau(t.Context(), drawn)
+		require.NoError(t, err)
+
+		got, err := loader.LoadTableaus(t.Context(), []tableau.TableauRow{drawn, second})
+		require.NoError(t, err)
+
+		require.Len(t, got, 2)
+		assert.Equal(t, warmed, got[0])
+		assert.Equal(t, 2, inner.calls)
+		assert.True(t, fakeCache.Has(boutcache.TableauKey(second.ID)))
 	})
 }

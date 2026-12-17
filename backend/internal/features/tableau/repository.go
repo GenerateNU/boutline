@@ -13,11 +13,13 @@ import (
 
 type TableauRepository interface {
 	GetLatestTableau(ctx context.Context, eventID uuid.UUID) (*TableauRow, error)
+	ListLatestTableaus(ctx context.Context, eventIDs []uuid.UUID) ([]TableauRow, error)
 	ListTableauBouts(ctx context.Context, directEliminationID uuid.UUID) ([]BoutRow, error)
 	SumBoutScores(ctx context.Context, boutIDs []uuid.UUID) ([]ScoreRow, error)
 }
 
 type TableauRow struct {
+	EventID    uuid.UUID `gorm:"column:event_id"` // set by ListLatestTableaus only
 	ID         uuid.UUID `gorm:"column:id"`
 	EntryCount int       `gorm:"column:entry_count"`
 }
@@ -77,6 +79,23 @@ func (r *tableauRepository) GetLatestTableau(ctx context.Context, eventID uuid.U
 	}
 
 	return &row, nil
+}
+
+// Returns each given event's latest direct elimination; events without one are absent.
+func (r *tableauRepository) ListLatestTableaus(ctx context.Context, eventIDs []uuid.UUID) ([]TableauRow, error) {
+	var rows []TableauRow
+
+	err := r.db.WithContext(ctx).Raw(`
+		SELECT DISTINCT ON (de.event_id) de.event_id, de.id,
+			(SELECT COUNT(*) FROM direct_elimination_entries e WHERE e.direct_elimination_id = de.id) AS entry_count
+		FROM direct_eliminations de
+		WHERE de.event_id IN ?
+		ORDER BY de.event_id, de.created_at DESC`, eventIDs).Scan(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("select direct eliminations for %d events: %w", len(eventIDs), err)
+	}
+
+	return rows, nil
 }
 
 func (r *tableauRepository) ListTableauBouts(ctx context.Context, directEliminationID uuid.UUID) ([]BoutRow, error) {

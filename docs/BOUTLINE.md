@@ -1084,8 +1084,8 @@ Bouts in that order.
 - **Tableaus:** rows titled with their event's name, linking to the event's
   Tableau tab.
 - **Bouts:** tableau bout cards (round and bout, both fencers, live scores) under
-  their event's name, loaded live from each pinned event's
-  `GET /events/{id}/tableau` (§12.5), sorted by event, then round, then bout number.
+  their event's name, loaded live for all pinned events in one
+  `GET /tableaus?event_ids=` request (§12.5), sorted by event, then round, then bout number.
   A bout no longer in its tableau is left out. Tapping a bout card opens its matchup,
   status, round, strip and score history, as on the Tableau tab (§12.5).
 - The Pools and Bouts tabs refresh every 10 s (§14.1).
@@ -2027,6 +2027,13 @@ once the event's pool stage has ended:
   `null` until assigned), `top` and `bottom` fencers (`id`, `first_name`,
   `last_name`, `club`, `seed`), and `top_score` and `bottom_score`, and `winner_id` (`null` until the bout ends; on a tied score, the fencer with advantage). `club` is the
   fencer's primary club and is `null` when they have none.
+- `GET /tableaus?event_ids=a,b` (public, at most 100 ids, 400 beyond that or for a
+  malformed or missing list) returns `{ "data": [{ "event_id": "…", "rounds": [...] }] }`,
+  each entry shaped like the single-event response. Entries follow the request order
+  and repeated ids collapse; events that don't exist or aren't visible to the caller
+  are left out, and a visible event with no tableau yet gets `rounds: []`. It reads
+  through the same per-tableau cache (§14.3), so pinned bouts cost one request however
+  many events are pinned.
 - Scores are `null` while the bout is `upcoming`; once it has started they are
   the sum of the fencer's unrevoked scorings, `0` if there are none yet.
 - `rounds` is `[]` when the event has no direct elimination or no entries.

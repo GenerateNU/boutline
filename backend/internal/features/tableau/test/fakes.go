@@ -36,6 +36,22 @@ func (f *FakeTableauRepository) GetLatestTableau(_ context.Context, eventID uuid
 	return &found, nil
 }
 
+func (f *FakeTableauRepository) ListLatestTableaus(_ context.Context, eventIDs []uuid.UUID) ([]tableau.TableauRow, error) {
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	var rows []tableau.TableauRow
+	for _, id := range eventIDs {
+		if found, ok := f.Tableaus[id]; ok {
+			found.EventID = id
+			rows = append(rows, found)
+		}
+	}
+
+	return rows, nil
+}
+
 func (f *FakeTableauRepository) ListTableauBouts(_ context.Context, directEliminationID uuid.UUID) ([]tableau.BoutRow, error) {
 	if f.Err != nil {
 		return nil, f.Err
@@ -82,4 +98,15 @@ func (f *FakeEventLookup) GetVisibleEventByID(_ context.Context, id uuid.UUID) (
 	}
 
 	return &found, nil
+}
+
+func (f *FakeEventLookup) ListVisibleEventIDs(_ context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	var visible []uuid.UUID
+	for _, id := range ids {
+		if _, ok := f.Events[id]; ok {
+			visible = append(visible, id)
+		}
+	}
+
+	return visible, nil
 }
