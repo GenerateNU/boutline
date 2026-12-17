@@ -72,14 +72,32 @@ func (f *FakeUserRepository) GetUserByID(_ context.Context, id uuid.UUID) (*user
 	return &found, nil
 }
 
-func (f *FakeUserRepository) UserExists(_ context.Context, id uuid.UUID) (bool, error) {
+func (f *FakeUserRepository) TokenVersion(_ context.Context, id uuid.UUID) (int, error) {
 	if f.Err != nil {
-		return false, f.Err
+		return 0, f.Err
 	}
 
-	_, ok := f.Users[id]
+	found, ok := f.Users[id]
+	if !ok {
+		return 0, fmt.Errorf("read token version of user %s: %w", id, errs.ErrNotFound)
+	}
 
-	return ok, nil
+	return found.TokenVersion, nil
+}
+
+func (f *FakeUserRepository) BumpTokenVersion(_ context.Context, id uuid.UUID) error {
+	if f.Err != nil {
+		return f.Err
+	}
+
+	found, ok := f.Users[id]
+	if !ok {
+		return fmt.Errorf("bump token version of user %s: %w", id, errs.ErrNotFound)
+	}
+	found.TokenVersion++
+	f.Users[id] = found
+
+	return nil
 }
 
 func (f *FakeUserRepository) LoginUser(_ context.Context, email string) (*user.User, error) {

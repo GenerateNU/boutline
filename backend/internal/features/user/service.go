@@ -27,6 +27,8 @@ type UserService interface {
 	Login(ctx context.Context, input *UserLoginInput) (*UserAuthOutput, error)
 	GetUserByID(ctx context.Context, input *UserIDInput) (*UserOutput, error)
 	GetCurrentUser(ctx context.Context, input *struct{}) (*UserOutput, error)
+	Logout(ctx context.Context, input *struct{}) (*struct{}, error)
+	RefreshToken(ctx context.Context, input *struct{}) (*UserAuthOutput, error)
 	ListUsers(ctx context.Context, input *UserListInput) (*UserListOutput, error)
 	UpdateUserByID(ctx context.Context, input *UserUpdateInput) (*UserOutput, error)
 	DeleteUser(ctx context.Context, input *UserIDInput) (*struct{}, error)
@@ -81,7 +83,7 @@ func (s *userService) Signup(ctx context.Context, input *UserSignupInput) (*User
 		return nil, errs.HumaError(fmt.Errorf("signup: %w", err))
 	}
 
-	return s.authOutput(*user)
+	return s.authOutput(*user, user.TokenVersion)
 }
 
 func (s *userService) Login(ctx context.Context, input *UserLoginInput) (*UserAuthOutput, error) {
@@ -103,11 +105,11 @@ func (s *userService) Login(ctx context.Context, input *UserLoginInput) (*UserAu
 		return nil, huma.Error401Unauthorized("email or password is incorrect")
 	}
 
-	return s.authOutput(*found)
+	return s.authOutput(*found, found.TokenVersion)
 }
 
-func (s *userService) authOutput(user User) (*UserAuthOutput, error) {
-	token, err := s.tokens.IssueToken(user.ID)
+func (s *userService) authOutput(user User, version int) (*UserAuthOutput, error) {
+	token, err := s.tokens.IssueToken(user.ID, version)
 	if err != nil {
 		return nil, errs.HumaError(fmt.Errorf("issue token: %w", err))
 	}
