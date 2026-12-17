@@ -36,3 +36,21 @@ type TableauBody struct {
 type TableauOutput struct {
 	Body TableauBody
 }
+
+type TableauListInput struct {
+	// No format:"uuid": like pool sheets, a bad id is a 400 from utils.ParseUUID rather than Huma's 422.
+	EventIDs string `query:"event_ids" doc:"Comma-separated event IDs, such as a viewer's pinned events; at most 100"`
+}
+
+type EventTableauResponse struct {
+	EventID string `json:"event_id" format:"uuid"`
+	TableauBody
+}
+
+type TableauListBody struct {
+	Data []EventTableauResponse `json:"data" doc:"In request order; events the caller cannot see or that do not exist are left out"`
+}
+
+type TableauListOutput struct {
+	Body TableauListBody
+}

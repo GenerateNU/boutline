@@ -10,7 +10,10 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-const tableauPath = "/api/v1/events/{id}/tableau"
+const (
+	tableauPath     = "/api/v1/events/{id}/tableau"
+	tableauListPath = "/api/v1/tableaus"
+)
 
 func RegisterTableauRoutes(api huma.API, params *types.ServiceParams) {
 	repo := NewTableauRepository(params.DB)
@@ -33,4 +36,13 @@ func RegisterTableauService(api huma.API, service TableauService) {
 		Description: "Empty rounds until a tableau is drawn. Scores are null until a bout starts.",
 		Tags:        []string{"Events"},
 	}, service.GetTableau)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "listTableaus",
+		Method:      http.MethodGet,
+		Path:        tableauListPath,
+		Summary:     "Get the tableaus of several events",
+		Description: "One entry per visible event, shaped like the single-event tableau plus event_id. Bounded by the id limit, not paginated.",
+		Tags:        []string{"Events"},
+	}, service.ListTableaus)
 }

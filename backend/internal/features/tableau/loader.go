@@ -16,6 +16,8 @@ const minTableSize = 2
 // TableauLoader builds the full response for a drawn tableau.
 type TableauLoader interface {
 	LoadTableau(ctx context.Context, drawn TableauRow) (TableauBody, error)
+	// LoadTableaus returns bodies in the order of drawn.
+	LoadTableaus(ctx context.Context, drawn []TableauRow) ([]TableauBody, error)
 }
 
 type tableauLoader struct {
@@ -54,6 +56,19 @@ func (l *tableauLoader) LoadTableau(ctx context.Context, drawn TableauRow) (Tabl
 	}
 
 	return TableauBody{Rounds: buildRounds(drawn.EntryCount, boutsBySize)}, nil
+}
+
+func (l *tableauLoader) LoadTableaus(ctx context.Context, drawn []TableauRow) ([]TableauBody, error) {
+	bodies := make([]TableauBody, len(drawn))
+	for i, row := range drawn {
+		body, err := l.LoadTableau(ctx, row)
+		if err != nil {
+			return nil, err
+		}
+		bodies[i] = body
+	}
+
+	return bodies, nil
 }
 
 func (l *tableauLoader) scoresByBout(ctx context.Context, rows []BoutRow) (map[scoreKey]int, error) {

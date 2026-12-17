@@ -74,6 +74,44 @@ func TestGetTableau(t *testing.T) {
 	})
 }
 
+func TestListTableaus(t *testing.T) {
+	app := testkit.GetDBTestApp(t)
+
+	list := func(t *testing.T, ids string, wantStatus int) *testkit.IntegrationTestBuilder {
+		t.Helper()
+		return testkit.New(t).
+			Request(testkit.Request{
+				App:     app,
+				Route:   "/api/v1/tableaus?event_ids=" + ids,
+				Method:  testkit.GET,
+				Headers: authHeaders(t, searchTestUserID),
+			}).
+			AssertStatus(wantStatus)
+	}
+
+	t.Run("lists in request order and matches the single endpoint", func(t *testing.T) {
+		data := asObjects(t, list(t, mixedEpeeEventID+","+openEpeeEventID+","+uuid.NewString(), http.StatusOK).GetBody()["data"], "data")
+		require.Len(t, data, 2)
+		assert.Equal(t, mixedEpeeEventID, data[0]["event_id"])
+		assert.Equal(t, []any{}, data[0]["rounds"])
+		assert.Equal(t, openEpeeEventID, data[1]["event_id"])
+
+		single := testkit.New(t).
+			Request(testkit.Request{
+				App:     app,
+				Route:   "/api/v1/events/" + openEpeeEventID + "/tableau",
+				Method:  testkit.GET,
+				Headers: authHeaders(t, searchTestUserID),
+			}).
+			AssertStatus(http.StatusOK).GetBody()
+		assert.Equal(t, single["rounds"], data[1]["rounds"])
+	})
+
+	t.Run("a bad id is rejected", func(t *testing.T) {
+		list(t, "nope", http.StatusBadRequest)
+	})
+}
+
 func tableauRounds(t *testing.T, body map[string]any) []map[string]any {
 	t.Helper()
 	return asObjects(t, body["rounds"], "rounds")

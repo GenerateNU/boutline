@@ -259,3 +259,14 @@ func (f *FakeTournamentLookup) GetTournamentByID(_ context.Context, id uuid.UUID
 func (f *FakeEventRepository) GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*event.Event, error) {
 	return f.GetEventByID(ctx, id)
 }
+
+func (f *FakeEventRepository) ListVisibleEventIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	var visible []uuid.UUID
+	for _, id := range ids {
+		if _, err := f.GetEventByID(ctx, id); err == nil {
+			visible = append(visible, id)
+		}
+	}
+
+	return visible, nil
+}

@@ -17,6 +17,7 @@ type EventRepository interface {
 	CreateEvent(ctx context.Context, event *Event) error
 	GetEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
 	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
+	ListVisibleEventIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error)
 	ListCompetitorEvents(ctx context.Context, competitorID uuid.UUID) ([]Event, error)
 	// CountEventCompetitors maps each event id to its competitor count; an event with none is absent.
@@ -123,6 +124,20 @@ func (r *eventRepository) GetVisibleEventByID(ctx context.Context, id uuid.UUID)
 	}
 
 	return &event, nil
+}
+
+func (r *eventRepository) ListVisibleEventIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	var visible []uuid.UUID
+
+	err := r.db.WithContext(ctx).Model(&Event{}).
+		Scopes(tournamentuser.VisibleTournament(ctx, "events.tournament_id")).
+		Where("events.id IN ?", ids).
+		Pluck("events.id", &visible).Error
+	if err != nil {
+		return nil, fmt.Errorf("select visible events of %d ids: %w", len(ids), err)
+	}
+
+	return visible, nil
 }
 
 func (r *eventRepository) ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error) {
