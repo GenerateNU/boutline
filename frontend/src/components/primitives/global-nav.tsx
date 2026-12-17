@@ -2,24 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { cn } from "cn";
-import AccountCircleOutlined from "@mui/icons-material/AccountCircleOutlined";
-import AddOutlined from "@mui/icons-material/AddOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import KeyOutlined from "@mui/icons-material/KeyOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
-import ScoreboardOutlined from "@mui/icons-material/ScoreboardOutlined";
-import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
-import SpaceDashboardOutlined from "@mui/icons-material/SpaceDashboardOutlined";
-import { Fragment, useRef, useState } from "react";
+import { Fragment } from "react";
 import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/primitives/button";
 import { Navbar } from "@/components/primitives/navigation/navbar";
 import { LogoutDialog } from "@/features/auth/components/logout-dialog";
 import { PrivateTournamentDialog } from "@/features/tournament/components/private-tournament-dialog";
+import { useGlobalNav } from "@/hooks/use-global-nav";
 
 function sidebarItemClassName(selected = false) {
   return cn(
@@ -34,40 +29,24 @@ interface GlobalNavProps {
 }
 
 function GlobalNav({ signedIn }: GlobalNavProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [codeOpen, setCodeOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const pathname = usePathname();
-  const creating = pathname.startsWith("/admin/tournaments/new");
-
-  const searchLink = {
-    href: "/tournaments",
-    label: "Search Tournaments",
-    icon: SearchOutlined,
-    selected: pathname.startsWith("/tournaments"),
-  };
-  const links = signedIn
-    ? [
-        { href: "/admin/tournaments/new", label: "Create Tournament", icon: AddOutlined, selected: creating },
-        {
-          href: "/admin/tournaments",
-          label: "Manage Tournaments",
-          icon: SpaceDashboardOutlined,
-          selected: pathname.startsWith("/admin/tournaments") && !creating,
-        },
-        searchLink,
-        { href: "/settings", label: "Admin Settings", icon: ScoreboardOutlined, selected: false },
-      ]
-    : [
-        { href: "/login", label: "Admin Login", icon: AccountCircleOutlined, selected: pathname === "/login" },
-        searchLink,
-      ];
+  const {
+    menuOpen,
+    setMenuOpen,
+    codeOpen,
+    setCodeOpen,
+    openPrivateTournament,
+    menuButton,
+    pathname,
+    links,
+    searchHref,
+    homeHref,
+  } = useGlobalNav(signedIn);
 
   return (
     <>
       <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <Navbar
-          homeHref={pathname.startsWith("/admin") ? "/admin/tournaments" : "/tournaments"}
+          homeHref={homeHref}
           menuRef={menuButton}
           wrapMenuButton={(button) => <Dialog.Trigger asChild>{button}</Dialog.Trigger>}
         >
@@ -123,13 +102,10 @@ function GlobalNav({ signedIn }: GlobalNavProps) {
                         {label}
                       </Link>
                     </Dialog.Close>
-                    {href === searchLink.href && (
+                    {href === searchHref && (
                       <Button
                         variant="text"
-                        onClick={() => {
-                          setMenuOpen(false);
-                          setCodeOpen(true);
-                        }}
+                        onClick={openPrivateTournament}
                         className={sidebarItemClassName()}
                       >
                         <KeyOutlined aria-hidden />

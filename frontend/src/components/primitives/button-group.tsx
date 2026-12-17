@@ -1,9 +1,10 @@
 "use client";
 
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { Button } from "@/components/primitives/button";
+import { useCenterSelected } from "@/hooks/use-center-selected";
 import { useScrollEdges } from "@/hooks/use-scroll-edges";
 import { ButtonGroupOption } from "@/types/button-group-option";
 
@@ -26,18 +27,8 @@ function ButtonGroup({
 }: ButtonGroupProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const { canScrollLeft, canScrollRight } = useScrollEdges(scrollerRef);
-
-  // Centre the selected button so a value set from outside (e.g. swiping the
-  // tableau bracket) never leaves it hidden off an edge. scroll-smooth animates it.
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    const selected = scroller?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!scroller || !selected) {
-      return;
-    }
-    scroller.scrollLeft =
-      selected.offsetLeft - (scroller.clientWidth - selected.offsetWidth) / 2;
-  }, [value]);
+  // e.g. swiping the tableau bracket sets the value from outside.
+  useCenterSelected(scrollerRef, '[aria-pressed="true"]', value);
 
   // Scrolling clips overflow on both axes, so -my-1 py-1 leaves room for the
   // buttons' shadows and focus rings without shifting the row.

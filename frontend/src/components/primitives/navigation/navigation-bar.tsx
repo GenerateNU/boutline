@@ -1,12 +1,13 @@
 "use client";
 
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import {
   NavigationItem,
   type NavigationSurface,
 } from "@/components/primitives/navigation/navigation-item";
+import { useCenterSelected } from "@/hooks/use-center-selected";
 import { useScrollEdges } from "@/hooks/use-scroll-edges";
 import { NavigationBarItem } from "@/types/navigation-bar-item";
 
@@ -27,14 +28,7 @@ function NavigationBar({ items, surface = "dark", className, ...props }: Navigat
   const { canScrollLeft, canScrollRight } = useScrollEdges(navRef);
 
   // A light row too wide for the screen scrolls, so keep the active tab in view.
-  useEffect(() => {
-    const nav = navRef.current;
-    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (surface !== "light" || !nav || !active) {
-      return;
-    }
-    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
-  }, [surface, activeIndex]);
+  useCenterSelected(navRef, '[aria-current="page"]', activeIndex, surface === "light");
 
   return (
     <nav
