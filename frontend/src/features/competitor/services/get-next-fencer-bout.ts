@@ -8,6 +8,7 @@ interface CompetitorBoutResponse {
   pool_id: string | null;
   pool_number: number | null;
   round_size: number | null;
+  location: string | null;
 }
 
 export interface NextFencerBout {
@@ -29,14 +30,12 @@ export async function getNextFencerBout(competitorId: string): Promise<NextFence
   if (!bout) {
     return null;
   }
-  // Only the bout itself has its strip.
-  const { location } = await apiRequest<{ location: string | null }>(`/bouts/${encodeURIComponent(bout.id)}`);
   return {
     id: bout.id,
     status: bout.status,
     poolId: bout.pool_id,
     poolNumber: bout.pool_number,
     roundSize: bout.round_size,
-    strip: location,
+    strip: bout.location,
   };
 }

@@ -32,6 +32,7 @@ function bout(id: string, slot: number, overrides: Partial<PoolBout>): PoolBout 
 const pool: PoolBoard = {
   id: "pool",
   pool_stage_id: "stage",
+  event_id: "e1",
   number: 7,
   strip: "Strip 9",
   status: "active",

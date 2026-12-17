@@ -59,6 +59,7 @@ export function buildPool({ number, strip = `Strip ${number}`, status = "active"
   return {
     id: `pool-${number}`,
     pool_stage_id: "stage",
+    event_id: "e1",
     number,
     strip,
     status,

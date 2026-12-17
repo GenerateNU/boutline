@@ -1,7 +1,6 @@
 import { Text } from "@/components/primitives/text";
 import { TimeGroup } from "@/components/primitives/time-group";
 import { EventCard } from "@/features/event/components/event-card";
-import { getCompetitors } from "@/features/competitor/services/get-competitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import {
   eventFilterChips,
@@ -28,21 +27,14 @@ const STRIP_DAYS = 4;
 
 interface EventItemsProps {
   events: TournamentEvent[];
-  competitorCounts: Map<string, number>;
 }
 
-function EventItems({ events, competitorCounts }: EventItemsProps) {
+function EventItems({ events }: EventItemsProps) {
   return events.map((event) => (
     <li key={event.id}>
-      <EventCard event={event} competitorCount={competitorCounts.get(event.id) ?? 0} />
+      <EventCard event={event} competitorCount={event.competitor_count} />
     </li>
   ));
-}
-
-// Only the total is needed, so ask for a single row.
-async function competitorCount(tournamentId: string, eventId: string) {
-  const { total } = await getCompetitors(tournamentId, 1, 0, { eventId });
-  return [eventId, total] as const;
 }
 
 export default async function EventsTab({
@@ -65,10 +57,6 @@ export default async function EventsTab({
   const days = eventDays(filteredEvents);
   const selectedDay = selectEventDay(days, requestedDay, eventDay(new Date().toISOString()));
   const groups = scheduleForDay(filteredEvents, selectedDay, search);
-  const shownEvents = groups.flatMap((group) => group.events);
-  const competitorCounts = new Map(
-    await Promise.all(shownEvents.map((event) => competitorCount(tournamentId, event.id))),
-  );
 
   function emptyMessage() {
     if (events.length === 0) {
@@ -109,7 +97,7 @@ export default async function EventsTab({
       {groups.length === 0 && <Text variant="muted">{emptyMessage()}</Text>}
       {groups.map(({ startTime, events: grouped }) => (
         <TimeGroup key={startTime ?? "tbc"} title={startTime ? formatTimeLabel(startTime) : "Time TBC"}>
-          <EventItems events={grouped} competitorCounts={competitorCounts} />
+          <EventItems events={grouped} />
         </TimeGroup>
       ))}
     </div>

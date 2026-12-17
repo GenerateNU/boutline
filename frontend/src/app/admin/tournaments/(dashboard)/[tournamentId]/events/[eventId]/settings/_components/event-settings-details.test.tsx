@@ -16,6 +16,7 @@ const EVENT: TournamentEvent = {
   age_category: "junior",
   rating_limit: "c_and_under",
   qualifier: false,
+  competitor_count: 0,
   status: "upcoming",
   start_time: "2026-10-19T08:00:00.000Z",
   started_at: null,
