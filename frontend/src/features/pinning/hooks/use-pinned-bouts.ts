@@ -1,10 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
 import { TableauBout, TableauRound } from "@/features/tableau/types/tableau";
 import { fetchPinnedTableaus } from "@/features/pinning/services/pinned-bouts-query";
 import { PinnedBout } from "@/features/pinning/types/pinning";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useLiveQuery } from "@/hooks/use-live-query";
 
 interface PinnedBoutEntry {
@@ -20,12 +19,10 @@ interface PinnedBouts {
   failing: boolean;
 }
 
-const subscribe = () => () => {};
-
 // bouts and error both null means loading. Mirrors usePinnedPools: the pin
 // supplies the event, the live tableau supplies the bout and its round.
 function usePinnedBouts(pins: PinnedBout[]): PinnedBouts {
-  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const hydrated = useHydrated();
   // Keyed on events so unpinning one of an event's bouts doesn't refetch its tableau.
   const eventsKey = [...new Set(pins.map(({ eventId }) => eventId))].sort().join(",");
   const { value: tableaus, error, updatedAt, failing } = useLiveQuery(
