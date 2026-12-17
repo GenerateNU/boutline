@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
+import { EMD_FORM_FIELDS, CSV_ACCEPT, EMPTY_FORM } from "@/features/competitor/constants";
 import { Button } from "@/components/primitives/button";
 import { ImportDropzone } from "@/components/primitives/import-dropzone";
 import { SelectField } from "@/components/primitives/select-field";
@@ -26,20 +26,6 @@ import { createCompetitor } from "@/features/competitor/services/create-competit
 import { readFencerImport, type FencerImport } from "@/features/competitor/services/read-fencer-import";
 import { ApiError } from "@/services/api-request";
 import { errorMessage } from "@/lib/error-message";
-
-const CSV_ACCEPT = { "text/csv": [".csv"] };
-
-const EMPTY_FORM = {
-  event: "",
-  firstName: "",
-  lastName: "",
-  gender: "",
-  birthdate: "",
-  division: "",
-  club: "",
-  rating: "",
-  ratingYear: "",
-};
 
 interface AddFencerSheetProps {
   tournamentId: string;

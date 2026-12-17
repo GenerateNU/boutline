@@ -1,11 +1,6 @@
-import { StatusBadge, type Status } from "@/components/primitives/status-badge";
+import { StatusBadge } from "@/components/primitives/status-badge";
 import type { EventStatus } from "@/features/event/types/event";
-
-const BADGE_STATUS: Record<EventStatus, Status> = {
-  upcoming: "not-started",
-  active: "in-progress",
-  ended: "completed",
-};
+import { BADGE_STATUS } from "@/features/event/constants";
 
 interface EventStatusBadgeProps extends React.ComponentProps<"div"> {
   status: EventStatus;

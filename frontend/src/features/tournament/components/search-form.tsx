@@ -22,21 +22,8 @@ import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
 import { searchCompetitors } from "@/features/competitor/services/search-competitors";
 import { searchTeams } from "@/features/competitor/services/search-teams";
-
-const DEBOUNCE_MS = 300;
-const SUGGESTION_LIMIT = 5;
-
-type SuggestKind = "fencers" | "clubs";
-
-export interface SearchSuggestSource {
-  kind: SuggestKind;
-  href: string;
-}
-
-interface SuggestionSectionData {
-  source: SearchSuggestSource;
-  names: string[];
-}
+import { SuggestKind, SearchSuggestSource, SuggestionSectionData } from "@/features/tournament/types/search-suggest";
+import { DEBOUNCE_MS, SUGGESTION_LIMIT } from "@/features/tournament/constants";
 
 export interface SearchFormProps {
   action: string;

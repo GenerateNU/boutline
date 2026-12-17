@@ -15,7 +15,10 @@ jest.mock("../../../../../../../services/api-request", () => ({
   ...jest.requireActual("../../../../../../../services/api-request"),
   apiRequest: jest.fn(),
 }));
-jest.mock("../../../../../../../features/demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
+jest.mock("../../../../../../../features/demo/constants", () => ({
+  ...jest.requireActual("../../../../../../../features/demo/constants"),
+  DEMO_TOOLS_ENABLED: true,
+}));
 
 const apiRequestMock = jest.mocked(apiRequest);
 

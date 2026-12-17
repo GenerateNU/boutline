@@ -5,10 +5,11 @@ import { useParams } from "next/navigation";
 import { BackButton } from "@/components/primitives/back-button";
 import { Skeleton } from "@/components/primitives/skeleton";
 
-import { PoolStandingsHead, STAT_COLUMNS } from "@/features/pool/components/pool-standings-head";
+import { PoolStandingsHead } from "@/features/pool/components/pool-standings-head";
 import { PoolTableSkeleton } from "../../_components/pool-table-skeleton";
 
 import { BoutTapHint } from "./bout-tap-hint";
+import { STAT_COLUMNS } from "@/features/pool/constants";
 
 const STANDINGS_ROWS = Array.from({ length: 6 }, (_, index) => index);
 

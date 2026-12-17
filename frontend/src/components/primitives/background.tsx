@@ -3,8 +3,7 @@
 import Image from "next/image";
 import { cn } from "cn";
 import { useState } from "react";
-
-type BackgroundVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+import { BackgroundVersion } from "@/types/background-version";
 
 const backgrounds: Record<
   BackgroundVersion,

@@ -10,10 +10,7 @@ import { formatDateLabel } from "@/features/tournament/lib/date-param";
 import { parseTournamentFilters } from "@/features/tournament/lib/tournament-filters";
 import { getTournaments } from "@/features/tournament/services/get-tournaments";
 import { TournamentVisibility } from "@/features/tournament/types/tournament";
-
-// A desktop grid shows about 28 cards a screen, so a page of 36 fills it in one
-// request. The server can't see the screen, so phones get 36 too.
-const PAGE_SIZE = 36;
+import { PAGE_SIZE } from "@/features/tournament/constants";
 
 interface TournamentBrowserProps {
   basePath: string;

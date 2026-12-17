@@ -2,7 +2,6 @@ import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { getSessionToken } from "@/features/auth/services/session";
 import { getEvents } from "@/features/event/services/get-events";
 import { getReferees } from "@/features/referee/services/get-referees";
-import { REFEREE_STATUS_OPTIONS } from "@/features/referee/lib/referee-status-options";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
@@ -11,13 +10,8 @@ import { findTarget } from "./_components/assignment-selects";
 import { RefereeFilterSheet } from "./_components/referee-filter-sheet";
 import { RefereeRoster } from "./_components/referee-roster";
 import { getTournamentPools } from "./_services/get-tournament-pools";
-
-const PAGE_SIZE = 20;
-
-// Emails are personally identifiable information, and managing PII is out of scope
-// for #350, so searching and autofilling by email stays off until it's handled.
-// Turning this on shows the Email filter to the tournament's admins.
-const PII_EMAIL_SEARCH_ENABLED = false;
+import { PAGE_SIZE, PII_EMAIL_SEARCH_ENABLED } from "./constants";
+import { REFEREE_STATUS_OPTIONS } from "@/features/referee/constants";
 
 export default async function RefereesTab({
   params,

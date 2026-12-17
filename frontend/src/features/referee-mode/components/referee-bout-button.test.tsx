@@ -10,7 +10,10 @@ import { RefereeBoutButton } from "./referee-bout-button";
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush, refresh: mockRefresh }) }));
-jest.mock("../../demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
+jest.mock("../../demo/constants", () => ({
+  ...jest.requireActual("../../demo/constants"),
+  DEMO_TOOLS_ENABLED: true,
+}));
 
 const POOL = buildPool({
   number: 1,

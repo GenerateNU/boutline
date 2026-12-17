@@ -6,14 +6,8 @@ import type { PinnedEvent } from "@/features/pinning/types/pinning";
 import type { TableauRound } from "@/features/tableau/types/tableau";
 import { BracketRound } from "./bracket-round";
 import { latestMatchingRoundId } from "./latest-matching-round";
-
-interface RoundHighlight {
-  roundId: string;
-  count: number;
-}
-
-// How long scrolling pauses before settling and snapping to the nearest round.
-const SCROLL_SETTLE_MS = 100;
+import { RoundHighlight } from "../_types/round-highlight";
+import { SCROLL_SETTLE_MS } from "../constants";
 
 interface TableauBracketProps {
   rounds: TableauRound[];

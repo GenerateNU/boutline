@@ -5,10 +5,9 @@ import { getEventDirectElimination } from "@/features/direct-elimination/service
 import { currentEventStage } from "@/features/event/lib/current-event-stage";
 import { getEvent } from "@/features/event/services/get-event";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
+import { SEGMENTS } from "./constants";
 
 interface EventPageProps extends PageProps<"/tournaments/[tournamentId]/events/[eventId]"> {}
-
-const SEGMENTS = { pools: "pooling", tableau: "tableau", results: "results" };
 
 // Events have no overview tab, so the bare event URL lands on the ongoing stage.
 export default async function EventPage({ params }: EventPageProps) {

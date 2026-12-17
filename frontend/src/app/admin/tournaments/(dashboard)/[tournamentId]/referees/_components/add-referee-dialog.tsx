@@ -17,14 +17,9 @@ import { errorMessage } from "@/lib/error-message";
 
 import type { EventPools } from "../_services/get-tournament-pools";
 import { assignReferee } from "../_services/assign-referee";
-import { AssignmentSelects, EMPTY_TARGET, findTarget, holderOf, replaceMessage } from "./assignment-selects";
-
-const SUGGESTION_LIMIT = 10;
-interface UserSuggestion {
-  value: string;
-  label: string;
-  name: string;
-}
+import { AssignmentSelects, findTarget, holderOf, replaceMessage } from "./assignment-selects";
+import { UserSuggestion } from "../_types/user-suggestion";
+import { SUGGESTION_LIMIT, EMPTY_TARGET } from "../constants";
 
 function toSuggestion({ id, firstName, lastName, email }: AuthUser): UserSuggestion {
   const name = `${firstName} ${lastName}`;

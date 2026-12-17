@@ -12,12 +12,9 @@ import { statusLabels } from "@/features/tournament/components/tournament-status
 import { useLocationAnchor } from "@/features/tournament/hooks/use-location-anchor";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
-import type { TournamentStatus } from "@/features/tournament/types/tournament";
 import { useFilterSearch } from "@/hooks/use-filter-search";
 import { searchClubs } from "@/features/tournament/services/search-clubs";
-
-const STATUS_ORDER: TournamentStatus[] = ["ended", "active", "pending"];
-const CLUB_RESULT_LIMIT = 10;
+import { STATUS_ORDER, CLUB_RESULT_LIMIT } from "@/features/tournament/constants";
 
 function FilterSheet() {
   const { searchParams, setFilters } = useTournamentFilters();

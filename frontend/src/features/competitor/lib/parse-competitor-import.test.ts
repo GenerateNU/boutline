@@ -3,7 +3,7 @@ import {
   COMPETITOR_IMPORT_MAX_ROWS,
   parseCompetitorImport,
 } from "@/features/competitor/lib/parse-competitor-import";
-import { EXAMPLE_COMPETITOR_IMPORT } from "@/features/competitor/lib/example-competitor-import";
+import { EXAMPLE_COMPETITOR_IMPORT } from "@/features/competitor/constants";
 
 // jsdom's Blob lacks text(), which every browser has. FileReader decodes the
 // same way: UTF-8, byte-order mark stripped, invalid bytes as U+FFFD.

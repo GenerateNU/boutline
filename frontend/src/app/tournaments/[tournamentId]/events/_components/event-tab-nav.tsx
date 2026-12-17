@@ -3,13 +3,7 @@
 import { useParams } from "next/navigation";
 
 import { TabNav } from "@/components/primitives/tab-nav";
-
-const TABS = [
-  { label: "Pools", segment: "pooling" },
-  { label: "Tableau", segment: "tableau" },
-  { label: "Fencers", segment: "fencers" },
-];
-const RESULTS_TAB = { label: "Results", segment: "results" };
+import { TABS, RESULTS_TAB } from "../constants";
 
 interface EventTabNavProps {
   showResults?: boolean;

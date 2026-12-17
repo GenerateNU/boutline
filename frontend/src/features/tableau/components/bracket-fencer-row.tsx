@@ -1,8 +1,7 @@
 import { cn } from "cn";
 
 import type { TableauFencer } from "@/features/tableau/types/tableau";
-
-type PillTone = "winner" | "neutral" | "mint" | "blue";
+import { PillTone } from "@/features/tableau/types/pill-tone";
 
 const PILL_STYLES: Record<PillTone, string> = {
   winner: "bg-green text-background",

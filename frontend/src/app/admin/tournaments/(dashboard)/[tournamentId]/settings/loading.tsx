@@ -1,5 +1,5 @@
 import { SettingsCardSkeleton } from "../_components/settings-card-skeleton";
-import { TOURNAMENT_SETTINGS_LABELS } from "./_lib/tournament-settings-labels";
+import { TOURNAMENT_SETTINGS_LABELS } from "./constants";
 
 export default function SettingsLoading() {
   return (

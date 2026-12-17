@@ -3,8 +3,7 @@
 import { format, parse } from "date-fns";
 
 import { DateField } from "@/components/primitives/date-field";
-
-const API_DATE = "yyyy-MM-dd";
+import { API_DATE } from "@/features/competitor/constants";
 
 interface BirthdateFieldProps {
   value: string;

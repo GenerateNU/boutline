@@ -8,8 +8,7 @@ import {
   TOURNAMENT_PAGE_SIZE,
 } from "@/features/tournament/lib/tournament-filters";
 import { getTournaments } from "@/features/tournament/services/get-tournaments";
-
-const BASE_PATH = "/admin/tournaments";
+import { BASE_PATH } from "@/features/tournament/constants";
 
 interface AdminTournamentBrowserProps {
   query: Record<string, string | string[] | undefined>;

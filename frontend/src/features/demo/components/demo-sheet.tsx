@@ -9,8 +9,7 @@ import { DemoTournamentPanel } from "@/features/demo/components/demo-tournament-
 import { NewDemoPanel } from "@/features/demo/components/new-demo-panel";
 import { RecentDemosList } from "@/features/demo/components/recent-demos-list";
 import { useDemoTournament } from "@/features/demo/hooks/use-demo-tournament";
-
-type DemoTab = "this" | "new" | "recent";
+import { DemoTab } from "@/features/demo/types/demo-tab";
 
 interface DemoSheetProps {
   open: boolean;

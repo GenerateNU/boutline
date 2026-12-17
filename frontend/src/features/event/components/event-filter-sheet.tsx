@@ -19,9 +19,7 @@ import {
 } from "@/features/event/lib/event-filters";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
-
-const FILTER_PARAMS = ["weapon", "age", "gender", "status", "type"];
-const NO_VALUES = Object.fromEntries(FILTER_PARAMS.map((param) => [param, ""]));
+import { FILTER_PARAMS, NO_VALUES } from "@/features/event/constants";
 
 interface EventFilterSheetProps {
   // "YYYY-MM-DD" days with events. Passing them adds a Date picker that marks them, for pages

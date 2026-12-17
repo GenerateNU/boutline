@@ -1,14 +1,8 @@
 import { SelectField } from "@/components/primitives/select-field";
 
 import type { EventPools, HeldBy } from "../_services/get-tournament-pools";
-
-export interface AssignmentTarget {
-  eventId: string;
-  poolId: string;
-  boutId: string;
-}
-
-export const EMPTY_TARGET: AssignmentTarget = { eventId: "", poolId: "", boutId: "" };
+import { AssignmentTarget } from "../_types/assignment-target";
+import { WORDINGS } from "../constants";
 
 // The event, pool and bout a target names, each only if it sits under the one above it.
 export function findTarget(events: EventPools[], { eventId, poolId, boutId }: AssignmentTarget) {
@@ -45,17 +39,6 @@ interface AssignmentSelectsProps {
   wording: keyof typeof WORDINGS;
   invalidPool?: boolean;
 }
-
-const WORDINGS = {
-  modal: {
-    labels: { event: "Event", pool: "Pool", bout: "Bout" },
-    placeholders: { event: "Select an event", pool: "Select a pool", bout: "Select a bout" },
-  },
-  sheet: {
-    labels: { event: "Event Name", pool: "Pool Number", bout: "Bout Number" },
-    placeholders: { event: "Select an option", pool: "Select a pool", bout: "Select a bout" },
-  },
-};
 
 export function AssignmentSelects({
   events,

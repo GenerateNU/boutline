@@ -5,8 +5,7 @@ import ChevronLeftOutlined from "@mui/icons-material/ChevronLeftOutlined";
 import { cn } from "cn";
 
 import { Button } from "@/components/primitives/button";
-
-type BackButtonSize = "sm" | "default" | "lg";
+import { BackButtonSize } from "@/types/back-button-size";
 
 const SIZE_CLASSES: Record<BackButtonSize, string> = {
   sm: "pr-3 pl-2",

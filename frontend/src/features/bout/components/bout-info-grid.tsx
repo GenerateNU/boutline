@@ -1,7 +1,5 @@
-interface BoutInfoCell {
-  label: string;
-  value: string | number;
-}
+import { BoutInfoCell } from "@/features/bout/types/bout-info-cell";
+
 
 interface BoutInfoGridProps {
   cells: BoutInfoCell[];

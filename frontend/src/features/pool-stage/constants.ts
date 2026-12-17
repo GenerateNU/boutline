@@ -6,3 +6,7 @@ export const POOL_STAGE_RESULT_STATUSES: Record<PoolStageResultStatus, { label: 
   eliminated: { label: "Eliminated", dotClass: "bg-amber" },
   pending: { label: "Pending", dotClass: "bg-neutral-muted" },
 };
+
+export const SEARCH_DELAY_MS = 300;
+
+export const STAT_COLUMNS = ["Status", "V", "V/M", "TS"];

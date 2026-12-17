@@ -2,10 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
 
-import { PINNED_STORAGE_KEY } from "@/features/pinning/lib/pinned-storage";
 
 import { TableauBout } from "@/features/tableau/types/tableau";
 import { BracketMatch } from "./bracket-match";
+import { PINNED_STORAGE_KEY } from "@/features/pinning/constants";
 
 jest.mock("../../../../../../../features/scoring/services/fetch-score-history");
 

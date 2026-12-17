@@ -18,6 +18,7 @@ import type { PoolView } from "@/features/pool/types/pool-view";
 import { PoolPinButton } from "@/features/pinning/components/pool-pin-button";
 import { PoolStandingsTable } from "./pool-standings-table";
 import { PoolStatusBadge } from "@/features/pool/components/pool-status-badge";
+import { VIEW_ITEM_CLASS } from "@/features/pool/constants";
 
 interface PoolCardProps {
   pool: PoolBoard;
@@ -27,9 +28,6 @@ interface PoolCardProps {
   onTogglePin?: () => void;
   className?: string;
 }
-
-export const VIEW_ITEM_CLASS =
-  "h-9 border-blue bg-card py-0 text-blue data-[state=on]:bg-blue data-[state=on]:text-white";
 
 export function PoolCard({ pool, poolingPath, event, onTogglePin, className }: PoolCardProps) {
   const { isPinned } = usePinnedItems();

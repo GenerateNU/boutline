@@ -7,21 +7,8 @@ import { Slider } from "@/components/primitives/slider";
 import { LocationField } from "@/features/location/components/location-field";
 import { MAX_RADIUS_MI, MIN_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
 import type { GeolocationStatus } from "@/hooks/use-geolocation";
-
-const RADIUS_STEP_MI = 10;
-
-interface Anchor {
-  label: string;
-  point: string;
-}
-
-interface LocationQuery {
-  query: string;
-  suggestions: { value: string; label: string }[] | null;
-  failed: boolean;
-  loading: boolean;
-  change: (value: string) => void;
-}
+import { Anchor, LocationQuery } from "@/features/tournament/types/location-radius";
+import { RADIUS_STEP_MI } from "@/features/tournament/constants";
 
 interface LocationRadiusFieldProps {
   location: LocationQuery;

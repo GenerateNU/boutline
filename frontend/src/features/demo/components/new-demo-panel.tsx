@@ -2,8 +2,8 @@
 
 import { TextField } from "@/components/primitives/text-field";
 import { ACCOUNT_STORAGE_PREFIX } from "@/features/auth/services/account-storage";
+import { DEFAULT_REFEREE_EMAIL } from "@/features/demo/constants";
 import { useCreateDemoScenario } from "@/features/demo/hooks/use-create-demo-scenario";
-import { DEFAULT_REFEREE_EMAIL } from "@/features/demo/lib/demo-accounts";
 import { DEMO_SCENARIOS } from "@/features/demo/lib/demo-scenarios";
 import { useSessionStorage } from "@/hooks/use-session-storage";
 

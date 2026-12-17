@@ -14,11 +14,8 @@ import type { TournamentEvent } from "@/features/event/types/event";
 import { splitUtcStartTime } from "@/lib/start-time-fields";
 import type { PoolStage } from "@/features/pool-stage/types/pool-stage";
 
-import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
 import { poolSizeOf } from "../_lib/event-settings-values";
-import { FORMAT_LABELS } from "../_lib/event-format-labels";
-
-const NOT_SET = "Not set";
+import { NOT_SET, FORMAT_LABELS, EVENT_SETTINGS_LABELS } from "../constants";
 
 function labelOf<T extends string>(labels: Record<T, string>, value: T | null) {
   return value ? labels[value] : NOT_SET;

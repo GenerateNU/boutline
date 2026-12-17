@@ -5,13 +5,9 @@ import Link from "next/link";
 import { Card, CardHeader, CardTitle } from "@/components/primitives/card";
 import { TournamentStatusBadge } from "@/features/tournament/components/tournament-status-badge";
 import { formatShortDate } from "@/features/tournament/lib/format-short-date";
-import type { Tournament, TournamentRole } from "@/features/tournament/types/tournament";
+import type { Tournament } from "@/features/tournament/types/tournament";
 import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
-
-const ROLE_LABELS: Record<TournamentRole, string> = {
-  admin: "Admin",
-  referee: "Referee",
-};
+import { ROLE_LABELS } from "@/features/tournament/constants";
 
 interface TournamentCardProps {
   tournament: Tournament;

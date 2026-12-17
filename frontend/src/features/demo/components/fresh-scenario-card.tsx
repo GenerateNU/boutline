@@ -4,11 +4,8 @@ import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 
 import { Button } from "@/components/primitives/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/primitives/card";
-import { DEMO_COMPETITORS_CSV } from "@/features/demo/lib/demo-competitors-csv";
 import { usePrefillCreationForm } from "@/features/demo/hooks/use-prefill-creation-form";
-
-// A data URI rather than a Blob URL, so there is no object URL to create and revoke.
-const CSV_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(DEMO_COMPETITORS_CSV)}`;
+import { CSV_HREF } from "@/features/demo/constants";
 
 interface FreshScenarioCardProps {
   onNavigate: (href: string) => void;

@@ -16,8 +16,7 @@ import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters"
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/hooks/use-filter-search";
 import { searchTeams } from "@/features/competitor/services/search-teams";
-
-const SUGGESTION_LIMIT = 10;
+import { SUGGESTION_LIMIT } from "@/features/competitor/constants";
 
 interface FencerFilterSheetProps {
   tournamentId: string;

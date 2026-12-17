@@ -11,7 +11,8 @@ import { errorMessage } from "@/lib/error-message";
 
 import type { EventPools } from "../_services/get-tournament-pools";
 import { moveReferee } from "../_services/move-referee";
-import { AssignmentSelects, type AssignmentTarget, findTarget, holderOf, replaceMessage } from "./assignment-selects";
+import { AssignmentSelects, findTarget, holderOf, replaceMessage } from "./assignment-selects";
+import { AssignmentTarget } from "../_types/assignment-target";
 
 interface AssignRefereeModalProps {
   tournamentId: string;

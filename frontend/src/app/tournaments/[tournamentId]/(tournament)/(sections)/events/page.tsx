@@ -22,8 +22,7 @@ import {
   selectEventDay,
 } from "@/features/event/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
-
-const STRIP_DAYS = 4;
+import { STRIP_DAYS } from "./constants";
 
 interface EventItemsProps {
   events: TournamentEvent[];

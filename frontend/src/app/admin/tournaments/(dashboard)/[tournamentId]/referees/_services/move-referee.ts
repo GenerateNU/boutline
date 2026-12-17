@@ -1,6 +1,6 @@
 import { apiRequest } from "@/services/api-request";
+import { AssignmentTarget } from "../_types/assignment-target";
 
-import type { AssignmentTarget } from "../_components/assignment-selects";
 
 type Place = Pick<AssignmentTarget, "poolId" | "boutId">;
 

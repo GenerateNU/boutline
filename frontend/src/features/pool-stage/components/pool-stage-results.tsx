@@ -19,8 +19,8 @@ import { PoolStageResultsControls } from "./pool-stage-results-controls";
 import { PoolStageResultsTable } from "./pool-stage-results-table";
 import { usePoolingSearch } from "@/features/pool/components/pooling-search-provider";
 import { RefetchingResults } from "./refetching-results";
+import { SEARCH_DELAY_MS } from "@/features/pool-stage/constants";
 
-const SEARCH_DELAY_MS = 300;
 const NO_PARAMS_KEY = toSearchParams({}).toString();
 
 interface PoolStageResultsProps {

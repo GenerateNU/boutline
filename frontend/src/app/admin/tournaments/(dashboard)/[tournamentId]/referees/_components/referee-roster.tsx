@@ -20,9 +20,10 @@ import { assignReferee } from "../_services/assign-referee";
 import type { EventPools } from "../_services/get-tournament-pools";
 import { AddRefereeDialog } from "./add-referee-dialog";
 import { AssignRefereeModal } from "./assign-referee-modal";
-import { type AssignmentTarget, EMPTY_TARGET, findTarget } from "./assignment-selects";
-
-type ConfirmAction = "remove" | "unassign";
+import { findTarget } from "./assignment-selects";
+import { ConfirmAction } from "../_types/confirm-action";
+import { AssignmentTarget } from "../_types/assignment-target";
+import { CONFIRM_LABELS, EMPTY_TARGET } from "../constants";
 
 function confirmTitle({ first_name, last_name, assignment }: RefereeResponse, action: ConfirmAction) {
   const name = `${first_name} ${last_name}`;
@@ -31,10 +32,6 @@ function confirmTitle({ first_name, last_name, assignment }: RefereeResponse, ac
   }
   return `Unassign ${name} from ${assignment?.event_name ?? "their bout"}?`;
 }
-
-// Each action's past tense, for the toast once it's done.
-const CONFIRM_LABELS: Record<ConfirmAction, string> = { remove: "Removed", unassign: "Unassigned" };
-
 
 // Keeps only the parts of the current assignment that can still be picked.
 function reassignTarget({ assignment }: RefereeResponse, events: EventPools[]): AssignmentTarget {

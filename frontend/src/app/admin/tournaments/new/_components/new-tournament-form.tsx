@@ -12,7 +12,6 @@ import { Modal, ModalFooter } from "@/components/primitives/modal";
 import { SelectionBar } from "@/components/primitives/selection-bar";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
-import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
 import { demoRegistrationMessage } from "@/features/demo/lib/demo-registration-message";
 import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
 import { errorMessage } from "@/lib/error-message";
@@ -29,6 +28,7 @@ import {
 import { DraftLocation } from "@/features/tournament/types/tournament-draft";
 import { EventRow } from "./event-row";
 import { TournamentFields } from "./tournament-fields";
+import { DEMO_TOOLS_ENABLED } from "@/features/demo/constants";
 
 function eventPagePath(localId: string) {
   return `/admin/tournaments/new/event?id=${encodeURIComponent(localId)}`;

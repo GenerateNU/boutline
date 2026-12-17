@@ -3,12 +3,7 @@
 import { usePathname } from "next/navigation";
 
 import { NavigationBar, NavigationBarItem } from "@/components/primitives/navigation/navigation-bar";
-
-// `segment` is a child directory of the layout rendering this nav; null is that layout's own page.
-interface Tab {
-  label: string;
-  segment: string | null;
-}
+import { Tab } from "@/types/tab";
 
 interface TabNavProps {
   label: string;

@@ -12,12 +12,7 @@ import { Button } from "@/components/primitives/button";
 import { Dropzone } from "@/components/primitives/dropzone";
 import { LinearProgress } from "@/components/primitives/linear-progress";
 import { ModalClose } from "@/components/primitives/modal";
-
-interface UploadFile {
-  id: string;
-  file: File;
-  progress?: number;
-}
+import { UploadFile } from "@/types/upload-file";
 
 interface UploadDialogProps {
   open: boolean;

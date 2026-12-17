@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
+import { EMD_FORM_FIELDS, SUGGESTION_LIMIT } from "@/features/competitor/constants";
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
@@ -22,8 +22,6 @@ import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament
 import { useFilterSearch } from "@/hooks/use-filter-search";
 
 import { BirthdateField } from "./birthdate-field";
-
-const SUGGESTION_LIMIT = 10;
 
 interface AdminFencerFilterSheetProps {
   tournamentId: string;

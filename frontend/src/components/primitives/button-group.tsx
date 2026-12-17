@@ -1,15 +1,11 @@
 "use client";
 
 import { cn } from "cn";
-import { ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { useScrollEdges } from "@/hooks/use-scroll-edges";
-
-interface ButtonGroupOption {
-  value: string;
-  label: ReactNode;
-}
+import { ButtonGroupOption } from "@/types/button-group-option";
 
 interface ButtonGroupProps {
   options: ButtonGroupOption[];

@@ -9,11 +9,7 @@ import {
 } from "@/components/primitives/dropdown";
 import { Input } from "@/components/primitives/input";
 import { Loading } from "@/components/primitives/loading";
-
-interface Suggestion {
-  value: string;
-  label: string;
-}
+import { Suggestion } from "@/types/suggestion";
 
 interface SuggestionListProps {
   suggestions: Suggestion[] | null;

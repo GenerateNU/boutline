@@ -1,16 +1,5 @@
 import { cn } from "cn";
-
-type Status =
-  | "in-progress"
-  | "upcoming"
-  | "completed"
-  | "not-started"
-  | "live"
-  | "scheduled"
-  | "occupied"
-  | "available"
-  | "present"
-  | "absent";
+import { Status } from "@/types/status";
 
 const STATUSES: Record<Status, { label: string; className: string }> = {
   "in-progress": {

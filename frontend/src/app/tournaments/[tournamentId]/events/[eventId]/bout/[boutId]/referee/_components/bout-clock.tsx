@@ -10,8 +10,7 @@ import type { useBoutClock } from "../_hooks/use-bout-clock";
 
 import { ClockTimeEditor } from "./clock-time-editor";
 import { formatClock } from "./clock-format";
-
-const NUDGE_MS = 10_000;
+import { NUDGE_MS } from "../constants";
 
 interface BoutClockProps {
   clock: ReturnType<typeof useBoutClock>;
