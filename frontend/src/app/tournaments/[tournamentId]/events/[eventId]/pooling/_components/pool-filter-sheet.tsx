@@ -1,13 +1,11 @@
 "use client";
 
-import { useState } from "react";
-
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
-import { DEFAULT_POOL_FILTERS, hasActiveFilters } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-list-query";
+import { usePoolFilterDraft } from "../_hooks/use-pool-filter-draft";
 import { matchingSuggestions } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-filter-options";
 import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolStatus } from "@/features/pool/types/pool-board";
@@ -21,37 +19,30 @@ interface PoolFilterSheetProps {
 }
 
 export function PoolFilterSheet({ filters, options, onApply }: PoolFilterSheetProps) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(filters);
-  const [fencerQuery, setFencerQuery] = useState("");
-  const [clubQuery, setClubQuery] = useState("");
-  const active = hasActiveFilters(filters);
+  const {
+    open,
+    draft,
+    setDraft,
+    fencerQuery,
+    setFencerQuery,
+    clubQuery,
+    setClubQuery,
+    active,
+    handleOpenChange,
+    reset,
+    submit,
+  } = usePoolFilterDraft(filters, onApply);
 
   return (
     <FilterSheetDialog
       open={open}
-      onOpenChange={(next) => {
-        // Reopening starts from the applied filters, so closing without Show pools drops the draft.
-        if (next) {
-          setDraft(filters);
-          setFencerQuery("");
-          setClubQuery("");
-        }
-        setOpen(next);
-      }}
+      onOpenChange={handleOpenChange}
       triggerLabel={active ? "Filter pools (filters applied)" : "Filter pools"}
       triggerActive={active}
       description="Narrow the pool list"
       submitLabel="Show pools"
-      onReset={() => {
-        setDraft(DEFAULT_POOL_FILTERS);
-        setFencerQuery("");
-        setClubQuery("");
-      }}
-      onSubmit={() => {
-        onApply(draft);
-        setOpen(false);
-      }}
+      onReset={reset}
+      onSubmit={submit}
     >
       {/* Picking a suggestion empties its search box, so the picks show here until submitted. */}
       {(draft.fencer || draft.club) && (

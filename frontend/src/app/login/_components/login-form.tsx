@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { TextField } from "@/components/primitives/text-field";
-import { claimAccountStorage } from "@/features/auth/services/account-storage";
-import { login } from "@/features/auth/services/auth-actions";
+
+import { useLoginForm } from "../_hooks/use-login-form";
 
 interface LoginFormProps {
   redirectTo: string;
@@ -15,27 +13,7 @@ interface LoginFormProps {
 }
 
 function LoginForm({ redirectTo, signupHref }: LoginFormProps) {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    const form = new FormData(event.currentTarget);
-
-    startTransition(async () => {
-      const result = await login(form);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      claimAccountStorage(result.user.id);
-      router.push(redirectTo);
-    });
-  }
+  const { email, setEmail, password, setPassword, error, pending, handleSubmit } = useLoginForm(redirectTo);
 
   return (
     <form onSubmit={handleSubmit} className="flex w-full flex-col items-center gap-5">

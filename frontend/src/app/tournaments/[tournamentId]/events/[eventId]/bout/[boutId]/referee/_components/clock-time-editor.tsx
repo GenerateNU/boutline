@@ -1,9 +1,8 @@
-import { useState } from "react";
-
 import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 
-import { formatClock, parseClock } from "./clock-format";
+import { useClockTimeEditor } from "../_hooks/use-clock-time-editor";
+import { formatClock } from "./clock-format";
 
 interface ClockTimeEditorProps {
   remainingMs: number;
@@ -13,18 +12,7 @@ interface ClockTimeEditorProps {
 }
 
 export function ClockTimeEditor({ remainingMs, limitMs, onSave, onCancel }: ClockTimeEditorProps) {
-  const [text, setText] = useState(() => formatClock(remainingMs));
-  const [invalid, setInvalid] = useState(false);
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const parsed = parseClock(text);
-    if (parsed === null || parsed > limitMs) {
-      setInvalid(true);
-      return;
-    }
-    onSave(parsed);
-  }
+  const { text, invalid, submit, changeText } = useClockTimeEditor(remainingMs, limitMs, onSave);
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
@@ -36,10 +24,7 @@ export function ClockTimeEditor({ remainingMs, limitMs, onSave, onCancel }: Cloc
           autoFocus
           inputMode="numeric"
           value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            setInvalid(false);
-          }}
+          onChange={(event) => changeText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               onCancel();
