@@ -31,10 +31,10 @@ it in one place. A feature may import another feature's code.
 
 - `features/<domain>/` — `components/`, `hooks/`, `services/` (API calls), `types/`,
   `lib/` (framework-free logic) and `constants.ts` for that domain.
-- `app/<route>/` — the route's pages plus code only that route uses, in `_components/`,
-  `_hooks/`, `_services/`, `_types/`, `_lib/` and `constants.ts`. Once a feature or an
-  unrelated route needs it, it moves into the owning feature. Nothing outside `app/`
-  imports from `app/`.
+- `app/` — routing files only: `page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`,
+  `not-found.tsx`, `route.ts` and their tests. Every component, hook, service, type and
+  constant they use lives in the feature it's about, even when one route is its only
+  user. Nothing outside `app/` imports from `app/`.
 - Shared, domain-free code stays global: `services/` (request helpers), `lib/` (generic
   helpers), `hooks/` (generic hooks), `types/` (generic shapes) and
   `components/primitives/`.

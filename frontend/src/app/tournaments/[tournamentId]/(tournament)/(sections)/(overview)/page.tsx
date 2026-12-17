@@ -6,7 +6,7 @@ import { getTournament } from "@/features/tournament/services/get-tournament";
 import { eventsWithStatus, formatEventDateRange } from "@/features/event/lib/event-schedule";
 import { tournamentLocation } from "@/features/tournament/lib/tournament-location";
 
-import { EventListCard } from "../../../_components/event-list-card";
+import { EventListCard } from "@/features/event/components/event-list-card";
 
 export default async function OverviewTab({
   params,

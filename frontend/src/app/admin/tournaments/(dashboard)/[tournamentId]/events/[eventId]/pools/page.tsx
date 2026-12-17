@@ -6,10 +6,10 @@ import { PoolingViewTabs } from "@/features/pool/components/pooling-view-tabs";
 import { poolingView } from "@/features/pool/lib/pooling-view";
 import { readStringParam } from "@/lib/search-params";
 
-import { AdminPoolResults } from "./_components/admin-pool-results";
-import { AdminPools } from "./_components/admin-pools";
-import { AdminPoolsSkeleton } from "./_components/admin-pools-skeleton";
-import { ViewErrorBoundary } from "./_components/view-error-boundary";
+import { AdminPoolResults } from "@/features/pool-stage/components/admin-pool-results";
+import { AdminPools } from "@/features/pool/components/admin-pools";
+import { AdminPoolsSkeleton } from "@/features/pool/components/admin-pools-skeleton";
+import { ViewErrorBoundary } from "@/features/pool/components/view-error-boundary";
 
 export default async function PoolingTab({
   params,

@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError } from "./_components/load-error";
+import { LoadError } from "@/features/event/components/load-error";
 
 interface EventDashboardErrorProps {
   error: Error & { digest?: string };

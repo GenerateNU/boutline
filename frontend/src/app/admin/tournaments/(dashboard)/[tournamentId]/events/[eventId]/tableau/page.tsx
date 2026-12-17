@@ -4,8 +4,8 @@ import { getEventDirectElimination } from "@/features/direct-elimination/service
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 
-import { AdvanceToDeAction } from "../_components/advance-to-de-action";
-import { DirectEliminationSection } from "../_components/direct-elimination-section";
+import { AdvanceToDeAction } from "@/features/direct-elimination/components/advance-to-de-action";
+import { DirectEliminationSection } from "@/features/direct-elimination/components/direct-elimination-section";
 
 export default async function TableauTab({
   params,

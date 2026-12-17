@@ -5,7 +5,7 @@ import { Text } from "@/components/primitives/text";
 import { getTournament } from "@/features/tournament/services/get-tournament";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 
-import { AddEventForm } from "./_components/add-event-form";
+import { AddEventForm } from "@/features/event/components/add-event-form";
 
 interface NewEventPageProps extends PageProps<"/admin/tournaments/[tournamentId]/events/new"> {}
 

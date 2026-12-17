@@ -2,12 +2,12 @@ import { Suspense } from "react";
 
 import { readStringParam } from "@/lib/search-params";
 
-import { PoolListSection } from "./_components/pool-list-section";
-import { PoolStageResultsSection } from "./_components/pool-stage-results-section";
+import { PoolListSection } from "@/features/pool/components/pool-list-section";
+import { PoolStageResultsSection } from "@/features/pool-stage/components/pool-stage-results-section";
 import { PoolStageResultsSkeleton } from "@/features/pool-stage/components/pool-stage-results-skeleton";
 import { PoolingSearchProvider } from "@/features/pool/components/pooling-search-provider";
 import { PoolingViewTabs } from "@/features/pool/components/pooling-view-tabs";
-import { PoolsSkeleton } from "./_components/pools-skeleton";
+import { PoolsSkeleton } from "@/features/pool/components/pools-skeleton";
 import { poolingView } from "@/features/pool/lib/pooling-view";
 
 interface PoolingTabProps

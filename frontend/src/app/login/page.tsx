@@ -4,7 +4,7 @@ import { AuthScreen } from "@/features/auth/components/auth-screen";
 import { getSessionToken } from "@/features/auth/services/session";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
-import { LoginForm } from "./_components/login-form";
+import { LoginForm } from "@/features/auth/components/login-form";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next } = await searchParams;

@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
 
-import { ScoreboardSkeleton } from "./_components/scoreboard-skeleton";
+import { ScoreboardSkeleton } from "@/features/scoring/components/scoreboard-skeleton";
 
 // A loading screen receives no params, so the back link reads them from the URL.
 export default function RefereeViewPageLoading() {

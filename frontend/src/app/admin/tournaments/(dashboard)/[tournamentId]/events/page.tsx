@@ -18,8 +18,8 @@ import { getTournamentRole } from "@/features/tournament/services/get-tournament
 import { eventDay, eventDays, searchEvents } from "@/features/event/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
 
-import { EditModeLink } from "../_components/edit-mode-link";
-import { AdminEventCard } from "./_components/admin-event-card";
+import { EditModeLink } from "@/features/tournament/components/edit-mode-link";
+import { AdminEventCard } from "@/features/event/components/admin-event-card";
 
 export default async function EventsTab({
   params,

@@ -1,7 +1,7 @@
 import { AuthScreen } from "@/features/auth/components/auth-screen";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
-import { SignupForm } from "./_components/signup-form";
+import { SignupForm } from "@/features/auth/components/signup-form";
 
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
   const { next } = await searchParams;

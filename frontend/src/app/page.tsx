@@ -1,5 +1,5 @@
-import { LandingHero } from "./_components/landing-hero";
-import { PoolsFeature } from "./_components/pools-feature";
+import { LandingHero } from "@/features/landing/components/landing-hero";
+import { PoolsFeature } from "@/features/landing/components/pools-feature";
 
 export default function HomePage() {
   return (

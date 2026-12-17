@@ -1,8 +1,8 @@
 import { BackButton } from "@/components/primitives/back-button";
 import { SessionWatcher } from "@/features/auth/components/session-watcher";
 
-import { getBoutPoolId } from "./_services/get-bout-pool-id";
-import { Scoreboard } from "./_components/scoreboard";
+import { getBoutPoolId } from "@/features/scoring/services/get-bout-pool-id";
+import { Scoreboard } from "@/features/scoring/components/scoreboard";
 
 interface RefereeViewPageProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/bout/[boutId]/referee"> {}

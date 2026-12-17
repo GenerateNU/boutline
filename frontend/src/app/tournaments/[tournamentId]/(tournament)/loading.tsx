@@ -6,9 +6,9 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
 
-import { TournamentTabBody } from "./_components/tournament-tab-body";
-import { TournamentTabNav } from "./_components/tournament-tab-nav";
-import { TournamentTabTitle } from "./_components/tournament-tab-title";
+import { TournamentTabBody } from "@/features/tournament/components/tournament-tab-body";
+import { TournamentTabNav } from "@/features/tournament/components/tournament-tab-nav";
+import { TournamentTabTitle } from "@/features/tournament/components/tournament-tab-title";
 
 // The route group exists so this boundary covers the tabs' layout, which fetches the
 // tournament, without covering event pages. Only the name shimmers; each tab's own

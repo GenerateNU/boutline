@@ -6,8 +6,8 @@ import { Card } from "@/components/primitives/card";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
-import { EditModeRowSkeleton } from "../_components/edit-mode-row-skeleton";
-import { RefereeFilterSheet } from "./_components/referee-filter-sheet";
+import { EditModeRowSkeleton } from "@/features/tournament/components/edit-mode-row-skeleton";
+import { RefereeFilterSheet } from "@/features/referee/components/referee-filter-sheet";
 
 const REFEREE_ROWS = Array.from({ length: 5 }, (_, index) => index);
 

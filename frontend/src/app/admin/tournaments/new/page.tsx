@@ -1,7 +1,7 @@
 import { BackButton } from "@/components/primitives/back-button";
 import { Background } from "@/components/primitives/background";
 
-import { NewTournamentForm } from "./_components/new-tournament-form";
+import { NewTournamentForm } from "@/features/tournament/components/new-tournament-form";
 
 export default function NewTournamentPage() {
   return (

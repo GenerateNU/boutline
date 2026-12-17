@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 
-import { AddEventForm } from "./_components/add-event-form";
+import { AddEventForm } from "@/features/event/components/add-event-form";
 
 export default function NewEventLoading() {
   const { tournamentId } = useParams<{ tournamentId: string }>();

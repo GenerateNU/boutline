@@ -8,7 +8,7 @@ import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
-import { PoolBoutBoard } from "./_components/pool-bout-board";
+import { PoolBoutBoard } from "@/features/pool/components/pool-bout-board";
 
 export default async function AdminPoolPage({
   params,

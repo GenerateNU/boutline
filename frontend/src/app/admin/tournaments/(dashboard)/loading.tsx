@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { Text } from "@/components/primitives/text";
 
-import { DashboardTabNav } from "./_components/dashboard-tab-nav";
+import { DashboardTabNav } from "@/features/tournament/components/dashboard-tab-nav";
 
 // The route group exists so this boundary covers the dashboard layout without covering the list or /new.
 export default function TournamentDashboardLoading() {

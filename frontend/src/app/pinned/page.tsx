@@ -7,7 +7,7 @@ import { pinnedTab } from "@/features/pinning/services/pinned-tab";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { readStringParam } from "@/lib/search-params";
 
-import { PinnedTabNav } from "./_components/pinned-tab-nav";
+import { PinnedTabNav } from "@/features/pinning/components/pinned-tab-nav";
 
 export default async function PinnedPage({ searchParams }: PageProps<"/pinned">) {
   const query = await searchParams;

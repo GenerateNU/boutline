@@ -5,10 +5,10 @@ import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { Text } from "@/components/primitives/text";
 import { getTournament } from "@/features/tournament/services/get-tournament";
 
-import { RememberTournamentName } from "../_components/remember-tournament-name";
-import { TournamentTabBody } from "../_components/tournament-tab-body";
-import { TournamentTabNav } from "../_components/tournament-tab-nav";
-import { TournamentTabTitle } from "../_components/tournament-tab-title";
+import { RememberTournamentName } from "@/features/tournament/components/remember-tournament-name";
+import { TournamentTabBody } from "@/features/tournament/components/tournament-tab-body";
+import { TournamentTabNav } from "@/features/tournament/components/tournament-tab-nav";
+import { TournamentTabTitle } from "@/features/tournament/components/tournament-tab-title";
 
 // A route group, so the tournament tabs skip event pages, which carry their own tab bar.
 // The tournament is fetched here once: the layout stays mounted across tab switches.

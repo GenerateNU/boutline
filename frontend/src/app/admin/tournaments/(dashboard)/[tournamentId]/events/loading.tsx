@@ -12,8 +12,8 @@ import { Text } from "@/components/primitives/text";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
-import { EditModeRowSkeleton } from "../_components/edit-mode-row-skeleton";
-import { EventDashboardTabNav } from "./[eventId]/_components/event-dashboard-tab-nav";
+import { EditModeRowSkeleton } from "@/features/tournament/components/edit-mode-row-skeleton";
+import { EventDashboardTabNav } from "@/features/event/components/event-dashboard-tab-nav";
 
 const EVENT_CARDS = Array.from({ length: 3 }, (_, index) => index);
 

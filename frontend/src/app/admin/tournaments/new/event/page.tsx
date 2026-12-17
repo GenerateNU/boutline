@@ -1,7 +1,7 @@
 import { Background } from "@/components/primitives/background";
 import { readStringParam } from "@/lib/search-params";
 
-import { EventForm } from "../_components/event-form";
+import { EventForm } from "@/features/event/components/event-form";
 
 export default async function NewTournamentEventPage({ searchParams }: PageProps<"/admin/tournaments/new/event">) {
   const eventId = readStringParam(await searchParams, "id");

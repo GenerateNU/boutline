@@ -7,9 +7,9 @@ import { getEventDirectElimination } from "@/features/direct-elimination/service
 import { getEvent } from "@/features/event/services/get-event";
 import { getTournament } from "@/features/tournament/services/get-tournament";
 
-import { EventTabBody } from "../_components/event-tab-body";
-import { EventTabNav } from "../_components/event-tab-nav";
-import { EventTitle } from "../_components/event-title";
+import { EventTabBody } from "@/features/event/components/event-tab-body";
+import { EventTabNav } from "@/features/event/components/event-tab-nav";
+import { EventTitle } from "@/features/event/components/event-title";
 
 export default async function EventLayout({
   children,

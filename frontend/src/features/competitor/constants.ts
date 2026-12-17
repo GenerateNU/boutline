@@ -34,3 +34,5 @@ export const EMPTY_FORM = {
   rating: "",
   ratingYear: "",
 };
+
+export const PAGE_SIZE = 20;

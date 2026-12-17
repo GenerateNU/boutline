@@ -1,4 +1,4 @@
-import type { TournamentStatus, TournamentRole } from "@/features/tournament/types/tournament";
+import { TournamentStatus, TournamentRole } from "@/features/tournament/types/tournament";
 import { Status } from "@/types/status";
 
 export const SANCTIONING_AUTHORITY_OPTIONS = [
@@ -61,3 +61,30 @@ export const ROLE_LABELS: Record<TournamentRole, string> = {
   admin: "Admin",
   referee: "Referee",
 };
+
+// Radix Select can't hold an empty value, so the settings forms' "None" choice stands in for an unset field.
+export const NONE = "none";
+export const NONE_OPTION = { value: NONE, label: "None" };
+
+export const COPIED_MS = 2000;
+
+export const AUTHORITY_CHOICES = [NONE_OPTION, ...SANCTIONING_AUTHORITY_OPTIONS];
+
+// In form order, so the loading skeleton can list the same fields.
+export const TOURNAMENT_SETTINGS_LABELS = {
+  name: "Tournament Name",
+  location: "Location",
+  venue: "Venue",
+  authority: "Authority",
+  date: "Date",
+  time: "Time",
+};
+
+export const FORM_PATH = "/admin/tournaments/new";
+
+export const SECTION_TABS = [
+  { label: "Overview", segment: null },
+  { label: "Fencers", segment: "fencers" },
+  { label: "Clubs", segment: "clubs" },
+  { label: "Events", segment: "events" },
+];

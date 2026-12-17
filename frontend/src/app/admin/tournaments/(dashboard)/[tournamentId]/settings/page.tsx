@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTournament } from "@/features/tournament/services/get-tournament";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 
-import { TournamentSettingsForm } from "./_components/tournament-settings-form";
+import { TournamentSettingsForm } from "@/features/tournament/components/tournament-settings-form";
 
 export default async function SettingsTab({
   params,

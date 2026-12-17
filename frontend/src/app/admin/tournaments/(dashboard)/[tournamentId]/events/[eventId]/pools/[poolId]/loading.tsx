@@ -8,9 +8,9 @@ import { SearchBar } from "@/components/primitives/search-bar";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { useLoadingDraft } from "@/hooks/use-loading-draft";
 
-import { EditModeRowSkeleton } from "../../../../_components/edit-mode-row-skeleton";
-import { BoutStatusFilterSheet } from "./_components/bout-status-filter-sheet";
-import { boutDraftKeys, NO_STATUSES } from "./bout-draft-helpers";
+import { EditModeRowSkeleton } from "@/features/tournament/components/edit-mode-row-skeleton";
+import { BoutStatusFilterSheet } from "@/features/bout/components/bout-status-filter-sheet";
+import { boutDraftKeys, NO_STATUSES } from "@/features/bout/lib/bout-draft-helpers";
 
 const BOUT_CARDS = Array.from({ length: 3 }, (_, index) => index);
 

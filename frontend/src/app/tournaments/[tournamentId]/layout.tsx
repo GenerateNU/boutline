@@ -1,4 +1,4 @@
-import { PinsLinkButton } from "@/app/tournaments/[tournamentId]/_components/pins-link-button";
+import { PinsLinkButton } from "@/features/pinning/components/pins-link-button";
 
 export default async function TournamentLayout({
   children,

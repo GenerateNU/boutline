@@ -3,8 +3,8 @@ import { getTeams } from "@/features/competitor/services/get-teams";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { readStringParam } from "@/lib/search-params";
 
-import { ClubList } from "./_components/club-list";
-import { PAGE_SIZE } from "./constants";
+import { ClubList } from "@/features/competitor/components/club-list";
+import { PAGE_SIZE } from "@/features/competitor/constants";
 
 export default async function ClubsTab({
   params,

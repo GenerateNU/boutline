@@ -6,7 +6,7 @@ import { getEvent } from "@/features/event/services/get-event";
 
 import { getPool } from "@/features/pool/services/get-pool";
 
-import { LivePool } from "./_components/live-pool";
+import { LivePool } from "@/features/pool/components/live-pool";
 
 interface PoolPageProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/pooling/[poolId]"> {}

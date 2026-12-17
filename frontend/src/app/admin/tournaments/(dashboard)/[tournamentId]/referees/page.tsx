@@ -6,12 +6,11 @@ import { SearchForm } from "@/features/tournament/components/search-form";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
-import { findTarget } from "./_components/assignment-selects";
-import { RefereeFilterSheet } from "./_components/referee-filter-sheet";
-import { RefereeRoster } from "./_components/referee-roster";
-import { getTournamentPools } from "./_services/get-tournament-pools";
-import { PAGE_SIZE, PII_EMAIL_SEARCH_ENABLED } from "./constants";
-import { REFEREE_STATUS_OPTIONS } from "@/features/referee/constants";
+import { findTarget } from "@/features/referee/components/assignment-selects";
+import { RefereeFilterSheet } from "@/features/referee/components/referee-filter-sheet";
+import { RefereeRoster } from "@/features/referee/components/referee-roster";
+import { getTournamentPools } from "@/features/pool/services/get-tournament-pools";
+import { PAGE_SIZE, PII_EMAIL_SEARCH_ENABLED, REFEREE_STATUS_OPTIONS } from "@/features/referee/constants";
 
 export default async function RefereesTab({
   params,

@@ -5,8 +5,8 @@ import { getEvent } from "@/features/event/services/get-event";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 
-import { EventSettingsDetails } from "./_components/event-settings-details";
-import { EventSettingsForm } from "./_components/event-settings-form";
+import { EventSettingsDetails } from "@/features/event/components/event-settings-details";
+import { EventSettingsForm } from "@/features/event/components/event-settings-form";
 
 export default async function SettingsTab({
   params,

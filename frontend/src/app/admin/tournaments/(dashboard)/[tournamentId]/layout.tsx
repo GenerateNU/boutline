@@ -6,11 +6,11 @@ import { getTournament } from "@/features/tournament/services/get-tournament";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 import { formatEventDateRange } from "@/features/event/lib/event-schedule";
 
-import { DashboardTabNav } from "../_components/dashboard-tab-nav";
-import { DashboardHeader } from "./_components/dashboard-header";
-import { DashboardBackground } from "./_components/dashboard-background";
-import { PatternEdgeFade } from "./_components/pattern-edge-fade";
-import { getUnfinishedBouts } from "./_services/get-unfinished-bouts";
+import { DashboardTabNav } from "@/features/tournament/components/dashboard-tab-nav";
+import { DashboardHeader } from "@/features/tournament/components/dashboard-header";
+import { DashboardBackground } from "@/features/tournament/components/dashboard-background";
+import { PatternEdgeFade } from "@/features/tournament/components/pattern-edge-fade";
+import { getUnfinishedBouts } from "@/features/tournament/services/get-unfinished-bouts";
 
 export default async function TournamentDashboardLayout({
   children,

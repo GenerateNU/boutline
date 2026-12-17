@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { AdminFencerFilterSheet } from "@/features/competitor/components/admin-fencer-filter-sheet";
 import { SearchForm } from "@/features/tournament/components/search-form";
 
-import { EditModeRowSkeleton } from "../_components/edit-mode-row-skeleton";
+import { EditModeRowSkeleton } from "@/features/tournament/components/edit-mode-row-skeleton";
 
 const FENCER_ROWS = Array.from({ length: 6 }, (_, index) => index);
 

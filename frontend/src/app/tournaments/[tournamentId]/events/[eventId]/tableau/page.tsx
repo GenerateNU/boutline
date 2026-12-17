@@ -1,5 +1,5 @@
 import { getTableau } from "@/features/tableau/services/get-tableau";
-import { TableauView } from "./_components/tableau-view";
+import { TableauView } from "@/features/tableau/components/tableau-view";
 
 interface TableauTabProps extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/tableau"> {}
 

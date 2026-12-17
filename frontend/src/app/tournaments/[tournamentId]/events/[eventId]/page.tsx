@@ -5,7 +5,7 @@ import { getEventDirectElimination } from "@/features/direct-elimination/service
 import { currentEventStage } from "@/features/event/lib/current-event-stage";
 import { getEvent } from "@/features/event/services/get-event";
 import { getEventPoolStage } from "@/features/pool-stage/services/get-event-pool-stage";
-import { SEGMENTS } from "./constants";
+import { SEGMENTS } from "@/features/bout/constants";
 
 interface EventPageProps extends PageProps<"/tournaments/[tournamentId]/events/[eventId]"> {}
 

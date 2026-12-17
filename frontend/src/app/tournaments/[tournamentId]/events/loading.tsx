@@ -7,12 +7,12 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { rememberedEventName, rememberedTournamentName } from "@/features/event/lib/remembered-names";
 
-import { EventTabBody } from "./_components/event-tab-body";
-import { EventTabNav } from "./_components/event-tab-nav";
-import { EventTitle } from "./_components/event-title";
-import { useEventTab } from "./_hooks/use-event-tab";
-import { PoolPageSkeleton } from "./[eventId]/pooling/[poolId]/_components/pool-page-skeleton";
-import { PoolingTabSkeleton } from "./[eventId]/pooling/_components/pooling-tab-skeleton";
+import { EventTabBody } from "@/features/event/components/event-tab-body";
+import { EventTabNav } from "@/features/event/components/event-tab-nav";
+import { EventTitle } from "@/features/event/components/event-title";
+import { useEventTab } from "@/features/event/hooks/use-event-tab";
+import { PoolPageSkeleton } from "@/features/pool/components/pool-page-skeleton";
+import { PoolingTabSkeleton } from "@/features/pool/components/pooling-tab-skeleton";
 
 // Sits above the event layout, so it covers every tab: the tabs and the event header are
 // drawn in the loaded page's column, plus the pools or pool page skeleton under Pools so it

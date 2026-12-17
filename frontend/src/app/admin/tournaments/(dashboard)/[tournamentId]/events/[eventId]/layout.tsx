@@ -4,9 +4,9 @@ import { TabPageOnly } from "@/components/primitives/tab-page-only";
 import { getCompetitors } from "@/features/competitor/services/get-competitors";
 import { getEvent } from "@/features/event/services/get-event";
 
-import { PatternEdgeFade } from "../../_components/pattern-edge-fade";
-import { EventDashboardHeader } from "./_components/event-dashboard-header";
-import { EventDashboardTabNav } from "./_components/event-dashboard-tab-nav";
+import { PatternEdgeFade } from "@/features/tournament/components/pattern-edge-fade";
+import { EventDashboardHeader } from "@/features/event/components/event-dashboard-header";
+import { EventDashboardTabNav } from "@/features/event/components/event-dashboard-tab-nav";
 
 export default async function EventDashboardLayout({
   children,

@@ -16,8 +16,8 @@ import { SearchForm } from "@/features/tournament/components/search-form";
 import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 import { readStringParam } from "@/lib/search-params";
 
-import { EditModeLink } from "../_components/edit-mode-link";
-import { FencerCheckInList } from "../_components/fencer-check-in-list";
+import { EditModeLink } from "@/features/tournament/components/edit-mode-link";
+import { FencerCheckInList } from "@/features/competitor/components/fencer-check-in-list";
 
 export default async function FencersTab({
   params,
