@@ -1,3 +1,5 @@
+import type { LifecycleStatus } from "@/types/lifecycle-status";
+
 export interface TableauFencer {
   id: string;
   firstName: string;
@@ -6,7 +8,7 @@ export interface TableauFencer {
   seed: number;
 }
 
-export type TableauBoutStatus = "upcoming" | "active" | "ended";
+export type TableauBoutStatus = LifecycleStatus;
 
 export interface TableauBout {
   id: string;

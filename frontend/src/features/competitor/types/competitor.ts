@@ -1,3 +1,5 @@
+import type { ListResponse } from "@/types/list-response";
+
 export interface Competitor {
   id: string;
   eventId: string;
@@ -25,18 +27,9 @@ export interface Team {
   competitorCount: number;
 }
 
-export interface CompetitorListResult {
-  data: Competitor[];
-  total: number;
+export interface CompetitorListResult extends ListResponse<Competitor> {
   // How many of the matching rows are checked in, across every page.
   checkedIn: number;
-  limit: number;
-  offset: number;
 }
 
-export interface TeamListResult {
-  data: Team[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+export type TeamListResult = ListResponse<Team>;

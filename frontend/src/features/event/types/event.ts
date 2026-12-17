@@ -1,4 +1,7 @@
-export type EventStatus = "upcoming" | "active" | "ended";
+import type { LifecycleStatus } from "@/types/lifecycle-status";
+import type { ListResponse } from "@/types/list-response";
+
+export type EventStatus = LifecycleStatus;
 export type EventFormat = "pool_then_direct_elimination";
 
 export type EventType = "individual" | "team";
@@ -58,9 +61,4 @@ export interface TournamentEvent {
   updated_at: string;
 }
 
-export interface EventListResult {
-  data: TournamentEvent[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+export type EventListResult = ListResponse<TournamentEvent>;

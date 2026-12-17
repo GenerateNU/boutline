@@ -1,6 +1,8 @@
 import { ListResponse } from "@/types/list-response";
 
-export type PoolStageStatus = "upcoming" | "active" | "ended";
+import type { LifecycleStatus } from "@/types/lifecycle-status";
+
+export type PoolStageStatus = LifecycleStatus;
 
 export interface PoolStage {
   id: string;
