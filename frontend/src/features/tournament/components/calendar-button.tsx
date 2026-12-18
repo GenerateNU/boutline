@@ -34,7 +34,7 @@ function CalendarButton({
   className,
 }: CalendarButtonProps) {
   const {
-    searchParams,
+    hasDate,
     today,
     open,
     setOpen,
@@ -50,7 +50,7 @@ function CalendarButton({
 
   const toggleProps = { "aria-label": "Calendar", onClick: openCalendar };
   const toggle = framed ? (
-    <FilterButton {...toggleProps} active={searchParams.has("date")} className={className}>
+    <FilterButton {...toggleProps} active={hasDate} className={className}>
       <CalendarTodayOutlined aria-hidden />
     </FilterButton>
   ) : (

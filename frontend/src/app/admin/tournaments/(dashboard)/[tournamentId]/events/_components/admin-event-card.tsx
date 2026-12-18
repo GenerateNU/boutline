@@ -3,17 +3,21 @@
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import ScheduleOutlined from "@mui/icons-material/ScheduleOutlined";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Card } from "@/components/primitives/card";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Text } from "@/components/primitives/text";
+import { useToast } from "@/components/primitives/toast";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import type { TournamentEvent } from "@/features/event/types/event";
 import { formatTimeLabel } from "@/features/event/lib/event-schedule";
 import { pluralize } from "@/lib/pluralize";
+import { deleteEvent } from "@/features/event/services/delete-event";
+import { errorMessage } from "@/lib/error-message";
 
-import { useAdminEventCard } from "../_hooks/use-admin-event-card";
 import { DeleteEventButton } from "./delete-event-button";
 
 interface AdminEventCardProps {
@@ -31,8 +35,24 @@ function viewLink({ id, tournament_id, status }: TournamentEvent) {
 }
 
 function AdminEventCard({ event, competitorCount, editing }: AdminEventCardProps) {
-  const { confirming, setConfirming, pending, confirmDelete } = useAdminEventCard(event);
+  const router = useRouter();
+  const { toast } = useToast();
+  const [confirming, setConfirming] = useState(false);
+  const [pending, startTransition] = useTransition();
   const view = viewLink(event);
+
+  function confirmDelete() {
+    startTransition(async () => {
+      try {
+        await deleteEvent(event.id);
+        router.refresh();
+        toast({ description: `Deleted ${event.name}` });
+      } catch (err) {
+        toast({ description: errorMessage(err) });
+      }
+      setConfirming(false);
+    });
+  }
 
   return (
     <Card className="h-full gap-3">

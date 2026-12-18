@@ -39,5 +39,18 @@ export function useCalendarPicker({ defaultDay, eventDays, onlyEventDays }: Cale
     setOpen(false);
   }
 
-  return { searchParams, today, open, setOpen, draft, setDraft, month, setMonth, modifiers, isPickable, openCalendar, submit };
+  return {
+    hasDate: searchParams.has("date"),
+    today,
+    open,
+    setOpen,
+    draft,
+    setDraft,
+    month,
+    setMonth,
+    modifiers,
+    isPickable,
+    openCalendar,
+    submit,
+  };
 }

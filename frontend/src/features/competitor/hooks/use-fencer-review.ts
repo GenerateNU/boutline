@@ -2,9 +2,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useToast } from "@/components/primitives/toast";
-import { fencerCreateBody, fencerProblems, type EventOption, type FencerDraft } from "@/features/competitor/lib/fencer-draft";
+import { fencerCreateBody, fencerProblems, EventOption, FencerDraft } from "@/features/competitor/lib/fencer-draft";
 import { createCompetitors } from "@/features/competitor/services/create-competitors";
-import { listRegisteredFencers, type FencerImport } from "@/features/competitor/services/read-fencer-import";
+import { listRegisteredFencers, FencerImport } from "@/features/competitor/services/read-fencer-import";
 import { pluralize } from "@/lib/pluralize";
 import { errorMessage } from "@/lib/error-message";
 

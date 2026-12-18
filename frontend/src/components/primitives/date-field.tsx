@@ -4,13 +4,12 @@ import { format } from "date-fns";
 import { cn } from "cn";
 import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
 import { Popover } from "radix-ui";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Calendar } from "@/components/primitives/calendar";
 import { Modal } from "@/components/primitives/modal";
 import { selectTriggerClassName } from "@/components/primitives/select";
-import { useDateField } from "@/hooks/use-date-field";
 
 interface DateFieldProps {
   label: React.ReactNode;
@@ -44,8 +43,8 @@ function DateField({
   const fallbackId = useId();
   const triggerId = id ?? fallbackId;
   const calendarId = `${triggerId}-calendar`;
-  const { open, setOpen, draft, setDraft, onModalOpenChange, chooseDraft, choose } =
-    useDateField(value, onValueChange);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
 
   const trigger = (
     <button
@@ -81,7 +80,12 @@ function DateField({
       {presentation === "modal" ? (
         <Modal
           open={open}
-          onOpenChange={onModalOpenChange}
+          onOpenChange={(next) => {
+            if (next) {
+              setDraft(value);
+            }
+            setOpen(next);
+          }}
           title="Calendar"
           trigger={trigger}
         >
@@ -98,7 +102,12 @@ function DateField({
             type="button"
             className="w-full rounded-lg"
             disabled={!draft}
-            onClick={chooseDraft}
+            onClick={() => {
+              if (draft) {
+                onValueChange(draft);
+              }
+              setOpen(false);
+            }}
           >
             Choose Date
           </Button>
@@ -123,7 +132,10 @@ function DateField({
                 selected={value}
                 defaultMonth={value}
                 modifiers={{ hasEvent: eventDates }}
-                onSelect={choose}
+                onSelect={(next) => {
+                  onValueChange(next);
+                  setOpen(false);
+                }}
               />
             </Popover.Content>
           </Popover.Portal>

@@ -1,19 +1,36 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import CheckOutlined from "@mui/icons-material/CheckOutlined";
 import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
 
 import { Button } from "@/components/primitives/button";
 import { IconSwap } from "@/components/primitives/icon-swap";
-
-import { useCopyJoinCode } from "../_hooks/use-copy-join-code";
+import { useToast } from "@/components/primitives/toast";
+import { COPIED_MS } from "../constants";
 
 interface JoinCodeProps {
   code: string;
 }
 
 export function JoinCode({ code }: JoinCodeProps) {
-  const { copied, copy } = useCopyJoinCode(code);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      toast({ description: "Couldn't copy the join code" });
+      return;
+    }
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
+  }
 
   return (
     <div className="flex items-center gap-2">

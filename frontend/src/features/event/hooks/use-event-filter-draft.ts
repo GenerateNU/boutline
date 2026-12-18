@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { useState } from "react";
 
-import { eventFilterChips, type EventFilters } from "@/features/event/lib/event-filters";
+import { eventFilterChips, EventFilters } from "@/features/event/lib/event-filters";
 import { FILTER_PARAMS, NO_VALUES } from "@/features/event/constants";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";

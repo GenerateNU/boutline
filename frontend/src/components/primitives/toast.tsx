@@ -2,10 +2,8 @@
 
 import { cn } from "cn";
 import { Toast as ToastPrimitive } from "radix-ui";
-import { createContext, useContext } from "react";
-
-import { useToastQueue } from "@/hooks/use-toast-queue";
-import { ToastOptions } from "@/types/toast";
+import { createContext, useContext, useRef, useState } from "react";
+import { ToastOptions, QueuedToast } from "@/types/toast";
 
 function ToastViewport({
   className,
@@ -94,7 +92,17 @@ interface ToasterProps {
 }
 
 function Toaster({ children }: ToasterProps) {
-  const { toasts, toast, dismiss } = useToastQueue();
+  const [toasts, setToasts] = useState<QueuedToast[]>([]);
+  const nextId = useRef(0);
+
+  function toast(options: ToastOptions) {
+    const id = nextId.current++;
+    setToasts((current) => [...current, { ...options, id }]);
+  }
+
+  function dismiss(id: number) {
+    setToasts((current) => current.filter((queued) => queued.id !== id));
+  }
 
   return (
     <ToastContext value={toast}>
