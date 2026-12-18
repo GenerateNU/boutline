@@ -5,8 +5,7 @@ import { useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { useToast } from "@/components/primitives/toast";
-import { apiRequest } from "@/services/api-request";
-import { DirectElimination } from "@/features/direct-elimination/types/direct-elimination";
+import { createDirectElimination } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/_services/create-direct-elimination";
 import { errorMessage } from "@/lib/error-message";
 
 interface CreateDirectEliminationButtonProps {
@@ -21,10 +20,7 @@ function CreateDirectEliminationButton({ eventId }: CreateDirectEliminationButto
   function handleClick() {
     startTransition(async () => {
       try {
-        await apiRequest<DirectElimination>("/direct-eliminations", {
-          method: "POST",
-          body: JSON.stringify({ event_id: eventId }),
-        });
+        await createDirectElimination(eventId);
         toast({ description: "Direct elimination created" });
         router.refresh();
       } catch (err) {

@@ -20,8 +20,8 @@ import { SearchBar } from "@/components/primitives/search-bar";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
-import { apiRequest } from "@/services/api-request";
-import type { CompetitorListResult, TeamListResult } from "@/features/competitor/types/competitor";
+import { searchCompetitors } from "@/features/competitor/services/search-competitors";
+import { searchTeams } from "@/features/competitor/services/search-teams";
 
 const DEBOUNCE_MS = 300;
 const SUGGESTION_LIMIT = 5;
@@ -52,15 +52,11 @@ const SECTION_HEADINGS: Record<SuggestKind, { title: string; icon: React.ReactNo
 };
 
 async function loadNames(kind: SuggestKind, tournamentId: string, term: string) {
-  const query = new URLSearchParams({ limit: String(SUGGESTION_LIMIT), q: term });
   if (kind === "clubs") {
-    const result = await apiRequest<TeamListResult>(
-      `/tournaments/${encodeURIComponent(tournamentId)}/teams?${query}`,
-    );
+    const result = await searchTeams(tournamentId, SUGGESTION_LIMIT, term);
     return result.data.map(({ name }) => name);
   }
-  query.set("tournament_id", tournamentId);
-  const result = await apiRequest<CompetitorListResult>(`/competitors?${query}`);
+  const result = await searchCompetitors(tournamentId, SUGGESTION_LIMIT, term);
   return result.data.map(({ firstName, lastName }) => `${firstName} ${lastName}`);
 }
 

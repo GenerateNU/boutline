@@ -14,8 +14,7 @@ import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament
 import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
 import type { TournamentStatus } from "@/features/tournament/types/tournament";
 import { useFilterSearch } from "@/hooks/use-filter-search";
-import { apiRequest } from "@/services/api-request";
-import type { TeamListResult } from "@/features/competitor/types/competitor";
+import { searchClubs } from "@/features/tournament/services/search-clubs";
 
 const STATUS_ORDER: TournamentStatus[] = ["ended", "active", "pending"];
 const CLUB_RESULT_LIMIT = 10;
@@ -27,8 +26,7 @@ function FilterSheet() {
   const anchor = useLocationAnchor();
 
   const clubField = useFilterSearch(async (term) => {
-    const query = new URLSearchParams({ limit: String(CLUB_RESULT_LIMIT), q: term });
-    const result = await apiRequest<TeamListResult>(`/clubs?${query}`);
+    const result = await searchClubs(CLUB_RESULT_LIMIT, term);
     return result.data.map(({ name }) => ({ value: name, label: name }));
   });
 

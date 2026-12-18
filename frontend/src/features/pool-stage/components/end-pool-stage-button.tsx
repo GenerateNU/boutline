@@ -5,8 +5,7 @@ import { useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { useToast } from "@/components/primitives/toast";
-import { apiRequest } from "@/services/api-request";
-import { PoolStage } from "@/features/pool-stage/types/pool-stage";
+import { endPoolStage } from "@/features/pool-stage/services/end-pool-stage";
 import { errorMessage } from "@/lib/error-message";
 
 interface EndPoolStageButtonProps {
@@ -23,9 +22,7 @@ function EndPoolStageButton({ poolStageId, redirectTo }: EndPoolStageButtonProps
   function handleClick() {
     startTransition(async () => {
       try {
-        await apiRequest<PoolStage>(`/pool-stages/${encodeURIComponent(poolStageId)}/end`, {
-          method: "POST",
-        });
+        await endPoolStage(poolStageId);
         toast({ description: "Pool stage ended" });
         if (redirectTo) {
           router.push(redirectTo);

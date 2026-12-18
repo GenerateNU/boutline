@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { expireSession, resetSessionExpiry } from "@/features/auth/services/session-expiry";
-import { AuthUser } from "@/features/auth/types/auth";
-import { apiRequest, onUnauthorized } from "@/services/api-request";
+import { onUnauthorized } from "@/services/api-request";
+import { getCurrentUser } from "@/features/auth/services/get-current-user";
 
 // Signs the user out when their session dies, whether mid-request or while the tab sat idle.
 export function SessionWatcher() {
@@ -24,7 +24,7 @@ export function SessionWatcher() {
       }
       checking = true;
       try {
-        await apiRequest<AuthUser>("/auth/me");
+        await getCurrentUser();
       } catch {
         // A 401 already reached the handler inside apiRequest; any other failure is not a logout.
       } finally {
