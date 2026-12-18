@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { PoolStageResultFilters } from "@/features/pool-stage/types/pool-stage-result";
+import { PoolStageResultFilters } from "@/features/pool-stage/types/pool-stage-result";
 
 export function useResultsFilterDraft(filters: PoolStageResultFilters, onApply: (filters: PoolStageResultFilters) => void) {
   const [open, setOpen] = useState(false);

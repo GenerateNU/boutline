@@ -1,7 +1,5 @@
-import type { PinnedItems } from "@/features/pinning/types/pinning";
-
-export const compareNames = (a: string, b: string) =>
-  a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+import { PinnedItems } from "@/features/pinning/types/pinning";
+import { compareNames } from "@/lib/compare-names";
 
 // Pins from every tournament share one store, so the page keeps only this tournament's.
 export function pinnedInTournament(

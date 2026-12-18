@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { useFencerDialog } from "@/features/competitor/hooks/use-fencer-dialog";
-import type { PendingUnpin } from "@/features/pinning/components/confirm-unpin-modal";
+import { PendingUnpin } from "@/features/pinning/types/pending-unpin";
 import { usePinnedBouts } from "@/features/pinning/hooks/use-pinned-bouts";
 import { usePinnedFencers } from "@/features/pinning/hooks/use-pinned-fencers";
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";

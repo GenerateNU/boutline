@@ -16,10 +16,10 @@ import { FencerCard } from "@/features/competitor/components/fencer-card";
 import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
 import { ConfirmUnpinModal } from "@/features/pinning/components/confirm-unpin-modal";
 import { PinnedItemsSkeleton } from "@/features/pinning/components/pinned-items-skeleton";
-import type { PinnedBoutEntry } from "@/features/pinning/hooks/use-pinned-bouts";
+import { PinnedBoutEntry } from "@/features/pinning/hooks/use-pinned-bouts";
 import { usePinnedItemsView } from "@/features/pinning/hooks/use-pinned-items-view";
-import type { PinnedPoolEntry } from "@/features/pinning/hooks/use-pinned-pools";
-import { compareNames } from "@/features/pinning/lib/pinned-in-tournament";
+import { PinnedPoolEntry } from "@/features/pinning/hooks/use-pinned-pools";
+import { compareNames } from "@/lib/compare-names";
 import { PinnedSectionKind, PinnedTab, pinnedSections } from "@/features/pinning/services/pinned-tab";
 
 // Pools sort by event, then by number from the live pool ("Pool 2" before "Pool 10").

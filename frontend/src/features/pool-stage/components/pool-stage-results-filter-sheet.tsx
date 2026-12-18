@@ -5,7 +5,7 @@ import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
 import { useResultsFilterDraft } from "@/features/pool-stage/hooks/use-results-filter-draft";
 import { NO_POOL_STAGE_RESULT_FILTERS } from "@/features/pool-stage/lib/pool-stage-result-query";
-import type {
+import {
   PoolStageResultFilters,
   PoolStageResultOptions,
   PoolStageResultStatus,

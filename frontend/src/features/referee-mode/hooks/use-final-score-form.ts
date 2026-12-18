@@ -3,7 +3,7 @@ import { useState } from "react";
 import { errorMessage } from "@/lib/error-message";
 
 import { recordBoutResult } from "../services/referee-bout";
-import type { RefereedBout } from "../types/refereed-bout";
+import { RefereedBout } from "../types/refereed-bout";
 
 export function useFinalScoreForm(bout: RefereedBout, onSaved: () => void) {
   const [scores, setScores] = useState<[string, string]>(["", ""]);

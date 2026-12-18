@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 
-import { Viewport } from "../lib/floating-position";
-
 // Null until measured on the client, so the first render matches the server's.
 export function useViewport() {
-  const [viewport, setViewport] = useState<Viewport | null>(null);
+  const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
     function measure() {

@@ -41,16 +41,15 @@ function SearchForm({
   suggest,
 }: SearchFormProps) {
   const {
-    searchParams,
+    hiddenParams,
     isPending,
     value,
-    setValue,
     suggestions,
     suggestionsOpen,
-    setSuggestionsOpen,
-    navigate,
-    debouncedNavigate,
-    cancelDebouncedNavigate,
+    openSuggestions,
+    closeSuggestions,
+    change,
+    submit,
     clear,
     pick,
   } = useSearchForm({ defaultValue, suggest });
@@ -62,18 +61,15 @@ function SearchForm({
       aria-busy={isPending}
       onSubmit={(event) => {
         event.preventDefault();
-        cancelDebouncedNavigate();
-        navigate(value.trim());
+        submit();
       }}
     >
       {/* Submitting a GET form replaces the whole query string with its own
           fields, so the other current params (e.g. date) ride along as hidden
           inputs. This is the path taken before JS hydrates. */}
-      {Array.from(searchParams)
-        .filter(([key]) => key !== "q")
-        .map(([key, value]) => (
-          <Input key={key} type="hidden" name={key} value={value} />
-        ))}
+      {hiddenParams.map(([key, value]) => (
+        <Input key={key} type="hidden" name={key} value={value} />
+      ))}
       <SearchBar
         aria-label={label}
         name="q"
@@ -81,19 +77,12 @@ function SearchForm({
         placeholder={placeholder}
         value={value}
         expanded={Boolean(suggest) && suggestionsOpen && value.trim() !== ""}
-        onChange={(event) => {
-          setValue(event.target.value);
-          debouncedNavigate(event.target.value.trim());
-          if (suggest) {
-            suggestions.change(event.target.value);
-            setSuggestionsOpen(true);
-          }
-        }}
-        onFocus={() => setSuggestionsOpen(true)}
-        onBlur={() => setSuggestionsOpen(false)}
+        onChange={(event) => change(event.target.value)}
+        onFocus={openSuggestions}
+        onBlur={closeSuggestions}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
-            setSuggestionsOpen(false);
+            closeSuggestions();
           }
         }}
         icon={

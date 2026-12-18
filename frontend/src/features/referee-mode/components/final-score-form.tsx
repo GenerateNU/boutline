@@ -2,7 +2,7 @@ import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 import { ModalFooter } from "@/components/primitives/modal";
 import { useFinalScoreForm } from "../hooks/use-final-score-form";
-import type { RefereedBout } from "../types/refereed-bout";
+import { RefereedBout } from "../types/refereed-bout";
 
 interface FinalScoreFormProps {
   bout: RefereedBout;

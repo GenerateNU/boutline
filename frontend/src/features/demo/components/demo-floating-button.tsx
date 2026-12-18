@@ -4,7 +4,7 @@ import ScienceOutlined from "@mui/icons-material/ScienceOutlined";
 import { KeyboardEvent, MouseEvent, useId } from "react";
 import { Button } from "@/components/primitives/button";
 import { useDragToMove, Point } from "../hooks/use-drag-to-move";
-import { useViewport } from "../hooks/use-viewport";
+import { useViewport } from "@/hooks/use-viewport";
 import {
   FloatingPosition,
   clampRatio,
