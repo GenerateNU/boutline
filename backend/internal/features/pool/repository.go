@@ -20,6 +20,15 @@ const poolTournamentIDSQL = "(SELECT events.tournament_id FROM pool_stages " +
 	"JOIN events ON events.id = pool_stages.event_id " +
 	"WHERE pool_stages.id = pools.pool_stage_id)"
 
+var poolWriteMessages = utils.ConstraintMessages{
+	Duplicate:  "a pool with this number already exists in the pool stage",
+	ForeignKey: "referee_id does not reference an existing record",
+}
+
+var boutFencerMessages = utils.ConstraintMessages{
+	ForeignKey: "every fencer must reference an existing competitor",
+}
+
 type PoolRepository interface {
 	WithLockedPoolStage(ctx context.Context, poolStageID uuid.UUID, fn func(repo PoolRepository, stage LockedPoolStage) error) error
 	CreatePoolsWithBouts(ctx context.Context, lineups []PoolLineup) error
@@ -102,7 +111,7 @@ func (r *poolRepository) CreatePoolsWithBouts(ctx context.Context, lineups []Poo
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for i := range lineups {
 			if err := tx.Create(&lineups[i].Pool).Error; err != nil {
-				return translatePoolWriteError("create pools", err)
+				return utils.TranslateWriteError("create pools", poolWriteMessages, err)
 			}
 
 			for j := range lineups[i].Bouts {
@@ -112,11 +121,7 @@ func (r *poolRepository) CreatePoolsWithBouts(ctx context.Context, lineups []Poo
 				// The pool insert already proved the referee exists, and the tournament is
 				// share-locked, so a foreign key failure here is a competitor deleted since
 				// create checked it.
-				if errors.Is(err, gorm.ErrForeignKeyViolated) {
-					return fmt.Errorf("create pools: %w",
-						errs.Public("every fencer must reference an existing competitor", errs.ErrInvalidInput))
-				}
-				return fmt.Errorf("create pools: %w", err)
+				return utils.TranslateWriteError("create pools", boutFencerMessages, err)
 			}
 		}
 
@@ -129,10 +134,7 @@ func (r *poolRepository) GetPoolByID(ctx context.Context, id uuid.UUID) (*Pool, 
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&pool).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select pool %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select pool %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select pool %s", id), err)
 	}
 
 	return &pool, nil
@@ -146,10 +148,7 @@ func (r *poolRepository) GetVisiblePoolByID(ctx context.Context, id uuid.UUID) (
 		Where("id = ?", id).
 		First(&pool).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select pool %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select pool %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select pool %s", id), err)
 	}
 
 	return &pool, nil
@@ -288,7 +287,7 @@ func UpdatePoolTx(tx *gorm.DB, id uuid.UUID, update PoolUpdate) error {
 	}
 	result := query.Updates(update.columns())
 	if result.Error != nil {
-		return translatePoolWriteError(fmt.Sprintf("update pool %s", id), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("update pool %s", id), poolWriteMessages, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -379,7 +378,7 @@ func (r *poolRepository) ReplacePoolBouts(ctx context.Context, id uuid.UUID, upd
 		columns["updated_at"] = time.Now()
 		result := tx.Model(&Pool{}).Where("id = ? AND started_at IS NULL", id).Updates(columns)
 		if result.Error != nil {
-			return translatePoolWriteError(fmt.Sprintf("update pool %s", id), result.Error)
+			return utils.TranslateWriteError(fmt.Sprintf("update pool %s", id), poolWriteMessages, result.Error)
 		}
 		if result.RowsAffected == 0 {
 			return locked
@@ -407,11 +406,7 @@ func (r *poolRepository) ReplacePoolBouts(ctx context.Context, id uuid.UUID, upd
 		if err := tx.Create(&bouts).Error; err != nil {
 			// As in create: the pool update proved the referee exists, so this is a
 			// competitor deleted since re-seat checked it.
-			if errors.Is(err, gorm.ErrForeignKeyViolated) {
-				return fmt.Errorf("insert bouts of pool %s: %w", id,
-					errs.Public("every fencer must reference an existing competitor", errs.ErrInvalidInput))
-			}
-			return fmt.Errorf("insert bouts of pool %s: %w", id, err)
+			return utils.TranslateWriteError(fmt.Sprintf("insert bouts of pool %s", id), boutFencerMessages, err)
 		}
 
 		return nil
@@ -482,11 +477,8 @@ func (r *poolRepository) DeletePoolByID(ctx context.Context, id uuid.UUID) error
 		var pool Pool
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "started_at").
 			Where("id = ?", id).Take(&pool).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("delete pool %s: %w", id, errs.ErrNotFound)
-		}
 		if err != nil {
-			return fmt.Errorf("delete pool %s: %w", id, err)
+			return utils.TranslateReadError(fmt.Sprintf("delete pool %s", id), err)
 		}
 		if pool.StartedAt != nil {
 			return started
@@ -511,17 +503,4 @@ func (r *poolRepository) DeletePoolByID(ctx context.Context, id uuid.UUID) error
 
 		return nil
 	})
-}
-
-func translatePoolWriteError(op string, err error) error {
-	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("a pool with this number already exists in the pool stage", errs.ErrDuplicate))
-	}
-	if errors.Is(err, gorm.ErrForeignKeyViolated) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("referee_id does not reference an existing record", errs.ErrInvalidInput))
-	}
-
-	return fmt.Errorf("%s: %w", op, err)
 }

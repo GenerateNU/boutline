@@ -2,7 +2,7 @@ import { TournamentEvent } from "@/features/event/types/event";
 import { apiRequest } from "@/services/api-request";
 import { Bout } from "@/features/bout/types/bout";
 import { getBout } from "@/features/bout/services/get-bout";
-import { getCompetitorsByIds } from "@/features/competitor/services/get-competitors-by-ids";
+import { Competitor } from "@/features/competitor/types/competitor";
 import { CardKind, Scoring } from "@/features/scoring/types/scoring";
 
 import { Matchup } from "../_types/matchup";
@@ -30,14 +30,21 @@ export function saveBoutClock(boutId: string, elapsedMs: number, recordedAt: num
   });
 }
 
+export function getCompetitor(competitorId: string) {
+  return apiRequest<Competitor>(`/competitors/${competitorId}`);
+}
+
 export function getEvent(eventId: string) {
   return apiRequest<TournamentEvent>(`/events/${eventId}`);
 }
 
 export async function getMatchup(boutId: string, eventId: string): Promise<Matchup> {
   const [bout, event] = await Promise.all([getBout(boutId), getEvent(eventId)]);
-  const [first, second] = await getCompetitorsByIds([bout.competitor_1_id, bout.competitor_2_id]);
-  return { bout, competitors: [first, second], weapon: event.weapon };
+  const competitors = await Promise.all([
+    getCompetitor(bout.competitor_1_id),
+    getCompetitor(bout.competitor_2_id),
+  ]);
+  return { bout, competitors, weapon: event.weapon };
 }
 
 // A bout has at most a few dozen live touches, so one maximum-size page holds all of them.

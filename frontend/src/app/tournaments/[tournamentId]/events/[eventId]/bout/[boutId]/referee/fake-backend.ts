@@ -187,10 +187,11 @@ export function installBackend(
         errors: [{ location: "path.id", message: "expected string to be RFC 4122 uuid", value: "p1" }],
       });
     }
-    if (url.startsWith("/api/v1/competitors?")) {
-      const ids = new URL(url, "http://x").searchParams.get("ids")?.split(",") ?? [];
-      const data = [ALICE, BEN].filter((competitor) => ids.includes(competitor.id));
-      return reply(200, { data, total: data.length, limit: 100, offset: 0 });
+    if (url === `/api/v1/competitors/${ALICE.id}`) {
+      return reply(200, ALICE);
+    }
+    if (url === `/api/v1/competitors/${BEN.id}`) {
+      return reply(200, BEN);
     }
     if (url.startsWith(`/api/v1/scoring/match/${BOUT_ID}/history`)) {
       await backend.historyGate;

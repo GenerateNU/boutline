@@ -140,7 +140,7 @@ func (r *boutRepository) CreateBout(ctx context.Context, bout *Bout) error {
 		return tx.Create(bout).Error
 	})
 	if err != nil {
-		return translateBoutWriteError("create bout", err)
+		return utils.TranslateWriteError("create bout", boutConstraints, err)
 	}
 
 	return nil
@@ -186,10 +186,7 @@ func (r *boutRepository) GetBoutByID(ctx context.Context, id uuid.UUID) (*Bout, 
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&bout).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select bout %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select bout %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select bout %s", id), err)
 	}
 
 	return &bout, nil
@@ -203,10 +200,7 @@ func (r *boutRepository) GetVisibleBoutByID(ctx context.Context, id uuid.UUID) (
 		Where("id = ?", id).
 		First(&bout).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select bout %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select bout %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select bout %s", id), err)
 	}
 
 	return &bout, nil
@@ -314,7 +308,7 @@ func (r *boutRepository) updateByID(
 
 	result := query.Updates(columns)
 	if result.Error != nil {
-		return translateBoutWriteError(fmt.Sprintf("update bout %s", id), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("update bout %s", id), boutConstraints, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -335,7 +329,7 @@ func (r *boutRepository) ClaimBoutByID(ctx context.Context, id, refereeID uuid.U
 		Where("referee_id IS NULL OR referee_id = ?", refereeID).
 		Update("referee_id", refereeID)
 	if result.Error != nil {
-		return translateBoutWriteError(fmt.Sprintf("claim bout %s", id), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("claim bout %s", id), boutConstraints, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -359,7 +353,7 @@ func (r *boutRepository) SetRefereeModeByID(ctx context.Context, id uuid.UUID, m
 		Where("referee_mode IS NULL OR referee_mode = ?", mode).
 		Update("referee_mode", mode)
 	if result.Error != nil {
-		return translateBoutWriteError(fmt.Sprintf("set referee mode %s", id), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("set referee mode %s", id), boutConstraints, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -382,7 +376,7 @@ func (r *boutRepository) SaveBoutClockByID(ctx context.Context, id uuid.UUID, cl
 		Where("clock_recorded_at IS NULL OR clock_recorded_at < ?", clock.RecordedAt).
 		Updates(map[string]any{"clock_elapsed_ms": clock.ElapsedMs, "clock_recorded_at": clock.RecordedAt})
 	if result.Error != nil {
-		return translateBoutWriteError(fmt.Sprintf("save bout clock %s", id), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("save bout clock %s", id), boutConstraints, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -429,17 +423,9 @@ func (r *boutRepository) DeleteBoutByID(ctx context.Context, id uuid.UUID) error
 	})
 }
 
-func translateBoutWriteError(op string, err error) error {
-	if errors.Is(err, gorm.ErrForeignKeyViolated) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("tournament_id, referee_id, pool_id, or a competitor id does not reference an existing record", errs.ErrInvalidInput))
-	}
-	if errors.Is(err, gorm.ErrCheckConstraintViolated) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("bout fields violate a constraint", errs.ErrInvalidInput))
-	}
-
-	return fmt.Errorf("%s: %w", op, err)
+var boutConstraints = utils.ConstraintMessages{
+	ForeignKey: "tournament_id, referee_id, pool_id, or a competitor id does not reference an existing record",
+	Check:      "bout fields violate a constraint",
 }
 
 // ListCompetitorBouts orders pool bouts first, by pool and slot, then tableau bouts
@@ -560,7 +546,7 @@ func assignPlace(tx *gorm.DB, refereeID uuid.UUID, place RefereePlace) error {
 		Where("id = ? AND pool_id = ? AND status IN ?", *place.BoutID, place.PoolID, BoutEditableStatuses()).
 		Update("referee_id", refereeID)
 	if result.Error != nil {
-		return translateBoutWriteError(fmt.Sprintf("assign referee to bout %s", *place.BoutID), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("assign referee to bout %s", *place.BoutID), boutConstraints, result.Error)
 	}
 	if result.RowsAffected == 0 {
 		return fmt.Errorf("assign referee to bout %s: %w", *place.BoutID, errs.ErrConflict)

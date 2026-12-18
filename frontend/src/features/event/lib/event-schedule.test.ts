@@ -60,7 +60,6 @@ function makeEvent(id: string, name: string, start_time: string | null): Tournam
     age_category: null,
     rating_limit: null,
     qualifier: false,
-    competitor_count: 0,
     name,
     status: "upcoming",
     start_time,
