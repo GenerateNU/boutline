@@ -1,8 +1,10 @@
 import type { TournamentEvent } from "@/features/event/types/event";
 import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
-import { getAllPages, PAGE_LIMIT } from "@/services/get-all-pages";
 import { serverRequest } from "@/services/server-request";
 import type { ListResponse } from "@/types/list-response";
+
+// The backend's maximum page size; no event has anywhere near this many pools.
+const POOL_LIMIT = 100;
 
 interface PoolReferee {
   id: string;
@@ -47,8 +49,11 @@ function heldBy(referee: PoolReferee | null): HeldBy | null {
   return referee && { id: referee.id, name: `${referee.first_name} ${referee.last_name}` };
 }
 
-function toPoolOption(pool: RefereedPool): PoolOption {
-  return {
+async function getEventPools({ id, name }: TournamentEvent): Promise<EventPools> {
+  const { data } = await serverRequest<ListResponse<RefereedPool>>("/pool-sheets", {
+    params: { event_id: id, limit: POOL_LIMIT },
+  });
+  const pools = data.map((pool) => ({
     id: pool.id,
     label: `Pool ${pool.number}`,
     open: pool.status !== "ended",
@@ -59,22 +64,11 @@ function toPoolOption(pool: RefereedPool): PoolOption {
       upcoming: bout.status === "upcoming",
       referee: heldBy(bout.referee),
     })),
-  };
+  }));
+  return { id, name, pools };
 }
 
-// Every event with its pools and their bouts, from one paginated request for the whole tournament.
-export async function getTournamentPools(tournamentId: string, events: TournamentEvent[]): Promise<EventPools[]> {
-  if (events.length === 0) {
-    return [];
-  }
-  const sheets = await getAllPages((offset) =>
-    serverRequest<ListResponse<RefereedPool>>("/pool-sheets", {
-      params: { tournament_id: tournamentId, limit: PAGE_LIMIT, offset },
-    }),
-  );
-  return events.map(({ id, name }) => ({
-    id,
-    name,
-    pools: sheets.filter((sheet) => sheet.event_id === id).map(toPoolOption),
-  }));
+// Every event with its pools and their bouts, one request per event.
+export function getTournamentPools(events: TournamentEvent[]): Promise<EventPools[]> {
+  return Promise.all(events.map(getEventPools));
 }

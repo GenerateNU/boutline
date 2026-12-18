@@ -9,11 +9,17 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+var poolStageWriteMessages = utils.ConstraintMessages{
+	ForeignKey: "event_id does not reference an existing record",
+	Check:      "pool stage fields violate a constraint",
+}
 
 const poolStageTournamentIDSQL = "(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)"
 
@@ -88,7 +94,7 @@ func (r *poolStageRepository) CreatePoolStage(ctx context.Context, stage *PoolSt
 		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "event_id"}}, DoNothing: true}).
 		Create(stage)
 	if result.Error != nil {
-		return false, translatePoolStageWriteError("create pool stage", result.Error)
+		return false, utils.TranslateWriteError("create pool stage", poolStageWriteMessages, result.Error)
 	}
 
 	if result.RowsAffected > 0 {
@@ -114,10 +120,7 @@ func (r *poolStageRepository) GetPoolStageByID(ctx context.Context, id uuid.UUID
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&stage).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select pool stage %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select pool stage %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select pool stage %s", id), err)
 	}
 
 	return &stage, nil
@@ -131,10 +134,7 @@ func (r *poolStageRepository) GetVisiblePoolStageByID(ctx context.Context, id uu
 		Where("id = ?", id).
 		First(&stage).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select pool stage %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select pool stage %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select pool stage %s", id), err)
 	}
 
 	return &stage, nil
@@ -226,7 +226,7 @@ func (r *poolStageRepository) updateByID(
 
 	result := query.Updates(columns)
 	if result.Error != nil {
-		return translatePoolStageWriteError(fmt.Sprintf("update pool stage %s", id), result.Error)
+		return utils.TranslateWriteError(fmt.Sprintf("update pool stage %s", id), poolStageWriteMessages, result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -290,11 +290,8 @@ func (r *poolStageRepository) DeletePoolStageByID(ctx context.Context, id uuid.U
 	if result.Error != nil {
 		// The delete cascades to the stage's pools, and bouts.pool_id restricts
 		// deleting any pool that still has bouts.
-		if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("delete pool stage %s: %w", id,
-				errs.Public("a pool stage whose pools have bouts cannot be deleted", errs.ErrConflict))
-		}
-		return fmt.Errorf("delete pool stage %s: %w", id, result.Error)
+		return utils.TranslateDeleteError(fmt.Sprintf("delete pool stage %s", id),
+			"a pool stage whose pools have bouts cannot be deleted", result.Error)
 	}
 
 	if result.RowsAffected == 0 {
@@ -305,17 +302,4 @@ func (r *poolStageRepository) DeletePoolStageByID(ctx context.Context, id uuid.U
 	}
 
 	return nil
-}
-
-func translatePoolStageWriteError(op string, err error) error {
-	if errors.Is(err, gorm.ErrForeignKeyViolated) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("event_id does not reference an existing record", errs.ErrInvalidInput))
-	}
-	if errors.Is(err, gorm.ErrCheckConstraintViolated) {
-		return fmt.Errorf("%s: %w", op,
-			errs.Public("pool stage fields violate a constraint", errs.ErrInvalidInput))
-	}
-
-	return fmt.Errorf("%s: %w", op, err)
 }
