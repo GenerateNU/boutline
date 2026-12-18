@@ -54,7 +54,7 @@ function tableauBout(id: string, slot: number) {
   };
 }
 
-// Mens Foil's tableau, as GET /events/e1/tableau returns it, and GET /tableaus returns it for e1.
+// Mens Foil's tableau, as GET /events/e1/tableau returns it.
 const MENS_FOIL_TABLEAU = {
   rounds: [
     { size: 4, bouts: [tableauBout("semi-1", 1), tableauBout("semi-2", 2)] },
@@ -111,12 +111,6 @@ function mockApi(failing?: RegExp) {
     if (pathname.endsWith("/pool-sheets")) {
       const pools = [POOL_ONE, POOL_TWO];
       return list(searchParams.has("ids") ? pools.filter(({ id }) => ids.includes(id)) : pools);
-    }
-    if (pathname.endsWith("/tableaus")) {
-      const eventIds = searchParams.get("event_ids")?.split(",") ?? [];
-      return respond({
-        data: eventIds.map((eventId) => ({ event_id: eventId, ...(eventId === "e1" ? MENS_FOIL_TABLEAU : { rounds: [] }) })),
-      });
     }
     if (pathname.endsWith("/events/e1/tableau")) {
       return respond(MENS_FOIL_TABLEAU);
@@ -329,7 +323,7 @@ describe("PinnedItemsView", () => {
     },
     {
       case: "pinned bouts",
-      failing: /\/tableaus$/,
+      failing: /\/tableau$/,
       section: "Bouts",
       stillShown: { role: "button", name: "Unpin Ann Smith" },
     },
