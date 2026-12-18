@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { BackButton } from "@/components/primitives/back-button";
 import { Button } from "@/components/primitives/button";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { Text } from "@/components/primitives/text";
 import { errorMessage } from "@/lib/error-message";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 import { useTournamentDraft } from "@/features/tournament/hooks/use-tournament-draft";
 import { deleteDraftEvent } from "@/features/tournament/services/tournament-setup-api";
@@ -17,8 +18,6 @@ import { missingEventFields } from "@/features/tournament/lib/tournament-draft-h
 import { EventFields } from "@/features/event/components/event-fields";
 
 const FORM_PATH = "/admin/tournaments/new";
-
-const subscribe = () => () => {};
 
 interface EventFormProps {
   // The draft event's local id, from Add Events or a card's edit pencil.
@@ -31,7 +30,7 @@ function EventForm({ eventId }: EventFormProps) {
   const router = useRouter();
   // The draft lives in sessionStorage, which the server render can't see; waiting
   // for hydration keeps "isn't in the draft" from flashing before it loads.
-  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const hydrated = useHydrated();
   const { draft, updateEvent, removeEvent } = useTournamentDraft();
   const [attempted, setAttempted] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);

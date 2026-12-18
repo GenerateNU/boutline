@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { EventRow } from "@/features/event/components/event-row";
 import { MockCountry } from "@/features/competitor/components/mock-country";
 import { Modal } from "@/components/primitives/modal";
@@ -9,9 +7,8 @@ import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
 import { listCompetitorEvents } from "@/features/competitor/services/list-competitor-events";
-import { TournamentEvent } from "@/features/event/types/event";
 import { Competitor } from "@/features/competitor/types/competitor";
-import { errorMessage } from "@/lib/error-message";
+import { useLiveQuery } from "@/hooks/use-live-query";
 
 const SKELETON_ROWS = [0, 1];
 
@@ -38,36 +35,14 @@ function FencerEventsSkeleton() {
   );
 }
 
-interface FencerEventsState {
-  events: TournamentEvent[] | null;
-  error: string | null;
-}
-
-// Fetched on mount, i.e. on each opening; a reply after unmount is dropped.
+// Fetched on mount, i.e. on each opening.
 function useFencerEvents(fencer: Competitor) {
-  const [settled, setSettled] = useState<FencerEventsState | null>(null);
-
-  useEffect(() => {
-    let ignore = false;
-    async function load() {
-      try {
-        const events = await listCompetitorEvents(fencer.id);
-        if (!ignore) {
-          setSettled({ events, error: null });
-        }
-      } catch (caught) {
-        if (!ignore) {
-          setSettled({ events: null, error: errorMessage(caught) });
-        }
-      }
-    }
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [fencer]);
-
-  return settled ?? { events: null, error: null };
+  const { value: events, error } = useLiveQuery(
+    fencer.id,
+    () => listCompetitorEvents(fencer.id),
+    { poll: false },
+  );
+  return { events, error };
 }
 
 interface FencerEventsDialogProps {

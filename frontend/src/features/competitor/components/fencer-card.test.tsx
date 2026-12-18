@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { FencerCard } from "@/features/competitor/components/fencer-card";
-import { PINNED_STORAGE_KEY } from "@/features/pinning/types/pinning";
+import { PINNED_STORAGE_KEY } from "@/features/pinning/lib/pinned-storage";
 import type { Competitor } from "@/features/competitor/types/competitor";
 
 const YAN: Competitor = {

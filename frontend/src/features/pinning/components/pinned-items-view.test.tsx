@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 import { PinnedItemsView } from "@/features/pinning/components/pinned-items-view";
-import { PINNED_STORAGE_KEY, type PinnedItems } from "@/features/pinning/types/pinning";
+import { PINNED_STORAGE_KEY } from "@/features/pinning/lib/pinned-storage";
+import type { PinnedItems } from "@/features/pinning/types/pinning";
 import type { Competitor } from "@/features/competitor/types/competitor";
 
 function fencer(id: string, firstName: string, tournamentId = "t1"): Competitor {
