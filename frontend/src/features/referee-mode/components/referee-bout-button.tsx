@@ -8,9 +8,9 @@ import TimerOutlined from "@mui/icons-material/TimerOutlined";
 import { Button } from "@/components/primitives/button";
 import { ConfirmSleeve } from "@/components/primitives/confirm-sleeve";
 import { Modal } from "@/components/primitives/modal";
-import type { RefereeMode } from "@/features/bout/types/bout";
+import { RefereeMode } from "@/features/bout/types/bout";
 import { useRefereeBoutFlow } from "@/features/referee-mode/hooks/use-referee-bout-flow";
-import type { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
+import { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
 
 import { FinalScoreForm } from "./final-score-form";
 
@@ -40,7 +40,6 @@ interface RefereeBoutButtonProps {
   refereePath: string;
 }
 
-// The choice is saved once, so each option asks for a second tap.
 export function RefereeBoutButton({ bout, refereePath }: RefereeBoutButtonProps) {
   const router = useRouter();
   const { step, armed, setArmed, busy, error, open, choose, close } = useRefereeBoutFlow(bout, refereePath);

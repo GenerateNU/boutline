@@ -10,7 +10,7 @@ import { BirthdateField } from "@/features/competitor/components/birthdate-field
 import { CsvSampleButton } from "@/features/competitor/components/csv-sample-button";
 import { FencerReview } from "@/features/competitor/components/fencer-review";
 import { useAddFencerForm } from "@/features/competitor/hooks/use-add-fencer-form";
-import type { EventOption } from "@/features/competitor/lib/fencer-draft";
+import { EventOption } from "@/features/competitor/lib/fencer-draft";
 import {
   DIVISION_CHOICES,
   GENDER_OPTIONS,
@@ -27,13 +27,13 @@ interface AddFencerSheetProps {
 function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProps) {
   const {
     open,
-    setOpen,
     form,
-    setForm,
+    setField,
     fileError,
-    setFileError,
+    rejectFile,
     review,
-    setReview,
+    closeReview,
+    finishReview,
     setSaving,
     pending,
     hasRatingYear,
@@ -63,8 +63,8 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
           events={events}
           fixedEvent={fixedEvent}
           onSavingChange={setSaving}
-          onBack={() => setReview(undefined)}
-          onDone={() => setOpen(false)}
+          onBack={closeReview}
+          onDone={finishReview}
         />
       ) : (
         <form onSubmit={handleSubmit} className={EMD_FORM_FIELDS}>
@@ -74,7 +74,7 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
             hint={pending ? "Reading…" : ".csv files only"}
             onFile={handleFile}
             error={fileError}
-            onReject={() => setFileError("Invalid file")}
+            onReject={rejectFile}
             className="rounded-[20px] border-2 border-blue-light"
           >
             <CsvSampleButton />
@@ -86,7 +86,7 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
               required
               options={events.map(({ id, name }) => ({ value: id, label: name }))}
               value={form.event}
-              onValueChange={(event) => setForm({ ...form, event })}
+              onValueChange={(event) => setField("event", event)}
             />
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -100,7 +100,7 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
               name="rating"
               options={RATING_CHOICES}
               value={form.rating}
-              onValueChange={(rating) => setForm({ ...form, rating })}
+              onValueChange={(rating) => setField("rating", rating)}
             />
             <TextField
               label="Rating year"
@@ -121,11 +121,11 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
               required
               options={GENDER_OPTIONS}
               value={form.gender}
-              onValueChange={(gender) => setForm({ ...form, gender })}
+              onValueChange={(gender) => setField("gender", gender)}
             />
             <BirthdateField
               value={form.birthdate}
-              onValueChange={(birthdate) => setForm({ ...form, birthdate })}
+              onValueChange={(birthdate) => setField("birthdate", birthdate)}
               required
             />
           </div>
@@ -136,7 +136,7 @@ function AddFencerSheet({ tournamentId, events, fixedEvent }: AddFencerSheetProp
             required
             options={DIVISION_CHOICES}
             value={form.division}
-            onValueChange={(division) => setForm({ ...form, division })}
+            onValueChange={(division) => setField("division", division)}
           />
           <Button type="submit" className="w-full" disabled={!complete || pending}>
             Add Fencer

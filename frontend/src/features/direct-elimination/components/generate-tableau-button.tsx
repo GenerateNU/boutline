@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/primitives/button";
 import { Modal } from "@/components/primitives/modal";
 
-import { useGenerateTableauButton } from "@/features/direct-elimination/hooks/use-generate-tableau-button";
 import { GenerateTableauForm } from "./generate-tableau-form";
 
 interface GenerateTableauButtonProps {
@@ -14,12 +15,13 @@ interface GenerateTableauButtonProps {
 }
 
 function GenerateTableauButton({ tournamentId, eventId, directEliminationId, places }: GenerateTableauButtonProps) {
-  const { open, handleOpenChange, setPending, handleDrawn } = useGenerateTableauButton();
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
 
   return (
     <Modal
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={(next) => !pending && setOpen(next)}
       title="Advance to DE"
       trigger={<Button className="self-start">Advance to DE</Button>}
     >
@@ -29,7 +31,10 @@ function GenerateTableauButton({ tournamentId, eventId, directEliminationId, pla
         directEliminationId={directEliminationId}
         places={places}
         onPendingChange={setPending}
-        onDrawn={handleDrawn}
+        onDrawn={() => {
+          setPending(false);
+          setOpen(false);
+        }}
       />
     </Modal>
   );

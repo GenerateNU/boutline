@@ -2,7 +2,7 @@
 
 import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
-import { ReactNode } from "react";
+import { ReactNode, useRef, useState } from "react";
 
 import { Dropdown, DropdownOption, DropdownSection } from "@/components/primitives/dropdown";
 import { SearchBar } from "@/components/primitives/search-bar";
@@ -10,7 +10,6 @@ import { SearchBar } from "@/components/primitives/search-bar";
 import { poolSearchSuggestions } from "@/features/pool/lib/pool-search-suggestions";
 import { Suggestion } from "@/components/primitives/filter-search-field";
 import type { PoolFilterOptions } from "@/features/pool/types/pool-filters";
-import { usePoolSearch } from "@/features/pool/hooks/use-pool-search";
 import { PoolSearchPick } from "@/features/pool/types/pool-search-pick";
 
 interface PoolSearchProps {
@@ -41,12 +40,26 @@ function SuggestionGroup({ title, icon, suggestions, onPick }: SuggestionGroupPr
 }
 
 export function PoolSearch({ value, onChange, onPick, options }: PoolSearchProps) {
-  const { inputRef, dismissed, pick, handleChange, handleBlur } = usePoolSearch(onChange, onPick);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dismissed, setDismissed] = useState(false);
   const { fencers, clubs } = poolSearchSuggestions(options, value);
   const groups = [
     { filter: "fencer" as const, title: "Fencers", icon: <PersonOutlined aria-hidden />, suggestions: fencers },
     { filter: "club" as const, title: "Clubs", icon: <GroupOutlined aria-hidden />, suggestions: clubs },
   ].filter(({ suggestions }) => suggestions.length > 0);
+
+  function pick(filter: PoolSearchPick, suggestion: string) {
+    onPick(filter, suggestion);
+    // A pointer pick leaves focus in the input (the results swallow mousedown), so blurring
+    // closes the list and drops the phone keyboard. A keyboard pick has focus on the option,
+    // so focus goes back to the input with the list held shut until the next keystroke.
+    if (document.activeElement === inputRef.current) {
+      inputRef.current?.blur();
+      return;
+    }
+    setDismissed(true);
+    inputRef.current?.focus();
+  }
 
   return (
     <SearchBar
@@ -56,8 +69,11 @@ export function PoolSearch({ value, onChange, onPick, options }: PoolSearchProps
       placeholder="Search fencers or clubs"
       value={value}
       expanded={dismissed ? false : undefined}
-      onChange={(event) => handleChange(event.target.value)}
-      onBlur={handleBlur}
+      onChange={(event) => {
+        setDismissed(false);
+        onChange(event.target.value);
+      }}
+      onBlur={() => setDismissed(false)}
       className="flex-1"
     >
       {groups.length > 0 && (

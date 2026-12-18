@@ -1,16 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "cn";
 
 import { LiveScoreHistory } from "@/features/scoring/components/live-score-history";
 import { PoolTable } from "@/features/pool/components/pool-table";
 
 import { PoolStandingsTable } from "@/features/pool/components/pool-standings-table";
+import { poolBoutDetail } from "@/features/pool/lib/pool-bout-detail";
 import { boutsTable } from "@/features/pool/lib/pool-table-data";
 import { poolTitle } from "@/features/pool/lib/pool-title";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 
-import { useBoutSelection } from "@/features/pool/hooks/use-bout-selection";
 import { BoutCard } from "@/features/bout/components/bout-card";
 import { BoutEmptyPanel } from "@/features/bout/components/bout-empty-panel";
 import { BoutTapHint } from "@/features/bout/components/bout-tap-hint";
@@ -23,7 +24,18 @@ interface PoolBoutsProps {
 
 
 export function PoolBouts({ pool, initialBoutId }: PoolBoutsProps) {
-  const { selectedBoutId, detail, open, selectBout } = useBoutSelection(pool, initialBoutId);
+  const initial = initialBoutId && poolBoutDetail(pool, initialBoutId) ? initialBoutId : null;
+  const [selectedBoutId, setSelectedBoutId] = useState<string | null>(initial);
+  const [shownBoutId, setShownBoutId] = useState<string | null>(initial);
+  const detail = shownBoutId ? poolBoutDetail(pool, shownBoutId) : null;
+  const open = selectedBoutId !== null;
+
+  function selectBout(boutId: string | null) {
+    setSelectedBoutId(boutId);
+    if (boutId) {
+      setShownBoutId(boutId);
+    }
+  }
 
   return (
     <div

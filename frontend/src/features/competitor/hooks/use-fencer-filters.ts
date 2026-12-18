@@ -26,7 +26,8 @@ export function useFencerFilters({ tournamentId, scope, showClub }: FencerFilter
     return result.data.map(({ name }) => ({ value: name, label: name }));
   });
 
-  const tournamentOnlyTags = (scope === "tournament"
+  const tournamentOnlyTags =
+    scope === "tournament"
       ? [
           {
             name: "Weapon",
@@ -39,7 +40,7 @@ export function useFencerFilters({ tournamentId, scope, showClub }: FencerFilter
             clear: () => setAgeCategory(""),
           },
         ]
-      : [])
+      : [];
 
   const activeTags = [
     { name: "Club", value: clubField.value, clear: () => clubField.reset() },

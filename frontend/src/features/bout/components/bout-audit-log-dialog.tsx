@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { Modal } from "@/components/primitives/modal";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
@@ -7,8 +9,10 @@ import { fencerName } from "@/features/pool/lib/fencer-name";
 import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
 import { entryFencerId, HISTORY_KIND_LABELS } from "@/features/scoring/lib/scoring-history";
 import type { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
+import { errorMessage } from "@/lib/error-message";
 
-import { useBoutAuditLog } from "@/features/bout/hooks/use-bout-audit-log";
+import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
+import { HistoryState } from "@/features/bout/types/history-state";
 
 interface BoutAuditLogDialogProps {
   bout: PoolBout;
@@ -23,7 +27,27 @@ function entryLabel(entry: ScoringHistoryEntry, scorerName: (competitorId: strin
 }
 
 export function BoutAuditLogDialog({ bout, pool, onOpenChange }: BoutAuditLogDialogProps) {
-  const history = useBoutAuditLog(bout.id);
+  const [history, setHistory] = useState<HistoryState>({ status: "loading" });
+
+  useEffect(() => {
+    let ignore = false;
+    async function load() {
+      try {
+        const entries = await fetchScoreHistory(bout.id);
+        if (!ignore) {
+          setHistory({ status: "loaded", entries });
+        }
+      } catch (err) {
+        if (!ignore) {
+          setHistory({ status: "failed", message: errorMessage(err) });
+        }
+      }
+    }
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [bout.id]);
 
   function scorerName(competitorId: string) {
     const fencer = pool.fencers.find((f) => f.competitor_id === competitorId);

@@ -1,8 +1,13 @@
 "use client";
 
-import { Button } from "@/components/primitives/button";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
-import { useConfirmPoolResults } from "@/features/pool-stage/hooks/use-confirm-pool-results";
+import { Button } from "@/components/primitives/button";
+import { useToast } from "@/components/primitives/toast";
+import { errorMessage } from "@/lib/error-message";
+
+import { confirmPoolResults } from "@/features/pool-stage/services/confirm-pool-results";
 import { PoolResultsConfirmedModal } from "./pool-results-confirmed-modal";
 
 interface ConfirmPoolResultsButtonProps {
@@ -22,7 +27,29 @@ export function ConfirmPoolResultsButton({
   places,
   disabled,
 }: ConfirmPoolResultsButtonProps) {
-  const { pending, confirmed, handleClick, closeModal } = useConfirmPoolResults(poolStageId);
+  const router = useRouter();
+  const { toast } = useToast();
+  const [pending, startTransition] = useTransition();
+  const [confirmed, setConfirmed] = useState(false);
+
+  function handleClick() {
+    startTransition(async () => {
+      try {
+        await confirmPoolResults(poolStageId);
+        setConfirmed(true);
+      } catch (err) {
+        toast({ description: errorMessage(err) });
+        // Refusal means the page was stale.
+        router.refresh();
+      }
+    });
+  }
+
+  // The refresh waits for the modal: once the page sees the ended stage, it replaces this button.
+  function closeModal() {
+    setConfirmed(false);
+    router.refresh();
+  }
 
   return (
     <>

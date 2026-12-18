@@ -3,12 +3,12 @@ import { useState, useTransition } from "react";
 
 import { EMPTY_FORM } from "@/features/competitor/constants";
 import { useToast } from "@/components/primitives/toast";
-import type { EventOption } from "@/features/competitor/lib/fencer-draft";
+import { EventOption } from "@/features/competitor/lib/fencer-draft";
 import { NO_RATING } from "@/features/competitor/lib/fencer-filters";
 import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
 import { apiRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
 import { createCompetitor } from "@/features/competitor/services/create-competitor";
-import { readFencerImport, type FencerImport } from "@/features/competitor/services/read-fencer-import";
+import { readFencerImport, FencerImport } from "@/features/competitor/services/read-fencer-import";
 import { ApiError } from "@/services/api-request";
 import { errorMessage } from "@/lib/error-message";
 
@@ -42,10 +42,14 @@ export function useAddFencerForm({ tournamentId, events, fixedEvent }: AddFencer
       (!hasRatingYear || isRatingYear(form.ratingYear)),
   );
 
+  function setField(name: keyof typeof EMPTY_FORM, value: string) {
+    setForm({ ...form, [name]: value });
+  }
+
   function field(name: keyof typeof EMPTY_FORM) {
     return {
       value: form[name],
-      onChange: (event: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [name]: event.target.value }),
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => setField(name, event.target.value),
     };
   }
 
@@ -105,13 +109,14 @@ export function useAddFencerForm({ tournamentId, events, fixedEvent }: AddFencer
 
   return {
     open,
-    setOpen,
     form,
-    setForm,
+    setField,
     fileError,
-    setFileError,
+    rejectFile: () => setFileError("Invalid file"),
     review,
-    setReview,
+    closeReview: () => setReview(undefined),
+    // The review closes the sheet itself once saved, past the saving guard.
+    finishReview: () => setOpen(false),
     setSaving,
     pending,
     hasRatingYear,
