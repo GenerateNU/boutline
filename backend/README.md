@@ -128,6 +128,7 @@ these variables:
 | `APP_PORT`            | `8000`     | Listen port                         |
 | `APP_ALLOWED_ORIGINS` | `*`        | CORS allow-list                     |
 | `APP_ENVIRONMENT`     | `dev`      | Environment label                   |
+| `DEMO_TOOLS_ENABLED`  | `false`    | Registers the `/api/v1/demo` routes |
 
 | Variable               | Default     | Purpose                          |
 | ---------------------- | ----------- | -------------------------------- |

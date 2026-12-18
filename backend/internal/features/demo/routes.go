@@ -9,10 +9,12 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// RoutesEnabled mounts the demo endpoint. Flip it off to ship without demo tools.
-const RoutesEnabled = true
-
+// RegisterDemoRoutes mounts nothing unless DEMO_TOOLS_ENABLED is on, so a deploy
+// without it answers 404 on every demo route.
 func RegisterDemoRoutes(api huma.API, params *types.ServiceParams) {
+	if !params.Config.App.DemoToolsEnabled {
+		return
+	}
 	RegisterDemoService(api, NewDemoService(NewDemoRepository(params.DB), time.Now))
 	RegisterDemoTournamentService(api, NewDemoTournamentService(NewDemoTournamentRepository(params.DB), time.Now))
 }

@@ -18,6 +18,8 @@ type AppConfig struct {
 	Version        string `validate:"required"`
 	Port           int    `validate:"required,gt=0,lte=65535"`
 	AllowedOrigins string `validate:"required"`
+	// Off unless DEMO_TOOLS_ENABLED is set, so a deploy never exposes demo routes by accident.
+	DemoToolsEnabled bool
 }
 
 func LoadAppConfig() (*AppConfig, error) {
@@ -26,11 +28,17 @@ func LoadAppConfig() (*AppConfig, error) {
 		return nil, err
 	}
 
+	demoToolsEnabled, err := boolEnv("DEMO_TOOLS_ENABLED", false)
+	if err != nil {
+		return nil, err
+	}
+
 	cfg := &AppConfig{
-		Name:           stringEnv("APP_NAME", DefaultAppName),
-		Version:        stringEnv("APP_VERSION", DefaultAppVersion),
-		Port:           port,
-		AllowedOrigins: stringEnv("APP_ALLOWED_ORIGINS", DefaultAllowedOrigins),
+		Name:             stringEnv("APP_NAME", DefaultAppName),
+		Version:          stringEnv("APP_VERSION", DefaultAppVersion),
+		Port:             port,
+		AllowedOrigins:   stringEnv("APP_ALLOWED_ORIGINS", DefaultAllowedOrigins),
+		DemoToolsEnabled: demoToolsEnabled,
 	}
 
 	if err := validator.New().Struct(cfg); err != nil {

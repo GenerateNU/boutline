@@ -44,6 +44,8 @@ func TestConfiguration() *config.Configuration {
 			Version:        config.DefaultAppVersion,
 			Port:           config.DefaultAppPort,
 			AllowedOrigins: config.DefaultAllowedOrigins,
+			// On, so the demo integration tests reach the demo routes.
+			DemoToolsEnabled: true,
 		},
 		Database: config.DatabaseConfig{
 			Host:            config.DefaultDBHost,
