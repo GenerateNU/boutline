@@ -82,7 +82,9 @@ Then:
 - **Settings → Environment Variables:** `API_PROXY_TARGET` =
   `https://api.<domain>`, for both Production and Preview. Demo tools stay off
   unless `NEXT_PUBLIC_DEMO_TOOLS_ENABLED` = `true`. The build reads it, so set it
-  only where you want them (e.g. Preview) and redeploy after changing it.
+  only where you want them (e.g. Preview) and redeploy after changing it. The
+  backend serves the demo routes only with its own `DEMO_TOOLS_ENABLED` = `true`,
+  so set both together.
 - **Settings → General:** copy the **Project ID**, and the **Team ID** (or, on
   a personal account, the user ID under Account Settings) for `VERCEL_ORG_ID`.
 - **Account Settings → Tokens:** create a token for `VERCEL_TOKEN`.
