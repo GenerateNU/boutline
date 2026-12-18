@@ -17,7 +17,6 @@ const EVENT: TournamentEvent = {
   age_category: "senior",
   rating_limit: null,
   qualifier: false,
-  competitor_count: 0,
   start_time: null,
   started_at: null,
   completed_at: null,

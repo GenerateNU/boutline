@@ -25,7 +25,6 @@ function poolOf(fencers: PoolFencer[]): PoolBoard {
   return {
     id: "pool-x",
     pool_stage_id: "stage",
-    event_id: "e1",
     number: 1,
     strip: "Strip 1",
     status: "active",

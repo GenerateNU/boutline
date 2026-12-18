@@ -28,11 +28,3 @@ export interface TableauRoundResponse {
 export interface TableauResponse {
   rounds: TableauRoundResponse[];
 }
-
-export interface EventTableauResponse extends TableauResponse {
-  event_id: string;
-}
-
-export interface TableauListResponse {
-  data: EventTableauResponse[];
-}

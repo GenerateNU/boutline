@@ -12,6 +12,7 @@ import (
 	"boutline/internal/features/event"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -110,11 +111,9 @@ func (r *scoringRepository) CreateScoring(ctx context.Context, scoring *Scoring)
 		return tx.Create(scoring).Error
 	})
 	if err != nil {
-		if errors.Is(err, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("create scoring: %w",
-				errs.Public("created_by, competitor_id and bout_id must reference existing rows", errs.ErrInvalidInput))
-		}
-		return fmt.Errorf("create scoring: %w", err)
+		return utils.TranslateWriteError("create scoring", utils.ConstraintMessages{
+			ForeignKey: "created_by, competitor_id and bout_id must reference existing rows",
+		}, err)
 	}
 
 	return nil
@@ -138,11 +137,9 @@ func (r *scoringRepository) CreateDoubleTouch(ctx context.Context, pair []Scorin
 		return nil
 	})
 	if err != nil {
-		if errors.Is(err, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("create double touch: %w",
-				errs.Public("created_by and bout_id must reference existing rows", errs.ErrInvalidInput))
-		}
-		return fmt.Errorf("create double touch: %w", err)
+		return utils.TranslateWriteError("create double touch", utils.ConstraintMessages{
+			ForeignKey: "created_by and bout_id must reference existing rows",
+		}, err)
 	}
 
 	return nil
@@ -153,10 +150,7 @@ func (r *scoringRepository) GetScoringByID(ctx context.Context, id int64) (*Scor
 
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&scoring).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select scoring %d: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select scoring %d: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select scoring %d", id), err)
 	}
 
 	return &scoring, nil
@@ -172,10 +166,7 @@ func (r *scoringRepository) GetVisibleScoringByID(ctx context.Context, id int64)
 		Where("id = ?", id).
 		First(&scoring).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select scoring %d: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select scoring %d: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select scoring %d", id), err)
 	}
 
 	return &scoring, nil
@@ -217,11 +208,9 @@ func (r *scoringRepository) UpdateScoring(ctx context.Context, scoring *Scoring)
 			Select("points", "competitor_id").
 			Updates(scoring)
 		if result.Error != nil {
-			if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-				return fmt.Errorf("update scoring %d: %w",
-					scoring.ID, errs.Public("competitor_id must reference an existing row", errs.ErrInvalidInput))
-			}
-			return fmt.Errorf("update scoring %d: %w", scoring.ID, result.Error)
+			return utils.TranslateWriteError(fmt.Sprintf("update scoring %d", scoring.ID), utils.ConstraintMessages{
+				ForeignKey: "competitor_id must reference an existing row",
+			}, result.Error)
 		}
 
 		if result.RowsAffected == 0 {
@@ -253,11 +242,9 @@ func (r *scoringRepository) RevokeScoring(ctx context.Context, scoring *Scoring)
 			Select("revoked_at", "revoked_by").
 			Updates(scoring)
 		if result.Error != nil {
-			if errors.Is(result.Error, gorm.ErrForeignKeyViolated) {
-				return fmt.Errorf("update scoring %d: %w",
-					scoring.ID, errs.Public("revoked_by must reference an existing row", errs.ErrInvalidInput))
-			}
-			return fmt.Errorf("update scoring %d: %w", scoring.ID, result.Error)
+			return utils.TranslateWriteError(fmt.Sprintf("update scoring %d", scoring.ID), utils.ConstraintMessages{
+				ForeignKey: "revoked_by must reference an existing row",
+			}, result.Error)
 		}
 
 		if result.RowsAffected == 0 {
@@ -362,10 +349,7 @@ func (r *scoringRepository) StartOvertime(ctx context.Context, boutID, advantage
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var lockedBout bout.Bout
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", boutID).First(&lockedBout).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("lock bout %s: %w", boutID, errs.ErrNotFound)
-			}
-			return fmt.Errorf("lock bout %s: %w", boutID, err)
+			return utils.TranslateReadError(fmt.Sprintf("lock bout %s", boutID), err)
 		}
 		if lockedBout.OvertimeStartedAt != nil {
 			return nil
