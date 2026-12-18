@@ -1,10 +1,11 @@
 "use client";
 
 import { LastUpdated } from "@/components/primitives/last-updated";
+import { fetchPoolSheet } from "@/features/pool/services/fetch-pool-sheet";
 import { PoolBoard } from "@/features/pool/types/pool-board";
 import { PinnedEvent } from "@/features/pinning/types/pinning";
+import { useLiveQuery } from "@/hooks/use-live-query";
 
-import { useLivePool } from "../_hooks/use-live-pool";
 import { PoolBouts } from "./pool-bouts";
 import { PoolHeader } from "./pool-header";
 
@@ -17,7 +18,12 @@ interface LivePoolProps {
 }
 
 export function LivePool({ initialPool, poolingPath, event, eventName, initialBoutId }: LivePoolProps) {
-  const { pool, updatedAt, failing } = useLivePool(initialPool);
+  const { value, updatedAt, failing } = useLiveQuery(
+    initialPool.id,
+    (signal) => fetchPoolSheet(initialPool.id, signal),
+    { seed: { key: initialPool.id, value: initialPool } },
+  );
+  const pool = value ?? initialPool;
 
   return (
     <>

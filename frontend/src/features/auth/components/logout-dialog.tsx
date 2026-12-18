@@ -1,10 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/primitives/button";
 import { ModalClose } from "@/components/primitives/modal";
-import { useLogout } from "@/features/auth/hooks/use-logout";
+import { clearAccountStorage } from "@/features/auth/services/account-storage";
+import { logout } from "@/features/auth/services/auth-actions";
 
 interface LogoutDialogProps {
   children: React.ReactElement;
@@ -12,10 +15,29 @@ interface LogoutDialogProps {
 }
 
 function LogoutDialog({ children, onLoggedOut }: LogoutDialogProps) {
-  const { error, clearError, pending, handleLogout } = useLogout(onLoggedOut);
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function handleLogout() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        await logout();
+      } catch {
+        setError("Couldn't log out. Try again in a moment.");
+        return;
+      }
+      // Drafts can hold fencers' personal details, so the next account in this tab
+      // mustn't see them.
+      clearAccountStorage();
+      onLoggedOut?.();
+      router.push("/login");
+    });
+  }
 
   return (
-    <Dialog.Root onOpenChange={clearError}>
+    <Dialog.Root onOpenChange={() => setError(null)}>
       <Dialog.Trigger asChild>{children}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-obsidian/40 motion-safe:data-[state=open]:animate-fade-in motion-safe:data-[state=closed]:animate-fade-out" />

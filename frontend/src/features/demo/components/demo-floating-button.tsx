@@ -1,12 +1,12 @@
 "use client";
 
 import ScienceOutlined from "@mui/icons-material/ScienceOutlined";
-import { KeyboardEvent, MouseEvent, useId } from "react";
+import { KeyboardEvent, MouseEvent, useEffect, useId, useState } from "react";
 import { Button } from "@/components/primitives/button";
 import { useDragToMove, Point } from "../hooks/use-drag-to-move";
-import { useViewport } from "../hooks/use-viewport";
 import {
   FloatingPosition,
+  Viewport,
   clampRatio,
   leftInPx,
   snapFromPoint,
@@ -25,7 +25,16 @@ interface DemoFloatingButtonProps {
 
 export function DemoFloatingButton({ position, onPositionChange, onOpen }: DemoFloatingButtonProps) {
   const hintId = useId();
-  const viewport = useViewport();
+  const [viewport, setViewport] = useState<Viewport | null>(null);
+
+  useEffect(() => {
+    function measure() {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   const size = viewport ?? { width: 0, height: 0 };
   const rest: Point = {
