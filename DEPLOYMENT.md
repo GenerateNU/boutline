@@ -80,7 +80,9 @@ Next.js and Bun from there, so leave the build settings at their defaults.
 Then:
 
 - **Settings → Environment Variables:** `API_PROXY_TARGET` =
-  `https://api.<domain>`, for both Production and Preview.
+  `https://api.<domain>`, for both Production and Preview. Demo tools stay off
+  unless `NEXT_PUBLIC_DEMO_TOOLS_ENABLED` = `true`. The build reads it, so set it
+  only where you want them (e.g. Preview) and redeploy after changing it.
 - **Settings → General:** copy the **Project ID**, and the **Team ID** (or, on
   a personal account, the user ID under Account Settings) for `VERCEL_ORG_ID`.
 - **Account Settings → Tokens:** create a token for `VERCEL_TOKEN`.
