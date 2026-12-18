@@ -39,7 +39,6 @@ function bout(c1: string, c2: string, s1: number, s2: number, winner: string | n
 const pool = (fencers: PoolFencer[], bouts: PoolBout[]): PoolBoard => ({
   id: "pool",
   pool_stage_id: "stage",
-  event_id: "e1",
   number: 1,
   strip: "Strip 1",
   status: "active",

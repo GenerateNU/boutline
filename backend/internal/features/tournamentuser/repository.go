@@ -2,7 +2,6 @@ package tournamentuser
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -170,15 +169,9 @@ func NewTournamentUserRepository(db *gorm.DB) TournamentUserRepository {
 
 func (r *tournamentUserRepository) CreateTournamentUser(ctx context.Context, membership *TournamentUser) error {
 	if err := r.db.WithContext(ctx).Create(membership).Error; err != nil {
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return fmt.Errorf("create tournament user: %w", errs.ErrDuplicate)
-		}
-		if errors.Is(err, gorm.ErrForeignKeyViolated) {
-			return fmt.Errorf("create tournament user: %w",
-				errs.Public("user_id and tournament_id must reference an existing user and tournament",
-					errs.ErrInvalidInput))
-		}
-		return fmt.Errorf("create tournament user: %w", err)
+		return utils.TranslateWriteError("create tournament user", utils.ConstraintMessages{
+			ForeignKey: "user_id and tournament_id must reference an existing user and tournament",
+		}, err)
 	}
 
 	return nil
@@ -302,11 +295,8 @@ func (r *tournamentUserRepository) DeleteTournamentUser(
 			Select(memberStatusSQL+" AS status").
 			Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
 			Take(&member).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
-		}
 		if err != nil {
-			return fmt.Errorf("delete tournament user %s/%s: %w", tournamentID, userID, err)
+			return utils.TranslateReadError(fmt.Sprintf("delete tournament user %s/%s", tournamentID, userID), err)
 		}
 		if member.Status == MemberStatusOccupied {
 			return fmt.Errorf("delete occupied tournament user %s/%s: %w", tournamentID, userID, errs.ErrConflict)
@@ -344,10 +334,7 @@ func (r *tournamentUserRepository) GetTournamentUser(
 		Where("tournament_id = ? AND user_id = ?", tournamentID, userID).
 		First(&membership).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select tournament user %s/%s: %w", tournamentID, userID, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select tournament user %s/%s: %w", tournamentID, userID, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select tournament user %s/%s", tournamentID, userID), err)
 	}
 
 	return &membership, nil
