@@ -153,6 +153,9 @@ func (s *userService) UpdateUserByID(ctx context.Context, input *UserUpdateInput
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
+	if err := requireSelf(ctx, id); err != nil {
+		return nil, errs.HumaError(err)
+	}
 
 	update, err := userUpdateFrom(input.Body)
 	if err != nil {
@@ -160,10 +163,6 @@ func (s *userService) UpdateUserByID(ctx context.Context, input *UserUpdateInput
 	}
 
 	if err := s.repo.UpdateUserByID(ctx, id, *update); err != nil {
-		if errors.Is(err, errs.ErrDuplicate) {
-			return nil, errs.HumaError(fmt.Errorf("update user: %w", err))
-		}
-
 		return nil, errs.HumaError(fmt.Errorf("update user: %w", err))
 	}
 
@@ -246,6 +245,9 @@ func (s *userService) DeleteUser(ctx context.Context, input *UserIDInput) (*stru
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
+	if err := requireSelf(ctx, id); err != nil {
+		return nil, errs.HumaError(err)
+	}
 
 	if err := s.repo.DeleteUser(ctx, id); err != nil {
 		if errors.Is(err, errs.ErrConflict) {
@@ -286,6 +288,9 @@ func (s *userService) ListTournamentsByUser(
 ) (*UserTournamentsOutput, error) {
 	id, err := utils.ParseUUID(input.ID, "id")
 	if err != nil {
+		return nil, errs.HumaError(err)
+	}
+	if err := requireSelf(ctx, id); err != nil {
 		return nil, errs.HumaError(err)
 	}
 

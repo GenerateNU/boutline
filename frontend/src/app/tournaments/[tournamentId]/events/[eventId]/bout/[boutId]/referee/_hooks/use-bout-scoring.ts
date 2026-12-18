@@ -23,6 +23,7 @@ export function useBoutScoring(boutId: string, eventId: string) {
   } = useScoringActions({ boutId, matchup, confirmed, setConfirmed, setBout, refreshHistory });
 
   const bout = matchup?.bout;
+  const canScore = bout?.referee_id != null;
   const competitorIds = bout ? competitorIdsOf(bout) : null;
   const touches = competitorIds ? optimisticTouches(scores, pending, competitorIds) : [];
   const result =
@@ -36,11 +37,11 @@ export function useBoutScoring(boutId: string, eventId: string) {
     tally: result,
     starting: pending.some((action) => action.kind === "start"),
     startingOvertime: pending.some((action) => action.kind === "overtime"),
-    // TODO: restore the referee gate once the fallback scorer is removed.
-    // canScore: refereeId !== null,
-    // canUndo: refereeId !== null && !locked && touches.length > 0,
+    canScore,
     canUndo:
-      phase !== null && canUndo(phase, touches.length - preOvertimeCount(scores, bout?.overtime_started_at ?? null)),
+      canScore &&
+      phase !== null &&
+      canUndo(phase, touches.length - preOvertimeCount(scores, bout?.overtime_started_at ?? null)),
     history: historyRows(history, pending),
     cardsOf: (competitorId: string) => cardsOf(touches, competitorId),
     submit,

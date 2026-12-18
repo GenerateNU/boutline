@@ -2,6 +2,7 @@ package middlewares
 
 import (
 	"boutline/internal/config"
+	"boutline/internal/features/user"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
@@ -25,6 +26,7 @@ func SetUpMiddlewares(app *fiber.App, cfg *config.Configuration) {
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 		AllowMethods: "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 	}))
+	app.Use([]string{user.AuthLoginPath, user.AuthSignupPath}, NewAuthRateLimiter(cfg.App.AuthRateLimitPerMinute))
 	app.Use(compress.New(compress.Config{Level: compress.LevelBestSpeed}))
 	app.Use(helmet.New())
 }

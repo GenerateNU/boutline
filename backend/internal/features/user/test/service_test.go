@@ -339,16 +339,29 @@ func updateInput(id string, firstName, lastName *string) *user.UserUpdateInput {
 	}
 }
 
+// callerCtx has no session when caller is the zero UUID.
+func callerCtx(t *testing.T, caller uuid.UUID) context.Context {
+	t.Helper()
+
+	if caller == uuid.Nil {
+		return t.Context()
+	}
+
+	return session.WithUserID(t.Context(), caller)
+}
+
 func ptr[T any](v T) *T { return &v }
 
 func TestUpdateUserByID(t *testing.T) {
 	t.Parallel()
 
 	stored := seeded("before@example.com", "Before", "Name")
+	missingID := uuid.New()
 
 	tests := []struct {
 		name          string
 		seed          []user.User
+		caller        uuid.UUID
 		input         *user.UserUpdateInput
 		wantEmail     string
 		wantFirstName string
@@ -358,6 +371,7 @@ func TestUpdateUserByID(t *testing.T) {
 		{
 			name:          "renames without touching the email",
 			seed:          []user.User{stored},
+			caller:        stored.ID,
 			input:         updateInput(stored.ID.String(), ptr("After"), nil),
 			wantEmail:     "before@example.com",
 			wantFirstName: "After",
@@ -365,6 +379,7 @@ func TestUpdateUserByID(t *testing.T) {
 		{
 			name:       "refuses a patch that would change nothing",
 			seed:       []user.User{stored},
+			caller:     stored.ID,
 			input:      updateInput(stored.ID.String(), nil, nil),
 			wantCode:   http.StatusBadRequest,
 			wantDetail: "provide at least one field to update",
@@ -372,18 +387,36 @@ func TestUpdateUserByID(t *testing.T) {
 		{
 			name:       "rejects a first name that is only whitespace",
 			seed:       []user.User{stored},
+			caller:     stored.ID,
 			input:      updateInput(stored.ID.String(), ptr("   "), nil),
 			wantCode:   http.StatusBadRequest,
 			wantDetail: "first name must not be blank",
 		},
 		{
-			name:     "reports an unknown id as not found",
-			input:    updateInput(uuid.New().String(), ptr("After"), nil),
+			name:     "reports the caller's own missing id as not found",
+			caller:   missingID,
+			input:    updateInput(missingID.String(), ptr("After"), nil),
 			wantCode: http.StatusNotFound,
+		},
+		{
+			name:       "refuses another user's id",
+			seed:       []user.User{stored},
+			caller:     uuid.New(),
+			input:      updateInput(stored.ID.String(), ptr("After"), nil),
+			wantCode:   http.StatusForbidden,
+			wantDetail: "you can only access your own account",
+		},
+		{
+			name:       "refuses a caller with no session",
+			seed:       []user.User{stored},
+			input:      updateInput(stored.ID.String(), ptr("After"), nil),
+			wantCode:   http.StatusForbidden,
+			wantDetail: "you can only access your own account",
 		},
 		{
 			name:     "rejects an id that is not a uuid",
 			seed:     []user.User{stored},
+			caller:   stored.ID,
 			input:    updateInput("not-a-uuid", ptr("After"), nil),
 			wantCode: http.StatusBadRequest,
 		},
@@ -394,7 +427,7 @@ func TestUpdateUserByID(t *testing.T) {
 			t.Parallel()
 
 			repo := NewFakeUserRepository(tt.seed...)
-			out, err := user.NewUserService(repo, newTestTokens()).UpdateUserByID(t.Context(), tt.input)
+			out, err := user.NewUserService(repo, newTestTokens()).UpdateUserByID(callerCtx(t, tt.caller), tt.input)
 
 			if tt.wantCode != 0 {
 				code, detail := apiError(t, err)
@@ -509,33 +542,53 @@ func TestDeleteUser(t *testing.T) {
 	t.Parallel()
 
 	stored := seeded("doomed@example.com", "Doomed", "User")
+	missingID := uuid.New()
 
 	tests := []struct {
 		name       string
 		id         string
+		caller     uuid.UUID
 		referenced bool
 		repoErr    error
 		wantStatus int // zero means the delete succeeds
 		wantDetail string
 		wantKept   bool
 	}{
-		{name: "removes the stored user", id: stored.ID.String()},
+		{name: "removes the stored user", id: stored.ID.String(), caller: stored.ID},
 		{
-			name:       "reports an unknown id as not found",
-			id:         uuid.New().String(),
+			name:       "reports the caller's own missing id as not found",
+			id:         missingID.String(),
+			caller:     missingID,
 			wantStatus: http.StatusNotFound,
 			wantDetail: "not found",
 			wantKept:   true,
 		},
 		{
+			name:       "refuses another user's id",
+			id:         stored.ID.String(),
+			caller:     uuid.New(),
+			wantStatus: http.StatusForbidden,
+			wantDetail: "you can only access your own account",
+			wantKept:   true,
+		},
+		{
+			name:       "refuses a caller with no session",
+			id:         stored.ID.String(),
+			wantStatus: http.StatusForbidden,
+			wantDetail: "you can only access your own account",
+			wantKept:   true,
+		},
+		{
 			name:       "rejects an id that is not a uuid",
 			id:         "not-a-uuid",
+			caller:     stored.ID,
 			wantStatus: http.StatusBadRequest,
 			wantKept:   true,
 		},
 		{
 			name:       "refuses a user a tournament or bout still points at",
 			id:         stored.ID.String(),
+			caller:     stored.ID,
 			referenced: true,
 			wantStatus: http.StatusConflict,
 			wantDetail: "a user who created a tournament, referees a bout, or created or revoked a score cannot be deleted",
@@ -544,6 +597,7 @@ func TestDeleteUser(t *testing.T) {
 		{
 			name:       "hides a repository failure behind a generic error",
 			id:         stored.ID.String(),
+			caller:     stored.ID,
 			repoErr:    errors.New("connection refused"),
 			wantStatus: http.StatusInternalServerError,
 			wantDetail: "internal server error",
@@ -559,7 +613,7 @@ func TestDeleteUser(t *testing.T) {
 			repo.Referenced = map[uuid.UUID]bool{stored.ID: tt.referenced}
 			repo.Err = tt.repoErr
 
-			_, err := user.NewUserService(repo, newTestTokens()).DeleteUser(t.Context(), &user.UserIDInput{ID: tt.id})
+			_, err := user.NewUserService(repo, newTestTokens()).DeleteUser(callerCtx(t, tt.caller), &user.UserIDInput{ID: tt.id})
 
 			if tt.wantStatus == 0 {
 				require.NoError(t, err)
@@ -609,7 +663,7 @@ func TestListTournamentsByUser(t *testing.T) {
 	t.Run("returns only the tournaments the user belongs to", func(t *testing.T) {
 		t.Parallel()
 
-		out, err := newService().ListTournamentsByUser(t.Context(),
+		out, err := newService().ListTournamentsByUser(callerCtx(t, userID),
 			&user.UserTournamentsInput{ID: userID.String()})
 
 		require.NoError(t, err)
@@ -622,8 +676,9 @@ func TestListTournamentsByUser(t *testing.T) {
 	t.Run("returns nothing for a user with no memberships", func(t *testing.T) {
 		t.Parallel()
 
-		out, err := newService().ListTournamentsByUser(t.Context(),
-			&user.UserTournamentsInput{ID: uuid.New().String()})
+		lonely := uuid.New()
+		out, err := newService().ListTournamentsByUser(callerCtx(t, lonely),
+			&user.UserTournamentsInput{ID: lonely.String()})
 
 		require.NoError(t, err)
 		assert.Empty(t, out.Body.Data)
@@ -633,7 +688,7 @@ func TestListTournamentsByUser(t *testing.T) {
 	t.Run("pages the result", func(t *testing.T) {
 		t.Parallel()
 
-		out, err := newService().ListTournamentsByUser(t.Context(),
+		out, err := newService().ListTournamentsByUser(callerCtx(t, userID),
 			&user.UserTournamentsInput{ID: userID.String(), Limit: 1, Offset: 1})
 
 		require.NoError(t, err)
@@ -645,12 +700,25 @@ func TestListTournamentsByUser(t *testing.T) {
 	t.Run("rejects a user id that is not a uuid", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := newService().ListTournamentsByUser(t.Context(),
+		_, err := newService().ListTournamentsByUser(callerCtx(t, userID),
 			&user.UserTournamentsInput{ID: "not-a-uuid"})
 
 		status, detail := apiError(t, err)
 		assert.Equal(t, http.StatusBadRequest, status)
 		assert.Equal(t, "id must be a valid uuid", detail)
+	})
+
+	t.Run("refuses another user's id and a missing session", func(t *testing.T) {
+		t.Parallel()
+
+		for _, caller := range []uuid.UUID{uuid.New(), uuid.Nil} {
+			_, err := newService().ListTournamentsByUser(callerCtx(t, caller),
+				&user.UserTournamentsInput{ID: userID.String()})
+
+			status, detail := apiError(t, err)
+			assert.Equal(t, http.StatusForbidden, status)
+			assert.Equal(t, "you can only access your own account", detail)
+		}
 	})
 }
 

@@ -97,6 +97,23 @@ describe("useScoringActions", () => {
     expect(live()[0].created_by).toBe(REFEREE_ID);
   });
 
+  it.each([
+    { name: "touch", action: { kind: "touch", competitorId: ALICE.id } as const },
+    { name: "undo", action: { kind: "undo" } as const },
+  ])("a $name on a bout with no referee saves nothing", async ({ action }) => {
+    const { result, backend, live } = await load([{ id: 1, competitor_id: BEN.id, points: 1 }], {
+      status: "active",
+      refereeId: null,
+    });
+
+    act(() => result.current.submit(action));
+    await settle();
+
+    expect(live()).toHaveLength(1);
+    expect(backend.scores.filter((score) => score.revoked)).toEqual([]);
+    expect(result.current.pending).toEqual([]);
+  });
+
   it("shows the refusal when another referee claimed the bout first", async () => {
     const { result, backend } = await load([], { status: "upcoming", refereeId: null });
 

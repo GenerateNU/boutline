@@ -117,6 +117,18 @@ func (tb *IntegrationTestBuilder) AssertFieldExists(field string) *IntegrationTe
 	return tb
 }
 
+func (tb *IntegrationTestBuilder) AssertHeaderExists(name string) *IntegrationTestBuilder {
+	tb.t.Helper()
+	assert.NotEmpty(tb.t, tb.response.Header.Get(name), "header %q missing or empty", name)
+	return tb
+}
+
+func (tb *IntegrationTestBuilder) AssertHeader(name, expected string) *IntegrationTestBuilder {
+	tb.t.Helper()
+	assert.Equal(tb.t, expected, tb.response.Header.Get(name), "unexpected value for header %q", name)
+	return tb
+}
+
 func (tb *IntegrationTestBuilder) AssertBody(expected map[string]any) *IntegrationTestBuilder {
 	tb.t.Helper()
 	assert.Equal(tb.t, expected, tb.body)

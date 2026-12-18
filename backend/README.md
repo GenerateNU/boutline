@@ -99,11 +99,13 @@ gates on. CI additionally builds the Docker image and re-diffs the models agains
 make dev-seed    # or `make db-seed` from the repo root
 ```
 
-loads `seeds/seed.sql` into the dev database: a season of 32 tournaments, from
+loads `seeds/seed.sql` into the dev database: a season of 33 tournaments, from
 drafts to finished results. Fall Open is mid-day, with a sabre event in its
 tableau, an épée event mid-pools and a foil event still to start; Harbor
 Cup has just started, its two pools drawn and every bout still upcoming, so a
-referee can score from the first touch; Summer Invitational has ended with its
+referee can score from the first touch; "Demo · Not started · DMQ7K2" is a private
+tournament (code `DMQ7K2`, Alex Morgan admin, Jordan Lee referee) with one upcoming
+Men's Épée event, for the demo scenarios; Summer Invitational has ended with its
 results; the rest are upcoming. Each step
 follows from the last, so a drawn tableau always has finished pools behind it. Every seeded account's
 password is `password123`. Every row has a fixed id and conflicts are skipped,
@@ -116,9 +118,9 @@ run inserts anything.
 
 ## Configuration
 
-Every value except `JWT_SECRET` has a default, and with `APP_ENVIRONMENT=dev`
-(which `make run` and `make dev-up` set) that one falls back to a built-in
-secret, so the server runs locally with nothing else set. Override by exporting
+Every value except `JWT_SECRET` and `APP_ALLOWED_ORIGINS` has a default, and with
+`APP_ENVIRONMENT=dev` (which `make run` and `make dev-up` set) those two fall back
+to a built-in secret and `*`, so the server runs locally with nothing else set. Override by exporting
 these variables:
 
 | Variable              | Default    | Purpose                             |
@@ -126,7 +128,8 @@ these variables:
 | `APP_NAME`            | `boutline` | Server header and Fiber app name    |
 | `APP_VERSION`         | `dev`      | Reported by `/healthcheck`          |
 | `APP_PORT`            | `8000`     | Listen port                         |
-| `APP_ALLOWED_ORIGINS` | `*`        | CORS allow-list                     |
+| `APP_ALLOWED_ORIGINS` | `*` in `dev` only | CORS allow-list, comma-separated; required outside `dev` |
+| `APP_AUTH_RATE_LIMIT_PER_MINUTE` | `10` | Failed login/signup attempts per email per minute |
 | `APP_ENVIRONMENT`     | `dev`      | Environment label                   |
 | `DEMO_TOOLS_ENABLED`  | `false`    | Registers the `/api/v1/demo` routes |
 
@@ -160,8 +163,8 @@ these variables:
 | `GEOCODING_TIMEOUT`  | `3s`                                                 | Request timeout, any Go duration                                                                   |
 
 Unless `APP_ENVIRONMENT` is explicitly `dev`, the server refuses to start
-without its own `JWT_SECRET` (unset does not count as dev, and the built-in
-secret is rejected). Generate one per environment with `openssl rand -hex 32`.
+without its own `JWT_SECRET` and an `APP_ALLOWED_ORIGINS` list (unset does not
+count as dev, the built-in secret is rejected, and a `*` origin is rejected). Generate one per environment with `openssl rand -hex 32`.
 
 Config is loaded and validated once at startup in `internal/config`; nothing
 below `main` reads the environment directly.
@@ -183,6 +186,19 @@ operation:
   `[]map[string][]string{}` opens a write (`signup`, `login`).
 
 A handler behind a token reads the caller with `session.UserIDFrom(ctx)`.
+
+`PATCH` and `DELETE /api/v1/users/{id}` and `GET /api/v1/users/{id}/tournaments`
+need a token and only work on the caller's own ID; another user's ID is a 403,
+`you can only access your own account`.
+
+Login and signup share a rate limiter (`middlewares/auth_rate_limit.go`) mounted
+after CORS on those two paths. It counts failed attempts (status 400 or above) per
+lowercased email from the JSON body, or per client IP when there is none, in a
+one-minute window held in memory, so counts reset on deploy. Past
+`APP_AUTH_RATE_LIMIT_PER_MINUTE` it returns a 429 problem with `Retry-After`.
+
+The server also sets 30s read and write timeouts, a 120s idle timeout and a 4 MiB
+body limit.
 `internal/session` imports no feature, so any feature can read the caller without
 an import cycle.
 
