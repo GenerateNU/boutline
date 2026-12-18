@@ -10,33 +10,32 @@ const EVENTS = [
 
 const YAN = { id: "y-1", first_name: "Yan", last_name: "Wang" };
 
-const POOLS_BY_EVENT: Record<string, unknown[]> = {
-  "e-1": [
-    { id: "p-1", number: 1, status: "ended", referee: null, bouts: [{ id: "b-1", slot: 1, status: "ended", referee: null }] },
-    {
-      id: "p-2",
-      number: 2,
-      status: "upcoming",
-      referee: YAN,
-      bouts: [
-        { id: "b-2", slot: 1, status: "active", referee: null },
-        { id: "b-3", slot: 2, status: "upcoming", referee: YAN },
-      ],
-    },
-  ],
-  "e-2": [{ id: "p-3", number: 1, status: "active", referee: null, bouts: [] }],
-  "e-3": [],
-};
+const SHEETS = [
+  { id: "p-1", event_id: "e-1", number: 1, status: "ended", referee: null, bouts: [{ id: "b-1", slot: 1, status: "ended", referee: null }] },
+  {
+    id: "p-2",
+    event_id: "e-1",
+    number: 2,
+    status: "upcoming",
+    referee: YAN,
+    bouts: [
+      { id: "b-2", slot: 1, status: "active", referee: null },
+      { id: "b-3", slot: 2, status: "upcoming", referee: YAN },
+    ],
+  },
+  { id: "p-3", event_id: "e-2", number: 1, status: "active", referee: null, bouts: [] },
+];
+
+function sheetsResponse(offset: number, total = SHEETS.length) {
+  return { ok: true, status: 200, json: async () => ({ data: offset === 0 ? SHEETS : [], total, limit: 100, offset }) };
+}
 
 describe("getTournamentPools", () => {
   const fetchMock = jest.fn();
 
   beforeEach(() => {
     global.fetch = fetchMock;
-    fetchMock.mockImplementation(async (url: URL) => {
-      const data = POOLS_BY_EVENT[new URL(url).searchParams.get("event_id")!];
-      return { ok: true, status: 200, json: async () => ({ data, total: data.length, limit: 100, offset: 0 }) };
-    });
+    fetchMock.mockImplementation(async (url: URL) => sheetsResponse(Number(new URL(url).searchParams.get("offset"))));
   });
 
   afterEach(() => {
@@ -44,7 +43,7 @@ describe("getTournamentPools", () => {
   });
 
   it("nests each event's pools and bouts, flagging open pools, upcoming bouts and who referees them", async () => {
-    expect(await getTournamentPools(EVENTS)).toEqual([
+    expect(await getTournamentPools("t-1", EVENTS)).toEqual([
       {
         id: "e-1",
         name: "Y14 Foil",
@@ -73,18 +72,27 @@ describe("getTournamentPools", () => {
     ]);
   });
 
-  it("asks for each event's pools", async () => {
-    await getTournamentPools(EVENTS);
+  it.each([
+    { name: "one request for the whole tournament", total: SHEETS.length, want: ["?tournament_id=t-1&limit=100&offset=0"] },
+    {
+      name: "a request per further page",
+      total: 250,
+      want: [
+        "?tournament_id=t-1&limit=100&offset=0",
+        "?tournament_id=t-1&limit=100&offset=100",
+        "?tournament_id=t-1&limit=100&offset=200",
+      ],
+    },
+  ])("makes $name", async ({ total, want }) => {
+    fetchMock.mockImplementation(async (url: URL) => sheetsResponse(Number(new URL(url).searchParams.get("offset")), total));
 
-    expect(fetchMock.mock.calls.map(([url]) => new URL(url).search)).toEqual([
-      "?event_id=e-1&limit=100",
-      "?event_id=e-2&limit=100",
-      "?event_id=e-3&limit=100",
-    ]);
+    await getTournamentPools("t-1", EVENTS);
+
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url).search)).toEqual(want);
   });
 
   it("makes no request for a tournament without events", async () => {
-    expect(await getTournamentPools([])).toEqual([]);
+    expect(await getTournamentPools("t-1", [])).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

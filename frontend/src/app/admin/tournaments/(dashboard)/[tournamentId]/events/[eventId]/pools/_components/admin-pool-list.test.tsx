@@ -18,6 +18,7 @@ function pool(status: PoolStatus): PoolBoard {
   return {
     id: "p1",
     pool_stage_id: "s1",
+    event_id: "e1",
     number: 1,
     strip: "Strip 3",
     status,

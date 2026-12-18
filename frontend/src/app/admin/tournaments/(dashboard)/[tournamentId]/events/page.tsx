@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { Button } from "@/components/primitives/button";
 import { Text } from "@/components/primitives/text";
-import { getCompetitors } from "@/features/competitor/services/get-competitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import {
   eventFilterChips,
@@ -21,12 +20,6 @@ import { readStringParam } from "@/lib/search-params";
 
 import { EditModeLink } from "../_components/edit-mode-link";
 import { AdminEventCard } from "./_components/admin-event-card";
-
-// Ask for a single row because only the total is needed.
-async function competitorCount(tournamentId: string, eventId: string) {
-  const { total } = await getCompetitors(tournamentId, 1, 0, { eventId });
-  return [eventId, total] as const;
-}
 
 export default async function EventsTab({
   params,
@@ -63,9 +56,6 @@ export default async function EventsTab({
     ),
     search,
   );
-  const competitorCounts = new Map(
-    await Promise.all(shownEvents.map((event) => competitorCount(tournamentId, event.id))),
-  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -98,7 +88,7 @@ export default async function EventsTab({
             <li key={event.id}>
               <AdminEventCard
                 event={event}
-                competitorCount={competitorCounts.get(event.id) ?? 0}
+                competitorCount={event.competitor_count}
                 editing={editing}
               />
             </li>

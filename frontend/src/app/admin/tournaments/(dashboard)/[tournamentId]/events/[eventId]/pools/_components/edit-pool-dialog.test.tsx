@@ -23,6 +23,7 @@ const STANDING = { place: 1, victories: 0, matches: 0, victory_ratio: 0, touches
 const POOL: PoolBoard = {
   id: "p1",
   pool_stage_id: "s1",
+  event_id: "e1",
   number: 2,
   strip: "Strip 5",
   status: "upcoming",

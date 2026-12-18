@@ -40,6 +40,7 @@ export interface PoolBout {
 // One pool as GET /api/v1/pool-sheets returns it.
 export interface PoolBoard {
   id: string;
+  event_id: string;
   pool_stage_id: string;
   number: number;
   strip: string | null; // "Strip 3"

@@ -14,6 +14,7 @@ function makeEvent(overrides: Partial<TournamentEvent>): TournamentEvent {
     age_category: null,
     rating_limit: null,
     qualifier: false,
+    competitor_count: 0,
     name: "Event",
     status: "active",
     start_time: null,

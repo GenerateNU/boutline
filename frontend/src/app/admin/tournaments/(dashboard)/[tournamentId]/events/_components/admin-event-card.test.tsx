@@ -25,6 +25,7 @@ const EVENT: TournamentEvent = {
   age_category: null,
   rating_limit: null,
   qualifier: false,
+  competitor_count: 0,
   start_time: "2026-10-19T08:00:00Z",
   started_at: null,
   completed_at: null,

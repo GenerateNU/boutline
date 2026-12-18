@@ -39,6 +39,7 @@ function event(id: string, name: string, status: TournamentEvent["status"], star
     age_category: null,
     rating_limit: null,
     qualifier: false,
+    competitor_count: 0,
     status,
     start_time: startTime,
     started_at: null,
@@ -86,9 +87,7 @@ function renderEventList() {
 
 // Yan's bouts in fencing order, as the backend sends them from his side.
 function mockBouts(bouts: object[]) {
-  apiRequestMock.mockImplementation((path: string) =>
-    Promise.resolve(path.endsWith("/bouts") ? { data: bouts } : { location: "12" }),
-  );
+  apiRequestMock.mockResolvedValue({ data: bouts });
 }
 
 describe("FencerList", () => {
@@ -144,7 +143,7 @@ describe("FencerList", () => {
       bouts: [
         { id: "b1", status: "ended", pool_id: "p3", pool_number: 3, round_size: null },
         { id: "b2", status: "upcoming", pool_id: "p3", pool_number: 3, round_size: null },
-        { id: "b3", status: "active", pool_id: "p3", pool_number: 3, round_size: null },
+        { id: "b3", status: "active", pool_id: "p3", pool_number: 3, round_size: null, location: "12" },
       ],
       tiles: ["Pool3", "Strip12"],
       badge: "In Progress",
@@ -154,7 +153,7 @@ describe("FencerList", () => {
       name: "the first upcoming tableau bout",
       bouts: [
         { id: "b1", status: "ended", pool_id: "p3", pool_number: 3, round_size: null },
-        { id: "b4", status: "upcoming", pool_id: null, pool_number: null, round_size: 8 },
+        { id: "b4", status: "upcoming", pool_id: null, pool_number: null, round_size: 8, location: "12" },
       ],
       tiles: ["RoundTable of 8", "Strip12"],
       badge: "Upcoming",
