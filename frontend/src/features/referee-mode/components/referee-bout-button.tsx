@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import EditNoteOutlined from "@mui/icons-material/EditNoteOutlined";
 import SportsScoreOutlined from "@mui/icons-material/SportsScoreOutlined";
@@ -8,9 +9,12 @@ import TimerOutlined from "@mui/icons-material/TimerOutlined";
 import { Button } from "@/components/primitives/button";
 import { ConfirmSleeve } from "@/components/primitives/confirm-sleeve";
 import { Modal } from "@/components/primitives/modal";
-import { RefereeMode } from "@/features/bout/types/bout";
-import { useRefereeBoutFlow } from "@/features/referee-mode/hooks/use-referee-bout-flow";
-import { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
+import type { RefereeMode } from "@/features/bout/types/bout";
+import { errorMessage } from "@/lib/error-message";
+
+import { getBout } from "@/features/bout/services/get-bout";
+import { chooseRefereeMode } from "@/features/referee-mode/services/referee-bout";
+import type { RefereedBout } from "@/features/referee-mode/types/refereed-bout";
 
 import { FinalScoreForm } from "./final-score-form";
 
@@ -40,9 +44,53 @@ interface RefereeBoutButtonProps {
   refereePath: string;
 }
 
+// The referee mode is read fresh on each tap, so a bout whose referee already chose goes
+// straight to that choice. The choice is saved once, so each option asks for a second tap.
 export function RefereeBoutButton({ bout, refereePath }: RefereeBoutButtonProps) {
   const router = useRouter();
-  const { step, armed, setArmed, busy, error, open, choose, close } = useRefereeBoutFlow(bout, refereePath);
+  const [step, setStep] = useState<"choose" | "final-score" | null>(null);
+  const [armed, setArmed] = useState<RefereeMode | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function open() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { referee_mode: mode } = await getBout(bout.id);
+      if (mode === "timed" || mode === "untimed") {
+        router.push(refereePath);
+        return;
+      }
+      setStep(mode === "result" ? "final-score" : "choose");
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+    setBusy(false);
+  }
+
+  async function choose(mode: RefereeMode) {
+    setBusy(true);
+    setError(null);
+    try {
+      await chooseRefereeMode(bout.id, bout.status, mode);
+      if (mode !== "result") {
+        router.push(refereePath);
+        return;
+      }
+      setStep("final-score");
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+    setArmed(null);
+    setBusy(false);
+  }
+
+  function close() {
+    setStep(null);
+    setArmed(null);
+    setError(null);
+  }
 
   const errorAlert = error && (
     <p role="alert" className="text-sm text-destructive">
