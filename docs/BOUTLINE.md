@@ -569,7 +569,7 @@ fencers don't need one.
 - `GET /users?q=` (fuzzy full-name search, also an email prefix) and `GET /users/{id}` require a login.
 - `PATCH /users/{id}` changes names only.
 - `DELETE /users/{id}` is a 409 if the user created a tournament, referees a bout
-  or pool, or recorded a touch; memberships cascade.
+  or pool, or created or revoked a score; memberships cascade.
 - `GET /users/{id}/tournaments` lists the tournaments the user is staff on.
 
 ---

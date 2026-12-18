@@ -2,10 +2,9 @@ package poolstage
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"boutline/internal/errs"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -58,10 +57,7 @@ func (r *confirmRepository) WithLockedPoolStage(
 		var stage PoolStage
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).Take(&stage).Error
 		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("lock pool stage %s: %w", id, errs.ErrNotFound)
-			}
-			return fmt.Errorf("lock pool stage %s: %w", id, err)
+			return utils.TranslateReadError(fmt.Sprintf("lock pool stage %s", id), err)
 		}
 
 		return fn(&confirmRepository{db: tx}, stage)

@@ -3,11 +3,10 @@ package pool
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 
-	"boutline/internal/errs"
 	"boutline/internal/features/tournamentuser"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -123,10 +122,7 @@ func (r *poolSheetRepository) GetPoolSheetByID(ctx context.Context, id uuid.UUID
 		Where("pools.id = ?", id).
 		Take(&row).Error
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("select pool sheet %s: %w", id, errs.ErrNotFound)
-		}
-		return nil, fmt.Errorf("select pool sheet %s: %w", id, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select pool sheet %s", id), err)
 	}
 
 	return &row, nil
