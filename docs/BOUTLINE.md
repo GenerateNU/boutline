@@ -169,11 +169,11 @@ how to test it.
 **Status:** Completed. **Issue:** #484.
 
 Presenting the app needs a tournament at a chosen moment, not one fenced by hand.
-Demo tools are on by default and any signed-in user can create a scenario; two
-flags switch them off: `demo.RoutesEnabled` in `backend/internal/features/demo/routes.go`
-(gates every demo route, which is only registered when true) and `DEMO_TOOLS_ENABLED` in
-`frontend/src/features/demo/constants.ts` (hides the floating Demo button and
-skips registering demo fencers from a prefilled creation form). Every demo route answers
+Any signed-in user can create a scenario. Demo tools are off unless two environment
+variables turn them on: the backend's `DEMO_TOOLS_ENABLED=true` registers the demo
+routes (without it every demo route answers 404), and the frontend build's
+`NEXT_PUBLIC_DEMO_TOOLS_ENABLED=true` shows the floating Demo button and registers demo
+fencers from a prefilled creation form. Every demo route answers
 403 to a signed-out caller.
 
 **`POST /api/v1/demo/scenarios`** takes `{scenario, referee_email?}` and returns 201 with

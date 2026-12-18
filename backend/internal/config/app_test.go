@@ -31,13 +31,20 @@ func TestLoadAppConfig(t *testing.T) {
 				"APP_VERSION":         "1.2.3",
 				"APP_PORT":            "9090",
 				"APP_ALLOWED_ORIGINS": "https://boutline.app",
+				"DEMO_TOOLS_ENABLED":  "true",
 			},
 			want: AppConfig{
-				Name:           "boutline-api",
-				Version:        "1.2.3",
-				Port:           9090,
-				AllowedOrigins: "https://boutline.app",
+				Name:             "boutline-api",
+				Version:          "1.2.3",
+				Port:             9090,
+				AllowedOrigins:   "https://boutline.app",
+				DemoToolsEnabled: true,
 			},
+		},
+		{
+			name:    "rejects a demo tools flag that isn't a boolean",
+			env:     map[string]string{"DEMO_TOOLS_ENABLED": "yes please"},
+			wantErr: true,
 		},
 		{
 			name:    "rejects a non-numeric port",
@@ -61,7 +68,7 @@ func TestLoadAppConfig(t *testing.T) {
 			// Every key is set explicitly — including to "" — so the developer's
 			// own shell cannot leak into the defaults case. t.Setenv restores
 			// the previous value, which rules out t.Parallel here.
-			for _, key := range []string{"APP_NAME", "APP_VERSION", "APP_PORT", "APP_ALLOWED_ORIGINS"} {
+			for _, key := range []string{"APP_NAME", "APP_VERSION", "APP_PORT", "APP_ALLOWED_ORIGINS", "DEMO_TOOLS_ENABLED"} {
 				t.Setenv(key, tt.env[key])
 			}
 
