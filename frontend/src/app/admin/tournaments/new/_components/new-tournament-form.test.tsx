@@ -10,6 +10,14 @@ import { NewTournamentForm } from "./new-tournament-form";
 jest.mock("../../../../../features/demo/services/register-demo-fencers", () => ({ registerDemoFencers: jest.fn() }));
 const mockRegisterDemoFencers = jest.mocked(registerDemoFencers);
 
+let mockDemoToolsEnabled = true;
+jest.mock("../../../../../features/demo/constants", () => ({
+  ...jest.requireActual("../../../../../features/demo/constants"),
+  get DEMO_TOOLS_ENABLED() {
+    return mockDemoToolsEnabled;
+  },
+}));
+
 function render(ui: React.ReactElement) {
   return renderPlain(<Toaster>{ui}</Toaster>);
 }
@@ -361,6 +369,18 @@ describe("NewTournamentForm", () => {
 
     await waitFor(() => expect(mockPush).toHaveBeenCalled());
     expect(mockRegisterDemoFencers).not.toHaveBeenCalled();
+  });
+
+  it("doesn't register demo fencers when demo tools are off, even if the draft asks", async () => {
+    mockDemoToolsEnabled = false;
+    saveDraft([filledEvent()], { ...FILLED_TOURNAMENT, demoFencers: true });
+    render(<NewTournamentForm />);
+
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/tournaments/id-1"));
+    expect(mockRegisterDemoFencers).not.toHaveBeenCalled();
+    mockDemoToolsEnabled = true;
   });
 
   it("keeps the draft when the form unmounts without creating the tournament", () => {
