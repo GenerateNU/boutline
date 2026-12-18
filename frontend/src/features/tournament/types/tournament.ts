@@ -1,3 +1,5 @@
+import type { ListResponse } from "@/types/list-response";
+
 export type TournamentVisibility = "private" | "public";
 export type TournamentStatus = "pending" | "active" | "ended";
 export type TournamentRole = "admin" | "referee";
@@ -41,12 +43,7 @@ export interface TournamentListFilters {
   mine?: boolean;
 }
 
-export interface TournamentListResult {
-  data: Tournament[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+export type TournamentListResult = ListResponse<Tournament>;
 
 export interface TournamentRoleResponse {
   role: TournamentRole | null;

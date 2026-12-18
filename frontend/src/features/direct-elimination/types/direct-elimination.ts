@@ -1,6 +1,7 @@
+import type { LifecycleStatus } from "@/types/lifecycle-status";
 import { ListResponse } from "@/types/list-response";
 
-export type DirectEliminationStatus = "upcoming" | "active" | "ended";
+export type DirectEliminationStatus = LifecycleStatus;
 
 export interface DirectElimination {
   id: string;

@@ -3,11 +3,7 @@ import { PoolTableCell, PoolTableData } from "@/features/pool/types/pool-table";
 import { PoolBoard, PoolFencer } from "@/features/pool/types/pool-board";
 
 import { fencerListName } from "@/features/pool/lib/fencer-name";
-
-// Rows follow `position` because that is the pool sheet order the column numbers refer to.
-function byPosition(pool: PoolBoard): PoolFencer[] {
-  return [...pool.fencers].sort((a, b) => a.position - b.position);
-}
+import { fencersByPosition } from "@/features/pool/lib/fencers-by-position";
 
 function boutCell(pool: PoolBoard, row: PoolFencer, column: PoolFencer): PoolTableCell {
   const bout = pool.bouts.find(
@@ -25,7 +21,8 @@ function boutCell(pool: PoolBoard, row: PoolFencer, column: PoolFencer): PoolTab
 }
 
 export function boutsTable(pool: PoolBoard): PoolTableData {
-  const fencers = byPosition(pool);
+  // Rows follow `position` because that is the pool sheet order the column numbers refer to.
+  const fencers = fencersByPosition(pool);
   return {
     headers: fencers.map((fencer) => String(fencer.position)),
     rows: fencers.map((row) => ({

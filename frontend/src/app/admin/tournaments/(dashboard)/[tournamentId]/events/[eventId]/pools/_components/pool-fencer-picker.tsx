@@ -10,6 +10,7 @@ import { RatingBadge } from "@/components/primitives/rating-badge";
 import { SearchBar } from "@/components/primitives/search-bar";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
+import { competitorName } from "@/features/competitor/lib/competitor-name";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
 import { listEventCompetitors } from "@/features/competitor/services/list-event-competitors";
 import type { Competitor } from "@/features/competitor/types/competitor";
@@ -26,10 +27,6 @@ interface PoolFencerPickerProps {
   excludedIds: string[];
   selected: PickedFencer[];
   onConfirm: (picked: PickedFencer[]) => void;
-}
-
-function competitorName({ firstName, lastName }: Competitor) {
-  return `${firstName} ${lastName}`;
 }
 
 // Mounted only while open, so each opening reloads and restarts from the caller's selection.
