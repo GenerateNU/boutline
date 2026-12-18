@@ -26,8 +26,9 @@ interface BackgroundProps {
 
 function Background({ version, className }: BackgroundProps) {
   const { size, frame, pattern } = backgrounds[version];
-  // Hidden until the pattern has loaded, then faded in from the top-left corner.
-  const [loaded, setLoaded] = useState(false);
+  // Hidden until this version's pattern has loaded, then faded in from the top-left corner.
+  const [loadedVersion, setLoadedVersion] = useState<BackgroundVersion | null>(null);
+  const loaded = loadedVersion === version;
 
   // The reveal mask sits on a screen-sized layer: at 300% of a page-tall section it grows
   // past what the browser will draw and blanks the bottom. clip-path, unlike overflow,
@@ -41,12 +42,14 @@ function Background({ version, className }: BackgroundProps) {
         )}
       >
         <div className={cn("absolute top-0 left-1/2 -translate-x-1/2", frame, className)}>
+          {/* New img per version, so the old picture isn't stretched. */}
           <Image
+            key={version}
             src={`/brand/backgrounds/bg-${version}.svg`}
             alt=""
             width={size[0]}
             height={size[1]}
-            onLoad={() => setLoaded(true)}
+            onLoad={() => setLoadedVersion(version)}
             className={`absolute max-w-none -translate-1/2 ${pattern}`}
           />
         </div>
