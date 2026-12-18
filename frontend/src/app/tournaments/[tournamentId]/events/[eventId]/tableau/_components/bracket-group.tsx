@@ -1,9 +1,9 @@
 import { cn } from "cn";
 
 import { PinnedEvent } from "@/features/pinning/types/pinning";
-import { TableauBout } from "../../_types/tableau";
+import { TableauBout } from "@/features/tableau/types/tableau";
 import { BracketMatch } from "./bracket-match";
-import { matchesQuery } from "./tableau-utils";
+import { matchesQuery } from "@/features/tableau/lib/tableau-utils";
 import { TbaBout } from "./tba-bout";
 
 type Slot = TableauBout | undefined;

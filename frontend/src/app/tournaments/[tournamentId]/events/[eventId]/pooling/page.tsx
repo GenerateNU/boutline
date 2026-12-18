@@ -4,11 +4,11 @@ import { readStringParam } from "@/lib/search-params";
 
 import { PoolListSection } from "./_components/pool-list-section";
 import { PoolStageResultsSection } from "./_components/pool-stage-results-section";
-import { PoolStageResultsSkeleton } from "./_components/pool-stage-results-skeleton";
-import { PoolingSearchProvider } from "./_components/pooling-search-provider";
-import { PoolingViewTabs } from "./_components/pooling-view-tabs";
+import { PoolStageResultsSkeleton } from "@/features/pool-stage/components/pool-stage-results-skeleton";
+import { PoolingSearchProvider } from "@/features/pool/components/pooling-search-provider";
+import { PoolingViewTabs } from "@/features/pool/components/pooling-view-tabs";
 import { PoolsSkeleton } from "./_components/pools-skeleton";
-import { poolingView } from "./_services/pooling-view";
+import { poolingView } from "@/features/pool/lib/pooling-view";
 
 interface PoolingTabProps
   extends PageProps<"/tournaments/[tournamentId]/events/[eventId]/pooling"> {}

@@ -1,6 +1,6 @@
-import { toTableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_services/to-tableau";
-import { Tableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
-import { TableauResponse } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau-response";
+import { toTableau } from "@/features/tableau/lib/to-tableau";
+import { Tableau } from "@/features/tableau/types/tableau";
+import { TableauResponse } from "@/features/tableau/types/tableau-response";
 import { apiRequest } from "@/services/api-request";
 
 // No endpoint returns tableau bouts by id, so each pinned bout's event tableau is loaded whole.

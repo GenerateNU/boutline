@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { EMD_FORM_FIELDS } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/constants";
+import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
@@ -17,9 +17,9 @@ import {
   optionLabel,
   parseBirthdateFilter,
 } from "@/features/competitor/lib/fencer-filters";
-import { listTeams } from "@/features/competitor/services/listTeams";
+import { listTeams } from "@/features/competitor/services/list-teams";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { useFilterSearch } from "@/lib/hooks/use-filter-search";
+import { useFilterSearch } from "@/hooks/use-filter-search";
 
 import { BirthdateField } from "./birthdate-field";
 

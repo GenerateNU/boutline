@@ -1,5 +1,5 @@
 import { joinUtcStartTime, splitUtcStartTime } from "@/lib/start-time-fields";
-import type { EventUpdate } from "@/features/event/services/updateEvent";
+import type { EventUpdate } from "@/features/event/services/update-event";
 import type {
   EventAgeCategory,
   EventGender,
@@ -9,7 +9,7 @@ import type {
   TournamentEvent,
 } from "@/features/event/types/event";
 import { MAX_FENCERS_PER_POOL } from "@/features/pool/lib/pool-limits";
-import type { PoolStage } from "@/types/pool-stage";
+import type { PoolStage } from "@/features/pool-stage/types/pool-stage";
 
 export interface EventSettingsSource {
   event: TournamentEvent;

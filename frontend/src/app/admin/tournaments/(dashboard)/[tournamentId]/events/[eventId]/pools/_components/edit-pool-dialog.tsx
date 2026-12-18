@@ -14,9 +14,9 @@ import { isValidPool } from "@/features/pool/lib/pool-limits";
 import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
-import { EMD_FORM_FIELDS } from "../../constants";
+import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
 import { updatePool } from "../_services/update-pool";
 import type { PickedFencer } from "../_types/picked-fencer";
 import { PoolFencerField } from "./pool-fencer-field";

@@ -1,6 +1,6 @@
 import type { TournamentEvent } from "@/features/event/types/event";
 
-import { getTournamentPools } from "./get-tournament-pools";
+import { getTournamentPools } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/referees/_services/get-tournament-pools";
 
 const EVENTS = [
   { id: "e-1", name: "Y14 Foil" },

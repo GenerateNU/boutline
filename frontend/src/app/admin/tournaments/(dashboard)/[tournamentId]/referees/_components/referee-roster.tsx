@@ -9,12 +9,12 @@ import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { RefereeCard } from "@/features/referee/components/referee-card";
-import { listReferees } from "@/features/referee/services/listReferees";
+import { listReferees } from "@/features/referee/services/list-referees";
 import type { RefereeFilters, RefereeResponse } from "@/features/referee/types/referee";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
 import type { RefereeAssignment } from "@/features/referee/types/referee";
 import { apiRequest } from "@/services/api-request";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { assignReferee } from "../_services/assign-referee";
 import type { EventPools } from "../_services/get-tournament-pools";

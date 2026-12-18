@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 
 import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
-import type { Competitor } from "@/types/competitor";
+import type { Competitor } from "@/features/competitor/types/competitor";
 
 import { FencerCheckInList } from "./fencer-check-in-list";
 

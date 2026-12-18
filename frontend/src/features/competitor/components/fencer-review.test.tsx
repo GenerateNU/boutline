@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { Toaster } from "@/components/primitives/toast";
 import { FencerReview } from "@/features/competitor/components/fencer-review";
 import type { EventOption, FencerDraft } from "@/features/competitor/lib/fencer-draft";
-import type { CompetitorCreateBody } from "@/features/competitor/services/createCompetitor";
-import type { FencerImport } from "@/features/competitor/services/readFencerImport";
+import type { CompetitorCreateBody } from "@/features/competitor/services/create-competitor";
+import type { FencerImport } from "@/features/competitor/services/read-fencer-import";
 import { apiRequest } from "../../../services/api-request";
 
 const mockRefresh = jest.fn();

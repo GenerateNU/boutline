@@ -1,5 +1,5 @@
 import { serverRequest } from "@/services/server-request";
-import { DirectElimination, DirectEliminationListResult } from "@/types/direct-elimination";
+import { DirectElimination, DirectEliminationListResult } from "@/features/direct-elimination/types/direct-elimination";
 
 // The newest direct elimination for the event, or null when it has none.
 export async function getEventDirectElimination(

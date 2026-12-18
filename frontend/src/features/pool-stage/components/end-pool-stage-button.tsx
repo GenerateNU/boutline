@@ -6,8 +6,8 @@ import { useTransition } from "react";
 import { Button } from "@/components/primitives/button";
 import { useToast } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
-import { PoolStage } from "@/types/pool-stage";
-import { errorMessage } from "@/utils/error-message";
+import { PoolStage } from "@/features/pool-stage/types/pool-stage";
+import { errorMessage } from "@/lib/error-message";
 
 interface EndPoolStageButtonProps {
   poolStageId: string;

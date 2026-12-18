@@ -1,5 +1,5 @@
-import { checkInCompetitors } from "@/features/competitor/services/checkInCompetitors";
-import { createCompetitors } from "@/features/competitor/services/createCompetitors";
+import { checkInCompetitors } from "@/features/competitor/services/check-in-competitors";
+import { createCompetitors } from "@/features/competitor/services/create-competitors";
 import { demoCompetitorBodies } from "@/features/demo/lib/demo-competitor-bodies";
 import { DEMO_FENCERS } from "@/features/demo/lib/demo-fencers";
 import type { EventListResult } from "@/features/event/types/event";

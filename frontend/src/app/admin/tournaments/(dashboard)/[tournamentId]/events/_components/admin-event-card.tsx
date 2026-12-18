@@ -13,10 +13,10 @@ import { Text } from "@/components/primitives/text";
 import { useToast } from "@/components/primitives/toast";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";
 import type { TournamentEvent } from "@/features/event/types/event";
-import { formatTimeLabel } from "@/lib/event-schedule";
+import { formatTimeLabel } from "@/features/event/lib/event-schedule";
 import { pluralize } from "@/lib/pluralize";
 import { apiRequest } from "@/services/api-request";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { DeleteEventButton } from "./delete-event-button";
 

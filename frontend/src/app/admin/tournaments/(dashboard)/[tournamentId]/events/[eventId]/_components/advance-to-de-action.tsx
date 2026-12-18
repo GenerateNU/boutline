@@ -1,5 +1,5 @@
-import { getTableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_services/tableau";
-import { getPoolStageResults } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/get-pool-stage-results";
+import { getTableau } from "@/features/tableau/services/get-tableau";
+import { getPoolStageResults } from "@/features/pool-stage/services/get-pool-stage-results";
 import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 
 import { GenerateTableauButton } from "./generate-tableau-button";

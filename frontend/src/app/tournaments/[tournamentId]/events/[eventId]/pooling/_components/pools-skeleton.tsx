@@ -2,16 +2,16 @@
 
 import { useParams } from "next/navigation";
 
-import { useLoadingDraft } from "@/lib/hooks/use-loading-draft";
+import { useLoadingDraft } from "@/hooks/use-loading-draft";
 
 import { useInitialPoolFilters } from "../_hooks/use-initial-pool-filters";
-import { poolDraftKeys } from "../pool-draft-helpers";
+import { poolDraftKeys } from "@/features/pool/lib/pool-draft-helpers";
 
 import { PoolCardsSkeleton } from "./pool-cards-skeleton";
 import { PoolFilterChips } from "./pool-filter-chips";
 import { PoolFilterSheet } from "./pool-filter-sheet";
 import { PoolSearch } from "./pool-search";
-import { usePoolingSearchWhileLoading } from "./pooling-search-provider";
+import { usePoolingSearchWhileLoading } from "@/features/pool/components/pooling-search-provider";
 
 const NO_OPTIONS = { fencers: [], clubs: [], poolNumbers: [] };
 

@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
-import { getTournament } from "@/features/tournament/services/getTournament";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getTournament } from "@/features/tournament/services/get-tournament";
+import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 
 import { AddEventForm } from "./_components/add-event-form";
 

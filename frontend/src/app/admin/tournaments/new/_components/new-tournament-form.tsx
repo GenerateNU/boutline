@@ -15,18 +15,18 @@ import { useToast } from "@/components/primitives/toast";
 import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
 import { demoRegistrationMessage } from "@/features/demo/lib/demo-registration-message";
 import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { useDraftSaving } from "../_hooks/use-draft-saving";
-import { TournamentField, useTournamentDraft } from "../_hooks/use-tournament-draft";
+import { TournamentField, useTournamentDraft } from "@/features/tournament/hooks/use-tournament-draft";
 import {
   EVENT_FIELD_LABELS,
   eventTitle,
   isBlankEvent,
   missingEventFields,
   missingTournamentFields,
-} from "../tournament-draft-helpers";
-import { DraftLocation } from "../_types/tournament-draft";
+} from "@/features/tournament/lib/tournament-draft-helpers";
+import { DraftLocation } from "@/features/tournament/types/tournament-draft";
 import { EventRow } from "./event-row";
 import { TournamentFields } from "./tournament-fields";
 

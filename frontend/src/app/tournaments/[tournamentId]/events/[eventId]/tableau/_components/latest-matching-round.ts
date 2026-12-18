@@ -1,5 +1,5 @@
-import type { TableauRound } from "../../_types/tableau";
-import { matchesQuery } from "./tableau-utils";
+import type { TableauRound } from "@/features/tableau/types/tableau";
+import { matchesQuery } from "@/features/tableau/lib/tableau-utils";
 
 // The furthest-along round (e.g. semi-finals over table of 8) with a bout
 // matching the search, or undefined when the search is empty or matches nothing.

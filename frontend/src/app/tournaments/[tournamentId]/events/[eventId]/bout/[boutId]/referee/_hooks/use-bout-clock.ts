@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Bout } from "@/types/bout";
+import { Bout } from "@/features/bout/types/bout";
 
 import { saveBoutClock } from "../_services/scoring-api";
 

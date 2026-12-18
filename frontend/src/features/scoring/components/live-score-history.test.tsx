@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 
-import { LIVE_POLL_INTERVAL_MS } from "@/lib/hooks/use-live-query";
-import { BoutStatus } from "@/types/bout";
-import { ScoringHistoryEntry } from "@/types/scoring";
+import { LIVE_POLL_INTERVAL_MS } from "@/hooks/use-live-query";
+import { BoutStatus } from "@/features/bout/types/bout";
+import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { fetchScoreHistory } from "../services/fetch-score-history";
 

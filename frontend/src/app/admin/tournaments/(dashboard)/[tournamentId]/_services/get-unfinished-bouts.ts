@@ -1,5 +1,5 @@
 import { serverRequest } from "@/services/server-request";
-import { BoutStatus } from "@/types/bout";
+import { BoutStatus } from "@/features/bout/types/bout";
 
 export interface UnfinishedBouts {
   active: number;

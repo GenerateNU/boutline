@@ -1,4 +1,4 @@
-import { HistoryEntryKind } from "@/types/scoring";
+import { HistoryEntryKind } from "@/features/scoring/types/scoring";
 
 export interface HistoryRow {
   key: string;

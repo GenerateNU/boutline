@@ -7,7 +7,7 @@ import {
   type EventOption,
   type FencerDraft,
 } from "@/features/competitor/lib/fencer-draft";
-import type { ImportedCompetitor } from "@/types/competitor-import";
+import type { ImportedCompetitor } from "@/features/competitor/types/competitor-import";
 
 const EVENTS: EventOption[] = [
   { id: "e1", name: "Y14 Foil" },

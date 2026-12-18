@@ -16,13 +16,13 @@ import { StatusBadge } from "@/components/primitives/status-badge";
 import { useToast } from "@/components/primitives/toast";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
 import { ratingLabel } from "@/features/competitor/lib/rating-label";
-import { checkInCompetitors } from "@/features/competitor/services/checkInCompetitors";
-import { deleteCompetitors } from "@/features/competitor/services/deleteCompetitors";
-import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/listCompetitors";
-import { useInfiniteList } from "@/lib/hooks/use-infinite-list";
+import { checkInCompetitors } from "@/features/competitor/services/check-in-competitors";
+import { deleteCompetitors } from "@/features/competitor/services/delete-competitors";
+import { listCompetitors, type CompetitorQuery } from "@/features/competitor/services/list-competitors";
+import { useInfiniteList } from "@/hooks/use-infinite-list";
 import { pluralize } from "@/lib/pluralize";
-import type { Competitor, CompetitorBatchResult } from "@/types/competitor";
-import { errorMessage } from "@/utils/error-message";
+import type { Competitor, CompetitorBatchResult } from "@/features/competitor/types/competitor";
+import { errorMessage } from "@/lib/error-message";
 
 interface FencerCheckInListProps {
   competitors: Competitor[];

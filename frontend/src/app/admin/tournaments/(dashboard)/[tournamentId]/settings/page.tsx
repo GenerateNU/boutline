@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
-import { getTournament } from "@/features/tournament/services/getTournament";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
+import { getTournament } from "@/features/tournament/services/get-tournament";
+import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
 
 import { TournamentSettingsForm } from "./_components/tournament-settings-form";
 

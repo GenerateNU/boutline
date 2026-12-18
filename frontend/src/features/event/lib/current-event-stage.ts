@@ -1,5 +1,5 @@
 import { EventStatus } from "@/features/event/types/event";
-import { PoolStageStatus } from "@/types/pool-stage";
+import { PoolStageStatus } from "@/features/pool-stage/types/pool-stage";
 
 export type EventStage = "pools" | "tableau" | "results";
 

@@ -2,8 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
-import { ScoringHistoryEntry } from "@/types/scoring";
-import { poolTitle } from "../../_services/pool-title";
+import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
+import { poolTitle } from "@/features/pool/lib/pool-title";
 
 import { PoolBouts } from "./pool-bouts";
 

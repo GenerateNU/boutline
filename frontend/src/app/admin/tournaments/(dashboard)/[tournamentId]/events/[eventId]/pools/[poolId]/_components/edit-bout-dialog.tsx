@@ -12,7 +12,7 @@ import { fencerName } from "@/features/pool/lib/fencer-name";
 import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolBoard, PoolBout } from "@/features/pool/types/pool-board";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { updateBout } from "../_services/update-bout";
 

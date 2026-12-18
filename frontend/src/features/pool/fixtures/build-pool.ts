@@ -1,4 +1,4 @@
-import type { BoutStatus } from "@/types/bout";
+import type { BoutStatus } from "@/features/bout/types/bout";
 
 import type { PoolBoard, PoolBout, PoolFencer, PoolStanding, PoolStatus } from "@/features/pool/types/pool-board";
 

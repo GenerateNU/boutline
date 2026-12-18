@@ -2,9 +2,9 @@ import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 import type { PinnedEvent } from "@/features/pinning/types/pinning";
 
-import { PoolPinButton } from "../../_components/pool-pin-button";
+import { PoolPinButton } from "@/features/pinning/components/pool-pin-button";
 import { PoolStatusBadge } from "@/features/pool/components/pool-status-badge";
-import { poolTitle } from "../../_services/pool-title";
+import { poolTitle } from "@/features/pool/lib/pool-title";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
 
 interface PoolHeaderProps {

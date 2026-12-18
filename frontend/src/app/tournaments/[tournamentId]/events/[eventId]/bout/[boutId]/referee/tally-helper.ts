@@ -1,7 +1,7 @@
 import { toHistoryRows } from "@/features/scoring/lib/history-rows";
 import { HistoryRow } from "@/features/scoring/types/history-row";
-import { Bout, BoutStatus } from "@/types/bout";
-import { CardKind, RecordedCard, Scoring, ScoringHistoryEntry } from "@/types/scoring";
+import { Bout, BoutStatus } from "@/features/bout/types/bout";
+import { CardKind, RecordedCard, Scoring, ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { ScoringAction, ScoringPhase } from "./_types/scoring-state";
 import { Tally, Touch } from "./_types/tally";

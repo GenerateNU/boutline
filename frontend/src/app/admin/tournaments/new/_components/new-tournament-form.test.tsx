@@ -3,8 +3,8 @@ import { act, fireEvent, render as renderPlain, screen, waitFor, within } from "
 import { Toaster } from "@/components/primitives/toast";
 import { registerDemoFencers } from "@/features/demo/services/register-demo-fencers";
 
-import { EventDraft, TournamentDraft } from "../_types/tournament-draft";
-import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "../tournament-draft-helpers";
+import { EventDraft, TournamentDraft } from "@/features/tournament/types/tournament-draft";
+import { EMPTY_TOURNAMENT_DRAFT, newEventDraft } from "@/features/tournament/lib/tournament-draft-helpers";
 import { NewTournamentForm } from "./new-tournament-form";
 
 jest.mock("../../../../../features/demo/services/register-demo-fencers", () => ({ registerDemoFencers: jest.fn() }));

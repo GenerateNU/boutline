@@ -1,6 +1,6 @@
 import { apiRequest } from "@/services/api-request";
 import { ListResponse } from "@/types/list-response";
-import { Competitor } from "@/types/competitor";
+import { Competitor } from "@/features/competitor/types/competitor";
 
 function fencerName({ firstName, lastName }: Competitor) {
   return `${firstName} ${lastName}`;

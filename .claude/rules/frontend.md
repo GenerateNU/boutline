@@ -26,10 +26,19 @@ state, effects, or browser APIs, and push it down to the leaf that needs it.
 
 ## Layout under `frontend/src/`
 
-- `app/` — routes only (`page.tsx`, `layout.tsx`, `route.ts`). No business logic.
-- `components/<name>/` — one component per file, with its props type and test
-  colocated.
-- `lib/` — framework-free logic, one module per concern.
+Feature-first: everything for one domain lives in its feature folder, so a reader finds
+it in one place. A feature may import another feature's code.
+
+- `features/<domain>/` — `components/`, `hooks/`, `services/` (API calls), `types/`,
+  `lib/` (framework-free logic) and `constants.ts` for that domain.
+- `app/<route>/` — the route's pages plus code only that route uses, in `_components/`,
+  `_hooks/`, `_services/`, `_types/`, `_lib/` and `constants.ts`. Once a feature or an
+  unrelated route needs it, it moves into the owning feature. Nothing outside `app/`
+  imports from `app/`.
+- Shared, domain-free code stays global: `services/` (request helpers), `lib/` (generic
+  helpers), `hooks/` (generic hooks), `types/` (generic shapes) and
+  `components/primitives/`.
+- `lib/` and `*/lib/` are framework-free: no React, JSX or `next/*`.
 
 ## TypeScript and styling
 

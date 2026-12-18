@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/primitives/back-button";
 import { Text } from "@/components/primitives/text";
 import { FencerBrowser } from "@/features/competitor/components/fencer-browser";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
+import { getCompetitors } from "@/features/competitor/services/get-competitors";
 
 export default async function ClubPage({
   params,

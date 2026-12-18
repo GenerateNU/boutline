@@ -1,4 +1,4 @@
-import { updateEvent } from "@/features/event/services/updateEvent";
+import { updateEvent } from "@/features/event/services/update-event";
 import { apiRequest } from "@/services/api-request";
 
 import { type EventSettingsSource, type EventSettingsValues, poolSizeOf, updateFrom } from "../_lib/event-settings-values";

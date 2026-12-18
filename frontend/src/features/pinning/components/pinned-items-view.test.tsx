@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 import { PinnedItemsView } from "@/features/pinning/components/pinned-items-view";
 import { PINNED_STORAGE_KEY, type PinnedItems } from "@/features/pinning/types/pinning";
-import type { Competitor } from "@/types/competitor";
+import type { Competitor } from "@/features/competitor/types/competitor";
 
 function fencer(id: string, firstName: string, tournamentId = "t1"): Competitor {
   return { id, eventId: "e1", tournamentId, firstName, lastName: "Smith", rating: "A", ratingYear: 26, team: "", checkedInAt: null, gender: "M", birthdate: "2004-10-31", division: "New England" };

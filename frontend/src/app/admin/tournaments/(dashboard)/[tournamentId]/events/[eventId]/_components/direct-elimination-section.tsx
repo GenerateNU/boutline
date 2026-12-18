@@ -1,4 +1,4 @@
-import { getTableau } from "@/app/tournaments/[tournamentId]/events/[eventId]/_services/tableau";
+import { getTableau } from "@/features/tableau/services/get-tableau";
 import { Section } from "@/components/primitives/section";
 import { getEventDirectElimination } from "@/features/direct-elimination/services/get-event-direct-elimination";
 import { EventStatusBadge } from "@/features/event/components/event-status-badge";

@@ -7,7 +7,7 @@ import {
   parseTournamentFilters,
   TOURNAMENT_PAGE_SIZE,
 } from "@/features/tournament/lib/tournament-filters";
-import { getTournaments } from "@/features/tournament/services/getTournaments";
+import { getTournaments } from "@/features/tournament/services/get-tournaments";
 
 const BASE_PATH = "/admin/tournaments";
 

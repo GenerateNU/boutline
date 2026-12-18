@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 
 import type { PoolBoard, PoolBout, PoolFencer } from "@/features/pool/types/pool-board";
 import { apiRequest } from "@/services/api-request";
-import type { ScoringHistoryEntry } from "@/types/scoring";
+import type { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { BoutAuditLogDialog } from "./bout-audit-log-dialog";
 

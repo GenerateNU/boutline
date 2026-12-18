@@ -12,7 +12,7 @@ import {
 } from "@/features/event/lib/event-filters";
 import type { TournamentEvent } from "@/features/event/types/event";
 import { splitUtcStartTime } from "@/lib/start-time-fields";
-import type { PoolStage } from "@/types/pool-stage";
+import type { PoolStage } from "@/features/pool-stage/types/pool-stage";
 
 import { EVENT_SETTINGS_LABELS } from "../_lib/event-settings-labels";
 import { poolSizeOf } from "../_lib/event-settings-values";

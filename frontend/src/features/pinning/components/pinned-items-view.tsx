@@ -2,10 +2,10 @@
 
 import { Fragment, useMemo, useState } from "react";
 
-import { PoolCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-card";
-import { poolTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pool-title";
-import { BoutCard } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/bout-card";
-import { boutTitle } from "@/app/tournaments/[tournamentId]/events/[eventId]/tableau/_components/tableau-utils";
+import { PoolCard } from "@/features/pool/components/pool-card";
+import { poolTitle } from "@/features/pool/lib/pool-title";
+import { BoutCard } from "@/features/tableau/components/bout-card";
+import { boutTitle } from "@/features/tableau/lib/tableau-utils";
 import { LastUpdated } from "@/components/primitives/last-updated";
 import { PinButton } from "@/components/primitives/pin-button";
 import { ListCard } from "@/components/primitives/list-card";
@@ -22,7 +22,7 @@ import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
 import { type PinnedPoolEntry, usePinnedPools } from "@/features/pinning/hooks/use-pinned-pools";
 import { PinnedSectionKind, PinnedTab, pinnedSections } from "@/features/pinning/services/pinned-tab";
 import type { PinnedItems } from "@/features/pinning/types/pinning";
-import type { Competitor } from "@/types/competitor";
+import type { Competitor } from "@/features/competitor/types/competitor";
 
 const compare = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
 

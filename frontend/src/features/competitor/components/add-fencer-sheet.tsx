@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { EMD_FORM_FIELDS } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/events/[eventId]/constants";
+import { EMD_FORM_FIELDS } from "@/features/competitor/constants";
 import { Button } from "@/components/primitives/button";
 import { ImportDropzone } from "@/components/primitives/import-dropzone";
 import { SelectField } from "@/components/primitives/select-field";
@@ -22,10 +22,10 @@ import {
 } from "@/features/competitor/lib/fencer-filters";
 import { fencerProfileBody } from "@/features/competitor/lib/fencer-profile-body";
 import { apiRatingYear, isRatingYear } from "@/features/competitor/lib/rating-year";
-import { createCompetitor } from "@/features/competitor/services/createCompetitor";
-import { readFencerImport, type FencerImport } from "@/features/competitor/services/readFencerImport";
+import { createCompetitor } from "@/features/competitor/services/create-competitor";
+import { readFencerImport, type FencerImport } from "@/features/competitor/services/read-fencer-import";
 import { ApiError } from "@/services/api-request";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 const CSV_ACCEPT = { "text/csv": [".csv"] };
 

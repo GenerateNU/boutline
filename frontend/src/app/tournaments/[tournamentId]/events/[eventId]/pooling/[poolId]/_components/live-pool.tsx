@@ -4,7 +4,7 @@ import { LastUpdated } from "@/components/primitives/last-updated";
 import { fetchPoolSheet } from "@/features/pool/services/fetch-pool-sheet";
 import { PoolBoard } from "@/features/pool/types/pool-board";
 import { PinnedEvent } from "@/features/pinning/types/pinning";
-import { useLiveQuery } from "@/lib/hooks/use-live-query";
+import { useLiveQuery } from "@/hooks/use-live-query";
 
 import { PoolBouts } from "./pool-bouts";
 import { PoolHeader } from "./pool-header";

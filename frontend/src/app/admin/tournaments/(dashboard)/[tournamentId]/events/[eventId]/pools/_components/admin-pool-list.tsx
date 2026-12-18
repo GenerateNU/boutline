@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { ConfirmDeleteModal } from "@/components/primitives/confirm-delete-modal";
 import { useToast } from "@/components/primitives/toast";
 import type { PoolBoard } from "@/features/pool/types/pool-board";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { deletePool } from "../_services/delete-pool";
 import { AdminPoolCard } from "./admin-pool-card";

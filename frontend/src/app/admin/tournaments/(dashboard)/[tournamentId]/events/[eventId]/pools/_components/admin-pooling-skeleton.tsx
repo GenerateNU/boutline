@@ -2,9 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { PoolStageResultsSkeleton } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pool-stage-results-skeleton";
-import { PoolingViewTabs } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_components/pooling-view-tabs";
-import { poolingView } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_services/pooling-view";
+import { PoolStageResultsSkeleton } from "@/features/pool-stage/components/pool-stage-results-skeleton";
+import { PoolingViewTabs } from "@/features/pool/components/pooling-view-tabs";
+import { poolingView } from "@/features/pool/lib/pooling-view";
 
 import { AdminPoolsSkeleton } from "./admin-pools-skeleton";
 

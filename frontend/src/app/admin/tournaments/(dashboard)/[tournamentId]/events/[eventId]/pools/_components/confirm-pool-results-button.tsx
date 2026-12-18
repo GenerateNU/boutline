@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { useToast } from "@/components/primitives/toast";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { confirmPoolResults } from "../_services/confirm-pool-results";
 import { PoolResultsConfirmedModal } from "./pool-results-confirmed-modal";

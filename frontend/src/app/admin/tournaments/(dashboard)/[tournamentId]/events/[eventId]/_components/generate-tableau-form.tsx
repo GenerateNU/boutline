@@ -8,7 +8,7 @@ import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { TextField } from "@/components/primitives/text-field";
 import { useToast } from "@/components/primitives/toast";
 import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request-timeout-error";
-import { errorMessage } from "@/utils/error-message";
+import { errorMessage } from "@/lib/error-message";
 
 import { advancingCount } from "../_lib/advancing-count";
 import { suggestedPercents } from "../_lib/suggested-percents";

@@ -1,4 +1,4 @@
-import { ScoringHistoryEntry } from "@/types/scoring";
+import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { toHistoryRows } from "./history-rows";
 

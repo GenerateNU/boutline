@@ -1528,7 +1528,7 @@ The admin drops an askFRED or USA Fencing export into Add Fencers, on the tourna
 dashboard or an event's dashboard (§4.6), reviews it, and commits it. That creates
 one competitor row per event entered, with name, club and rating.
 
-- **Built:** the parser (`frontend/src/lib/competitor-import/`). It maps headers,
+- **Built:** the parser (`frontend/src/features/competitor/lib/parse-competitor-import.ts`). It maps headers,
   checks ratings and birthdates, finds duplicates by member number, and caps
   uploads at 2 MiB and 5000 rows, with tests.
 - **Sample:** the dropzone says it takes only `.csv` and opens a

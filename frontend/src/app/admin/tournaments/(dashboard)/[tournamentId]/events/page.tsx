@@ -4,19 +4,19 @@ import Link from "next/link";
 import { ActiveFilterChips } from "@/components/primitives/active-filter-chips";
 import { Button } from "@/components/primitives/button";
 import { Text } from "@/components/primitives/text";
-import { getCompetitors } from "@/features/competitor/services/getCompetitors";
+import { getCompetitors } from "@/features/competitor/services/get-competitors";
 import { EventFilterSheet } from "@/features/event/components/event-filter-sheet";
 import {
   eventFilterChips,
   matchesEventFilters,
   parseEventFilters,
 } from "@/features/event/lib/event-filters";
-import { getEvents } from "@/features/event/services/getEvents";
+import { getEvents } from "@/features/event/services/get-events";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
-import { getTournament } from "@/features/tournament/services/getTournament";
-import { getTournamentRole } from "@/features/tournament/services/getTournamentRole";
-import { eventDay, eventDays, searchEvents } from "@/lib/event-schedule";
+import { getTournament } from "@/features/tournament/services/get-tournament";
+import { getTournamentRole } from "@/features/tournament/services/get-tournament-role";
+import { eventDay, eventDays, searchEvents } from "@/features/event/lib/event-schedule";
 import { readStringParam } from "@/lib/search-params";
 
 import { EditModeLink } from "../_components/edit-mode-link";

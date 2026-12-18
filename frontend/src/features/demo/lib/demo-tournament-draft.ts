@@ -2,8 +2,8 @@ import { addDays } from "date-fns";
 
 import { formatDateParam } from "@/features/tournament/lib/date-param";
 
-import { newEventDraft } from "@/app/admin/tournaments/new/tournament-draft-helpers";
-import { DraftLocation, EventDraft, TournamentDraft } from "@/app/admin/tournaments/new/_types/tournament-draft";
+import { newEventDraft } from "@/features/tournament/lib/tournament-draft-helpers";
+import { DraftLocation, EventDraft, TournamentDraft } from "@/features/tournament/types/tournament-draft";
 
 export const DEMO_EVENT_NAME = "Men's Épée";
 

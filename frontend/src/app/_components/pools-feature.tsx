@@ -2,7 +2,7 @@ import { Background } from "@/components/primitives/background";
 import { Card } from "@/components/primitives/card";
 import { PoolTable } from "@/features/pool/components/pool-table";
 
-import { SAMPLE_POOL } from "../_services/sample-pool";
+import { SAMPLE_POOL } from "@/app/_lib/sample-pool";
 
 export function PoolsFeature() {
   return (

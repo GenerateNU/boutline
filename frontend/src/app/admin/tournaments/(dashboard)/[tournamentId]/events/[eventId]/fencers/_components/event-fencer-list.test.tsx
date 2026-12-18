@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import { apiRequest } from "@/services/api-request";
-import type { Competitor } from "@/types/competitor";
+import type { Competitor } from "@/features/competitor/types/competitor";
 
 import { EventFencerList } from "./event-fencer-list";
 

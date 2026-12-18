@@ -1,8 +1,8 @@
 import { act } from "@testing-library/react";
 
 import { EventWeapon } from "@/features/event/types/event";
-import { BoutStatus, RefereeMode } from "@/types/bout";
-import { ScoringKind } from "@/types/scoring";
+import { BoutStatus, RefereeMode } from "@/features/bout/types/bout";
+import { ScoringKind } from "@/features/scoring/types/scoring";
 
 export const BOUT_ID = "b0000000-0000-4000-8000-000000000000";
 export const EVENT_ID = "e0000000-0000-4000-8000-000000000000";

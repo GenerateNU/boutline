@@ -2,8 +2,8 @@
 
 import { LastUpdated } from "@/components/primitives/last-updated";
 import { ListError } from "@/components/primitives/list-error";
-import { useLiveQuery } from "@/lib/hooks/use-live-query";
-import { BoutStatus } from "@/types/bout";
+import { useLiveQuery } from "@/hooks/use-live-query";
+import { BoutStatus } from "@/features/bout/types/bout";
 
 import { toHistoryRows } from "../lib/history-rows";
 import { fetchScoreHistory } from "../services/fetch-score-history";

@@ -1,4 +1,4 @@
-import { getUnfinishedBouts } from "./get-unfinished-bouts";
+import { getUnfinishedBouts } from "@/app/admin/tournaments/(dashboard)/[tournamentId]/_services/get-unfinished-bouts";
 
 const TOTALS: Record<string, number> = { active: 2, upcoming: 9 };
 

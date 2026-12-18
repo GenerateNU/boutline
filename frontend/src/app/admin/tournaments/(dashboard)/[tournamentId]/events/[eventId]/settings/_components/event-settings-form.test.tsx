@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Toaster } from "@/components/primitives/toast";
 import type { TournamentEvent } from "@/features/event/types/event";
 import { apiRequest } from "@/services/api-request";
-import type { PoolStage } from "@/types/pool-stage";
+import type { PoolStage } from "@/features/pool-stage/types/pool-stage";
 
 import { EventSettingsForm } from "./event-settings-form";
 

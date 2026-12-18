@@ -2,10 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 
-import { TableauBout, TableauRound } from "@/app/tournaments/[tournamentId]/events/[eventId]/_types/tableau";
+import { TableauBout, TableauRound } from "@/features/tableau/types/tableau";
 import { fetchPinnedTableaus } from "@/features/pinning/services/pinned-bouts-query";
 import { PinnedBout } from "@/features/pinning/types/pinning";
-import { useLiveQuery } from "@/lib/hooks/use-live-query";
+import { useLiveQuery } from "@/hooks/use-live-query";
 
 interface PinnedBoutEntry {
   bout: TableauBout;

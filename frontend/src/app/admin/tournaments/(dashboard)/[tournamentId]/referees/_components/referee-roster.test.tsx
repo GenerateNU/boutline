@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { Toaster } from "@/components/primitives/toast";
 import type { RefereeAssignment, RefereeResponse } from "@/features/referee/types/referee";
-import { installFakeIntersectionObserver, reachListEnd } from "@/lib/hooks/fixtures/fake-intersection-observer";
+import { installFakeIntersectionObserver, reachListEnd } from "@/hooks/fixtures/fake-intersection-observer";
 import { apiRequest } from "@/services/api-request";
 
 import type { EventPools } from "../_services/get-tournament-pools";

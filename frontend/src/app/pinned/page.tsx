@@ -1,7 +1,7 @@
 import { BackButton } from "@/components/primitives/back-button";
 import { Background } from "@/components/primitives/background";
 import { Text } from "@/components/primitives/text";
-import { getEvents } from "@/features/event/services/getEvents";
+import { getEvents } from "@/features/event/services/get-events";
 import { PinnedItemsView } from "@/features/pinning/components/pinned-items-view";
 import { pinnedTab } from "@/features/pinning/services/pinned-tab";
 import { safeRedirectPath } from "@/lib/safe-redirect";

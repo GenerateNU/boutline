@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 
-import { ScoringHistoryEntry } from "@/types/scoring";
+import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
 import { getScoringHistory } from "../_services/scoring-api";
 

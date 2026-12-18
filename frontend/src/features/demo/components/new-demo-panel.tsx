@@ -5,7 +5,7 @@ import { ACCOUNT_STORAGE_PREFIX } from "@/features/auth/services/account-storage
 import { useCreateDemoScenario } from "@/features/demo/hooks/use-create-demo-scenario";
 import { DEFAULT_REFEREE_EMAIL } from "@/features/demo/lib/demo-accounts";
 import { DEMO_SCENARIOS } from "@/features/demo/lib/demo-scenarios";
-import { useSessionStorage } from "@/lib/hooks/use-session-storage";
+import { useSessionStorage } from "@/hooks/use-session-storage";
 
 import { FreshScenarioCard } from "./fresh-scenario-card";
 import { ScenarioCard } from "./scenario-card";

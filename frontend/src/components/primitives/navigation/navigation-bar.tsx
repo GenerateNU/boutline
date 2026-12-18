@@ -7,7 +7,7 @@ import {
   NavigationItem,
   type NavigationSurface,
 } from "@/components/primitives/navigation/navigation-item";
-import { useScrollEdges } from "@/lib/hooks/use-scroll-edges";
+import { useScrollEdges } from "@/hooks/use-scroll-edges";
 
 // Own anchor names, so a light bar under the dark one doesn't grab its tab.
 const INDICATORS: Record<NavigationSurface, string> = {

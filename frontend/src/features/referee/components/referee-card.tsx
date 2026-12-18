@@ -7,8 +7,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { DeleteIconButton } from "@/components/primitives/delete-icon-button";
 import { StatusBadge } from "@/components/primitives/status-badge";
 import { RefereeAssignment, RefereeAssignmentFencer, RefereeResponse } from "@/features/referee/types/referee";
-import { formatTimeLabel } from "@/lib/event-schedule";
-import { tableauRoundName } from "@/lib/tableau-round-name";
+import { formatTimeLabel } from "@/features/event/lib/event-schedule";
+import { tableauRoundName } from "@/features/tableau/lib/tableau-round-name";
 
 function boutStage({ pool_number, round_size }: RefereeAssignment) {
   return pool_number === null && round_size !== null ? tableauRoundName(round_size).name : `Pool ${pool_number}`;
