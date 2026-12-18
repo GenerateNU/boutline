@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { InfiniteListEnd } from "@/components/primitives/infinite-list-end";
 import { FencerBoutDialog } from "@/features/competitor/components/fencer-bout-dialog";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
@@ -7,7 +9,6 @@ import { FencerEventsDialog } from "@/features/competitor/components/fencer-even
 import { competitorName } from "@/features/competitor/lib/competitor-name";
 import { listCompetitors, CompetitorQuery } from "@/features/competitor/services/list-competitors";
 import { PinnedFirstList } from "@/features/pinning/components/pinned-first-list";
-import { useFencerDialog } from "@/features/competitor/hooks/use-fencer-dialog";
 import { useInfiniteList } from "@/hooks/use-infinite-list";
 import { Competitor } from "@/features/competitor/types/competitor";
 
@@ -22,11 +23,21 @@ interface FencerListProps {
 
 // The spectator's fencer list; a row opens that fencer's events.
 function FencerList({ competitors, source, total, pageSize, eventName }: FencerListProps) {
-  const { selected, open, setOpen, openings, select } = useFencerDialog();
+  const [selected, setSelected] = useState<Competitor | null>(null);
+  // Separate from `selected` so the dialog keeps its content while closing.
+  const [open, setOpen] = useState(false);
+  // A new key per opening remounts the dialog, so each opening fetches fresh data.
+  const [openings, setOpenings] = useState(0);
   const { items, ...end } = useInfiniteList(competitors, total, async (offset) => {
     const { data } = await listCompetitors(source, pageSize, offset);
     return data;
   });
+
+  function select(competitor: Competitor) {
+    setSelected(competitor);
+    setOpen(true);
+    setOpenings((count) => count + 1);
+  }
 
   return (
     <div className="flex flex-col gap-3">
