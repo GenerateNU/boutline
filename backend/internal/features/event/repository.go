@@ -19,6 +19,8 @@ type EventRepository interface {
 	GetVisibleEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
 	ListEvents(ctx context.Context, filter EventListFilter) ([]Event, int64, error)
 	ListCompetitorEvents(ctx context.Context, competitorID uuid.UUID) ([]Event, error)
+	// CountEventCompetitors maps each event id to its competitor count; an event with none is absent.
+	CountEventCompetitors(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]int64, error)
 	UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error
 	DeleteEventByID(ctx context.Context, id uuid.UUID) error
 }
@@ -184,6 +186,32 @@ func (r *eventRepository) ListCompetitorEvents(ctx context.Context, competitorID
 	}
 
 	return events, nil
+}
+
+func (r *eventRepository) CountEventCompetitors(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]int64, error) {
+	var rows []struct {
+		EventID uuid.UUID
+		Count   int64
+	}
+
+	// Entries per event, over the same visible competitors GET /competitors lists.
+	err := r.db.WithContext(ctx).
+		Table("competitors").
+		Scopes(tournamentuser.VisibleTournament(ctx, "competitors.tournament_id")).
+		Select("event_id, COUNT(*) AS count").
+		Where("event_id IN ?", ids).
+		Group("event_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("count event competitors: %w", err)
+	}
+
+	counts := make(map[uuid.UUID]int64, len(rows))
+	for _, row := range rows {
+		counts[row.EventID] = row.Count
+	}
+
+	return counts, nil
 }
 
 func (r *eventRepository) UpdateEventByID(ctx context.Context, id uuid.UUID, update EventUpdate) error {

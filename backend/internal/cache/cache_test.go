@@ -151,3 +151,102 @@ func TestFetch(t *testing.T) {
 		assert.Equal(t, 1, *calls, "the refill after the decode failure should have been published")
 	})
 }
+
+func TestFetchMany(t *testing.T) {
+	t.Parallel()
+
+	keys := []string{"a", "b", "c"}
+	valueOf := func(key string) payload { return payload{Name: key, Count: len(key)} }
+
+	// loadMissed records which keys reached the loader.
+	loadMissed := func(seen *[]string) func(context.Context, []int) ([]payload, error) {
+		return func(_ context.Context, missed []int) ([]payload, error) {
+			values := make([]payload, 0, len(missed))
+			for _, i := range missed {
+				*seen = append(*seen, keys[i])
+				values = append(values, valueOf(keys[i]))
+			}
+			return values, nil
+		}
+	}
+
+	t.Run("loads only the misses, in key order, and publishes them", func(t *testing.T) {
+		t.Parallel()
+
+		fakeCache := cache.NewFakeCache()
+		_, err := cache.Fetch(t.Context(), fakeCache, "b", testTTL,
+			func(context.Context) (payload, error) { return payload{Name: "cached"}, nil })
+		require.NoError(t, err)
+
+		var seen []string
+		got, err := cache.FetchMany(t.Context(), fakeCache, keys, testTTL, loadMissed(&seen))
+		require.NoError(t, err)
+		assert.Equal(t, []payload{valueOf("a"), {Name: "cached"}, valueOf("c")}, got)
+		assert.Equal(t, []string{"a", "c"}, seen)
+		assert.True(t, fakeCache.Has("a"))
+		assert.True(t, fakeCache.Has("c"))
+
+		seen = nil
+		_, err = cache.FetchMany(t.Context(), fakeCache, keys, testTTL, loadMissed(&seen))
+		require.NoError(t, err)
+		assert.Empty(t, seen)
+	})
+
+	t.Run("a drop landing mid-load keeps that key out of the cache", func(t *testing.T) {
+		t.Parallel()
+
+		fakeCache := cache.NewFakeCache()
+		got, err := cache.FetchMany(t.Context(), fakeCache, keys, testTTL,
+			func(ctx context.Context, missed []int) ([]payload, error) {
+				_, err := fakeCache.Drop(ctx, "b")
+				require.NoError(t, err)
+				values := make([]payload, 0, len(missed))
+				for _, i := range missed {
+					values = append(values, valueOf(keys[i]))
+				}
+				return values, nil
+			})
+		require.NoError(t, err)
+		assert.Len(t, got, 3)
+		assert.True(t, fakeCache.Has("a"))
+		assert.False(t, fakeCache.Has("b"))
+		assert.True(t, fakeCache.Has("c"))
+	})
+
+	t.Run("a cache error falls through to the loader", func(t *testing.T) {
+		t.Parallel()
+
+		fakeCache := cache.NewFakeCache()
+		fakeCache.Err = assert.AnError
+
+		var seen []string
+		got, err := cache.FetchMany(t.Context(), fakeCache, keys, testTTL, loadMissed(&seen))
+		require.NoError(t, err)
+		assert.Equal(t, []payload{valueOf("a"), valueOf("b"), valueOf("c")}, got)
+		assert.Equal(t, keys, seen)
+	})
+
+	t.Run("a loader error is returned", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := cache.FetchMany(t.Context(), cache.NewFakeCache(), keys, testTTL,
+			func(context.Context, []int) ([]payload, error) { return nil, assert.AnError })
+		require.ErrorIs(t, err, assert.AnError)
+	})
+}
+
+func TestFakeCacheDropMany(t *testing.T) {
+	t.Parallel()
+
+	fakeCache := cache.NewFakeCache()
+	for _, key := range []string{"a", "b", "c"} {
+		_, err := cache.Fetch(t.Context(), fakeCache, key, testTTL,
+			func(context.Context) (payload, error) { return payload{Name: "riposte"}, nil })
+		require.NoError(t, err)
+	}
+
+	require.NoError(t, fakeCache.DropMany(t.Context(), []string{"a", "c"}))
+	assert.False(t, fakeCache.Has("a"))
+	assert.True(t, fakeCache.Has("b"))
+	assert.False(t, fakeCache.Has("c"))
+}

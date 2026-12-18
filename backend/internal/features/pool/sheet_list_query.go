@@ -31,7 +31,7 @@ const poolSheetTitle = "('Pool ' || pools.number || COALESCE(' · ' || NULLIF(po
 const poolSheetStripOrder = `NULLIF(pools.strip, '') IS NULL, substring(pools.strip from '^[^0-9]*'), ` +
 	`substring(pools.strip from '[0-9]+')::numeric NULLS FIRST, pools.strip, pools.number, pools.id`
 
-// poolSheetScope picks the visible pools by event and ids, before any filter.
+// poolSheetScope picks the visible pools by event, tournament and ids, before any filter.
 func poolSheetScope(ctx context.Context, db *gorm.DB, filter PoolSheetListFilter) *gorm.DB {
 	query := db.Table("pools").
 		Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id").
@@ -39,6 +39,9 @@ func poolSheetScope(ctx context.Context, db *gorm.DB, filter PoolSheetListFilter
 			"(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)"))
 	if filter.EventID != nil {
 		query = query.Where("pool_stages.event_id = ?", *filter.EventID)
+	}
+	if filter.TournamentID != nil {
+		query = query.Where("(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id) = ?", *filter.TournamentID)
 	}
 	if len(filter.IDs) > 0 {
 		query = query.Where("pools.id IN ?", filter.IDs)

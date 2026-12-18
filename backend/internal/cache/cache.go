@@ -33,11 +33,15 @@ import (
 type Cache interface {
 	// Loads key and generation simultaneously
 	Load(ctx context.Context, key string) (Entry, error)
+	// Loads every key and its generation in one round trip, in the order given
+	LoadMany(ctx context.Context, keys []string) ([]Entry, error)
 	// Saves a new value to the key only if current generation matches the provided one
 	// Generation mismatch is not an error, but no write happens
 	Save(ctx context.Context, key string, gen Generation, raw []byte, ttl time.Duration) error
 	// Invalidates a key and updates its generation to a new random token
 	Drop(ctx context.Context, key string) (Generation, error)
+	// Invalidates every key in one atomic pipeline, like Drop for each
+	DropMany(ctx context.Context, keys []string) error
 }
 
 // `Cache.Load` simultaneously returns data and a generation token
@@ -122,6 +126,68 @@ func Fetch[T any](
 	return loaded, nil
 }
 
+// FetchMany is Fetch over several keys: one cache read, then a single `load`
+// call for the keys that missed. `load` gets the indexes into keys of the
+// misses and returns one value per index, in that order.
+func FetchMany[T any](
+	ctx context.Context,
+	c Cache,
+	keys []string,
+	ttl time.Duration,
+	load func(ctx context.Context, missed []int) ([]T, error),
+) ([]T, error) {
+	entries, err := c.LoadMany(ctx, keys)
+	if err != nil {
+		slog.Error("read cache keys", "err", err)
+		entries = make([]Entry, len(keys))
+	}
+
+	values := make([]T, len(keys))
+	var missed []int
+	for i, entry := range entries {
+		if !entry.Hit {
+			missed = append(missed, i)
+			continue
+		}
+		if err := json.Unmarshal(entry.Raw, &values[i]); err != nil {
+			slog.Error("unmarshal cache key", "key", keys[i], "err", err)
+
+			gen, dropErr := c.Drop(ctx, keys[i])
+			if dropErr != nil {
+				slog.Error("drop undecodable cache key", "key", keys[i], "err", dropErr)
+			}
+			// A failed drop leaves the generation invalid, so the reload isn't saved.
+			entries[i].Gen = gen
+			var zero T
+			values[i] = zero
+			missed = append(missed, i)
+		}
+	}
+	if len(missed) == 0 {
+		return values, nil
+	}
+
+	loaded, err := load(ctx, missed)
+	if err != nil {
+		return nil, err
+	}
+
+	for n, i := range missed {
+		values[i] = loaded[n]
+
+		raw, err := json.Marshal(loaded[n])
+		if err != nil {
+			slog.Error("marshal cache key", "key", keys[i], "err", err)
+			continue
+		}
+		if err := c.Save(ctx, keys[i], entries[i].Gen, raw, ttl); err != nil {
+			slog.Error("write cache key", "key", keys[i], "err", err)
+		}
+	}
+
+	return values, nil
+}
+
 var _ Cache = (*redisCache)(nil)
 
 type redisCache struct {
@@ -138,14 +204,44 @@ func genKey(key string) string {
 }
 
 func (c *redisCache) Load(ctx context.Context, key string) (Entry, error) {
-	// Pipelined so both Gets happen in one pipe.Exec call
-	pipe := c.client.Pipeline()
-	value := pipe.Get(ctx, key)
-	generation := pipe.Get(ctx, genKey(key))
-	if _, err := pipe.Exec(ctx); err != nil && !errors.Is(err, redis.Nil) {
-		return Entry{}, fmt.Errorf("read cache key %s: %w", key, err)
+	entries, err := c.LoadMany(ctx, []string{key})
+	if err != nil {
+		return Entry{}, err
 	}
 
+	return entries[0], nil
+}
+
+func (c *redisCache) LoadMany(ctx context.Context, keys []string) ([]Entry, error) {
+	if len(keys) == 0 {
+		return nil, nil
+	}
+
+	// Pipelined so every Get happens in one pipe.Exec call
+	pipe := c.client.Pipeline()
+	values := make([]*redis.StringCmd, len(keys))
+	generations := make([]*redis.StringCmd, len(keys))
+	for i, key := range keys {
+		values[i] = pipe.Get(ctx, key)
+		generations[i] = pipe.Get(ctx, genKey(key))
+	}
+	if _, err := pipe.Exec(ctx); err != nil && !errors.Is(err, redis.Nil) {
+		return nil, fmt.Errorf("read cache keys %v: %w", keys, err)
+	}
+
+	entries := make([]Entry, len(keys))
+	for i, key := range keys {
+		entry, err := decodeEntry(key, values[i], generations[i])
+		if err != nil {
+			return nil, err
+		}
+		entries[i] = entry
+	}
+
+	return entries, nil
+}
+
+func decodeEntry(key string, value, generation *redis.StringCmd) (Entry, error) {
 	raw, rawErr := value.Bytes()
 	token, tokenErr := generation.Result()
 
@@ -226,4 +322,32 @@ func (c *redisCache) Drop(ctx context.Context, key string) (Generation, error) {
 	}
 
 	return Generation{token: token, valid: true}, nil
+}
+
+func (c *redisCache) DropMany(ctx context.Context, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+
+	tokens := make([]string, len(keys))
+	for i := range keys {
+		token, err := newGenerationToken()
+		if err != nil {
+			return fmt.Errorf("drop cache keys %v: %w", keys, err)
+		}
+		tokens[i] = token
+	}
+
+	_, err := c.client.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+		for i, key := range keys {
+			pipe.Set(ctx, genKey(key), tokens[i], GenerationTTL)
+			pipe.Del(ctx, key)
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("drop cache keys %v: %w", keys, err)
+	}
+
+	return nil
 }

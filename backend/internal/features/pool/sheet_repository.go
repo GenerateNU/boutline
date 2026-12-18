@@ -13,7 +13,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const poolSheetPoolColumns = "pools.id, pools.pool_stage_id, pools.number, pools.strip, " +
+const poolSheetPoolColumns = "pools.id, pools.pool_stage_id, pool_stages.event_id, pools.number, pools.strip, " +
 	"pools.start_time, pools.started_at, pools.completed_at, " +
 	"pools.referee_id, referees.first_name AS referee_first_name, referees.last_name AS referee_last_name"
 
@@ -46,16 +46,17 @@ GROUP BY b.id, u.id
 ORDER BY b.pool_id, b.slot`
 
 type PoolSheetListFilter struct {
-	EventID *uuid.UUID
-	IDs     []uuid.UUID
-	Q       string
-	Fencer  string
-	Club    string
-	Status  *PoolSheetStatus
-	Number  *int
-	Sort    PoolSheetSort
-	Limit   int
-	Offset  int
+	EventID      *uuid.UUID
+	TournamentID *uuid.UUID
+	IDs          []uuid.UUID
+	Q            string
+	Fencer       string
+	Club         string
+	Status       *PoolSheetStatus
+	Number       *int
+	Sort         PoolSheetSort
+	Limit        int
+	Offset       int
 }
 
 type PoolSheetRepository interface {
@@ -63,6 +64,8 @@ type PoolSheetRepository interface {
 	// ListPoolSheetOptions covers the pools picked by EventID and IDs, ignoring every other filter.
 	ListPoolSheetOptions(ctx context.Context, filter PoolSheetListFilter) (PoolSheetOptionRows, error)
 	GetPoolSheetByID(ctx context.Context, id uuid.UUID) (*PoolSheetPoolRow, error)
+	// ListPoolSheetsByIDs returns the visible pools among ids, in no particular order.
+	ListPoolSheetsByIDs(ctx context.Context, ids []uuid.UUID) ([]PoolSheetPoolRow, error)
 	ListPoolSheetFencers(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetFencerRow, error)
 	ListPoolSheetBouts(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetBoutRow, error)
 	// ReadSnapshot runs read against one read-only, repeatable-read transaction, so
@@ -130,6 +133,25 @@ func (r *poolSheetRepository) GetPoolSheetByID(ctx context.Context, id uuid.UUID
 	}
 
 	return &row, nil
+}
+
+func (r *poolSheetRepository) ListPoolSheetsByIDs(ctx context.Context, ids []uuid.UUID) ([]PoolSheetPoolRow, error) {
+	rows := make([]PoolSheetPoolRow, 0, len(ids))
+
+	err := r.db.WithContext(ctx).
+		Table("pools").
+		Joins("JOIN pool_stages ON pool_stages.id = pools.pool_stage_id").
+		Joins(poolSheetRefereeJoin).
+		Scopes(tournamentuser.VisibleTournament(ctx,
+			"(SELECT events.tournament_id FROM events WHERE events.id = pool_stages.event_id)")).
+		Select(poolSheetPoolColumns).
+		Where("pools.id IN ?", ids).
+		Scan(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("select pool sheets: %w", err)
+	}
+
+	return rows, nil
 }
 
 func (r *poolSheetRepository) ListPoolSheetFencers(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetFencerRow, error) {

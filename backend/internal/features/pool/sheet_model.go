@@ -32,6 +32,7 @@ type PoolSheetOptionRows struct {
 type PoolSheetPoolRow struct {
 	ID               uuid.UUID
 	PoolStageID      uuid.UUID
+	EventID          uuid.UUID
 	Number           int
 	Strip            *string
 	StartTime        *time.Time

@@ -18,8 +18,19 @@ func NewCachedPoolSheetLoader(inner PoolSheetLoader, c cache.Cache) PoolSheetLoa
 	return &cachedPoolSheetLoader{inner: inner, cache: c}
 }
 
-func (l *cachedPoolSheetLoader) LoadPoolSheet(ctx context.Context, poolID uuid.UUID) (PoolSheetResponse, error) {
-	return cache.Fetch(ctx, l.cache, boutcache.PoolSheetKey(poolID), boutcache.TTL, func(ctx context.Context) (PoolSheetResponse, error) {
-		return l.inner.LoadPoolSheet(ctx, poolID)
+// Each pool keeps its own key, so a write drops only the sheets it changed.
+func (l *cachedPoolSheetLoader) LoadPoolSheets(ctx context.Context, poolIDs []uuid.UUID) ([]PoolSheetResponse, error) {
+	keys := make([]string, 0, len(poolIDs))
+	for _, id := range poolIDs {
+		keys = append(keys, boutcache.PoolSheetKey(id))
+	}
+
+	return cache.FetchMany(ctx, l.cache, keys, boutcache.TTL, func(ctx context.Context, missed []int) ([]PoolSheetResponse, error) {
+		missedIDs := make([]uuid.UUID, 0, len(missed))
+		for _, i := range missed {
+			missedIDs = append(missedIDs, poolIDs[i])
+		}
+
+		return l.inner.LoadPoolSheets(ctx, missedIDs)
 	})
 }
