@@ -1,7 +1,7 @@
 "use server";
 
 import { AuthResponse, AuthResult } from "@/features/auth/types/auth";
-import { clearSessionToken, setSessionToken } from "@/features/auth/services/session";
+import { clearSessionToken, getSessionToken, setSessionToken } from "@/features/auth/services/session";
 import { problemMessage } from "@/services/api-request";
 import { serverURL } from "@/services/server-request";
 
@@ -61,6 +61,21 @@ export async function signup(form: FormData): Promise<AuthResult> {
   });
 }
 
+// Revokes the token on the backend, which signs the user out on every device, then
+// drops the cookie. The cookie goes even when the backend can't be reached, so the
+// visitor is still signed out here.
 export async function logout() {
+  const token = await getSessionToken();
+  if (token) {
+    try {
+      await fetch(serverURL("/auth/logout"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+    } catch (error) {
+      console.error("auth logout: backend request failed", error);
+    }
+  }
   await clearSessionToken();
 }

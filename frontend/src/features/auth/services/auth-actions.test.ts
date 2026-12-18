@@ -140,12 +140,34 @@ describe("auth actions", () => {
     consoleError.mockRestore();
   });
 
-  it("logout ends the session", async () => {
+  it("logout revokes the token on the backend and ends the session", async () => {
     fetchMock.mockResolvedValue(respond(200, { token: "jwt-abc", user: USER }));
     await login(CREDENTIALS);
+    fetchMock.mockResolvedValue(respond(204, null));
+
+    await logout();
+
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(new URL(url).pathname).toBe("/api/v1/auth/logout");
+    expect(init).toMatchObject({ method: "POST", headers: { Authorization: "Bearer jwt-abc" } });
+    await expect(getSessionToken()).resolves.toBeUndefined();
+  });
+
+  it("logout still ends the session when the backend can't be reached", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockResolvedValue(respond(200, { token: "jwt-abc", user: USER }));
+    await login(CREDENTIALS);
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
 
     await logout();
 
     await expect(getSessionToken()).resolves.toBeUndefined();
+    consoleError.mockRestore();
+  });
+
+  it("logout without a session asks the backend nothing", async () => {
+    await logout();
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -21,7 +21,8 @@ var userNameSearchColumns = []string{"first_name", "last_name"}
 type UserRepository interface {
 	SignupUser(ctx context.Context, user *User) error
 	GetUserByID(ctx context.Context, id uuid.UUID) (*User, error)
-	UserExists(ctx context.Context, id uuid.UUID) (bool, error)
+	TokenVersion(ctx context.Context, id uuid.UUID) (int, error)
+	BumpTokenVersion(ctx context.Context, id uuid.UUID) error
 	LoginUser(ctx context.Context, email string) (*User, error)
 	ListUsers(ctx context.Context, filter UserListFilter) ([]User, int64, error)
 	UpdateUserByID(ctx context.Context, id uuid.UUID, update UserUpdate) error
@@ -89,16 +90,35 @@ func (r *userRepository) GetUserByID(ctx context.Context, id uuid.UUID) (*User, 
 	return &user, nil
 }
 
-// UserExists runs on every authenticated request, so it reads the key alone
-// rather than loading the row and its password hash.
-func (r *userRepository) UserExists(ctx context.Context, id uuid.UUID) (bool, error) {
-	var count int64
-	err := r.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).Count(&count).Error
+// TokenVersion runs on every authenticated request, so it reads the one column
+// rather than loading the row and its password hash. A missing user is
+// errs.ErrNotFound.
+func (r *userRepository) TokenVersion(ctx context.Context, id uuid.UUID) (int, error) {
+	var versions []int
+	err := r.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).Limit(1).Pluck("token_version", &versions).Error
 	if err != nil {
-		return false, fmt.Errorf("check user %s exists: %w", id, err)
+		return 0, fmt.Errorf("read token version of user %s: %w", id, err)
+	}
+	if len(versions) == 0 {
+		return 0, fmt.Errorf("read token version of user %s: %w", id, errs.ErrNotFound)
 	}
 
-	return count > 0, nil
+	return versions[0], nil
+}
+
+// BumpTokenVersion revokes every token the user holds. UpdateColumn leaves
+// updated_at alone, since signing out doesn't change the user.
+func (r *userRepository) BumpTokenVersion(ctx context.Context, id uuid.UUID) error {
+	result := r.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).
+		UpdateColumn("token_version", gorm.Expr("token_version + 1"))
+	if result.Error != nil {
+		return fmt.Errorf("bump token version of user %s: %w", id, result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("bump token version of user %s: %w", id, errs.ErrNotFound)
+	}
+
+	return nil
 }
 
 func (r *userRepository) LoginUser(ctx context.Context, email string) (*User, error) {
@@ -107,7 +127,7 @@ func (r *userRepository) LoginUser(ctx context.Context, email string) (*User, er
 	email = strings.ToLower(strings.TrimSpace(email))
 
 	err := r.db.WithContext(ctx).
-		Select("id, email, password, first_name, last_name, created_at, updated_at").
+		Select("id, email, password, first_name, last_name, token_version, created_at, updated_at").
 		Where("email = ?", email).
 		First(&user).Error
 	if err != nil {

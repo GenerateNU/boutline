@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
 
-import { SESSION_COOKIE } from "@/features/auth/services/session";
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/features/auth/services/session";
+import { needsRefresh, refreshSessionToken } from "@/features/auth/services/session-refresh";
 import { AuthUser } from "@/features/auth/types/auth";
 import { ApiError } from "@/services/api-request";
 import type { ProxyStep } from "@/services/proxy-chain";
@@ -53,4 +54,18 @@ export const requireSession: ProxyStep = async ({ request }) => {
   const response = redirectToLogin(request);
   response.cookies.delete(SESSION_COOKIE);
   return response;
+};
+
+// Swaps a session in its last hours for a fresh one, on any /api call or protected page.
+// The request itself goes on with the old token, which is still valid.
+export const refreshSession: ProxyStep = async ({ request, responseCookies }) => {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (!token || !needsRefresh(token)) {
+    return undefined;
+  }
+  const fresh = await refreshSessionToken(token);
+  if (fresh) {
+    responseCookies.push([SESSION_COOKIE, fresh, SESSION_COOKIE_OPTIONS]);
+  }
+  return undefined;
 };
