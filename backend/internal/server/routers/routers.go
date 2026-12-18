@@ -42,9 +42,7 @@ func SetUpRoutes(app *fiber.App, routeParams types.RouteParams) {
 	poolstage.RegisterPoolStageConfirmRoutes(routeParams.API, routeParams.ServiceParams)
 	pool.RegisterPoolRoutes(routeParams.API, routeParams.ServiceParams)
 	pool.RegisterPoolSheetRoutes(routeParams.API, routeParams.ServiceParams)
-	if demo.RoutesEnabled {
-		demo.RegisterDemoRoutes(routeParams.API, routeParams.ServiceParams)
-	}
+	demo.RegisterDemoRoutes(routeParams.API, routeParams.ServiceParams)
 
 	// Fiber owns anything Huma did not claim, so the catch-all stays here.
 	setUpNotFoundHandler(app)
