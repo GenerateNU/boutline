@@ -7,8 +7,8 @@ import "./globals.css";
 import { GlobalNav } from "@/components/primitives/global-nav";
 import { Toaster } from "@/components/primitives/toast";
 import { DemoLauncher } from "@/features/demo/components/demo-launcher";
-import { DEMO_TOOLS_ENABLED } from "@/features/demo/demo-tools-enabled";
 import { getSessionToken } from "@/features/auth/services/session";
+import { DEMO_TOOLS_ENABLED } from "@/features/demo/constants";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

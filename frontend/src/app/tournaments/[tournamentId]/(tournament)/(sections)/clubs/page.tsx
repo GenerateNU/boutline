@@ -4,8 +4,7 @@ import { SearchForm } from "@/features/tournament/components/search-form";
 import { readStringParam } from "@/lib/search-params";
 
 import { ClubList } from "./_components/club-list";
-
-const PAGE_SIZE = 20;
+import { PAGE_SIZE } from "./constants";
 
 export default async function ClubsTab({
   params,

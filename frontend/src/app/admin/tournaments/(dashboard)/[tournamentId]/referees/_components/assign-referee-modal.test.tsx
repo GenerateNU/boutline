@@ -6,7 +6,7 @@ import { REQUEST_TIMEOUT_MESSAGE, RequestTimeoutError } from "@/services/request
 
 import type { EventPools } from "../_services/get-tournament-pools";
 import { AssignRefereeModal } from "./assign-referee-modal";
-import type { AssignmentTarget } from "./assignment-selects";
+import { AssignmentTarget } from "../_types/assignment-target";
 
 const refresh = jest.fn();
 const onOpenChange = jest.fn();

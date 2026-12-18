@@ -1,28 +1,6 @@
-import { StatusBadge, type Status } from "@/components/primitives/status-badge";
+import { StatusBadge } from "@/components/primitives/status-badge";
 import type { TournamentStatus } from "@/features/tournament/types/tournament";
-
-const STATUS_LABELS: Record<TournamentStatus, string> = {
-  pending: "Upcoming",
-  active: "In Progress",
-  ended: "Completed",
-};
-
-const BADGE_STATUS: Record<TournamentStatus, Status> = {
-  pending: "upcoming",
-  active: "in-progress",
-  ended: "completed",
-};
-
-// Organizers see a pending tournament as Scheduled; the public screens call it Upcoming.
-const ADMIN_STATUS_LABELS: Record<TournamentStatus, string> = {
-  ...STATUS_LABELS,
-  pending: "Scheduled",
-};
-
-const ADMIN_BADGE_STATUS: Record<TournamentStatus, Status> = {
-  ...BADGE_STATUS,
-  pending: "scheduled",
-};
+import { STATUS_LABELS, BADGE_STATUS, ADMIN_STATUS_LABELS, ADMIN_BADGE_STATUS } from "@/features/tournament/constants";
 
 interface TournamentStatusBadgeProps extends React.ComponentProps<"div"> {
   status: TournamentStatus;

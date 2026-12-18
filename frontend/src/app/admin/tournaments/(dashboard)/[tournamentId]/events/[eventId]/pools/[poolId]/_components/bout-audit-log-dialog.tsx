@@ -12,17 +12,13 @@ import type { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 import { errorMessage } from "@/lib/error-message";
 
 import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
+import { HistoryState } from "../_types/history-state";
 
 interface BoutAuditLogDialogProps {
   bout: PoolBout;
   pool: PoolBoard;
   onOpenChange: (open: boolean) => void;
 }
-
-type HistoryState =
-  | { status: "loading" }
-  | { status: "failed"; message: string }
-  | { status: "loaded"; entries: ScoringHistoryEntry[] };
 
 function entryLabel(entry: ScoringHistoryEntry, scorerName: (competitorId: string) => string) {
   const fencerId = entryFencerId(entry);

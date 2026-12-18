@@ -2,11 +2,7 @@ import { cn } from "cn";
 import { useId } from "react";
 
 import { Select, SelectItem } from "@/components/primitives/select";
-
-interface SelectOption {
-  value: string;
-  label: string;
-}
+import { SelectOption } from "@/types/select-option";
 
 interface SelectFieldProps extends Omit<React.ComponentProps<typeof Select>, "children"> {
   label: React.ReactNode;

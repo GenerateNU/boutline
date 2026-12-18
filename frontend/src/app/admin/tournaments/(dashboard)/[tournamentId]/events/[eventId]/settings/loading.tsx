@@ -1,5 +1,5 @@
 import { SettingsCardSkeleton } from "../../../_components/settings-card-skeleton";
-import { EVENT_SETTINGS_LABELS } from "./_lib/event-settings-labels";
+import { EVENT_SETTINGS_LABELS } from "./constants";
 
 export default function SettingsLoading() {
   return (

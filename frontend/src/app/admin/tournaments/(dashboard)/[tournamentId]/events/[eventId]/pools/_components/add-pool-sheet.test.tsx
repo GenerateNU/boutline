@@ -16,7 +16,10 @@ jest.mock("../../../../../../../../../features/competitor/services/list-event-co
   listEventCompetitors: jest.fn(),
 }));
 
-jest.mock("../../../../../../../../../features/demo/demo-tools-enabled", () => ({ DEMO_TOOLS_ENABLED: true }));
+jest.mock("../../../../../../../../../features/demo/constants", () => ({
+  ...jest.requireActual("../../../../../../../../../features/demo/constants"),
+  DEMO_TOOLS_ENABLED: true,
+}));
 
 const NAMES = ["Ann", "Bob", "Cy", "Di", "Ed"];
 const COMPETITORS: Competitor[] = NAMES.map((firstName, index) => ({

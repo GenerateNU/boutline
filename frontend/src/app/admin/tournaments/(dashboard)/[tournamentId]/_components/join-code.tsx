@@ -7,8 +7,7 @@ import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
 import { Button } from "@/components/primitives/button";
 import { IconSwap } from "@/components/primitives/icon-swap";
 import { useToast } from "@/components/primitives/toast";
-
-const COPIED_MS = 2000;
+import { COPIED_MS } from "../constants";
 
 interface JoinCodeProps {
   code: string;

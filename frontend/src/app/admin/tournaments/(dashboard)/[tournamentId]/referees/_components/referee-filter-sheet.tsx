@@ -6,15 +6,15 @@ import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupOptions } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { REFEREE_STATUS_OPTIONS } from "@/features/referee/lib/referee-status-options";
 import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
 import { useFilterSearch } from "@/hooks/use-filter-search";
 import { searchReferees } from "@/features/referee/services/search-referees";
 
 import type { EventPools } from "../_services/get-tournament-pools";
-import { AssignmentSelects, EMPTY_TARGET, findTarget } from "./assignment-selects";
+import { AssignmentSelects, findTarget } from "./assignment-selects";
+import { SUGGESTION_LIMIT, EMPTY_TARGET } from "../constants";
+import { REFEREE_STATUS_OPTIONS } from "@/features/referee/constants";
 
-const SUGGESTION_LIMIT = 10;
 interface RefereeFilterSheetProps {
   tournamentId: string;
   // Shows the Email filter: admins only, and only while the page's PII flag is on.

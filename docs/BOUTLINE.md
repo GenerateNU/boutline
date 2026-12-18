@@ -1534,7 +1534,7 @@ one competitor row per event entered, with name, club and rating.
 - **Sample:** the dropzone says it takes only `.csv` and opens a
   sample CSV in a dialog, whose Download Sample CSV button saves it as
   `sample-competitors.csv`. The sample is the valid rows of #80's example upload
-  (`example-competitor-import.ts`), and a parser test keeps every row of it valid.
+  (`EXAMPLE_COMPETITOR_IMPORT` in `features/competitor/constants.ts`), and a parser test keeps every row of it valid.
 - **Events:** rows join events by their Event column, matched by name ignoring case.
   On an event's dashboard every row joins that event, and the column verifies the
   file: a row naming another event is flagged "Listed for …, not …" and blocks the

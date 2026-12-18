@@ -2,11 +2,7 @@
 
 import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
-
-interface PendingUnpin {
-  name: string;
-  unpin: () => void;
-}
+import { PendingUnpin } from "@/features/pinning/types/pending-unpin";
 
 interface ConfirmUnpinModalProps {
   pending: PendingUnpin | null;

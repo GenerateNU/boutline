@@ -12,20 +12,13 @@ import { matchingSuggestions } from "@/app/tournaments/[tournamentId]/events/[ev
 import { poolStatusLabels } from "@/features/pool/lib/pool-status-labels";
 import type { PoolStatus } from "@/features/pool/types/pool-board";
 import type { PoolFilterOptions, PoolFilters, PoolSortKey } from "../_types/pool-filters";
+import { STATUSES, SORTS } from "../constants";
 
 interface PoolFilterSheetProps {
   filters: PoolFilters;
   options: PoolFilterOptions;
   onApply: (filters: PoolFilters) => void;
 }
-
-const STATUSES: PoolStatus[] = ["upcoming", "active", "ended"];
-
-const SORTS: { value: PoolSortKey; label: string }[] = [
-  { value: "number", label: "Pool Number" },
-  { value: "start_time", label: "Start time" },
-  { value: "strip", label: "Strip" },
-];
 
 export function PoolFilterSheet({ filters, options, onApply }: PoolFilterSheetProps) {
   const [open, setOpen] = useState(false);

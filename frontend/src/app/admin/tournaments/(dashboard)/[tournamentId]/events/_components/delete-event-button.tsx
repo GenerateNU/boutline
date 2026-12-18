@@ -5,8 +5,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/primitives/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
-
-const HINT_MS = 3_000;
+import { HINT_MS } from "../constants";
 
 interface DeleteEventButtonProps {
   eventName: string;

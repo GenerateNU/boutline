@@ -18,7 +18,8 @@ import { latestMatchingRoundId } from "./latest-matching-round";
 import { RoundHighlight, TableauBracket } from "./tableau-bracket";
 import { TableauList } from "./tableau-list";
 import { tableauDraftKeys } from "../tableau-draft-helpers";
-import { TableauToolbar, TableauViewMode } from "./tableau-toolbar";
+import { TableauToolbar } from "./tableau-toolbar";
+import { TableauViewMode } from "../_types/tableau-view-mode";
 
 // The controls' `top-4`, in pixels.
 const STICKY_TOP = 16;

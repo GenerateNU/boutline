@@ -1,13 +1,12 @@
-import { POOL_STAGE_RESULT_STATUSES } from "@/features/pool-stage/lib/pool-stage-result-statuses";
 import type { PoolStageResult, PoolStageResultStatus } from "@/features/pool-stage/types/pool-stage-result";
 
 import { PoolStageResultDot } from "./pool-stage-result-dot";
+import { POOL_STAGE_RESULT_STATUSES, STAT_COLUMNS } from "@/features/pool-stage/constants";
 
 const HEADER_CELL = "px-2 py-2 lg:px-4 text-xs font-medium text-neutral-secondary";
 const STAT_CELL = "px-2 py-3 lg:px-4 text-center text-sm tabular-nums";
 // Desktop-only columns.
 const WIDE = "hidden lg:table-cell";
-const STAT_COLUMNS = ["Status", "V", "V/M", "TS"];
 
 interface PoolStageResultsTableProps {
   results: PoolStageResult[];

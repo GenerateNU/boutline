@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { PINNED_STORAGE_KEY } from "@/features/pinning/lib/pinned-storage";
 
 import { buildPool } from "@/features/pool/fixtures/build-pool";
 
 import { PoolPinButton } from "./pool-pin-button";
+import { PINNED_STORAGE_KEY } from "@/features/pinning/constants";
 
 const POOL = buildPool({ number: 1, strip: "Strip 3", fencers: [] });
 const EVENT = { tournamentId: "t1", eventId: "e1" };

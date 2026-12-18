@@ -11,7 +11,8 @@ jest.mock("../../../../../features/demo/services/register-demo-fencers", () => (
 const mockRegisterDemoFencers = jest.mocked(registerDemoFencers);
 
 let mockDemoToolsEnabled = true;
-jest.mock("../../../../../features/demo/demo-tools-enabled", () => ({
+jest.mock("../../../../../features/demo/constants", () => ({
+  ...jest.requireActual("../../../../../features/demo/constants"),
   get DEMO_TOOLS_ENABLED() {
     return mockDemoToolsEnabled;
   },

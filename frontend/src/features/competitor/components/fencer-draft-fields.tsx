@@ -7,10 +7,9 @@ import {
   type FencerDraft,
   type RequiredFencerField,
 } from "@/features/competitor/lib/fencer-draft";
-import { DIVISION_CHOICES, GENDER_OPTIONS, NO_RATING, RATING_CHOICES } from "@/features/competitor/lib/fencer-filters";
+import { DIVISION_CHOICES, GENDER_OPTIONS } from "@/features/competitor/lib/fencer-filters";
 import type { CompetitorRating } from "@/features/competitor/types/competitor-import";
-
-const RATINGS = RATING_CHOICES.filter(({ value }) => value !== NO_RATING);
+import { RATINGS } from "@/features/competitor/constants";
 
 interface FencerDraftFieldsProps {
   fencer: FencerDraft;

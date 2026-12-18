@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { ClubCard } from "@/features/competitor/components/club-card";
-import { PINNED_STORAGE_KEY } from "@/features/pinning/lib/pinned-storage";
+import { PINNED_STORAGE_KEY } from "@/features/pinning/constants";
 
 const CLUB = { tournamentId: "t1", name: "Generate & Co" };
 

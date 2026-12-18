@@ -8,19 +8,13 @@ import {
   type NavigationSurface,
 } from "@/components/primitives/navigation/navigation-item";
 import { useScrollEdges } from "@/hooks/use-scroll-edges";
+import { NavigationBarItem } from "@/types/navigation-bar-item";
 
 // Own anchor names, so a light bar under the dark one doesn't grab its tab.
 const INDICATORS: Record<NavigationSurface, string> = {
   dark: "bottom-2 h-0.75 [position-anchor:--active-tab]",
   light: "bottom-0 h-0.5 [position-anchor:--active-subtab]",
 };
-
-interface NavigationBarItem {
-  label: string;
-  href: string;
-  active?: boolean;
-  replace?: boolean;
-}
 
 interface NavigationBarProps extends React.ComponentProps<"nav"> {
   items: NavigationBarItem[];

@@ -1,12 +1,11 @@
 "use client";
 
-import { createContext, type Dispatch, type SetStateAction, useContext, useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 import { loadingDraft, useLoadingDraft } from "@/hooks/use-loading-draft";
 
 import { poolingSearchKey } from "@/features/pool/lib/pool-draft-helpers";
-
-type PoolingSearch = [string, Dispatch<SetStateAction<string>>];
+import { PoolingSearch } from "@/features/pool/types/pooling-search";
 
 const PoolingSearchContext = createContext<PoolingSearch | null>(null);
 

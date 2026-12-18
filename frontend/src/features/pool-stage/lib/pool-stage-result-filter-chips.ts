@@ -3,7 +3,7 @@ import { ActiveFilter } from "@/components/primitives/filter-chips";
 import { PoolStageResultFilters } from "@/features/pool-stage/types/pool-stage-result";
 
 import { NO_POOL_STAGE_RESULT_FILTERS } from "./pool-stage-result-query";
-import { POOL_STAGE_RESULT_STATUSES } from "./pool-stage-result-statuses";
+import { POOL_STAGE_RESULT_STATUSES } from "@/features/pool-stage/constants";
 
 type PoolStageResultFilterParam = keyof PoolStageResultFilters;
 

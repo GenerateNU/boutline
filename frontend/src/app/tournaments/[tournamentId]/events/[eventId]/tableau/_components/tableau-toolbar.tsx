@@ -9,8 +9,7 @@ import { ReactNode } from "react";
 import { Button } from "@/components/primitives/button";
 import { IconSwap } from "@/components/primitives/icon-swap";
 import { Input } from "@/components/primitives/input";
-
-export type TableauViewMode = "bracket" | "list";
+import { TableauViewMode } from "../_types/tableau-view-mode";
 
 interface TableauToolbarProps {
   query: string;

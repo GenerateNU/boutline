@@ -2,8 +2,8 @@ import { Button } from "@/components/primitives/button";
 import { SegmentedButton, SegmentedButtonItem } from "@/components/primitives/segmented-button";
 import { Skeleton } from "@/components/primitives/skeleton";
 
-import { VIEW_ITEM_CLASS } from "@/features/pool/components/pool-card";
 import { PoolTableSkeleton } from "./pool-table-skeleton";
+import { VIEW_ITEM_CLASS } from "@/features/pool/constants";
 
 const CARDS = Array.from({ length: 3 }, (_, index) => index);
 

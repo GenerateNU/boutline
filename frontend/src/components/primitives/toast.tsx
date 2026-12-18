@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { Toast as ToastPrimitive } from "radix-ui";
 import { createContext, useContext, useRef, useState } from "react";
+import { ToastOptions, QueuedToast } from "@/types/toast";
 
 function ToastViewport({
   className,
@@ -64,19 +65,6 @@ function ToastAction({
   );
 }
 
-interface ToastActionOptions {
-  label: React.ReactNode;
-  altText: string;
-  onClick?: () => void;
-}
-
-interface ToastOptions {
-  description: React.ReactNode;
-  icon?: React.ReactNode;
-  action?: ToastActionOptions;
-  duration?: number;
-}
-
 interface ToastItemProps extends React.ComponentProps<typeof ToastPrimitive.Root> {
   options: ToastOptions;
 }
@@ -93,10 +81,6 @@ function ToastItem({ options: { description, icon, action }, ...props }: ToastIt
       )}
     </Toast>
   );
-}
-
-interface QueuedToast extends ToastOptions {
-  id: number;
 }
 
 const ToastContext = createContext<((options: ToastOptions) => void) | null>(

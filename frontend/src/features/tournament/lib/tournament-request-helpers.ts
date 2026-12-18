@@ -1,8 +1,8 @@
-import { SANCTIONING_AUTHORITY_OPTIONS } from "@/features/tournament/lib/sanctioning-authorities";
 import { TournamentVisibility } from "@/features/tournament/types/tournament";
 
 import { DraftLocation, EventDraft, TournamentDraft } from "@/features/tournament/types/tournament-draft";
 import { EventRequest, TournamentRequest } from "@/features/tournament/types/tournament-requests";
+import { SANCTIONING_AUTHORITY_OPTIONS } from "@/features/tournament/constants";
 
 // The form keeps display labels; these map each label to what the API accepts.
 // Weapon and gender mix come from the shared event options, which already hold API values.

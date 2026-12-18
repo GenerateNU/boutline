@@ -14,6 +14,7 @@ import { CompetitorQuery } from "@/features/competitor/services/list-competitors
 import { AGE_OPTIONS, WEAPON_OPTIONS } from "@/features/event/lib/event-filters";
 import { SearchForm } from "@/features/tournament/components/search-form";
 import { SearchParams } from "@/lib/search-params";
+import { EmptyMessageInput } from "@/features/competitor/types/fencer-browser";
 
 interface FencerBrowserProps {
   tournamentId: string;
@@ -25,12 +26,6 @@ interface FencerBrowserProps {
   eventName?: string;
   // Set on a club's page, which lists only that club's fencers and so offers no Club filter.
   club?: string;
-}
-
-interface EmptyMessageInput {
-  search: string;
-  hasFilters: boolean;
-  eventId?: string;
 }
 
 function emptyMessage({ search, hasFilters, eventId }: EmptyMessageInput) {

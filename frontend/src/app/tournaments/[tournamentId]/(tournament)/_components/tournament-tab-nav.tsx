@@ -3,13 +3,7 @@
 import { useParams } from "next/navigation";
 
 import { TabNav } from "@/components/primitives/tab-nav";
-
-const TABS = [
-  { label: "Overview", segment: null },
-  { label: "Fencers", segment: "fencers" },
-  { label: "Clubs", segment: "clubs" },
-  { label: "Events", segment: "events" },
-];
+import { TABS } from "../constants";
 
 // Reads the id from the URL so the loading screen, which receives no params, can render it too.
 export function TournamentTabNav() {

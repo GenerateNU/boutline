@@ -1,6 +1,6 @@
 import { apiRequest } from "@/services/api-request";
+import { AssignmentTarget } from "../_types/assignment-target";
 
-import type { AssignmentTarget } from "../_components/assignment-selects";
 
 // A bout, when one is picked, takes the referee alone; otherwise the whole pool does.
 // An empty refereeId unassigns whoever has it.

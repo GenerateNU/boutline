@@ -4,17 +4,14 @@ import { DateField } from "@/components/primitives/date-field";
 import { SelectField } from "@/components/primitives/select-field";
 import { TextField } from "@/components/primitives/text-field";
 import { TimeField } from "@/components/primitives/time-field";
-import { SANCTIONING_AUTHORITY_OPTIONS } from "@/features/tournament/lib/sanctioning-authorities";
 import { updateTournament } from "@/features/tournament/services/update-tournament";
 import type { Tournament } from "@/features/tournament/types/tournament";
 
 import { SettingsCard } from "../../_components/settings-card";
 import { useSettingsDraft } from "../../_hooks/use-settings-draft";
-import { NONE, NONE_OPTION } from "../../constants";
+import { NONE } from "../../constants";
 import { problemWith, updateFrom, valuesFrom } from "../_lib/tournament-settings-values";
-import { TOURNAMENT_SETTINGS_LABELS } from "../_lib/tournament-settings-labels";
-
-const AUTHORITY_CHOICES = [NONE_OPTION, ...SANCTIONING_AUTHORITY_OPTIONS];
+import { AUTHORITY_CHOICES, TOURNAMENT_SETTINGS_LABELS } from "../constants";
 
 interface TournamentSettingsFormProps {
   tournament: Tournament;

@@ -1,8 +1,7 @@
 import { NavigationBar } from "@/components/primitives/navigation/navigation-bar";
 import { adminStatusLabels } from "@/features/tournament/components/tournament-status-badge";
 import type { TournamentStatus } from "@/features/tournament/types/tournament";
-
-const TABS: (TournamentStatus | undefined)[] = [undefined, "ended", "active", "pending"];
+import { TABS } from "@/features/tournament/constants";
 
 interface StatusTabsProps {
   basePath: string;

@@ -13,15 +13,10 @@ import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament
 import { formatDateParam, parseDateParam } from "@/features/tournament/lib/date-param";
 import { fitsOnePage, pageStart, shiftPage, stripDays } from "@/features/tournament/lib/strip-days";
 import { useMediaQuery } from "@/hooks/use-media-query";
-
-const VISIBLE_DAYS = 5;
-// A wide strip shows a full week from lg, Tailwind's laptop breakpoint.
-const WIDE_VISIBLE_DAYS = 7;
-const LAPTOP_QUERY = "(min-width: 64rem)";
+import { StripSurface } from "@/features/tournament/types/week-strip";
+import { VISIBLE_DAYS, WIDE_VISIBLE_DAYS, LAPTOP_QUERY } from "@/features/tournament/constants";
 
 const CHEVRON_COLOR = { dark: "text-white", light: "text-obsidian" };
-
-type StripSurface = "dark" | "light";
 
 interface DayButtonProps {
   day: Date;

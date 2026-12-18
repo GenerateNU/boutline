@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
-import { POOL_STAGE_RESULT_STATUSES } from "@/features/pool-stage/lib/pool-stage-result-statuses";
 import type { PoolStageResultStatus } from "@/features/pool-stage/types/pool-stage-result";
+import { POOL_STAGE_RESULT_STATUSES } from "@/features/pool-stage/constants";
 
 export function PoolStageResultDot({ status }: { status: PoolStageResultStatus }) {
   return (

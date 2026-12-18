@@ -1,13 +1,7 @@
 import { cn } from "cn";
 
 import { Chip } from "@/components/primitives/chip";
-
-interface ActiveFilter<P extends string = string> {
-  // Chip may be tied to multiple params
-  param: P | P[];
-  name: string;
-  value?: string;
-}
+import { ActiveFilter } from "@/types/active-filter";
 
 interface FilterChipsProps<P extends string> {
   filters: ActiveFilter<P>[];

@@ -3,16 +3,8 @@
 import { cn } from "cn";
 
 import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
-import type { Pin } from "@/features/pinning/types/pinning";
 import { useReorderAnimation } from "@/hooks/use-reorder-animation";
-
-interface PinnedFirstEntry {
-  key: string;
-  // What pinned entries are sorted by.
-  label: string;
-  pin: Pin;
-  node: React.ReactNode;
-}
+import { PinnedFirstEntry } from "@/features/pinning/types/pinned-first-entry";
 
 interface PinnedFirstListProps {
   entries: PinnedFirstEntry[];

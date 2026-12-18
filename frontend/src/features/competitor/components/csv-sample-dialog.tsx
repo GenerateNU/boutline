@@ -4,10 +4,7 @@ import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 
 import { Button } from "@/components/primitives/button";
 import { Modal, ModalFooter } from "@/components/primitives/modal";
-import { EXAMPLE_COMPETITOR_IMPORT } from "@/features/competitor/lib/example-competitor-import";
-
-// A data URI rather than a Blob URL, so there is no object URL to create and revoke.
-const SAMPLE_CSV_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(EXAMPLE_COMPETITOR_IMPORT)}`;
+import { EXAMPLE_COMPETITOR_IMPORT, SAMPLE_CSV_HREF } from "@/features/competitor/constants";
 
 interface CsvSampleDialogProps {
   open: boolean;

@@ -16,8 +16,7 @@ import { deleteDraftEvent } from "@/features/tournament/services/tournament-setu
 import { EventDraft } from "@/features/tournament/types/tournament-draft";
 import { missingEventFields } from "@/features/tournament/lib/tournament-draft-helpers";
 import { EventFields } from "@/features/event/components/event-fields";
-
-const FORM_PATH = "/admin/tournaments/new";
+import { FORM_PATH } from "../constants";
 
 interface EventFormProps {
   // The draft event's local id, from Add Events or a card's edit pencil.

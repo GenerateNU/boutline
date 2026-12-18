@@ -7,12 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/primitives/button";
 import { Card, CardTitle } from "@/components/primitives/card";
 import { Checkbox } from "@/components/primitives/checkbox";
-
-interface EventRowEdit {
-  href: string;
-  selected: boolean;
-  onSelectedChange: (selected: boolean) => void;
-}
+import { EventRowEdit } from "../_types/event-row-edit";
 
 interface EventRowProps {
   title: string;

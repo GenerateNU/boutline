@@ -2,6 +2,7 @@ import { cn } from "cn";
 
 import { Button } from "@/components/primitives/button";
 import { PoolTableCell, PoolTableData, PoolTableRow } from "@/features/pool/types/pool-table";
+import { MAX_FITTING_FENCERS } from "@/features/pool/constants";
 
 interface PoolTableProps {
   caption: string;
@@ -9,10 +10,6 @@ interface PoolTableProps {
   selectedBoutId?: string | null;
   onSelectBout?: (boutId: string) => void;
 }
-
-// Up to this many fencers the grid stretches to fit a phone; past it the cells keep a fixed size and the
-// grid scrolls sideways, with the name column pinned so each row stays readable.
-const MAX_FITTING_FENCERS = 6;
 
 function cellColor(cell: PoolTableCell): string {
   if (cell.kind === "self") {

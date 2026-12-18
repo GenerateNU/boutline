@@ -6,12 +6,12 @@ import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
 
 import { NO_POOL_STAGE_RESULT_FILTERS } from "@/features/pool-stage/lib/pool-stage-result-query";
-import { POOL_STAGE_RESULT_STATUSES } from "@/features/pool-stage/lib/pool-stage-result-statuses";
 import type {
   PoolStageResultFilters,
   PoolStageResultOptions,
   PoolStageResultStatus,
 } from "@/features/pool-stage/types/pool-stage-result";
+import { POOL_STAGE_RESULT_STATUSES } from "@/features/pool-stage/constants";
 
 interface PoolStageResultsFilterSheetProps {
   options: PoolStageResultOptions;

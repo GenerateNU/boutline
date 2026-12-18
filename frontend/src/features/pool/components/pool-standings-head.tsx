@@ -1,4 +1,5 @@
-export const STAT_COLUMNS = ["V", "V/M", "TS", "TR", "Ind"];
+import { STAT_COLUMNS } from "@/features/pool/constants";
+
 
 const HEADER_CELL = "px-2 py-2 text-xs font-medium text-neutral-secondary";
 

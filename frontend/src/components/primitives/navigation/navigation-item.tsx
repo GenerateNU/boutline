@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import Link from "next/link";
-
-type NavigationSurface = "dark" | "light";
+import { NavigationSurface } from "@/types/navigation-surface";
 
 const SURFACES = {
   dark: {

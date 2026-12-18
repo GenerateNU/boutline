@@ -9,9 +9,8 @@ import { SearchBar } from "@/components/primitives/search-bar";
 
 import { poolSearchSuggestions } from "@/app/tournaments/[tournamentId]/events/[eventId]/pooling/_lib/pool-search-suggestions";
 import { Suggestion } from "@/components/primitives/filter-search-field";
-import type { PoolFilterOptions, PoolFilters } from "../_types/pool-filters";
-
-export type PoolSearchPick = keyof Pick<PoolFilters, "fencer" | "club">;
+import type { PoolFilterOptions } from "../_types/pool-filters";
+import { PoolSearchPick } from "../_types/pool-search-pick";
 
 interface PoolSearchProps {
   value: string;
