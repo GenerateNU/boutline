@@ -2,12 +2,12 @@ package directelimination
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"boutline/internal/errs"
 	"boutline/internal/features/pool"
 	"boutline/internal/features/poolstage"
+	"boutline/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -92,11 +92,8 @@ func (r *drawRepository) GetEventPoolStage(ctx context.Context, eventID uuid.UUI
 		Where("event_id = ?", eventID).
 		Order("created_at DESC").
 		First(&stage).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, fmt.Errorf("select pool stage of event %s: %w", eventID, errs.ErrNotFound)
-	}
 	if err != nil {
-		return nil, fmt.Errorf("select pool stage of event %s: %w", eventID, err)
+		return nil, utils.TranslateReadError(fmt.Sprintf("select pool stage of event %s", eventID), err)
 	}
 
 	return &stage, nil

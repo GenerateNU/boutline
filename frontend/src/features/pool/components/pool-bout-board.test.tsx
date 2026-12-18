@@ -43,7 +43,6 @@ function bout(id: string, slot: number, status: PoolBout["status"], one: string,
 const POOL = {
   id: "p1",
   pool_stage_id: "s1",
-  event_id: "e1",
   number: 1,
   strip: "Strip 3",
   status: "active",

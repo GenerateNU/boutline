@@ -53,7 +53,6 @@ export interface TournamentEvent {
   age_category: EventAgeCategory | null;
   rating_limit: EventRatingLimit | null;
   qualifier: boolean;
-  competitor_count: number;
   status: EventStatus;
   start_time: string | null;
   started_at: string | null;

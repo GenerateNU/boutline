@@ -26,7 +26,7 @@ export default async function RefereesTab({
     getEvents(tournamentId),
     getSessionToken(),
   ]);
-  const events = await getTournamentPools(tournamentId, tournamentEvents);
+  const events = await getTournamentPools(tournamentEvents);
   // Only admins may search emails. Each id must exist in this tournament and sit under the
   // one above it, as the filter sheet picks them, so a stale or hand-edited URL narrows
   // nothing instead of failing the page, and clearing a parent's chip drops its children.
