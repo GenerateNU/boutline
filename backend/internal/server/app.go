@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"time"
 
 	"boutline/internal/config"
 	"boutline/internal/errs"
@@ -18,11 +19,23 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	serverReadTimeout  = 30 * time.Second
+	serverWriteTimeout = 30 * time.Second
+	serverIdleTimeout  = 120 * time.Second
+	// Above the batch-create route's 3 MiB Huma cap; the CSV is capped at 2 MiB client-side.
+	serverBodyLimit = 4 << 20
+)
+
 func CreateApp(cfg *config.Configuration, db *gorm.DB, redisClient *redis.Client) *fiber.App {
 	app := fiber.New(fiber.Config{
 		ServerHeader: cfg.App.Name,
 		AppName:      fmt.Sprintf("%s API %s", cfg.App.Name, cfg.App.Version),
 		ErrorHandler: errs.ErrorHandler,
+		ReadTimeout:  serverReadTimeout,
+		WriteTimeout: serverWriteTimeout,
+		IdleTimeout:  serverIdleTimeout,
+		BodyLimit:    serverBodyLimit,
 	})
 
 	middlewares.SetUpMiddlewares(app, cfg)

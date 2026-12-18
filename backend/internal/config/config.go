@@ -66,11 +66,15 @@ func (c *Configuration) SecureCookies() bool {
 	return c.Environment != DefaultEnvironment
 }
 
-// loadJWTSecret reads APP_ENVIRONMENT raw rather than through its "dev"
-// default, so a deploy that forgets to set it fails to start instead of
-// silently signing tokens with the public dev secret.
+// explicitDev reads APP_ENVIRONMENT raw rather than through its "dev" default,
+// so a deploy that forgets to set it fails to start instead of silently
+// running with dev-only defaults like the public JWT secret or `*` CORS.
+func explicitDev() bool {
+	return os.Getenv("APP_ENVIRONMENT") == DefaultEnvironment
+}
+
 func loadJWTSecret() (string, error) {
-	devOptIn := os.Getenv("APP_ENVIRONMENT") == DefaultEnvironment
+	devOptIn := explicitDev()
 
 	jwtSecret := stringEnv("JWT_SECRET", "")
 	if jwtSecret == "" && devOptIn {
