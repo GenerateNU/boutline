@@ -68,6 +68,20 @@ export function useSearchForm({ defaultValue, suggest }: SearchFormOptions) {
     setSuggestionsOpen(false);
   };
 
+  const change = (next: string) => {
+    setValue(next);
+    debouncedNavigate(next.trim());
+    if (suggest) {
+      suggestions.change(next);
+      setSuggestionsOpen(true);
+    }
+  };
+
+  const submit = () => {
+    cancelDebouncedNavigate();
+    navigate(value.trim());
+  };
+
   const pick = (source: SearchSuggestSource, name: string) => {
     cancelDebouncedNavigate();
     setSuggestionsOpen(false);
@@ -85,16 +99,15 @@ export function useSearchForm({ defaultValue, suggest }: SearchFormOptions) {
   };
 
   return {
-    searchParams,
+    hiddenParams: Array.from(searchParams).filter(([key]) => key !== "q"),
     isPending,
     value,
-    setValue,
     suggestions,
     suggestionsOpen,
-    setSuggestionsOpen,
-    navigate,
-    debouncedNavigate,
-    cancelDebouncedNavigate,
+    openSuggestions: () => setSuggestionsOpen(true),
+    closeSuggestions: () => setSuggestionsOpen(false),
+    change,
+    submit,
     clear,
     pick,
   };

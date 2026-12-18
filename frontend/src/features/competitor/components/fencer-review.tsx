@@ -4,8 +4,8 @@ import { Button } from "@/components/primitives/button";
 import { Section } from "@/components/primitives/section";
 import { FencerDraftCard } from "@/features/competitor/components/fencer-draft-card";
 import { useFencerReview } from "@/features/competitor/hooks/use-fencer-review";
-import type { EventOption, FencerDraft } from "@/features/competitor/lib/fencer-draft";
-import type { FencerImport } from "@/features/competitor/services/read-fencer-import";
+import { EventOption, FencerDraft } from "@/features/competitor/lib/fencer-draft";
+import { FencerImport } from "@/features/competitor/services/read-fencer-import";
 import { pluralize } from "@/lib/pluralize";
 
 interface FencerReviewProps {
