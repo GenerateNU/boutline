@@ -49,7 +49,7 @@ describe("BoutAuditLogDialog", () => {
     expect(screen.getByText("1 - 0")).toBeInTheDocument();
     expect(screen.getByText("1 - 1")).toBeInTheDocument();
     expect(screen.getAllByText("Revoked")).toHaveLength(1);
-    expect(apiRequestMock).toHaveBeenCalledWith("/scoring/match/b1/history");
+    expect(apiRequestMock).toHaveBeenCalledWith("/scoring/match/b1/history", { signal: undefined });
   });
 
   it("labels a double touch without a scorer", async () => {

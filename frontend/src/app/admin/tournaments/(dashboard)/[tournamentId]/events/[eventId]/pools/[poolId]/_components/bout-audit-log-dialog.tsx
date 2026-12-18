@@ -11,7 +11,7 @@ import { entryFencerId, HISTORY_KIND_LABELS } from "@/features/scoring/lib/scori
 import type { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 import { errorMessage } from "@/lib/error-message";
 
-import { getBoutHistory } from "../_services/get-bout-history";
+import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
 
 interface BoutAuditLogDialogProps {
   bout: PoolBout;
@@ -37,7 +37,7 @@ export function BoutAuditLogDialog({ bout, pool, onOpenChange }: BoutAuditLogDia
     let ignore = false;
     async function load() {
       try {
-        const entries = await getBoutHistory(bout.id);
+        const entries = await fetchScoreHistory(bout.id);
         if (!ignore) {
           setHistory({ status: "loaded", entries });
         }

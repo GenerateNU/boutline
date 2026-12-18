@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { ScoringHistoryEntry } from "@/features/scoring/types/scoring";
 
-import { getScoringHistory } from "../_services/scoring-api";
+import { fetchScoreHistory } from "@/features/scoring/services/fetch-score-history";
 
 export function useScoreHistory(boutId: string) {
   const [history, setHistory] = useState<ScoringHistoryEntry[]>([]);
@@ -12,7 +12,7 @@ export function useScoreHistory(boutId: string) {
 
   const refreshHistory = useCallback(async () => {
     const ticket = ++latest.current;
-    const entries = await getScoringHistory(boutId);
+    const entries = await fetchScoreHistory(boutId);
     if (ticket === latest.current) {
       setHistory(entries);
     }

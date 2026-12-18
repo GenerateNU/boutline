@@ -1,9 +1,5 @@
 import { apiRequest } from "@/services/api-request";
-import type { Bout, BoutStatus, RefereeMode } from "@/features/bout/types/bout";
-
-export function getBout(boutId: string) {
-  return apiRequest<Bout>(`/bouts/${boutId}`);
-}
+import type { BoutStatus, RefereeMode } from "@/features/bout/types/bout";
 
 // Choosing a mode and recording a result both need the bout's referee, so an upcoming
 // bout is claimed first, as starting one is: a bout with no referee can still be
