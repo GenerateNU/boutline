@@ -6,9 +6,8 @@ import { Modal } from "@/components/primitives/modal";
 import { Skeleton } from "@/components/primitives/skeleton";
 import { Text } from "@/components/primitives/text";
 import { competitorName } from "@/features/competitor/lib/competitor-name";
-import { listCompetitorEvents } from "@/features/competitor/services/list-competitor-events";
+import { useFencerEvents } from "@/features/competitor/hooks/use-fencer-events";
 import { Competitor } from "@/features/competitor/types/competitor";
-import { useLiveQuery } from "@/hooks/use-live-query";
 
 const SKELETON_ROWS = [0, 1];
 
@@ -33,16 +32,6 @@ function FencerEventsSkeleton() {
       </ul>
     </>
   );
-}
-
-// Fetched on mount, i.e. on each opening.
-function useFencerEvents(fencer: Competitor) {
-  const { value: events, error } = useLiveQuery(
-    fencer.id,
-    () => listCompetitorEvents(fencer.id),
-    { poll: false },
-  );
-  return { events, error };
 }
 
 interface FencerEventsDialogProps {

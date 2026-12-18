@@ -1,70 +1,28 @@
 "use client";
 
-import { useState } from "react";
-
 import { Chip } from "@/components/primitives/chip";
 import { ChipGroup, ChipGroupItem } from "@/components/primitives/chip-group";
 import { FilterSearchField } from "@/components/primitives/filter-search-field";
 import { FilterSheetDialog } from "@/components/primitives/filter-sheet-dialog";
-import { findStates, stateName } from "@/features/location/lib/us-states";
+import { stateName } from "@/features/location/lib/us-states";
 import { LocationRadiusField } from "@/features/tournament/components/location-radius-field";
 import { statusLabels } from "@/features/tournament/components/tournament-status-badge";
-import { useLocationAnchor } from "@/features/tournament/hooks/use-location-anchor";
-import { useTournamentFilters } from "@/features/tournament/hooks/use-tournament-filters";
-import { DEFAULT_RADIUS_MI } from "@/features/tournament/lib/tournament-filters";
-import { useFilterSearch } from "@/hooks/use-filter-search";
-import { searchClubs } from "@/features/tournament/services/search-clubs";
-import { STATUS_ORDER, CLUB_RESULT_LIMIT } from "@/features/tournament/constants";
+import { useTournamentFilterSheet } from "@/features/tournament/hooks/use-tournament-filter-sheet";
+import { STATUS_ORDER } from "@/features/tournament/constants";
 
 function FilterSheet() {
-  const { searchParams, setFilters } = useTournamentFilters();
-  const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState("");
-  const anchor = useLocationAnchor();
-
-  const clubField = useFilterSearch(async (term) => {
-    const result = await searchClubs(CLUB_RESULT_LIMIT, term);
-    return result.data.map(({ name }) => ({ value: name, label: name }));
-  });
-
-  const stateField = useFilterSearch(async (term) =>
-    findStates(term).map(({ code, name }) => ({ value: code, label: name })),
-  );
+  const { open, onOpenChange, status, setStatus, anchor, clubField, stateField, reset, submit } =
+    useTournamentFilterSheet();
 
   return (
     <FilterSheetDialog
       open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setStatus(searchParams.get("status") ?? "");
-          clubField.reset(searchParams.get("club") ?? "");
-          stateField.reset(searchParams.get("state") ?? "");
-          anchor.adopt(searchParams);
-        }
-        setOpen(next);
-      }}
+      onOpenChange={onOpenChange}
       triggerLabel="Filter tournaments"
       description="Narrow the tournament list"
       submitLabel="Show Tournaments"
-      onReset={() => {
-        setStatus("");
-        clubField.reset();
-        stateField.reset();
-        anchor.clearAnchor();
-        anchor.setRadius(DEFAULT_RADIUS_MI);
-      }}
-      onSubmit={() => {
-        setFilters({
-          status,
-          club: clubField.submitValue(),
-          state: stateField.value || undefined,
-          near: anchor.anchor?.point,
-          // The radius means nothing without a point to measure from.
-          radius_mi: anchor.anchor ? String(anchor.radius) : undefined,
-          near_label: anchor.searchedLabel || undefined,
-        });
-        setOpen(false);
-      }}
+      onReset={reset}
+      onSubmit={submit}
     >
       {/* Picking a suggestion empties its search box, so the picks show here until submitted. */}
       {(clubField.value || stateField.value || anchor.anchor) && (

@@ -1,12 +1,8 @@
-import { useState } from "react";
-
 import { Button } from "@/components/primitives/button";
 import { Input } from "@/components/primitives/input";
 import { ModalFooter } from "@/components/primitives/modal";
-import { errorMessage } from "@/lib/error-message";
-
-import { recordBoutResult } from "../services/referee-bout";
-import type { RefereedBout } from "../types/refereed-bout";
+import { useFinalScoreForm } from "../hooks/use-final-score-form";
+import { RefereedBout } from "../types/refereed-bout";
 
 interface FinalScoreFormProps {
   bout: RefereedBout;
@@ -15,31 +11,7 @@ interface FinalScoreFormProps {
 }
 
 export function FinalScoreForm({ bout, onCancel, onSaved }: FinalScoreFormProps) {
-  const [scores, setScores] = useState<[string, string]>(["", ""]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  function setScore(index: number, value: string) {
-    setScores((current) => (index === 0 ? [value, current[1]] : [current[0], value]));
-  }
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const [first, second] = scores.map((score) => (/^\d+$/.test(score.trim()) ? Number(score) : null));
-    if (first === null || second === null) {
-      setError("Enter both fencers' scores.");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      await recordBoutResult(bout.id, bout.status, [first, second]);
-      onSaved();
-    } catch (caught) {
-      setError(errorMessage(caught));
-      setSaving(false);
-    }
-  }
+  const { scores, setScore, saving, error, submit } = useFinalScoreForm(bout, onSaved);
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">

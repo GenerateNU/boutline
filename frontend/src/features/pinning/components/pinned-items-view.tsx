@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment } from "react";
 
 import { PoolCard } from "@/features/pool/components/pool-card";
 import { poolTitle } from "@/features/pool/lib/pool-title";
@@ -14,42 +14,19 @@ import { Text } from "@/components/primitives/text";
 import { ClubCard } from "@/features/competitor/components/club-card";
 import { FencerCard } from "@/features/competitor/components/fencer-card";
 import { FencerEventsDialog } from "@/features/competitor/components/fencer-events-dialog";
-import { ConfirmUnpinModal, PendingUnpin } from "@/features/pinning/components/confirm-unpin-modal";
+import { ConfirmUnpinModal } from "@/features/pinning/components/confirm-unpin-modal";
 import { PinnedItemsSkeleton } from "@/features/pinning/components/pinned-items-skeleton";
-import { PinnedBoutEntry, usePinnedBouts } from "@/features/pinning/hooks/use-pinned-bouts";
-import { usePinnedFencers } from "@/features/pinning/hooks/use-pinned-fencers";
-import { usePinnedItems } from "@/features/pinning/hooks/use-pinned-items";
-import { type PinnedPoolEntry, usePinnedPools } from "@/features/pinning/hooks/use-pinned-pools";
+import { PinnedBoutEntry } from "@/features/pinning/hooks/use-pinned-bouts";
+import { usePinnedItemsView } from "@/features/pinning/hooks/use-pinned-items-view";
+import { PinnedPoolEntry } from "@/features/pinning/hooks/use-pinned-pools";
+import { compareNames } from "@/lib/compare-names";
 import { PinnedSectionKind, PinnedTab, pinnedSections } from "@/features/pinning/services/pinned-tab";
-import type { PinnedItems } from "@/features/pinning/types/pinning";
-import type { Competitor } from "@/features/competitor/types/competitor";
-
-const compare = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
-
-// Pins from every tournament share one store, so the page keeps only this tournament's.
-function pinnedInTournament(
-  { bouts, clubs, pools, tableaus }: PinnedItems,
-  eventNames: Record<string, string>,
-  tournamentId?: string,
-) {
-  const inScope = <T extends { tournamentId: string }>(items: T[]) =>
-    tournamentId ? items.filter((item) => item.tournamentId === tournamentId) : [...items];
-
-  return {
-    clubs: inScope(clubs).sort((a, b) => compare(a.name, b.name)),
-    pools: inScope(pools),
-    tableaus: inScope(tableaus).sort((a, b) =>
-      compare(eventNames[a.eventId] ?? "", eventNames[b.eventId] ?? ""),
-    ),
-    bouts: inScope(bouts),
-  };
-}
 
 // Pools sort by event, then by number from the live pool ("Pool 2" before "Pool 10").
 function sortPools(pools: PinnedPoolEntry[], eventNames: Record<string, string>) {
   return [...pools].sort(
     (a, b) =>
-      compare(eventNames[a.pin.eventId] ?? "", eventNames[b.pin.eventId] ?? "") || a.pool.number - b.pool.number,
+      compareNames(eventNames[a.pin.eventId] ?? "", eventNames[b.pin.eventId] ?? "") || a.pool.number - b.pool.number,
   );
 }
 
@@ -57,7 +34,7 @@ function sortPools(pools: PinnedPoolEntry[], eventNames: Record<string, string>)
 function sortBouts(bouts: PinnedBoutEntry[], eventNames: Record<string, string>) {
   return [...bouts].sort(
     (a, b) =>
-      compare(eventNames[a.pin.eventId] ?? "", eventNames[b.pin.eventId] ?? "") ||
+      compareNames(eventNames[a.pin.eventId] ?? "", eventNames[b.pin.eventId] ?? "") ||
       b.round.size - a.round.size ||
       a.bout.number - b.bout.number,
   );
@@ -133,24 +110,18 @@ interface PinnedItemsViewProps {
 }
 
 function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsViewProps) {
-  const { pinned, togglePin } = usePinnedItems();
-  const [selected, setSelected] = useState<Competitor | null>(null);
-  // Separate from `selected` so the dialog keeps its content while closing.
-  const [open, setOpen] = useState(false);
-  // A new key per opening remounts the dialog, so each opening fetches fresh data.
-  const [openings, setOpenings] = useState(0);
-  // Unpins here ask first.
-  const [pendingUnpin, setPendingUnpin] = useState<PendingUnpin | null>(null);
-  const scoped = useMemo(
-    () => pinnedInTournament(pinned, eventNames, tournamentId),
-    [pinned, eventNames, tournamentId],
-  );
-  const { fencers, error: fencersError } = usePinnedFencers(tournamentId);
-  const { pools, error: poolsError, updatedAt: poolsUpdatedAt, failing: poolsFailing } = usePinnedPools(scoped.pools);
-  const { bouts, error: boutsError, updatedAt: boutsUpdatedAt, failing: boutsFailing } = usePinnedBouts(scoped.bouts);
+  const {
+    togglePin,
+    fencerDialog: { selected, open, setOpen, openings, select },
+    pendingUnpin,
+    setPendingUnpin,
+    scoped,
+    fencers: { fencers, error: fencersError },
+    pools: { pools, error: poolsError, updatedAt: poolsUpdatedAt, failing: poolsFailing },
+    bouts: { bouts, error: boutsError, updatedAt: boutsUpdatedAt, failing: boutsFailing },
+    loading,
+  } = usePinnedItemsView(eventNames, tournamentId);
 
-  // Wait until each request has either loaded or failed, so no section flashes its empty message.
-  const loading = (!fencers && !fencersError) || (!pools && !poolsError) || (!bouts && !boutsError);
   if (loading) {
     return <PinnedItemsSkeleton tab={tab} />;
   }
@@ -167,11 +138,7 @@ function PinnedItemsView({ tournamentId, eventNames, tab = "all" }: PinnedItemsV
         <li key={fencer.id}>
           <FencerCard
             competitor={fencer}
-            onSelect={() => {
-              setSelected(fencer);
-              setOpen(true);
-              setOpenings((count) => count + 1);
-            }}
+            onSelect={() => select(fencer)}
             onTogglePin={() =>
               setPendingUnpin({
                 name: `${fencer.firstName} ${fencer.lastName}`,
