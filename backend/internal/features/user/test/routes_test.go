@@ -1,12 +1,14 @@
 package test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"testing"
 
 	"boutline/internal/features/tournament"
 	"boutline/internal/features/user"
+	"boutline/internal/session"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
@@ -27,6 +29,14 @@ func newTestAPI(t *testing.T, seed ...user.User) humatest.TestAPI {
 
 	return api
 }
+
+func asUser(t *testing.T, id uuid.UUID) context.Context {
+	t.Helper()
+
+	return session.WithUserID(t.Context(), id)
+}
+
+const notSelfDetail = "you can only access your own account"
 
 func decodeBody(t *testing.T, raw []byte) map[string]any {
 	t.Helper()
@@ -246,6 +256,7 @@ func TestDeleteEndpoint(t *testing.T) {
 	t.Parallel()
 
 	stored := seeded("doomed@example.com", "Doomed", "User")
+	missingID := uuid.New()
 
 	t.Run("deletes once and then reports not found", func(t *testing.T) {
 		t.Parallel()
@@ -253,23 +264,29 @@ func TestDeleteEndpoint(t *testing.T) {
 		api := newTestAPI(t, stored)
 		path := "/api/v1/users/" + stored.ID.String()
 
-		require.Equal(t, http.StatusNoContent, api.Delete(path).Code)
+		self := asUser(t, stored.ID)
+
+		require.Equal(t, http.StatusNoContent, api.DeleteCtx(self, path).Code)
 		assert.Equal(t, http.StatusNotFound, api.Get(path).Code)
-		assert.Equal(t, http.StatusNotFound, api.Delete(path).Code)
+		assert.Equal(t, http.StatusNotFound, api.DeleteCtx(self, path).Code)
 	})
 
 	tests := []struct {
 		name       string
 		path       string
+		caller     uuid.UUID
 		referenced bool
 		wantStatus int
 		wantDetail string
 	}{
-		{name: "reports an unknown id as not found", path: uuid.New().String(), wantStatus: http.StatusNotFound},
-		{name: "rejects an id that is not a uuid", path: "not-a-uuid", wantStatus: http.StatusUnprocessableEntity},
+		{name: "reports the caller's own missing id as not found", path: missingID.String(), caller: missingID, wantStatus: http.StatusNotFound},
+		{name: "refuses another user's id", path: stored.ID.String(), caller: uuid.New(), wantStatus: http.StatusForbidden, wantDetail: notSelfDetail},
+		{name: "refuses another user's id even when it does not exist", path: missingID.String(), caller: uuid.New(), wantStatus: http.StatusForbidden, wantDetail: notSelfDetail},
+		{name: "rejects an id that is not a uuid", path: "not-a-uuid", caller: stored.ID, wantStatus: http.StatusUnprocessableEntity},
 		{
 			name:       "refuses a user a tournament or bout still points at",
 			path:       stored.ID.String(),
+			caller:     stored.ID,
 			referenced: true,
 			wantStatus: http.StatusConflict,
 			wantDetail: "a user who created a tournament, referees a bout, or created or revoked a score cannot be deleted",
@@ -285,7 +302,7 @@ func TestDeleteEndpoint(t *testing.T) {
 			_, api := humatest.New(t)
 			user.RegisterUserService(api, user.NewUserService(repo, newTestTokens()))
 
-			resp := api.Delete("/api/v1/users/" + tt.path)
+			resp := api.DeleteCtx(asUser(t, tt.caller), "/api/v1/users/"+tt.path)
 
 			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
 			if tt.wantDetail != "" {
@@ -300,10 +317,12 @@ func TestUpdateEndpoint(t *testing.T) {
 	t.Parallel()
 
 	stored := seeded("before@example.com", "Before", "Name")
+	missingID := uuid.New()
 
 	tests := []struct {
 		name       string
 		path       string
+		caller     uuid.UUID
 		body       map[string]any
 		wantStatus int
 		wantFields map[string]any
@@ -311,6 +330,7 @@ func TestUpdateEndpoint(t *testing.T) {
 		{
 			name:       "patches only the fields present in the body",
 			path:       stored.ID.String(),
+			caller:     stored.ID,
 			body:       map[string]any{"firstName": "After"},
 			wantStatus: http.StatusOK,
 			wantFields: map[string]any{"firstName": "After", "email": "before@example.com"},
@@ -318,15 +338,33 @@ func TestUpdateEndpoint(t *testing.T) {
 		{
 			name:       "rejects an empty patch",
 			path:       stored.ID.String(),
+			caller:     stored.ID,
 			body:       map[string]any{},
 			wantStatus: http.StatusBadRequest,
 			wantFields: map[string]any{"detail": "provide at least one field to update"},
 		},
 		{
-			name:       "reports an unknown id as not found",
-			path:       uuid.New().String(),
+			name:       "reports the caller's own missing id as not found",
+			path:       missingID.String(),
+			caller:     missingID,
 			body:       map[string]any{"firstName": "After"},
 			wantStatus: http.StatusNotFound,
+		},
+		{
+			name:       "refuses another user's id",
+			path:       stored.ID.String(),
+			caller:     uuid.New(),
+			body:       map[string]any{"firstName": "After"},
+			wantStatus: http.StatusForbidden,
+			wantFields: map[string]any{"detail": notSelfDetail},
+		},
+		{
+			name:       "refuses another user's id before validating the body",
+			path:       stored.ID.String(),
+			caller:     uuid.New(),
+			body:       map[string]any{},
+			wantStatus: http.StatusForbidden,
+			wantFields: map[string]any{"detail": notSelfDetail},
 		},
 	}
 
@@ -334,7 +372,7 @@ func TestUpdateEndpoint(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			resp := newTestAPI(t, stored).Patch("/api/v1/users/"+tt.path, tt.body)
+			resp := newTestAPI(t, stored).PatchCtx(asUser(t, tt.caller), "/api/v1/users/"+tt.path, tt.body)
 
 			require.Equal(t, tt.wantStatus, resp.Code, "body: %s", resp.Body)
 
@@ -358,7 +396,8 @@ func TestListTournamentsByUserEndpoint(t *testing.T) {
 	_, api := humatest.New(t)
 	user.RegisterUserService(api, user.NewUserService(repo, newTestTokens()))
 
-	resp := api.Get("/api/v1/users/" + userID.String() + "/tournaments")
+	self := asUser(t, userID)
+	resp := api.GetCtx(self, "/api/v1/users/"+userID.String()+"/tournaments")
 	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body)
 
 	body := decodeBody(t, resp.Body.Bytes())
@@ -369,5 +408,9 @@ func TestListTournamentsByUserEndpoint(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "joined", listed["name"])
 
-	assert.Equal(t, http.StatusUnprocessableEntity, api.Get("/api/v1/users/not-a-uuid/tournaments").Code)
+	assert.Equal(t, http.StatusUnprocessableEntity, api.GetCtx(self, "/api/v1/users/not-a-uuid/tournaments").Code)
+
+	other := api.GetCtx(asUser(t, uuid.New()), "/api/v1/users/"+userID.String()+"/tournaments")
+	require.Equal(t, http.StatusForbidden, other.Code, "body: %s", other.Body)
+	assert.Equal(t, notSelfDetail, decodeBody(t, other.Body.Bytes())["detail"])
 }

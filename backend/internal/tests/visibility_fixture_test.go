@@ -19,7 +19,6 @@ const joinCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 // rule guards. Marker strings are unique per run so list assertions can look
 // for exactly this fixture's rows among whatever else the database holds.
 type visibilityFixture struct {
-	staffID       uuid.UUID
 	tournamentID  uuid.UUID
 	eventID       uuid.UUID
 	competitorID  uuid.UUID
@@ -92,7 +91,6 @@ func insertVisibilityFixture(t *testing.T, db *gorm.DB, visibility, code string,
 
 	tag := strings.ToUpper(strings.ReplaceAll(uuid.NewString(), "-", ""))[:12]
 	f := visibilityFixture{
-		staffID:       staffID,
 		tournamentID:  uuid.New(),
 		eventID:       uuid.New(),
 		competitorID:  uuid.New(),

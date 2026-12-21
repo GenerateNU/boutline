@@ -112,9 +112,9 @@ manage it, and the Next dev server runs on the host.
 - `make schema-diagram` regenerates the ER diagram in the root README from the
   migrations. CI fails if it is stale, so the diagram is never edited by hand.
 - `backend/seeds/seed.sql` is idempotent (fixed UUIDs, `ON CONFLICT DO NOTHING`).
-  It holds 29 users (password `password123`), 32 tournaments, their staff, 8
-  events, 154 competitors, pool stages, pools, 214 bouts, two drawn tableaus
-  and their touches. The data is coherent: a tableau is drawn only once its pool
+  It holds 29 users (password `password123`), 33 tournaments (one of them a
+  demo), their staff, 9 events, 154 competitors, pool stages, pools, 214
+  bouts, two drawn tableaus and their touches. The data is coherent: a tableau is drawn only once its pool
   stage has ended, every fencer in a started stage is in a pool, ended bouts
   have a winner at the target, and fencers fit their event's age and gender.
   Fall Open is mid-day with an event at each stage; Harbor Cup has just started,
@@ -284,9 +284,15 @@ ending, how pools and brackets are generated.
   name, version and environment; the production deploy polls it.
 - The OpenAPI spec is at `/openapi.json` and Swagger UI at `/docs`.
 - Middleware, in order: recover, logger, CORS (origins from `APP_ALLOWED_ORIGINS`),
-  compress, helmet, then the auth middleware (§3.2).
+  the login and signup rate limiter (§7.4, those two paths only), compress, helmet,
+  then the auth middleware (§3.2).
+- `APP_ALLOWED_ORIGINS` is required unless `APP_ENVIRONMENT=dev` is set explicitly,
+  and a `*` entry is refused outside dev; the server won't start otherwise.
+- Read and write timeouts are 30 seconds, idle 120 seconds, and the request body
+  limit is 4 MiB.
 - Postgres and Redis are pinged at startup, and the server shuts down gracefully
-  on SIGINT/SIGTERM. Redis holds the rate limits (§3.5) and the cached reads (§14.3).
+  on SIGINT/SIGTERM. Redis holds the cached reads (§14.3); the auth rate limit is
+  in memory (§7.4).
 - Conventions (errors, pagination, search) are in Appendix B.
 
 ### 2.2 Tournaments
@@ -567,6 +573,10 @@ fencers don't need one.
 - `users`: `id`, `email` (unique, lowercased, validated with `net/mail`),
   `password` (bcrypt, at most 72 bytes, never returned), `first_name`, `last_name`.
 - `GET /users?q=` (fuzzy full-name search, also an email prefix) and `GET /users/{id}` require a login.
+- `PATCH /users/{id}`, `DELETE /users/{id}` and `GET /users/{id}/tournaments` require
+  a login and only work on the caller's own ID; another user's ID is a 403 ("you can
+  only access your own account"), checked before any lookup so it doesn't reveal
+  whether the ID exists. There is no global admin.
 - `PATCH /users/{id}` changes names only.
 - `DELETE /users/{id}` is a 409 if the user created a tournament, referees a bout
   or pool, or created or revoked a score; memberships cascade.
@@ -610,12 +620,15 @@ different roles in different tournaments.
   so response time doesn't reveal which emails exist.
 - The auth middleware makes reads public and every other method require
   `Authorization: Bearer <token>`. An operation can override this; `GET /users`
-  and `GET /users/{id}` require a token. Handlers read the verified ID with
+  and `GET /users/{id}` require a token, as do `PATCH` and `DELETE /users/{id}` and
+  `GET /users/{id}/tournaments` (own ID only, §2.10). Handlers read the verified ID with
   `session.UserIDFrom`.
 - The middleware also checks the token's user still exists, so a deleted account's
   token stops working at once: a 401 where a token is required, anonymous on a
   public read. A failed lookup is a 500, never a 401, so a database outage doesn't
   sign anyone out.
+- Failed signup and login attempts are rate-limited (§7.4): past the limit, a 429
+  with `Retry-After`.
 - `GET /api/v1/auth/me` requires a token and returns the caller.
 - `JWT_SECRET` must be at least 32 bytes. A built-in dev secret is allowed only
   when `APP_ENVIRONMENT=dev`.
@@ -1036,12 +1049,14 @@ saved) shows the clock only if its clock has run.
 
 ### 5.3 Temporary bypass
 
-**Status:** Open until §7.1 and §7.2.
+**Status:** Partial. Open until §7.1 and §7.2.
 
-The page sits behind the login gate, but it still sends a fixed seeded user
-(`FALLBACK_SCORER_ID`, Alex Morgan) as scorer instead of the logged-in
-user. The real referee checks are commented out with TODOs. **Any logged-in user
-can score any bout.**
+The fixed fallback scorer (the seeded Alex Morgan) is gone: scoring uses the bout's
+referee. An active bout with no referee can't be scored, and the screen says "Assign
+a referee to this bout before scoring."; pressing Start still claims an unassigned
+bout. The screen only checks that the bout has a referee, not that the viewer is it,
+and the server still takes the scorer from the request body (§7.1), so **any
+logged-in user can score any bout.**
 
 ---
 
@@ -1132,14 +1147,15 @@ logged-in user reseat another tournament's pools.
 
 ### 7.1 Actors from the session
 
-**Status:** Planned. Issue: #184.
+**Status:** Partial. Issue: #184. The user routes are self-only (§2.10) and the
+referee screen no longer uses a fallback scorer (§5.3); scoring's `created_by` and
+`revoked_by` still come from the request body.
 
 - Scoring's `created_by`, `revoked_by` and the acting referee come from
   `UserIDFrom`, not the request body. Today all three are client-supplied. A
   tournament's `created_by` already comes from the session (§7.2).
-- `PATCH` and `DELETE /users/{id}` only for the caller's own ID (403 otherwise).
-  Today any logged-in user can rename or delete any other user.
-- The referee screen drops `FALLBACK_SCORER_ID` (§5.3) and restores its
+- `PATCH` and `DELETE /users/{id}` only for the caller's own ID (403 otherwise). Done.
+- The referee screen drops its fallback scorer (§5.3), done, and restores its
   commented-out referee checks.
 
 ### 7.2 Role checks
@@ -1211,10 +1227,19 @@ is a sharing link, not a strong secret.
 
 ### 7.4 Rate limits
 
-**Status:** Planned. Issue: #188.
+**Status:** Partial. Issue: #188. Login and signup are limited; the join-code lookup
+is not.
 
-Login and `GET /tournaments/code/{code}` are rate-limited per IP (and, for login,
-per email) in Redis, returning 429 with `Retry-After`. There are about 887M join
+Failed login and signup attempts are limited per email, in memory, with a fixed
+one-minute window. The key is the lowercased, trimmed `email` in the body (the client
+IP when there is none), because the frontend's server makes every call, so IPs are
+shared. Only failed attempts (status 400 or above) count, and login and signup share
+one budget per email. The limit is `APP_AUTH_RATE_LIMIT_PER_MINUTE` (default 10).
+Past it the response is a 429 problem (`too many attempts; try again in a minute`)
+with `Retry-After`. Counts live in the one backend process and reset on deploy;
+Redis storage would need a new dependency.
+
+Still planned: limiting `GET /tournaments/code/{code}`. There are about 887M join
 codes, few enough to enumerate without a limit.
 
 ### 7.5 Credentials

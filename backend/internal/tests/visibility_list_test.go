@@ -54,7 +54,6 @@ func TestListReadsHideUnlistedTournaments(t *testing.T) {
 			{"pools", "/pools", map[string]string{"pool_stage_id": f.stageID.String()}, f.poolID.String(), 1},
 			{"pool sheets", "/pool-sheets", map[string]string{"event_id": f.eventID.String()}, f.poolID.String(), 1},
 			{"direct eliminations", "/direct-eliminations", map[string]string{"event_id": f.eventID.String()}, f.deID.String(), 1},
-			{"a user's tournaments", "/users/" + f.staffID.String() + "/tournaments", nil, f.tournamentID.String(), 1},
 		}
 	}
 

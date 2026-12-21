@@ -2,7 +2,7 @@
 
 import { catchError, ErrorInfo } from "next/error";
 
-import { LoadError } from "../../_components/load-error";
+import { LoadError } from "@/components/primitives/load-error";
 
 function ViewError({ label }: { label: string }, { retry }: ErrorInfo) {
   return <LoadError message={`${label} couldn't load.`} onRetry={retry} />;

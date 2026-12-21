@@ -20,10 +20,6 @@ import { Matchup } from "@/app/tournaments/[tournamentId]/events/[eventId]/bout/
 import { ScoringAction } from "../_types/scoring-state";
 import { byRecordedOrder } from "../tally-helper";
 
-// TODO: remove this bypass once bouts always have a referee (or scoring uses the
-// logged-in user). It is the seeded Alex Morgan user, so it only works on a seeded database.
-const FALLBACK_SCORER_ID = "a0000000-0000-4000-8000-000000000001";
-
 interface ScoringActionsOptions {
   boutId: string;
   matchup: Matchup | null;
@@ -52,15 +48,17 @@ export function useScoringActions({
   // tick, so a ref decides whether an action is already running.
   const busy = useRef(false);
 
-  // TODO: restore the referee gate once the fallback scorer is removed.
-  // const refereeId = matchup?.bout.referee_id ?? null;
-  const scorerId = matchup?.bout.referee_id ?? FALLBACK_SCORER_ID;
+  const refereeId = matchup?.bout.referee_id ?? null;
+  // Empty only for Start, which claims the bout instead of scoring.
+  const scorerId = refereeId ?? "";
 
   // Entry point for the screen. The optimistic score shows the action from `pending`
   // until the server answers.
   function submit(action: ScoringAction) {
-    // TODO: restore the referee gate once the fallback scorer is removed.
-    // if (!refereeId) return;
+    // Only Start may run without a referee, because it claims the bout.
+    if (!refereeId && action.kind !== "start") {
+      return;
+    }
     if (busy.current) {
       return;
     }
@@ -86,7 +84,7 @@ export function useScoringActions({
   async function send(action: ScoringAction) {
     switch (action.kind) {
       case "start":
-        if (!matchup?.bout.referee_id) {
+        if (!refereeId) {
           await claimBout(boutId);
         }
         setBout(await startBout(boutId));

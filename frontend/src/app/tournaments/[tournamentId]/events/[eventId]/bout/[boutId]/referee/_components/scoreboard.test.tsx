@@ -125,11 +125,8 @@ describe("Scoreboard", () => {
     );
   });
 
-  it.each([
-    { name: "the assigned referee", refereeId: REFEREE_ID, expected: REFEREE_ID },
-    { name: "the seeded fallback user when no referee is assigned", refereeId: null, expected: "a0000000-0000-4000-8000-000000000001" },
-  ])("records touches as $name", async ({ refereeId, expected }) => {
-    const { live } = installBackend([], { refereeId });
+  it("records touches as the assigned referee", async () => {
+    const { live } = installBackend([], { refereeId: REFEREE_ID });
     render(<Scoreboard boutId={BOUT_ID} eventId={EVENT_ID} />);
     await screen.findByLabelText("Alice Chen score");
 
@@ -137,7 +134,24 @@ describe("Scoreboard", () => {
     await settle();
 
     expect(scoreOf("Alice Chen")).toBe("1");
-    expect(live().map((score) => score.created_by)).toEqual([expected]);
+    expect(live().map((score) => score.created_by)).toEqual([REFEREE_ID]);
+  });
+
+  it("an active bout with no referee disables scoring, says why, and saves nothing", async () => {
+    const { live } = installBackend([{ id: 1, competitor_id: ALICE.id, points: 1 }], { refereeId: null });
+    render(<Scoreboard boutId={BOUT_ID} eventId={EVENT_ID} />);
+    await screen.findByLabelText("Alice Chen score");
+
+    const touch = screen.getByRole("button", { name: "Touch Alice Chen" });
+    fireEvent.click(touch);
+    await settle();
+
+    expect(touch).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Yellow card Ben Ortiz" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Undo last action" })).toBeDisabled();
+    expect(screen.getByText("Assign a referee to this bout before scoring.")).toBeInTheDocument();
+    expect(scoreOf("Alice Chen")).toBe("1");
+    expect(live()).toHaveLength(1);
   });
 
   const aliceOneShort = [1, 2, 3, 4].map((id) => ({ id, competitor_id: ALICE.id, points: 1 }));

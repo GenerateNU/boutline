@@ -680,6 +680,26 @@ INSERT INTO bouts (id, tournament_id, location, start_time, started_at, complete
   ('e0000000-0000-4000-8000-000000000212', 'b0000000-0000-4000-8000-00000000001b', 'Strip 2', now() + interval '80 minutes', NULL, NULL, NULL, 180, 5, 2, 'upcoming', 'd0000000-0000-4000-8000-000000000306', 'd0000000-0000-4000-8000-000000000307', 'f1000000-0000-4000-8000-000000000202', NULL, NULL, 6, now() - interval '1 hour', now())
 ON CONFLICT DO NOTHING;
 
+-- A demo tournament in its "Not started" scenario, built like the demo service
+-- builds one: private, Alex as admin, Jordan as its referee. Its own rows, since
+-- a demo reset clears its event.
+INSERT INTO tournaments (id, name, visibility, code, status, created_by, start_time, created_at, updated_at) VALUES
+  ('b0000000-0000-4000-8000-0000000000d1', 'Demo · Not started · DMQ7K2', 'private', 'DMQ7K2', 'pending', 'a0000000-0000-4000-8000-000000000001', now() + interval '1 day', now(), now())
+ON CONFLICT DO NOTHING;
+
+INSERT INTO tournament_users (user_id, tournament_id, role, created_at, updated_at) VALUES
+  ('a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-0000000000d1', 'admin', now(), now()),
+  ('a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-0000000000d1', 'referee', now(), now())
+ON CONFLICT DO NOTHING;
+
+INSERT INTO events (id, tournament_id, name, status, start_time, created_at, updated_at, type, weapon, gender, age_category, rating_limit) VALUES
+  ('c0000000-0000-4000-8000-0000000000d1', 'b0000000-0000-4000-8000-0000000000d1', 'Men''s Épée', 'upcoming', now() + interval '1 day', now(), now(), 'individual', 'epee', 'male', 'senior', 'open')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO demo_tournaments (tournament_id, event_id, referee_id, scenario, created_at, updated_at) VALUES
+  ('b0000000-0000-4000-8000-0000000000d1', 'c0000000-0000-4000-8000-0000000000d1', 'a0000000-0000-4000-8000-000000000002', 'created', now(), now())
+ON CONFLICT DO NOTHING;
+
 -- Fixed ids bypass the sequence, so move it past them or the API's next insert collides.
 -- This has to run after the inserts: before them there is nothing to move it past.
 DO $$ BEGIN PERFORM setval('scorings_id_seq', (SELECT max(id) FROM scorings)); END $$;

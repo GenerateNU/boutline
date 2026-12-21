@@ -41,6 +41,13 @@ function submit(percent?: string) {
   fireEvent.click(screen.getByRole("button", { name: "Generate Tableau" }));
 }
 
+// Retry shows a render before the transition ends, while still disabled.
+async function clickRetry() {
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  await waitFor(() => expect(retry).toBeEnabled());
+  fireEvent.click(retry);
+}
+
 describe("GenerateTableauForm", () => {
   beforeEach(() => {
     push.mockClear();
@@ -140,7 +147,7 @@ describe("GenerateTableauForm", () => {
 
     renderForm();
     submit();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await clickRetry();
 
     await waitFor(() => expect(push.mock.calls).toEqual([["/admin/tournaments/t-1/events/e-1/tableau"]]));
   });
@@ -155,7 +162,7 @@ describe("GenerateTableauForm", () => {
 
     renderForm();
     submit();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await clickRetry();
 
     expect(await screen.findByText(refusal)).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();

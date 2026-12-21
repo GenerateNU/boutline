@@ -11,6 +11,9 @@ import (
 const (
 	userBasePath = "/api/v1/users"
 	authBasePath = "/api/v1/auth"
+
+	AuthLoginPath  = authBasePath + "/login"
+	AuthSignupPath = authBasePath + "/signup"
 )
 
 func RegisterUserRoutes(api huma.API, params *types.ServiceParams) {
@@ -22,7 +25,7 @@ func RegisterUserService(api huma.API, service UserService) {
 	huma.Register(api, huma.Operation{
 		OperationID:   "signup",
 		Method:        http.MethodPost,
-		Path:          authBasePath + "/signup",
+		Path:          AuthSignupPath,
 		Summary:       "Create a user and issue a bearer token",
 		Tags:          []string{"Auth"},
 		DefaultStatus: http.StatusCreated,
@@ -32,7 +35,7 @@ func RegisterUserService(api huma.API, service UserService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "login",
 		Method:      http.MethodPost,
-		Path:        authBasePath + "/login",
+		Path:        AuthLoginPath,
 		Summary:     "Check an email and password and issue a bearer token",
 		Tags:        []string{"Auth"},
 		Security:    []map[string][]string{},
@@ -72,6 +75,7 @@ func RegisterUserService(api huma.API, service UserService) {
 		Summary:     "Update a user",
 		Description: "Fields left out of the body are left as they are",
 		Tags:        []string{"Users"},
+		Security:    UserBearerSecurity(),
 	}, service.UpdateUserByID)
 
 	huma.Register(api, huma.Operation{
@@ -82,6 +86,7 @@ func RegisterUserService(api huma.API, service UserService) {
 		Description:   "A user who created a tournament, referees a bout, or created or revoked a score cannot be deleted.",
 		Tags:          []string{"Users"},
 		DefaultStatus: http.StatusNoContent,
+		Security:      UserBearerSecurity(),
 	}, service.DeleteUser)
 
 	huma.Register(api, huma.Operation{
@@ -90,5 +95,6 @@ func RegisterUserService(api huma.API, service UserService) {
 		Path:        userBasePath + "/{id}/tournaments",
 		Summary:     "List the tournaments a user belongs to",
 		Tags:        []string{"Users"},
+		Security:    UserBearerSecurity(),
 	}, service.ListTournamentsByUser)
 }

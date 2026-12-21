@@ -43,7 +43,9 @@ func TestConfiguration() *config.Configuration {
 			Name:           config.DefaultAppName,
 			Version:        config.DefaultAppVersion,
 			Port:           config.DefaultAppPort,
-			AllowedOrigins: config.DefaultAllowedOrigins,
+			AllowedOrigins: config.DevAllowedOrigins,
+			// High, so tests that log in repeatedly never trip the limiter.
+			AuthRateLimitPerMinute: 1000,
 			// On, so the demo integration tests reach the demo routes.
 			DemoToolsEnabled: true,
 		},

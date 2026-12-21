@@ -98,6 +98,12 @@ func TestAuthMiddleware(t *testing.T) {
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
+			name:       "a user's tournaments without a token are unauthorized",
+			route:      "/api/v1/users/" + uuid.NewString() + "/tournaments",
+			method:     testkit.GET,
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
 			name:       "the current-user route without a token is unauthorized",
 			route:      "/api/v1/auth/me",
 			method:     testkit.GET,
@@ -276,6 +282,9 @@ func TestOpenAPISecurityMatchesMiddleware(t *testing.T) {
 		{name: "a read is public by default", path: "/api/v1/tournaments", method: "get", wantBearer: false},
 		{name: "a read can opt in to a token", path: "/api/v1/users/{id}", method: "get", wantBearer: true},
 		{name: "a write can opt out of a token", path: "/api/v1/auth/login", method: "post", wantBearer: false},
+		{name: "a user's tournaments require a token", path: "/api/v1/users/{id}/tournaments", method: "get", wantBearer: true},
+		{name: "updating a user requires a token", path: "/api/v1/users/{id}", method: "patch", wantBearer: true},
+		{name: "deleting a user requires a token", path: "/api/v1/users/{id}", method: "delete", wantBearer: true},
 		{name: "the current-user read requires a token", path: "/api/v1/auth/me", method: "get", wantBearer: true},
 	}
 

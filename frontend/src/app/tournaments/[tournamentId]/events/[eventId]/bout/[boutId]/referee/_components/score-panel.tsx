@@ -19,13 +19,12 @@ interface ScorePanelProps {
   cards: RecordedCard[];
   scoringClosed: boolean;
   advantage: boolean;
-  // TODO: restore the referee gate once the fallback scorer is removed.
-  // disabled: boolean;
+  disabled: boolean;
   onTouch: () => void;
   onCard: (card: CardKind) => void;
 }
 
-export function ScorePanel({ name, team, score, cards, scoringClosed, advantage, /* disabled, */ onTouch, onCard }: ScorePanelProps) {
+export function ScorePanel({ name, team, score, cards, scoringClosed, advantage, disabled, onTouch, onCard }: ScorePanelProps) {
   return (
     <div
       className={cn(
@@ -62,8 +61,7 @@ export function ScorePanel({ name, team, score, cards, scoringClosed, advantage,
         <>
           <Button
             aria-label={`Touch ${name}`}
-            // TODO: restore the referee gate once the fallback scorer is removed.
-            // disabled={disabled}
+            disabled={disabled}
             onClick={onTouch}
             className="h-32 w-full touch-manipulation rounded-xl [&_svg]:size-16"
           >
@@ -72,6 +70,7 @@ export function ScorePanel({ name, team, score, cards, scoringClosed, advantage,
           <div className="grid w-full grid-cols-2 gap-2">
             <Button
               aria-label={`Yellow card ${name}`}
+              disabled={disabled}
               onClick={() => onCard("yellow")}
               className="h-12 touch-manipulation rounded-xl px-1 bg-yellow text-charcoal hover:bg-yellow/80"
             >
@@ -79,6 +78,7 @@ export function ScorePanel({ name, team, score, cards, scoringClosed, advantage,
             </Button>
             <Button
               aria-label={`Red card ${name}`}
+              disabled={disabled}
               onClick={() => onCard("red")}
               className="h-12 touch-manipulation rounded-xl px-1 bg-red text-white hover:bg-red-dark"
             >

@@ -120,6 +120,7 @@ docker create \
   -e DB_NAME="$DB_NAME" \
   -e APP_VERSION="$SHA" \
   -e REDIS_HOST="$REDIS_CONTAINER" \
+  -e APP_ALLOWED_ORIGINS="https://${HOST}" \
   --log-opt max-size=10m --log-opt max-file=3 \
   --label "caddy=${HOST}" \
   --label "caddy.reverse_proxy={{upstreams 8000}}" \
