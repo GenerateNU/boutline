@@ -10,16 +10,17 @@ import (
 
 type PoolSheetListInput struct {
 	// No format:"uuid": like the other list filters, a bad id is a 400 from utils.ParseUUID rather than Huma's 422.
-	EventID string `query:"event_id" doc:"Event whose pools to list; required unless ids is given"`
-	IDs     string `query:"ids" doc:"Comma-separated pool IDs, such as a viewer's pinned pools; required unless event_id is given"`
-	Q       string `query:"q" maxLength:"120" doc:"Matches a pool by its title or by any of its fencers' names or clubs"`
-	Fencer  string `query:"fencer" maxLength:"242" doc:"Pools with a fencer whose name contains this; long enough for two 120-character names in Last, First order"`
-	Club    string `query:"club" maxLength:"120" doc:"Pools with a fencer whose club contains this"`
-	Status  string `query:"status" enum:"upcoming,active,ended"`
-	Number  int    `query:"number" minimum:"1" doc:"Pool number"`
-	Sort    string `query:"sort" enum:"number,start_time,strip" default:"number" doc:"number keeps stage then pool order; start_time puts unscheduled pools last; strip orders naturally, unassigned last"`
-	Limit   int    `query:"limit" default:"20" minimum:"1" maximum:"100"`
-	Offset  int    `query:"offset" default:"0" minimum:"0"`
+	EventID      string `query:"event_id" doc:"Event whose pools to list; exactly one of event_id, tournament_id and ids is required"`
+	TournamentID string `query:"tournament_id" doc:"Tournament whose pools to list, across its events; exactly one of event_id, tournament_id and ids is required"`
+	IDs          string `query:"ids" doc:"Comma-separated pool IDs, such as a viewer's pinned pools; exactly one of event_id, tournament_id and ids is required"`
+	Q            string `query:"q" maxLength:"120" doc:"Matches a pool by its title or by any of its fencers' names or clubs"`
+	Fencer       string `query:"fencer" maxLength:"242" doc:"Pools with a fencer whose name contains this; long enough for two 120-character names in Last, First order"`
+	Club         string `query:"club" maxLength:"120" doc:"Pools with a fencer whose club contains this"`
+	Status       string `query:"status" enum:"upcoming,active,ended"`
+	Number       int    `query:"number" minimum:"1" doc:"Pool number"`
+	Sort         string `query:"sort" enum:"number,start_time,strip" default:"number" doc:"number keeps stage then pool order; start_time puts unscheduled pools last; strip orders naturally, unassigned last"`
+	Limit        int    `query:"limit" default:"20" minimum:"1" maximum:"100"`
+	Offset       int    `query:"offset" default:"0" minimum:"0"`
 }
 
 type PoolSheetIDInput struct {
@@ -68,6 +69,7 @@ type PoolSheetBout struct {
 type PoolSheetResponse struct {
 	ID          string            `json:"id" format:"uuid"`
 	PoolStageID string            `json:"pool_stage_id" format:"uuid"`
+	EventID     string            `json:"event_id" format:"uuid"`
 	Number      int               `json:"number"`
 	Strip       *string           `json:"strip"`
 	Status      PoolSheetStatus   `json:"status" enum:"upcoming,active,ended" doc:"Derived from started_at and completed_at"`
@@ -148,6 +150,7 @@ func newPoolSheetResponse(pool PoolSheetPoolRow, fencers []PoolSheetFencerRow, b
 	return PoolSheetResponse{
 		ID:          pool.ID.String(),
 		PoolStageID: pool.PoolStageID.String(),
+		EventID:     pool.EventID.String(),
 		Number:      pool.Number,
 		Strip:       pool.Strip,
 		Status:      pool.Status(),

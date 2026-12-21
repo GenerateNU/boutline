@@ -18,10 +18,14 @@ import (
 var _ pool.PoolSheetRepository = (*FakePoolSheetRepository)(nil)
 
 type FakePoolSheetRepository struct {
-	Events  map[uuid.UUID][]pool.PoolSheetPoolRow // event id to its pools, already in sheet order
-	Fencers []pool.PoolSheetFencerRow
-	Bouts   []pool.PoolSheetBoutRow
-	Err     error // when set, every method fails with it
+	Events      map[uuid.UUID][]pool.PoolSheetPoolRow // event id to its pools, already in sheet order
+	Tournaments map[uuid.UUID]uuid.UUID               // event id to its tournament id
+	Fencers     []pool.PoolSheetFencerRow
+	Bouts       []pool.PoolSheetBoutRow
+	Err         error // when set, every method fails with it
+
+	// Reads counts the repository calls a request makes, so a test can tell one batched read from one per pool.
+	Reads struct{ Snapshots, Pools, Fencers, Bouts int }
 }
 
 func (f *FakePoolSheetRepository) ListPoolSheets(
@@ -51,6 +55,8 @@ func (f *FakePoolSheetRepository) ListPoolSheets(
 
 // ReadSnapshot runs read directly: the fake has no concurrent writers to isolate from.
 func (f *FakePoolSheetRepository) ReadSnapshot(_ context.Context, read func(repo pool.PoolSheetRepository) error) error {
+	f.Reads.Snapshots++
+
 	return read(f)
 }
 
@@ -59,21 +65,29 @@ func (f *FakePoolSheetRepository) GetPoolSheetByID(_ context.Context, id uuid.UU
 		return nil, f.Err
 	}
 
-	for _, pools := range f.Events {
-		for _, candidate := range pools {
-			if candidate.ID == id {
-				return &candidate, nil
-			}
+	for _, row := range f.scoped(pool.PoolSheetListFilter{}) {
+		if row.ID == id {
+			return &row, nil
 		}
 	}
 
 	return nil, fmt.Errorf("select pool sheet %s: %w", id, errs.ErrNotFound)
 }
 
+func (f *FakePoolSheetRepository) ListPoolSheetsByIDs(_ context.Context, ids []uuid.UUID) ([]pool.PoolSheetPoolRow, error) {
+	f.Reads.Pools++
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	return f.scoped(pool.PoolSheetListFilter{IDs: ids}), nil
+}
+
 func (f *FakePoolSheetRepository) ListPoolSheetFencers(
 	_ context.Context,
 	poolIDs []uuid.UUID,
 ) ([]pool.PoolSheetFencerRow, error) {
+	f.Reads.Fencers++
 	if f.Err != nil {
 		return nil, f.Err
 	}
@@ -92,6 +106,7 @@ func (f *FakePoolSheetRepository) ListPoolSheetBouts(
 	_ context.Context,
 	poolIDs []uuid.UUID,
 ) ([]pool.PoolSheetBoutRow, error) {
+	f.Reads.Bouts++
 	if f.Err != nil {
 		return nil, f.Err
 	}
@@ -115,8 +130,12 @@ func (f *FakePoolSheetRepository) scoped(filter pool.PoolSheetListFilter) []pool
 		if filter.EventID != nil && eventID != *filter.EventID {
 			continue
 		}
+		if filter.TournamentID != nil && f.Tournaments[eventID] != *filter.TournamentID {
+			continue
+		}
 		for _, row := range f.Events[eventID] {
 			if len(filter.IDs) == 0 || slices.Contains(filter.IDs, row.ID) {
+				row.EventID = eventID
 				pools = append(pools, row)
 			}
 		}

@@ -7,6 +7,8 @@ import (
 
 	"boutline/internal/errs"
 	"boutline/internal/utils"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -59,14 +61,14 @@ func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetL
 		return nil, errs.HumaError(err)
 	}
 
-	// Each sheet is read after the list snapshot, so it comes from its own cache key.
-	data := make([]PoolSheetResponse, 0, len(pools))
+	// The sheets are read after the list snapshot, so they come from their own cache keys.
+	ids := make([]uuid.UUID, 0, len(pools))
 	for _, row := range pools {
-		sheet, err := s.sheets.LoadPoolSheet(ctx, row.ID)
-		if err != nil {
-			return nil, errs.HumaError(err)
-		}
-		data = append(data, sheet)
+		ids = append(ids, row.ID)
+	}
+	data, err := s.sheets.LoadPoolSheets(ctx, ids)
+	if err != nil {
+		return nil, errs.HumaError(err)
 	}
 
 	return &PoolSheetListOutput{Body: PoolSheetListBody{
@@ -78,8 +80,8 @@ func (s *poolSheetService) ListPoolSheets(ctx context.Context, input *PoolSheetL
 	}}, nil
 }
 
-// poolSheetListFilterFrom lists an event's pools, the named pools (a viewer's pins,
-// which can span events) or the named pools within an event, but never every pool.
+// poolSheetListFilterFrom lists an event's pools, a tournament's pools, the named pools
+// (a viewer's pins, which can span events) or the named pools within an event, but never every pool.
 func poolSheetListFilterFrom(input *PoolSheetListInput) (PoolSheetListFilter, error) {
 	limit := input.Limit
 	if limit <= 0 {
@@ -112,6 +114,14 @@ func poolSheetListFilterFrom(input *PoolSheetListInput) (PoolSheetListFilter, er
 		filter.EventID = &eventID
 	}
 
+	if input.TournamentID != "" {
+		tournamentID, err := utils.ParseUUID(input.TournamentID, "tournament_id")
+		if err != nil {
+			return filter, err
+		}
+		filter.TournamentID = &tournamentID
+	}
+
 	ids, err := utils.ParseUUIDList(input.IDs, "ids")
 	if err != nil {
 		return filter, err
@@ -122,8 +132,11 @@ func poolSheetListFilterFrom(input *PoolSheetListInput) (PoolSheetListFilter, er
 	}
 	filter.IDs = ids
 
-	if filter.EventID == nil && len(filter.IDs) == 0 {
-		return filter, errs.Public("provide event_id, ids or both", errs.ErrInvalidInput)
+	if filter.TournamentID != nil && (filter.EventID != nil || len(filter.IDs) > 0) {
+		return filter, errs.Public("tournament_id can't be combined with event_id or ids", errs.ErrInvalidInput)
+	}
+	if filter.EventID == nil && filter.TournamentID == nil && len(filter.IDs) == 0 {
+		return filter, errs.Public("provide event_id, ids or both, or tournament_id alone", errs.ErrInvalidInput)
 	}
 
 	return filter, nil
@@ -139,10 +152,10 @@ func (s *poolSheetService) GetPoolSheetByID(ctx context.Context, input *PoolShee
 	if _, err := s.repo.GetPoolSheetByID(ctx, id); err != nil {
 		return nil, errs.HumaError(fmt.Errorf("get pool sheet: %w", err))
 	}
-	sheet, err := s.sheets.LoadPoolSheet(ctx, id)
+	sheets, err := s.sheets.LoadPoolSheets(ctx, []uuid.UUID{id})
 	if err != nil {
 		return nil, errs.HumaError(err)
 	}
 
-	return &PoolSheetOutput{Body: sheet}, nil
+	return &PoolSheetOutput{Body: sheets[0]}, nil
 }

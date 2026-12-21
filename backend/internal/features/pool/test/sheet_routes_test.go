@@ -43,6 +43,7 @@ func TestListPoolSheetsEndpoint(t *testing.T) {
 		pool1, ok := data[0].(map[string]any)
 		require.True(t, ok)
 		assert.Equal(t, "active", pool1["status"])
+		assert.Equal(t, sheetEventID.String(), pool1["event_id"])
 		assert.Equal(t, "Strip 1", pool1["strip"])
 
 		fencers, ok := pool1["fencers"].([]any)
@@ -98,7 +99,10 @@ func TestListPoolSheetsEndpoint(t *testing.T) {
 		wantStatus int
 	}{
 		{name: "lists the named pools without an event_id", query: "?ids=" + sheetPool2ID.String(), wantStatus: http.StatusOK},
-		{name: "rejects a request with neither event_id nor ids", query: "", wantStatus: http.StatusBadRequest},
+		{name: "rejects a request with no selector", query: "", wantStatus: http.StatusBadRequest},
+		{name: "lists a tournament's pools", query: "?tournament_id=" + sheetTournamentID.String(), wantStatus: http.StatusOK},
+		{name: "rejects a malformed tournament_id", query: "?tournament_id=nope", wantStatus: http.StatusBadRequest},
+		{name: "rejects tournament_id with event_id", query: "?tournament_id=" + sheetTournamentID.String() + "&event_id=" + sheetEventID.String(), wantStatus: http.StatusBadRequest},
 		{name: "rejects a malformed ids filter", query: "?ids=nope", wantStatus: http.StatusBadRequest},
 		{name: "rejects a limit above the maximum", query: "?event_id=" + sheetEventID.String() + "&limit=500", wantStatus: http.StatusUnprocessableEntity},
 		{name: "accepts every filter and a sort", query: "?event_id=" + sheetEventID.String() + "&q=maya&fencer=maya&club=boston&status=active&number=1&sort=strip", wantStatus: http.StatusOK},

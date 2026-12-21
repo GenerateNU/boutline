@@ -75,19 +75,18 @@ func (i *invalidator) OfReferee(ctx context.Context, tournamentID, userID uuid.U
 }
 
 func (i *invalidator) Drop(ctx context.Context, c Containers) {
+	keys := make([]string, 0, len(c.PoolIDs)+len(c.PoolStageIDs)+len(c.DirectEliminationIDs))
 	for _, id := range c.PoolIDs {
-		i.dropKey(ctx, PoolSheetKey(id))
+		keys = append(keys, PoolSheetKey(id))
 	}
 	for _, id := range c.PoolStageIDs {
-		i.dropKey(ctx, PoolStageBoutsKey(id))
+		keys = append(keys, PoolStageBoutsKey(id))
 	}
 	for _, id := range c.DirectEliminationIDs {
-		i.dropKey(ctx, TableauKey(id))
+		keys = append(keys, TableauKey(id))
 	}
-}
 
-func (i *invalidator) dropKey(ctx context.Context, key string) {
-	if _, err := i.cache.Drop(ctx, key); err != nil {
-		slog.Error("drop cache key", "key", key, "err", err)
+	if err := i.cache.DropMany(ctx, keys); err != nil {
+		slog.Error("drop cache keys", "keys", keys, "err", err)
 	}
 }

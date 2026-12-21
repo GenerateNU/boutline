@@ -40,6 +40,19 @@ func (f *FakeCache) Load(_ context.Context, key string) (Entry, error) {
 	return Entry{Raw: raw, Hit: hit, Gen: Generation{token: f.generations[key], valid: true}}, nil
 }
 
+func (f *FakeCache) LoadMany(ctx context.Context, keys []string) ([]Entry, error) {
+	entries := make([]Entry, len(keys))
+	for i, key := range keys {
+		entry, err := f.Load(ctx, key)
+		if err != nil {
+			return nil, err
+		}
+		entries[i] = entry
+	}
+
+	return entries, nil
+}
+
 func (f *FakeCache) Save(_ context.Context, key string, gen Generation, raw []byte, _ time.Duration) error {
 	if f.Err != nil {
 		return f.Err
@@ -74,6 +87,16 @@ func (f *FakeCache) Drop(_ context.Context, key string) (Generation, error) {
 	delete(f.entries, key)
 
 	return Generation{token: token, valid: true}, nil
+}
+
+func (f *FakeCache) DropMany(ctx context.Context, keys []string) error {
+	for _, key := range keys {
+		if _, err := f.Drop(ctx, key); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // Has reports whether key currently holds an entry.

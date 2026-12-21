@@ -21,16 +21,31 @@ type dropAfterLoad struct {
 	cache cache.Cache
 }
 
-func (d dropAfterLoad) LoadPoolSheet(ctx context.Context, poolID uuid.UUID) (pool.PoolSheetResponse, error) {
-	sheet, err := d.inner.LoadPoolSheet(ctx, poolID)
+func (d dropAfterLoad) LoadPoolSheets(ctx context.Context, poolIDs []uuid.UUID) ([]pool.PoolSheetResponse, error) {
+	sheets, err := d.inner.LoadPoolSheets(ctx, poolIDs)
 	if err != nil {
-		return sheet, err
+		return sheets, err
 	}
-	if _, err := d.cache.Drop(ctx, boutcache.PoolSheetKey(poolID)); err != nil {
-		return sheet, err
+	for _, poolID := range poolIDs {
+		if _, err := d.cache.Drop(ctx, boutcache.PoolSheetKey(poolID)); err != nil {
+			return sheets, err
+		}
 	}
 
-	return sheet, nil
+	return sheets, nil
+}
+
+// loadSheet loads one pool through the loader and returns its sheet.
+func loadSheet(t *testing.T, loader pool.PoolSheetLoader, poolID uuid.UUID) (pool.PoolSheetResponse, error) {
+	t.Helper()
+
+	sheets, err := loader.LoadPoolSheets(t.Context(), []uuid.UUID{poolID})
+	if err != nil {
+		return pool.PoolSheetResponse{}, err
+	}
+	require.Len(t, sheets, 1)
+
+	return sheets[0], nil
 }
 
 func TestCachedPoolSheetLoader(t *testing.T) {
@@ -43,12 +58,12 @@ func TestCachedPoolSheetLoader(t *testing.T) {
 		fakeCache := cache.NewFakeCache()
 		loader := pool.NewCachedPoolSheetLoader(pool.NewPoolSheetLoader(repo), fakeCache)
 
-		first, err := loader.LoadPoolSheet(t.Context(), sheetPool1ID)
+		first, err := loadSheet(t, loader, sheetPool1ID)
 		require.NoError(t, err)
 		assert.True(t, fakeCache.Has(boutcache.PoolSheetKey(sheetPool1ID)))
 
 		repo.Bouts = nil
-		second, err := loader.LoadPoolSheet(t.Context(), sheetPool1ID)
+		second, err := loadSheet(t, loader, sheetPool1ID)
 		require.NoError(t, err)
 		assert.Equal(t, first, second)
 		assert.NotEmpty(t, second.Bouts)
@@ -61,7 +76,7 @@ func TestCachedPoolSheetLoader(t *testing.T) {
 		fakeCache.Err = assert.AnError
 		loader := pool.NewCachedPoolSheetLoader(pool.NewPoolSheetLoader(seededSheetRepository()), fakeCache)
 
-		sheet, err := loader.LoadPoolSheet(t.Context(), sheetPool1ID)
+		sheet, err := loadSheet(t, loader, sheetPool1ID)
 		require.NoError(t, err)
 		assert.Equal(t, sheetPool1ID.String(), sheet.ID)
 	})
@@ -73,7 +88,7 @@ func TestCachedPoolSheetLoader(t *testing.T) {
 		fakeCache := cache.NewFakeCache()
 		loader := pool.NewCachedPoolSheetLoader(dropAfterLoad{inner: pool.NewPoolSheetLoader(repo), cache: fakeCache}, fakeCache)
 
-		_, err := loader.LoadPoolSheet(t.Context(), sheetPool1ID)
+		_, err := loadSheet(t, loader, sheetPool1ID)
 		require.NoError(t, err)
 		assert.False(t, fakeCache.Has(boutcache.PoolSheetKey(sheetPool1ID)))
 	})
@@ -84,7 +99,7 @@ func TestCachedPoolSheetLoader(t *testing.T) {
 		fakeCache := cache.NewFakeCache()
 		loader := pool.NewCachedPoolSheetLoader(pool.NewPoolSheetLoader(seededSheetRepository()), fakeCache)
 
-		first, err := loader.LoadPoolSheet(t.Context(), sheetPool3ID)
+		first, err := loadSheet(t, loader, sheetPool3ID)
 		require.NoError(t, err)
 		require.Empty(t, first.Fencers)
 
@@ -94,7 +109,7 @@ func TestCachedPoolSheetLoader(t *testing.T) {
 		assert.Contains(t, string(entry.Raw), `"fencers":[]`)
 		assert.Contains(t, string(entry.Raw), `"bouts":[]`)
 
-		second, err := loader.LoadPoolSheet(t.Context(), sheetPool3ID)
+		second, err := loadSheet(t, loader, sheetPool3ID)
 		require.NoError(t, err)
 		firstJSON, err := json.Marshal(first)
 		require.NoError(t, err)
@@ -153,4 +168,51 @@ func TestPoolSheetServiceWithCache(t *testing.T) {
 		code, _ := apiError(t, err)
 		assert.Equal(t, 404, code)
 	})
+}
+
+func TestPoolSheetListReadsOncePerPage(t *testing.T) {
+	t.Parallel()
+
+	input := &pool.PoolSheetListInput{EventID: sheetEventID.String()}
+
+	tests := []struct {
+		name       string
+		seed       []uuid.UUID // pools already cached
+		wantReads  int         // pool, fencer and bout queries each
+		wantSnaps  int         // list snapshot plus the batch load, if any
+		wantNumber []int
+	}{
+		{name: "a cold page loads every pool in one batch", wantReads: 1, wantSnaps: 2, wantNumber: []int{1, 2, 3}},
+		{name: "a partly cached page loads only the misses", seed: []uuid.UUID{sheetPool2ID}, wantReads: 1, wantSnaps: 2, wantNumber: []int{1, 2, 3}},
+		{name: "a warm page reads no sheet rows", seed: []uuid.UUID{sheetPool1ID, sheetPool2ID, sheetPool3ID}, wantSnaps: 1, wantNumber: []int{1, 2, 3}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := seededSheetRepository()
+			fakeCache := cache.NewFakeCache()
+			service := pool.NewPoolSheetService(repo, pool.NewCachedPoolSheetLoader(pool.NewPoolSheetLoader(repo), fakeCache))
+			for _, id := range tt.seed {
+				seedSheet(t, fakeCache, pool.PoolSheetResponse{ID: id.String(), Number: int(id[len(id)-1])})
+			}
+
+			out, err := service.ListPoolSheets(t.Context(), input)
+			require.NoError(t, err)
+
+			numbers := make([]int, 0, len(out.Body.Data))
+			for _, sheet := range out.Body.Data {
+				numbers = append(numbers, sheet.Number)
+			}
+			assert.Equal(t, tt.wantNumber, numbers)
+			assert.Equal(t, tt.wantSnaps, repo.Reads.Snapshots)
+			assert.Equal(t, tt.wantReads, repo.Reads.Pools)
+			assert.Equal(t, tt.wantReads, repo.Reads.Fencers)
+			assert.Equal(t, tt.wantReads, repo.Reads.Bouts)
+			for _, id := range []uuid.UUID{sheetPool1ID, sheetPool2ID, sheetPool3ID} {
+				assert.True(t, fakeCache.Has(boutcache.PoolSheetKey(id)))
+			}
+		})
+	}
 }

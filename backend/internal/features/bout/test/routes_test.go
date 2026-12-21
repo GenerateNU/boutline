@@ -425,7 +425,7 @@ func TestListCompetitorBoutsEndpoint(t *testing.T) {
 	rows := []bout.CompetitorBoutRow{
 		{
 			ID: uuid.New(), Status: bout.BoutStatusEnded, PoolID: &poolID, PoolNumber: &poolNumber, Slot: &slot,
-			OpponentID: opponentID, OpponentFirstName: "Jane", OpponentLastName: "Doe", Score: 5, OpponentScore: 3,
+			Location: ptr("Strip 4"), OpponentID: opponentID, OpponentFirstName: "Jane", OpponentLastName: "Doe", Score: 5, OpponentScore: 3,
 		},
 		{
 			ID: uuid.New(), Status: bout.BoutStatusUpcoming, RoundSize: &roundSize, Slot: &slot,
@@ -452,6 +452,8 @@ func TestListCompetitorBoutsEndpoint(t *testing.T) {
 		assert.Equal(t, ptr(poolID.String()), pooled.PoolID)
 		assert.Equal(t, &poolNumber, pooled.PoolNumber)
 		assert.Nil(t, pooled.RoundSize)
+		assert.Equal(t, ptr("Strip 4"), pooled.Location)
+		assert.Nil(t, tableau.Location)
 		assert.Equal(t, bout.OpponentResponse{ID: opponentID.String(), FirstName: "Jane", LastName: "Doe"}, pooled.Opponent)
 		assert.Equal(t, []*int{ptr(5), ptr(3)}, []*int{pooled.Score, pooled.OpponentScore})
 
