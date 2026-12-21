@@ -61,6 +61,56 @@ describe("proxy", () => {
     expect(forwardedAuthorization(response)).toBe(want);
   });
 
+  describe("refreshing a session in its last hours", () => {
+    function tokenExpiringIn(ms: number) {
+      const payload = Buffer.from(JSON.stringify({ exp: (Date.now() + ms) / 1000 })).toString("base64url");
+      return `header.${payload}.signature`;
+    }
+    const refreshCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => new URL(url).pathname === "/api/v1/auth/refresh");
+
+    it("sets the fresh token's cookie and still forwards the request", async () => {
+      fetchMock.mockResolvedValue(new Response(JSON.stringify({ token: "fresh-token", user: {} }), { status: 200 }));
+      const old = tokenExpiringIn(60 * 60 * 1000);
+
+      const response = await proxy(requestTo("/api/v1/tournaments", { token: old }));
+
+      expect(refreshCalls()).toHaveLength(1);
+      expect(response.headers.get("set-cookie")).toMatch(new RegExp(`${SESSION_COOKIE}=fresh-token;.*Max-Age=86400`));
+      expect(response.headers.get("set-cookie")).toMatch(/HttpOnly/);
+      expect(forwardedAuthorization(response)).toBe(`Bearer ${old}`);
+    });
+
+    it("refreshes on a protected page after the session check passes", async () => {
+      fetchMock.mockImplementation(async (url: string) =>
+        new URL(url).pathname === "/api/v1/auth/refresh"
+          ? new Response(JSON.stringify({ token: "fresh-token" }), { status: 200 })
+          : new Response(JSON.stringify({ id: "u1" }), { status: 200 }),
+      );
+
+      const response = await proxy(requestTo("/admin", { token: tokenExpiringIn(60 * 60 * 1000) }));
+
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(response.headers.get("set-cookie")).toMatch(new RegExp(`${SESSION_COOKIE}=fresh-token`));
+    });
+
+    it("leaves a fresh token alone", async () => {
+      const response = await proxy(requestTo("/api/v1/tournaments", { token: tokenExpiringIn(20 * 60 * 60 * 1000) }));
+
+      expect(refreshCalls()).toHaveLength(0);
+      expect(response.headers.get("set-cookie")).toBeNull();
+    });
+
+    it("keeps the old cookie when the backend refuses", async () => {
+      fetchMock.mockResolvedValue(new Response("{}", { status: 401 }));
+
+      const response = await proxy(requestTo("/api/v1/tournaments", { token: tokenExpiringIn(60 * 60 * 1000) }));
+
+      expect(refreshCalls()).toHaveLength(1);
+      expect(response.headers.get("set-cookie")).toBeNull();
+    });
+  });
+
   it("never adds the session token to a page request", async () => {
     const response = await proxy(requestTo("/admin", { token: "abc" }));
 

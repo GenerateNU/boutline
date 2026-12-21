@@ -25,7 +25,7 @@ func authHeaders(t *testing.T, userID uuid.UUID) map[string]string {
 func bearerHeaders(t *testing.T, tokens *user.UserTokenManager, userID uuid.UUID) map[string]string {
 	t.Helper()
 
-	token, err := tokens.IssueToken(userID)
+	token, err := tokens.IssueToken(userID, 0)
 	require.NoError(t, err)
 
 	return map[string]string{"Authorization": "Bearer " + token}

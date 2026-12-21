@@ -565,7 +565,8 @@ A user is a person with an account: an organizer or a referee. Spectators and
 fencers don't need one.
 
 - `users`: `id`, `email` (unique, lowercased, validated with `net/mail`),
-  `password` (bcrypt, at most 72 bytes, never returned), `first_name`, `last_name`.
+  `password` (bcrypt, at most 72 bytes, never returned), `first_name`, `last_name`,
+  `token_version` (stamped into every token; §3.2).
 - `GET /users?q=` (fuzzy full-name search, also an email prefix) and `GET /users/{id}` require a login.
 - `PATCH /users/{id}` changes names only.
 - `DELETE /users/{id}` is a 409 if the user created a tournament, referees a bout
@@ -601,8 +602,14 @@ different roles in different tournaments.
 **Status:** Completed.
 
 - `POST /api/v1/auth/signup` (409 on duplicate email) and `POST /auth/login` both
-  return `{token, user}`. The token is an HS256 JWT carrying the user ID, valid
-  24 hours, with no refresh or revocation.
+  return `{token, user}`. The token is an HS256 JWT carrying the user ID and their
+  `token_version` (`ver`), valid 24 hours.
+- `POST /api/v1/auth/logout` (204) increments the caller's `token_version`, which
+  revokes every token they hold: logging out signs them out on every device.
+- `POST /api/v1/auth/refresh` exchanges a valid token for a fresh 24-hour one with
+  the same version, so the next logout revokes it too. It keeps the version the
+  middleware verified, not the stored one, so a logout racing the refresh still
+  revokes the token it returns.
 - Signup requires a password of at least 8 characters with a letter and a
   number, at most 72 bytes; anything else is a 400 (422 when under 8). Login
   doesn't apply the rule, so older accounts with shorter passwords still sign in.
@@ -612,9 +619,11 @@ different roles in different tournaments.
   `Authorization: Bearer <token>`. An operation can override this; `GET /users`
   and `GET /users/{id}` require a token. Handlers read the verified ID with
   `session.UserIDFrom`.
-- The middleware also checks the token's user still exists, so a deleted account's
-  token stops working at once: a 401 where a token is required, anonymous on a
-  public read. A failed lookup is a 500, never a 401, so a database outage doesn't
+- The middleware also checks the token's user still exists and that its version
+  matches theirs, so a deleted account's token, or one from before a logout, stops
+  working at once: a 401 where a token is required, anonymous on a public read.
+  Tokens issued before versions existed read as version 0, the column's default,
+  so they stayed valid through the upgrade. A failed lookup is a 500, never a 401, so a database outage doesn't
   sign anyone out.
 - `GET /api/v1/auth/me` requires a token and returns the caller.
 - `JWT_SECRET` must be at least 32 bytes. A built-in dev secret is allowed only
@@ -631,8 +640,9 @@ different roles in different tournaments.
   success it returns to `?next=` (validated so it can only point inside the
   site), else `/admin/tournaments`.
 - **Log out:** on `/admin` pages a logout button at the global nav's top right, or
-  Logout in its menu, asks for confirmation, then clears the session and goes to
-  `/login`.
+  Logout in its menu, asks for confirmation, then revokes the token with
+  `/auth/logout`, clears the session and goes to `/login`. The cookie is cleared
+  even if the backend can't be reached.
 - The `login` and `signup` Server Actions call the backend and store the token in
   an httpOnly, `sameSite=lax` cookie (`boutline_session`) with the token's
   lifetime, so page scripts never see it.
@@ -640,6 +650,11 @@ different roles in different tournaments.
   redirects `/admin/*` and `/…/referee` to `/login?next=…` when there is no cookie.
   On a GET to those pages it also checks the cookie with `/auth/me`; a 401 deletes
   the cookie and redirects the same way. Any other failure lets the page load.
+- **Refresh:** on any request the proxy sees (`/api/*` and the protected pages),
+  a token with less than 6 hours left is exchanged with `/auth/refresh`, and the
+  response sets the fresh cookie. The request itself goes on with the old token,
+  which is still valid. A failed refresh changes nothing. Anyone active within a
+  day of their last refresh stays signed in; a day without activity ends the session.
 - **Automatic logout:** on `/admin/*` and the referee screen, a 401 from any
   `/api` call, or from `/auth/me` when the tab regains focus, signs out once and
   goes to `/login?next=…`. Drafts stay; another account signing in next clears

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"boutline/internal/errs"
 	"boutline/internal/features/user"
 	"boutline/internal/session"
 
@@ -18,17 +19,20 @@ import (
 var (
 	errMissingBearerToken = errors.New("missing bearer token")
 	errUserNotFound       = errors.New("token user no longer exists")
+	errTokenRevoked       = errors.New("token version was revoked")
 	errLookupFailed       = errors.New("look up token user")
 )
 
-// UserLookup is how the middleware checks that a token's user still exists.
+// UserLookup is how the middleware checks that a token's user still exists
+// and hasn't revoked it: a missing user is errs.ErrNotFound.
 type UserLookup interface {
-	UserExists(ctx context.Context, id uuid.UUID) (bool, error)
+	TokenVersion(ctx context.Context, id uuid.UUID) (int, error)
 }
 
 // NewAuthMiddleware requires a valid bearer token, for a user that still
-// exists, on every operation requiresAuth selects, and puts the verified user
-// ID on the request context for handlers to read with session.UserIDFrom. A
+// exists and whose token_version it carries, on every operation requiresAuth
+// selects, and puts the verified user ID and token version on the request
+// context for handlers to read with session.UserIDFrom and TokenVersionFrom. A
 // public operation still reads a token when one is sent, so it can show
 // signed-in callers more; a bad token or a missing user there just leaves the
 // request anonymous. A failed user lookup is a 500 on every operation, never a
@@ -40,11 +44,15 @@ func NewAuthMiddleware(
 	users UserLookup,
 ) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
-		userID, err := authenticate(ctx, tokens, users)
+		userID, version, err := authenticate(ctx, tokens, users)
+		withCaller := func() huma.Context {
+			signedIn := session.WithTokenVersion(session.WithUserID(ctx.Context(), userID), version)
+			return huma.WithContext(ctx, signedIn)
+		}
 
 		if !requiresAuth(ctx.Operation()) && !errors.Is(err, errLookupFailed) {
 			if err == nil {
-				ctx = huma.WithContext(ctx, session.WithUserID(ctx.Context(), userID))
+				ctx = withCaller()
 			}
 			next(ctx)
 			return
@@ -55,7 +63,7 @@ func NewAuthMiddleware(
 			return
 		}
 
-		next(huma.WithContext(ctx, session.WithUserID(ctx.Context(), userID)))
+		next(withCaller())
 	}
 }
 
@@ -99,25 +107,28 @@ func requiresAuth(op *huma.Operation) bool {
 
 // authenticate parses the token before looking the user up, so a bad token
 // never costs a database round trip.
-func authenticate(ctx huma.Context, tokens *user.UserTokenManager, users UserLookup) (uuid.UUID, error) {
+func authenticate(ctx huma.Context, tokens *user.UserTokenManager, users UserLookup) (uuid.UUID, int, error) {
 	scheme, token, found := strings.Cut(ctx.Header("Authorization"), " ")
 	token = strings.TrimSpace(token)
 	if !found || !strings.EqualFold(scheme, "Bearer") || token == "" {
-		return uuid.Nil, errMissingBearerToken
+		return uuid.Nil, 0, errMissingBearerToken
 	}
 
-	userID, err := tokens.ParseToken(token)
+	userID, version, err := tokens.ParseToken(token)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, 0, err
 	}
 
-	exists, err := users.UserExists(ctx.Context(), userID)
+	current, err := users.TokenVersion(ctx.Context(), userID)
+	if errors.Is(err, errs.ErrNotFound) {
+		return uuid.Nil, 0, errUserNotFound
+	}
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("%w: %w", errLookupFailed, err)
+		return uuid.Nil, 0, fmt.Errorf("%w: %w", errLookupFailed, err)
 	}
-	if !exists {
-		return uuid.Nil, errUserNotFound
+	if current != version {
+		return uuid.Nil, 0, errTokenRevoked
 	}
 
-	return userID, nil
+	return userID, version, nil
 }

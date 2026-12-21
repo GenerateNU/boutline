@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"boutline/internal/errs"
 	"boutline/internal/features/user"
 	"boutline/internal/server/middlewares"
 	"boutline/internal/session"
@@ -22,14 +23,21 @@ import (
 const testSecret = "middleware-test-jwt-secret-of-32-bytes+"
 
 type fakeLookup struct {
-	exists map[uuid.UUID]bool
-	err    error
-	calls  int
+	versions map[uuid.UUID]int
+	err      error
+	calls    int
 }
 
-func (f *fakeLookup) UserExists(_ context.Context, id uuid.UUID) (bool, error) {
+func (f *fakeLookup) TokenVersion(_ context.Context, id uuid.UUID) (int, error) {
 	f.calls++
-	return f.exists[id], f.err
+	if f.err != nil {
+		return 0, f.err
+	}
+	version, ok := f.versions[id]
+	if !ok {
+		return 0, errs.ErrNotFound
+	}
+	return version, nil
 }
 
 type echoOutput struct {
@@ -67,11 +75,16 @@ func TestAuthMiddleware(t *testing.T) {
 
 	known := uuid.New()
 	missing := uuid.New()
+	// known has signed out once, so only tokens at version 1 still work.
+	const knownVersion = 1
 	tokens := user.NewUserTokenManager(testSecret, time.Hour)
-	bearer := func(manager *user.UserTokenManager, id uuid.UUID) string {
-		token, err := manager.IssueToken(id)
+	bearerAt := func(manager *user.UserTokenManager, id uuid.UUID, version int) string {
+		token, err := manager.IssueToken(id, version)
 		require.NoError(t, err)
 		return "Bearer " + token
+	}
+	bearer := func(manager *user.UserTokenManager, id uuid.UUID) string {
+		return bearerAt(manager, id, knownVersion)
 	}
 
 	tests := []struct {
@@ -106,6 +119,11 @@ func TestAuthMiddleware(t *testing.T) {
 			protected:     http.StatusOK, wantCaller: known.String(), wantLookups: 1,
 		},
 		{
+			name:          "token from before the user signed out",
+			authorization: bearerAt(tokens, known, knownVersion-1),
+			protected:     http.StatusUnauthorized, wantCaller: "anonymous", wantLookups: 1,
+		},
+		{
 			name:          "valid token for a missing user",
 			authorization: bearer(tokens, missing),
 			protected:     http.StatusUnauthorized, wantCaller: "anonymous", wantLookups: 1,
@@ -125,7 +143,7 @@ func TestAuthMiddleware(t *testing.T) {
 			t.Run(tt.name+" "+route.path, func(t *testing.T) {
 				t.Parallel()
 
-				lookup := &fakeLookup{exists: map[uuid.UUID]bool{known: true}, err: tt.lookupErr}
+				lookup := &fakeLookup{versions: map[uuid.UUID]int{known: knownVersion}, err: tt.lookupErr}
 				api := newAPI(t, lookup)
 
 				var args []any

@@ -173,6 +173,11 @@ below `main` reads the environment directly.
 24 hours, and is sent back as `Authorization: Bearer <token>`. A wrong password
 and an unknown email get the same 401, `email or password is incorrect`.
 
+Each token carries the user's `token_version` as `ver`, and the middleware
+refuses one that no longer matches. `POST /api/v1/auth/logout` increments it,
+revoking all of the user's tokens; `POST /api/v1/auth/refresh` swaps a valid
+token for a fresh 24-hour one at the same version.
+
 The auth middleware (`internal/server/middlewares/auth.go`) decides per
 operation:
 

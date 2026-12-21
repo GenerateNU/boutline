@@ -7,16 +7,19 @@ export const SESSION_COOKIE = "boutline_session";
 const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 // httpOnly keeps the token away from page scripts; sameSite=lax stops other
-// sites from making the browser send it on a cross-site POST.
+// sites from making the browser send it on a cross-site POST. The proxy sets a
+// refreshed token with the same options.
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/",
+  maxAge: SESSION_MAX_AGE_SECONDS,
+} as const;
+
 export async function setSessionToken(token: string) {
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
-  });
+  cookieStore.set(SESSION_COOKIE, token, SESSION_COOKIE_OPTIONS);
 }
 
 export async function clearSessionToken() {

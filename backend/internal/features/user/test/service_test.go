@@ -154,7 +154,7 @@ func TestSignup(t *testing.T) {
 
 			id, err := uuid.Parse(out.Body.User.ID)
 			require.NoError(t, err)
-			tokenID, err := newTestTokens().ParseToken(out.Body.Token)
+			tokenID, _, err := newTestTokens().ParseToken(out.Body.Token)
 			require.NoError(t, err)
 			assert.Equal(t, id, tokenID)
 			stored := repo.Users[id]
@@ -220,7 +220,7 @@ func TestLogin(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, stored.ID.String(), out.Body.User.ID)
-			tokenID, err := newTestTokens().ParseToken(out.Body.Token)
+			tokenID, _, err := newTestTokens().ParseToken(out.Body.Token)
 			require.NoError(t, err)
 			assert.Equal(t, stored.ID, tokenID)
 		})

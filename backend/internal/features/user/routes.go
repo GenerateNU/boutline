@@ -39,6 +39,25 @@ func RegisterUserService(api huma.API, service UserService) {
 	}, service.Login)
 
 	huma.Register(api, huma.Operation{
+		OperationID:   "logout",
+		Method:        http.MethodPost,
+		Path:          authBasePath + "/logout",
+		Summary:       "Revoke every token the caller holds",
+		Description:   "Signs the caller out everywhere: every token issued to them so far stops working.",
+		Tags:          []string{"Auth"},
+		DefaultStatus: http.StatusNoContent,
+	}, service.Logout)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "refreshToken",
+		Method:      http.MethodPost,
+		Path:        authBasePath + "/refresh",
+		Summary:     "Exchange a valid bearer token for a fresh one",
+		Description: "The new token has a full lifetime and is revoked by the same logout as the old one.",
+		Tags:        []string{"Auth"},
+	}, service.RefreshToken)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "getCurrentUser",
 		Method:      http.MethodGet,
 		Path:        authBasePath + "/me",
